@@ -42,7 +42,7 @@ func observeBehavior(selected replay.BehaviorSelection, revision string, run run
 		switch selected.Case {
 		case "session.resume-with-context":
 			err = extra.resumeConfiguration(selected, dir, run)
-		case "session.interrupt-after-progress", "tools.call-external-mcp":
+		case "tools.call-external-mcp":
 			err = extra.observeAgent(selected, dir, "")
 		}
 	}

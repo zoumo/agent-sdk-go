@@ -1,0 +1,172 @@
+package simulate
+
+import (
+	"encoding/json"
+	"fmt"
+	"path/filepath"
+	"slices"
+
+	"github.com/zoumo/agent-sdk-go/agent"
+)
+
+type failureDelivery struct {
+	Connection, Kind, Submission, SessionID string
+	Sent                                    bool
+	Event                                   *agent.Event
+}
+
+type failureTurn struct {
+	session, submission, cwd, path              string
+	call, readID, readResult, result            string
+	running, called, completed, projected, idle bool
+}
+
+func (t *claudeBehaviorTrace) executionFailure() error {
+	rows, err := readClaudeBehaviorJSONLines[failureDelivery](filepath.Join(t.dir, "deliveries.jsonl"))
+	if err != nil {
+		return err
+	}
+	if !t.matchesFailure(rows) {
+		return nil
+	}
+	terminal, _ := t.find(func(frame claudeBehaviorFrame) bool { return frame.Direction == "s2c" && frame.Wire.Type == "result" })
+	t.observe("execution-failure", fmt.Sprintf("sdk/raw/raw.jsonl#uuid=%s; sdk/deliveries.jsonl#submission=%s&eventId=%s", terminal.Wire.UUID, rows[0].Submission, rows[len(rows)-1].Event.EventID))
+	return nil
+}
+
+func (t *claudeBehaviorTrace) matchesFailure(rows []failureDelivery) bool {
+	if len(rows) < 2 || len(t.inputs) != 1 {
+		return false
+	}
+	receipt := rows[0]
+	if receipt.Kind != "submission" || receipt.Connection != "main" || !receipt.Sent || receipt.Submission == "" || receipt.SessionID == "" || receipt.Event != nil {
+		return false
+	}
+	// Capture and replay use different client-generated submission IDs.
+	recorded := failureTurn{session: receipt.SessionID, submission: t.inputs[0].Wire.UUID}
+	if recorded.submission == "" {
+		return false
+	}
+	for _, frame := range t.main {
+		if frame.Direction == "c2s" && frame.Wire.Request.Subtype == "interrupt" {
+			return false
+		}
+		if frame.Direction == "s2c" && !recorded.native(frame) {
+			return false
+		}
+	}
+	turn := failureTurn{session: receipt.SessionID, submission: receipt.Submission, path: recorded.path}
+	for _, row := range rows[1:] {
+		if row.Connection != "main" || row.Kind != "execution-failure" || row.Event == nil || !turn.observe(*row.Event) {
+			return false
+		}
+	}
+	return turn.idle && turn.result == recorded.result && turn.call == recorded.call && turn.readID == recorded.readID && turn.readResult == recorded.readResult
+}
+
+func (f *failureTurn) native(frame claudeBehaviorFrame) bool {
+	w := frame.Wire
+	switch w.Type {
+	case "system":
+		if w.Subtype == "init" {
+			f.cwd = w.CWD
+			return w.SessionID == f.session && filepath.IsAbs(f.cwd)
+		}
+		return true
+	case "assistant", "user", "result":
+		if w.SessionID != f.session || w.Parent != "" || w.AgentID != nil || w.UUID == "" || (w.Origin != nil && w.Origin.Kind != "human") || f.result != "" {
+			return false
+		}
+	default:
+		return true
+	}
+	if w.Type == "result" {
+		if f.readResult == "" || w.Submission != f.submission || !slices.Equal(w.Submissions, []string{f.submission}) ||
+			w.APIError != nil || w.Queued != 0 || w.IsError == nil || !*w.IsError || w.Subtype != "error_max_turns" || w.Terminal != "max_turns" {
+			return false
+		}
+		f.result = w.UUID
+		return true
+	}
+	for _, block := range w.Message.Content.Blocks {
+		if call := block.ToolUse; call != nil {
+			var input claudeBehaviorInput
+			if w.Type != "assistant" || w.Submission != f.submission || f.readID != "" || call.ID == "" || call.Name != "Read" || f.cwd == "" ||
+				json.Unmarshal(call.Input, &input) != nil || !f.validPath(input.FilePath) {
+				return false
+			}
+			f.path = input.FilePath
+			f.call, f.readID = w.UUID, call.ID
+		}
+		if result := block.ToolResult; result != nil {
+			if w.Type != "user" || f.readID == "" || result.ToolUseID != f.readID || f.readResult != "" || result.IsError {
+				return false
+			}
+			f.readResult = w.UUID
+		}
+	}
+	return true
+}
+
+func (f *failureTurn) observe(event agent.Event) bool {
+	if f.idle || event.SessionID != f.session || event.EventID == "" || event.Replay != nil {
+		return false
+	}
+	meta, _ := event.Meta["claude"].(map[string]any)
+	if meta["parentToolUseId"] != nil || meta["agentId"] != nil {
+		return false
+	}
+	var frame claudeBehaviorFrame
+	if n := event.Native; n != nil {
+		if n.AgentType != "claude" || json.Unmarshal(n.Raw, &frame.Wire) != nil || !f.native(frame) {
+			return false
+		}
+		if frame.Wire.Type == "result" && !f.completed {
+			return false
+		}
+	}
+	switch p := event.Payload.(type) {
+	case agent.StateUpdatePayload:
+		w := frame.Wire
+		if w.Type != "system" || w.Subtype != "session_state_changed" || w.SessionID != f.session || w.State != string(p.State) {
+			return false
+		}
+		if p.State == agent.StateRunning && !f.running && f.readID == "" {
+			f.running = true
+			return true
+		}
+		f.idle = p.State == agent.StateIdle && p.PreviousState == agent.StateRunning && f.projected
+		return f.idle
+	case agent.ToolCallPayload:
+		input, err := json.Marshal(p.RawInput)
+		var args claudeBehaviorInput
+		if !f.running || f.called || f.readID == "" || meta["type"] != "assistant" || meta["userMessageUuid"] != f.submission || meta["uuid"] != f.call ||
+			p.ToolName != "Read" || p.ToolCallID != f.readID || err != nil || json.Unmarshal(input, &args) != nil || args.FilePath != f.path {
+			return false
+		}
+		f.called = true
+	case agent.ToolResultPayload:
+		if !f.called || f.completed || f.readResult == "" || meta["uuid"] != f.readResult || p.ToolCallID != f.readID || p.Status != "completed" {
+			return false
+		}
+		f.completed = true
+	case agent.SessionErrorPayload:
+		if !f.running && p.Reason == "native_relationship_gap" {
+			return true
+		}
+		if f.projected || f.result == "" || p.Reason != "native_result_error" || meta["type"] != "result" || meta["uuid"] != f.result ||
+			meta["userMessageUuid"] != f.submission || meta["resultSubtype"] != "error_max_turns" || meta["terminalReason"] != "max_turns" {
+			return false
+		}
+		f.projected = true
+	}
+	return true
+}
+
+func (f *failureTurn) validPath(path string) bool {
+	// Replay remaps init.cwd but retains the recorded Read argument.
+	if f.path != "" {
+		return path == f.path
+	}
+	return path == "sample.txt" || path == filepath.Join(f.cwd, "sample.txt")
+}

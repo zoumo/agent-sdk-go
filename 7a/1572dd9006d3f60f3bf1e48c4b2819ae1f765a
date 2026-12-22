@@ -1,0 +1,41 @@
+tests/simulation/behavior_regression.go
+  s_061dca1babe8bb::t_fcfa89a5034132 838
+  s_061dca1babe8bb::t_53874a3b99e3ec 315
+  s_061dca1babe8bb::t_973b106eb9b6cb 4-5,10,124,142-147,160-161,163-169,206-207,218-225,227,250-262,264-266,295-296,306,308-314,330,379-384,386,388-390,394-415,417,422-425,427,441,474-475,480-484,491,498-515,518-519,521-558,560-561,579-586,607,805-812,832-835,858-876
+  s_061dca1babe8bb::t_f6c40097621622 159,170,173-176,179-194,297-305,307,323-327,418-419,473,477-479,644-646,683-700,722,724,727-731,769-783,803,814,821,882-890,892-898,901-904,906-907,911-914,916,918-919,922-923,925-927,929-930,933-941,943-950,954-956
+  s_061dca1babe8bb::t_009d69f1104d83 801-802,813,815-820
+scripts/test-sdk.sh
+  s_abde333da2c38c::t_c1da610684d609 135
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "7a1572dd9006d3f60f3bf1e48c4b2819ae1f765a",
+  "prompts": {},
+  "sessions": {
+    "s_061dca1babe8bb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cdb-42be-7811-9b8c-029666ee4261",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_abde333da2c38c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29be5-fa67-73b1-b552-56df33548eb7",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_53874a3b99e3ec": 2,
+    "t_7e1c1f71487864": 2,
+    "t_973b106eb9b6cb": 2,
+    "t_aaa62755393ddb": 2,
+    "t_f6c40097621622": 2,
+    "t_fcfa89a5034132": 2
+  }
+}

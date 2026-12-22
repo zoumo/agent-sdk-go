@@ -123,13 +123,37 @@ func (r *OfficialRun) requireUnstartedRecordPeer(run *recordTransaction, id stri
 		filepath.Join(run.dir, "receipts", id+".origin.json"),
 		filepath.Join(run.dir, "receipts", id+".result.json"),
 		filepath.Join(run.dir, "receipts", id+".native-process.json"),
-		filepath.Join(run.dir, "receipts", id+".probe.native-process.json"),
 	} {
 		if err := requireAbsent(path); err != nil {
 			return fmt.Errorf("record peer %s has unresolved launch evidence: %w", id, err)
 		}
 	}
+	if err := requireStoppedVersionProbe(filepath.Join(run.dir, "receipts", id+".probe.native-process.json")); err != nil {
+		return fmt.Errorf("record peer %s has unresolved version probe evidence: %w", id, err)
+	}
 	return nil
+}
+
+func requireStoppedVersionProbe(path string) error {
+	var process tool.Object
+	err := tool.ReadJSON(path, &process)
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	switch process["state"] {
+	case "not-started":
+		return nil
+	case "stopped":
+		if processPID(process["pid"]) <= 0 {
+			return errors.New("stopped version probe has no process identity")
+		}
+		return nil
+	default:
+		return fmt.Errorf("version probe is not confirmed stopped: state %v", process["state"])
+	}
 }
 
 func (r *OfficialRun) requireStoppedRecordPeer(run *recordTransaction, connection IndexConnection, descriptorHash string) error {

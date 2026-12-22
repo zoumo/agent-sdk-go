@@ -62,7 +62,7 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 	probe := exec.CommandContext(context.WithoutCancel(ctx), cli, "--version")
 	probe.Stdout = &version
 	probe.Dir = root
-	if isolatedFailure {
+	if isolatedFailure || corpus.AntigravityOfficialLogin(plan) {
 		probe.Env = []string{"PATH=" + o.RuntimeEnv["PATH"], "HOME=" + o.RuntimeEnv["HOME"], "TMPDIR=" + o.RuntimeEnv["TMPDIR"]}
 	}
 	var trackingErr error

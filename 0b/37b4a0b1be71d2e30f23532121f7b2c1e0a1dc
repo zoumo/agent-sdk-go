@@ -1,0 +1,48 @@
+tests/simulation/coverage.go
+  s_3d3e13018eae0c::t_531e9b2fdc9ad2 22,39-43,161,163,220-224,227-229,232-233,235,332-344,473-474,479,537-538,545-548,558-559
+client/codex/scripts/test_ci_checks.py
+  s_3d3e13018eae0c::t_531e9b2fdc9ad2 700-705,707
+  s_3d3e13018eae0c::t_cf7eeb77ae187e 706
+tests/simulation/coverage_waiver.go
+  s_3d3e13018eae0c::t_531e9b2fdc9ad2 1-111
+internal/simulationreport/identity.go
+  s_3d3e13018eae0c::t_531e9b2fdc9ad2 8
+scripts/test-sdk.sh
+  s_3d3e13018eae0c::t_531e9b2fdc9ad2 138-140
+  s_3d3e13018eae0c::t_cf7eeb77ae187e 141-142
+tests/simulation/coverage_waiver_test.go
+  s_3d3e13018eae0c::t_531e9b2fdc9ad2 1-449
+tests/simulation/gate_test.go
+  s_3d3e13018eae0c::t_531e9b2fdc9ad2 59-60,64-65
+tests/simulation/README.md
+  s_3d3e13018eae0c::t_531e9b2fdc9ad2 76-81,95-96,111-127
+  s_3d3e13018eae0c::t_6e4cad9c9119e1 128
+tests/simulation/coverage_assertions.go
+  s_3d3e13018eae0c::t_531e9b2fdc9ad2 11-16
+tests/simulation/docs/design.md
+  s_3d3e13018eae0c::t_531e9b2fdc9ad2 162-196
+tests/simulation/report.go
+  s_3d3e13018eae0c::t_531e9b2fdc9ad2 91-92
+tests/simulation/coverage_test.go
+  s_3d3e13018eae0c::t_531e9b2fdc9ad2 327-328
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "0b37b4a0b1be71d2e30f23532121f7b2c1e0a1dc",
+  "prompts": {},
+  "sessions": {
+    "s_3d3e13018eae0c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cd8-1723-7ea3-9e25-6b00dee3adfa",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_531e9b2fdc9ad2": 31,
+    "t_cf7eeb77ae187e": 32
+  }
+}

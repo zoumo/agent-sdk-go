@@ -104,7 +104,7 @@ func TestClaudeContextRefreshAfterMalformedAndDuplicateReply(t *testing.T) {
 
 			turn := nextRawEvent(t, ctx, stream)
 			require.IsType(t, agent.UsageUpdatePayload{}, turn.Payload)
-			require.Equal(t, &agent.TurnUsagePayload{TurnID: input.Submission, TotalTokens: 23, Coverage: agent.UsageCoverageMain}, turn.Payload.(agent.UsageUpdatePayload).Turn)
+			require.Equal(t, &agent.TurnUsagePayload{TurnID: input.Submission, TotalTokens: 23, CacheReadTokens: new(int64(6)), CacheWriteTokens: new(int64(3)), Coverage: agent.UsageCoverageMain}, turn.Payload.(agent.UsageUpdatePayload).Turn)
 			sample := nextRawEvent(t, ctx, stream)
 			require.IsType(t, agent.UsageUpdatePayload{}, sample.Payload)
 			usage := sample.Payload.(agent.UsageUpdatePayload).Context
@@ -163,10 +163,10 @@ func TestClaudeContextSummarySeparatesForegroundAndCumulativeUsage(t *testing.T)
 		"auxiliary":{"inputTokens":1,"outputTokens":2,"cacheReadInputTokens":0,"cacheCreationInputTokens":0}},"total_cost_usd":0.3}`
 	sendContextFrame(peer, firstResult, id, first.Submission, steer.Submission)
 	firstUsage := nextClaudeUsage(t, ctx, stream)
-	require.Equal(t, &agent.TurnUsagePayload{TurnID: first.Submission, TotalTokens: 23, Coverage: agent.UsageCoverageMain}, firstUsage.Turn)
+	require.Equal(t, &agent.TurnUsagePayload{TurnID: first.Submission, TotalTokens: 23, CacheReadTokens: new(int64(6)), CacheWriteTokens: new(int64(3)), Coverage: agent.UsageCoverageMain}, firstUsage.Turn)
 	assert.Equal(t, &agent.TotalsPayload{
 		Scope: agent.UsageScopeAttachment, Coverage: agent.UsageCoverageNative,
-		TotalTokens: new(int64(26)), Cost: &agent.UsageCost{Amount: json.Number("0.3"), Currency: "USD"},
+		TotalTokens: new(int64(26)), CacheReadTokens: new(int64(6)), CacheWriteTokens: new(int64(3)), Cost: &agent.UsageCost{Amount: json.Number("0.3"), Currency: "USD"},
 	}, firstUsage.Totals)
 	assert.Nil(t, firstUsage.Context)
 	afterFirst := expectContextSummary(t, peer)
@@ -186,7 +186,7 @@ func TestClaudeContextSummarySeparatesForegroundAndCumulativeUsage(t *testing.T)
 		"modelUsage":{"main":{"inputTokens":12,"outputTokens":5,"cacheReadInputTokens":6,"cacheCreationInputTokens":3},
 		"auxiliary":{"inputTokens":1,"outputTokens":2,"cacheReadInputTokens":0,"cacheCreationInputTokens":0}},"total_cost_usd":0.4}`, id)
 	secondUsage := nextClaudeUsage(t, ctx, stream)
-	assert.Equal(t, &agent.TurnUsagePayload{TurnID: second.Submission, TotalTokens: 3, Coverage: agent.UsageCoverageMain}, secondUsage.Turn)
+	assert.Equal(t, &agent.TurnUsagePayload{TurnID: second.Submission, TotalTokens: 3, CacheReadTokens: new(int64(0)), CacheWriteTokens: new(int64(0)), Coverage: agent.UsageCoverageMain}, secondUsage.Turn)
 	require.NotNil(t, secondUsage.Totals)
 	assert.Equal(t, new(int64(29)), secondUsage.Totals.TotalTokens)
 	assert.Equal(t, json.Number("0.4"), secondUsage.Totals.Cost.Amount)

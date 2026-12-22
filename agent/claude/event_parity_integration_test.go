@@ -192,13 +192,13 @@ func TestClaudeLiveStreamPreservesBlockIdentityAndToolLifecycle(t *testing.T) {
 	assert.Equal(t, time.Date(2026, 11, 7, 13, 0, 5, 0, time.UTC), usage.Time)
 	assert.Equal(t, agent.UsageUpdatePayload{
 		Turn: &agent.TurnUsagePayload{
-			TurnID: receipt.Submission, TotalTokens: 25, Coverage: agent.UsageCoverageMain,
+			TurnID: receipt.Submission, TotalTokens: 25, CacheReadTokens: new(int64(2)), CacheWriteTokens: new(int64(1)), Coverage: agent.UsageCoverageMain,
 		},
 		Totals: &agent.TotalsPayload{
 			Scope:       agent.UsageScopeAttachment,
 			Coverage:    agent.UsageCoverageNative,
-			TotalTokens: new(int64(175)),
-			Cost:        &agent.UsageCost{Amount: json.Number("1.75"), Currency: "USD"},
+			TotalTokens: new(int64(175)), CacheReadTokens: new(int64(2)), CacheWriteTokens: new(int64(1)),
+			Cost: &agent.UsageCost{Amount: json.Number("1.75"), Currency: "USD"},
 		},
 	}, usage.Payload)
 

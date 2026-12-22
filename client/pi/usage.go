@@ -15,10 +15,12 @@ import (
 // count; ContextUnknown is set only when Pi explicitly reports an unknown
 // context. Both fields remain unset when Pi provides no context update.
 type StatsSnapshot struct {
-	ContextUsage   *ContextUsage
-	ContextUnknown bool
-	TokensTotal    *int64
-	Cost           *json.Number
+	ContextUsage     *ContextUsage
+	ContextUnknown   bool
+	TokensTotal      *int64
+	CacheReadTokens  *int64
+	CacheWriteTokens *int64
+	Cost             *json.Number
 }
 
 // StatsSnapshot reads Pi's current session statistics for passive
@@ -45,8 +47,15 @@ func (s *Session) StatsSnapshot(ctx context.Context) (StatsSnapshot, error) {
 	snapshot := StatsSnapshot{
 		ContextUsage:   contextUsage,
 		ContextUnknown: contextUnknown,
-		TokensTotal:    tokensTotalSnapshot(data["tokens"]),
 		Cost:           nonNegativeNumber(data["cost"]),
+	}
+	var tokens map[string]json.RawMessage
+	if json.Unmarshal(data["tokens"], &tokens) == nil {
+		snapshot.TokensTotal, _ = nonNegativeInt64(tokens["total"])
+		if snapshot.TokensTotal != nil {
+			snapshot.CacheReadTokens, _ = nonNegativeInt64(tokens["cacheRead"])
+			snapshot.CacheWriteTokens, _ = nonNegativeInt64(tokens["cacheWrite"])
+		}
 	}
 	return snapshot, nil
 }
@@ -85,15 +94,6 @@ func contextUsageSnapshot(raw json.RawMessage) (*ContextUsage, bool) {
 
 func isJSONNull(raw json.RawMessage) bool {
 	return bytes.Equal(bytes.TrimSpace(raw), []byte("null"))
-}
-
-func tokensTotalSnapshot(raw json.RawMessage) *int64 {
-	var fields map[string]json.RawMessage
-	if len(raw) == 0 || json.Unmarshal(raw, &fields) != nil {
-		return nil
-	}
-	total, _ := nonNegativeInt64(fields["total"])
-	return total
 }
 
 func nonNegativeInt64(raw json.RawMessage) (*int64, bool) {

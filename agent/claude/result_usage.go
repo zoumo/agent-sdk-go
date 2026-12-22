@@ -111,7 +111,7 @@ func (s *session) resultUsageEvents(received claude.Received) ([]agent.Event, er
 		if tokens := tokenSum(result.Usage, "input_tokens", "output_tokens",
 			"cache_read_input_tokens", "cache_creation_input_tokens"); tokens != nil {
 			payload.Turn = &agent.TurnUsagePayload{
-				TurnID: turnID, TotalTokens: *tokens, Coverage: agent.UsageCoverageMain,
+				TurnID: turnID, TotalTokens: tokens.total, CacheReadTokens: &tokens.read, CacheWriteTokens: &tokens.write, Coverage: agent.UsageCoverageMain,
 			}
 		}
 	}
@@ -190,7 +190,11 @@ func (s *session) cumulativeUsage(fields map[string]json.RawMessage) *agent.Tota
 	var models map[string]json.RawMessage
 	_ = json.Unmarshal(fields["modelUsage"], &models)
 	totals := &agent.TotalsPayload{Scope: scope, Coverage: agent.UsageCoverageNative}
-	totals.TotalTokens = modelTokenSum(models)
+	if counts := modelTokenSum(models); counts != nil {
+		totals.TotalTokens = &counts.total
+		totals.CacheReadTokens = &counts.read
+		totals.CacheWriteTokens = &counts.write
+	}
 	totals.Cost = cumulativeCost(fields["total_cost_usd"], models)
 	if totals.TotalTokens == nil && totals.Cost == nil {
 		return nil
@@ -198,17 +202,21 @@ func (s *session) cumulativeUsage(fields map[string]json.RawMessage) *agent.Tota
 	return totals
 }
 
-func modelTokenSum(models map[string]json.RawMessage) *int64 {
+type tokenCounts struct{ total, read, write int64 }
+
+func modelTokenSum(models map[string]json.RawMessage) *tokenCounts {
 	if len(models) == 0 {
 		return nil
 	}
-	var total int64
+	var total tokenCounts
 	for _, model := range models {
 		count := tokenSum(model, "inputTokens", "outputTokens", "cacheReadInputTokens", "cacheCreationInputTokens")
-		if count == nil || *count > math.MaxInt64-total {
+		if count == nil || count.total > math.MaxInt64-total.total {
 			return nil
 		}
-		total += *count
+		total.total += count.total
+		total.read += count.read
+		total.write += count.write
 	}
 	return &total
 }
@@ -245,20 +253,26 @@ func cumulativeCost(raw json.RawMessage, models map[string]json.RawMessage) *age
 	return &agent.UsageCost{Amount: json.Number(strconv.FormatFloat(total, 'g', -1, 64)), Currency: "USD"}
 }
 
-func tokenSum(raw json.RawMessage, keys ...string) *int64 {
+func tokenSum(raw json.RawMessage, input, output, read, write string) *tokenCounts {
 	var fields map[string]json.RawMessage
 	if json.Unmarshal(raw, &fields) != nil {
 		return nil
 	}
-	var total int64
-	for _, key := range keys {
+	var counts tokenCounts
+	for _, key := range []string{input, output, read, write} {
 		part := nonnegativeInt(fields[key])
-		if part == nil || *part > math.MaxInt64-total {
+		if part == nil || *part > math.MaxInt64-counts.total {
 			return nil
 		}
-		total += *part
+		counts.total += *part
+		switch key {
+		case read:
+			counts.read = *part
+		case write:
+			counts.write = *part
+		}
 	}
-	return &total
+	return &counts
 }
 
 func nonnegativeInt(raw json.RawMessage) *int64 {

@@ -1,5 +1,9 @@
 # SDK harness 更新记录
 
+## 2026-12-22
+
+- [用量更新](modules/agent/events.md#用量更新) 的回合与累计总数可附带缓存读取和创建的 token 数。
+
 ## 2026-12-19
 
 * Agent 支持列表统一最低支持版与首次录制、验证基线。Claude Code 沿用 2.1.341，[Codex](modules/codex/native-protocol.md) 采用 0.179.0，[Pi](modules/pi/native-protocol.md) 采用 1.10.0，[Antigravity](modules/antigravity/native-protocol.md) 采用 1.6.1。提升下限时按升级流程全量重录。

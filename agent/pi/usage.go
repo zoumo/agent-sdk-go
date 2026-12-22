@@ -208,9 +208,11 @@ func usagePayload(stats pi.StatsSnapshot, observedAt time.Time) agent.UsageUpdat
 		return payload
 	}
 	totals := &agent.TotalsPayload{
-		Scope:       agent.UsageScopeSession,
-		Coverage:    agent.UsageCoverageNative,
-		TotalTokens: stats.TokensTotal,
+		Scope:            agent.UsageScopeSession,
+		Coverage:         agent.UsageCoverageNative,
+		TotalTokens:      stats.TokensTotal,
+		CacheReadTokens:  stats.CacheReadTokens,
+		CacheWriteTokens: stats.CacheWriteTokens,
 	}
 	if stats.Cost != nil {
 		totals.Cost = &agent.UsageCost{Amount: *stats.Cost, Currency: "USD"}

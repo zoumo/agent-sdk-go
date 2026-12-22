@@ -298,18 +298,22 @@ type ContextUsagePayload struct {
 // TurnUsagePayload is settled foreground work that can be attributed to one
 // logical turn.
 type TurnUsagePayload struct {
-	TurnID      string        `json:"turnId"`
-	TotalTokens int64         `json:"totalTokens"`
-	Coverage    UsageCoverage `json:"coverage"`
+	TurnID           string        `json:"turnId"`
+	TotalTokens      int64         `json:"totalTokens"`
+	CacheReadTokens  *int64        `json:"cacheReadTokens,omitempty"`
+	CacheWriteTokens *int64        `json:"cacheWriteTokens,omitempty"`
+	Coverage         UsageCoverage `json:"coverage"`
 }
 
 // TotalsPayload is an absolute observation, never an event sum. It replaces
 // the same scope and coverage rather than accumulating.
 type TotalsPayload struct {
-	Scope       UsageScope    `json:"scope"`
-	Coverage    UsageCoverage `json:"coverage"`
-	TotalTokens *int64        `json:"totalTokens,omitempty"`
-	Cost        *UsageCost    `json:"cost,omitempty"`
+	Scope            UsageScope    `json:"scope"`
+	Coverage         UsageCoverage `json:"coverage"`
+	TotalTokens      *int64        `json:"totalTokens,omitempty"`
+	CacheReadTokens  *int64        `json:"cacheReadTokens,omitempty"`
+	CacheWriteTokens *int64        `json:"cacheWriteTokens,omitempty"`
+	Cost             *UsageCost    `json:"cost,omitempty"`
 }
 
 // UsageUpdatePayload reports only the blocks that this event updates. An

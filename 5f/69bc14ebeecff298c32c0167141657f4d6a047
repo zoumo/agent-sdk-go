@@ -1,0 +1,22 @@
+tests/simulation/pi_admission_test.go
+  s_791dbf2e208e8c::t_62f63ab3810439 79-82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "5f69bc14ebeecff298c32c0167141657f4d6a047",
+  "prompts": {},
+  "sessions": {
+    "s_791dbf2e208e8c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cde-b182-7750-adf0-f6f8e6dbc511",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_62f63ab3810439": 12
+  }
+}

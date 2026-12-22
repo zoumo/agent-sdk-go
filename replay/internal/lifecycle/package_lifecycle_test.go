@@ -91,6 +91,74 @@ func TestPackagePublicationCleanupFailuresKeepCommittedCurrent(t *testing.T) {
 	}
 }
 
+func TestRecordPublicationMovesAuthenticationReceiptIntoMaterialInventory(t *testing.T) {
+	fixtureDir := prepareRecordTransactionFixture(t)
+	var packages int
+	policy := successfulRecordPolicy(t, &packages)
+	capture := policy.capture
+	policy.capture = func(ctx context.Context, run RecordContext) error {
+		if err := capture(ctx, run); err != nil {
+			return err
+		}
+		return os.WriteFile(filepath.Join(run.ArtifactRoot(), corpus.AntigravityAuthenticationFile), []byte("{\"fixture\":true}\n"), 0o600)
+	}
+	result, err := RunRecord(t.Context(), recordTransactionRequest(fixtureDir, 0), policy)
+	require.NoError(t, err)
+	require.FileExists(t, filepath.Join(result.Material.Path, corpus.AntigravityAuthenticationFile))
+	require.NoFileExists(t, filepath.Join(PackageRoot(fixtureDir, result.MaterialID), corpus.AntigravityAuthenticationFile))
+	var descriptor tool.Object
+	require.NoError(t, tool.ReadJSON(filepath.Join(result.Material.Path, "material.json"), &descriptor))
+	digest, err := tool.FileDigest(filepath.Join(result.Material.Path, corpus.AntigravityAuthenticationFile))
+	require.NoError(t, err)
+	require.Equal(t, digest, tool.Obj(descriptor["files"])[corpus.AntigravityAuthenticationFile])
+}
+
+func TestRecordExecutionOverlayCleansLoginScratchWithoutTouchingCallerData(t *testing.T) {
+	for _, fails := range []bool{false, true} {
+		t.Run(map[bool]string{false: "published", true: "failed"}[fails], func(t *testing.T) {
+			fixtureDir := prepareRecordTransactionFixture(t)
+			host := t.TempDir()
+			marker := filepath.Join(host, "caller-owned")
+			require.NoError(t, os.WriteFile(marker, []byte("preserved"), 0o600))
+			var packages int
+			policy := successfulRecordPolicy(t, &packages)
+			capture := policy.capture
+			var overlay string
+			plant := func(run RecordContext) {
+				overlay = filepath.Dir(run.Execution().Home)
+				for _, name := range []string{"home/.config/antigravity/login-state", "tmp/oauth-exchange"} {
+					path := filepath.Join(overlay, filepath.FromSlash(name))
+					require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o700))
+					require.NoError(t, os.WriteFile(path, []byte("synthetic-login-state"), 0o600))
+				}
+				require.NoError(t, os.Symlink(host, filepath.Join(overlay, "home", "caller-link")))
+			}
+			if fails {
+				policy.prepare = func(_ context.Context, run RecordContext, _ RecordProbeTracker) (tool.Object, error) {
+					plant(run)
+					return nil, errors.New("synthetic login failure")
+				}
+			} else {
+				policy.capture = func(ctx context.Context, run RecordContext) error {
+					plant(run)
+					return capture(ctx, run)
+				}
+			}
+			_, err := RunRecord(t.Context(), recordTransactionRequest(fixtureDir, 0), policy)
+			if fails {
+				require.ErrorContains(t, err, "synthetic login failure")
+			} else {
+				require.NoError(t, err)
+			}
+			require.NoDirExists(t, overlay)
+			require.FileExists(t, marker)
+			data, err := os.ReadFile(marker)
+			require.NoError(t, err)
+			require.Equal(t, "preserved", string(data))
+		})
+	}
+}
+
 func currentIDForTest(t *testing.T, fixtureDir string) string {
 	t.Helper()
 	fixture, err := OpenFixture(fixtureDir)

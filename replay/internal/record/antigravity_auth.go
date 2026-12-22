@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"time"
 
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 	"github.com/zoumo/agent-sdk-go/replay/internal/corpus"
@@ -27,28 +28,27 @@ func antigravityOfficialLoginEnvironment(values map[string]string) map[string]st
 	return filtered
 }
 
-func verifyAntigravityAuthentication(plan tool.Object, execution lifecycle.Execution) error {
+func verifyAntigravityAuthentication(plan tool.Object, receiptRoot string) error {
 	if err := corpus.ValidateAntigravityAuthMode(plan); err != nil {
 		return err
 	}
 	if !corpus.AntigravityOfficialLogin(plan) {
 		return nil
 	}
-	return corpus.ValidateAntigravityAuthentication(filepath.Dir(execution.Home), plan)
+	return corpus.ValidateAntigravityAuthentication(receiptRoot, plan)
 }
 
 // prepareAntigravityAuthentication runs only before an official capture. The
 // login is an interactive native CLI process outside the captured protocol.
-func prepareAntigravityAuthentication(ctx context.Context, plan tool.Object, execution lifecycle.Execution, connection string, allowLogin bool, openTerminal antigravityTerminalOpener) error {
+func prepareAntigravityAuthentication(ctx context.Context, plan tool.Object, execution lifecycle.Execution, receiptRoot, connection string, allowLogin bool, openTerminal antigravityTerminalOpener) error {
 	if err := corpus.ValidateAntigravityAuthMode(plan); err != nil {
 		return err
 	}
 	if !corpus.AntigravityOfficialLogin(plan) {
 		return nil
 	}
-	root := filepath.Dir(execution.Home)
-	if _, err := os.Stat(filepath.Join(root, corpus.AntigravityAuthenticationFile)); err == nil {
-		return corpus.ValidateAntigravityAuthentication(root, plan)
+	if _, err := os.Stat(filepath.Join(receiptRoot, corpus.AntigravityAuthenticationFile)); err == nil {
+		return corpus.ValidateAntigravityAuthentication(receiptRoot, plan)
 	} else if !os.IsNotExist(err) {
 		return err
 	}
@@ -96,10 +96,10 @@ func prepareAntigravityAuthentication(ctx context.Context, plan tool.Object, exe
 	if confirmed != 0 {
 		return errors.New("official-login did not become available after authentication")
 	}
-	if err := tool.WriteJSON(filepath.Join(root, corpus.AntigravityAuthenticationFile), receipt); err != nil {
+	if err := tool.WriteJSON(filepath.Join(receiptRoot, corpus.AntigravityAuthenticationFile), receipt); err != nil {
 		return err
 	}
-	return corpus.ValidateAntigravityAuthentication(root, plan)
+	return corpus.ValidateAntigravityAuthentication(receiptRoot, plan)
 }
 
 func antigravityLoginStatus(ctx context.Context, cli string, isolatedEnv map[string]string, cwd string) (int, error) {
@@ -125,7 +125,7 @@ func antigravityInteractiveLogin(ctx context.Context, cli string, isolatedEnv ma
 	cmd.Stdin = terminal
 	cmd.Stdout = terminal
 	cmd.Stderr = terminal
-	code, err := waitAuthenticationProcess(ctx, cmd)
+	code, err := waitInteractiveAuthenticationProcess(ctx, cmd)
 	if err != nil {
 		return nil, err
 	}
@@ -139,6 +139,40 @@ func antigravityInteractiveLogin(ctx context.Context, cli string, isolatedEnv ma
 		"exitCode":        code,
 		"args":            corpus.AntigravityLoginArgs(),
 	}, nil
+}
+
+func waitInteractiveAuthenticationProcess(ctx context.Context, cmd *exec.Cmd) (int, error) {
+	// The login CLI reads /dev/tty directly. Keep it in the caller's foreground
+	// process group so the terminal does not stop it with SIGTTIN. Cancellation
+	// signals only the direct child; signaling its inherited group would also
+	// signal the replay process and its caller's foreground job.
+	cmd.SysProcAttr = nil
+	if err := cmd.Start(); err != nil {
+		return 0, err
+	}
+	type processResult struct{ err error }
+	done := make(chan processResult, 1)
+	go func() { done <- processResult{err: cmd.Wait()} }()
+	select {
+	case result := <-done:
+		err := result.err
+		if err == nil {
+			return 0, nil
+		}
+		if exit, ok := onlyProcessExit(err); ok {
+			return exit.ExitCode(), nil
+		}
+		return 0, errors.New("official native authentication process did not settle")
+	case <-ctx.Done():
+		_ = cmd.Process.Signal(os.Interrupt)
+		select {
+		case <-done:
+		case <-time.After(3 * time.Second):
+			_ = cmd.Process.Kill()
+			<-done
+		}
+		return 0, ctx.Err()
+	}
 }
 
 func waitAuthenticationProcess(ctx context.Context, cmd *exec.Cmd) (int, error) {

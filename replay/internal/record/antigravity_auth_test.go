@@ -7,6 +7,9 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strconv"
+	"strings"
+	"syscall"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -29,8 +32,10 @@ func antigravityAuthFixture(t *testing.T) (tool.Object, lifecycle.Execution, str
 	require.NoError(t, err)
 	workspace := filepath.Join(root, "workspace")
 	home := filepath.Join(root, "home")
+	capture := filepath.Join(root, "capture")
 	require.NoError(t, os.MkdirAll(workspace, 0o700))
 	require.NoError(t, os.MkdirAll(home, 0o700))
+	require.NoError(t, os.MkdirAll(capture, 0o700))
 	cli := filepath.Join(root, "fixture-antigravity")
 	script := `#!/bin/sh
 case "$1 $2" in
@@ -46,6 +51,9 @@ case "$1 $2" in
     [ "$HOME" = "$TEST_EXPECTED_HOME" ] || exit 23
     [ "$XDG_CONFIG_HOME" = "$TEST_EXPECTED_HOME/.config" ] || exit 24
     [ "$(pwd -P)" = "$TEST_EXPECTED_WORKSPACE" ] || exit 25
+    if [ -n "${TEST_LOGIN_PGID_FILE:-}" ]; then
+      /bin/ps -o pgid= -p "$$" > "$TEST_LOGIN_PGID_FILE" || exit 28
+    fi
     printf 'fixture interactive output\n' >&2
     case "${TEST_LOGIN_MODE:-success}" in
       success) : > "$HOME/authenticated" ;;
@@ -92,14 +100,15 @@ func TestAntigravityOfficialLoginUsesExistingAuthentication(t *testing.T) {
 	plan, execution, root := antigravityAuthFixture(t)
 	require.NoError(t, os.WriteFile(filepath.Join(root, "home", "authenticated"), nil, 0o600))
 	calls := 0
-	err := prepareAntigravityAuthentication(context.Background(), plan, execution, "main", true, func() (io.ReadWriteCloser, error) {
+	err := prepareAntigravityAuthentication(context.Background(), plan, execution, filepath.Join(root, "capture"), "main", true, func() (io.ReadWriteCloser, error) {
 		calls++
 		return nil, errors.New("login must not open")
 	})
 	require.NoError(t, err)
 	require.Zero(t, calls)
-	receipt, err := os.ReadFile(filepath.Join(root, corpus.AntigravityAuthenticationFile))
+	receipt, err := os.ReadFile(filepath.Join(root, "capture", corpus.AntigravityAuthenticationFile))
 	require.NoError(t, err)
+	require.NoFileExists(t, filepath.Join(root, corpus.AntigravityAuthenticationFile))
 	require.Contains(t, string(receipt), `"loginInvoked": false`)
 	require.NotContains(t, string(receipt), "loginProcess")
 }
@@ -108,20 +117,35 @@ func TestAntigravityOfficialLoginRunsNativeLoginOutsideCapture(t *testing.T) {
 	plan, execution, root := antigravityAuthFixture(t)
 	terminal := &fixtureTerminal{}
 	calls := 0
-	err := prepareAntigravityAuthentication(context.Background(), plan, execution, "main", true, func() (io.ReadWriteCloser, error) {
+	err := prepareAntigravityAuthentication(context.Background(), plan, execution, filepath.Join(root, "capture"), "main", true, func() (io.ReadWriteCloser, error) {
 		calls++
 		return terminal, nil
 	})
 	require.NoError(t, err)
 	require.Equal(t, 1, calls)
 	require.Contains(t, terminal.String(), "fixture interactive output")
-	require.NoError(t, corpus.ValidateAntigravityAuthentication(root, plan))
-	receipt, err := os.ReadFile(filepath.Join(root, corpus.AntigravityAuthenticationFile))
+	require.NoError(t, corpus.ValidateAntigravityAuthentication(filepath.Join(root, "capture"), plan))
+	receipt, err := os.ReadFile(filepath.Join(root, "capture", corpus.AntigravityAuthenticationFile))
 	require.NoError(t, err)
 	require.NotContains(t, string(receipt), "fixture interactive output")
 	require.NotContains(t, string(receipt), "synthetic-routing-value")
 	require.NotContains(t, string(receipt), "fixture.invalid")
 	require.Equal(t, []string{"acp", "--login", "--disable-telemetry"}, corpus.AntigravityLoginArgs())
+}
+
+func TestAntigravityOfficialLoginKeepsTheCallersForegroundProcessGroup(t *testing.T) {
+	plan, execution, root := antigravityAuthFixture(t)
+	pgidPath := filepath.Join(root, "login.pgid")
+	execution.RuntimeEnv["TEST_LOGIN_PGID_FILE"] = pgidPath
+	err := prepareAntigravityAuthentication(context.Background(), plan, execution, filepath.Join(root, "capture"), "main", true, func() (io.ReadWriteCloser, error) {
+		return &fixtureTerminal{}, nil
+	})
+	require.NoError(t, err)
+	data, err := os.ReadFile(pgidPath)
+	require.NoError(t, err)
+	pgid, err := strconv.Atoi(strings.TrimSpace(string(data)))
+	require.NoError(t, err)
+	require.Equal(t, syscall.Getpgrp(), pgid)
 }
 
 func TestAntigravityOfficialLoginRequiresTerminalProgressAndReuse(t *testing.T) {
@@ -165,9 +189,9 @@ func TestAntigravityOfficialLoginRequiresTerminalProgressAndReuse(t *testing.T) 
 			if opener == nil {
 				opener = func() (io.ReadWriteCloser, error) { return &fixtureTerminal{}, nil }
 			}
-			err := prepareAntigravityAuthentication(context.Background(), plan, execution, "main", true, opener)
+			err := prepareAntigravityAuthentication(context.Background(), plan, execution, filepath.Join(root, "capture"), "main", true, opener)
 			require.ErrorContains(t, err, testCase.err)
-			_, statErr := os.Stat(filepath.Join(root, corpus.AntigravityAuthenticationFile))
+			_, statErr := os.Stat(filepath.Join(root, "capture", corpus.AntigravityAuthenticationFile))
 			require.ErrorIs(t, statErr, os.ErrNotExist)
 		})
 	}
@@ -175,9 +199,9 @@ func TestAntigravityOfficialLoginRequiresTerminalProgressAndReuse(t *testing.T) 
 
 func TestAntigravityOfficialLoginIsNotRepeatedForProbe(t *testing.T) {
 	plan, execution, root := antigravityAuthFixture(t)
-	err := prepareAntigravityAuthentication(context.Background(), plan, execution, "probe", false, nil)
+	err := prepareAntigravityAuthentication(context.Background(), plan, execution, filepath.Join(root, "capture"), "probe", false, nil)
 	require.ErrorContains(t, err, "requires its prepared main authentication receipt")
-	_, statErr := os.Stat(filepath.Join(root, corpus.AntigravityAuthenticationFile))
+	_, statErr := os.Stat(filepath.Join(root, "capture", corpus.AntigravityAuthenticationFile))
 	require.ErrorIs(t, statErr, os.ErrNotExist)
 }
 

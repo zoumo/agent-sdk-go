@@ -71,7 +71,8 @@ func (r *OfficialRun) settleIncompleteRecord(indexed *IndexExecution, journal to
 	}
 	if err := errors.Join(run.restoreFailedRecordSeed(), run.restoreRoutes(),
 		scrubExecutionAuthentication(run.fixture, run.overlayRoot),
-		removeFileIfExists(filepath.Join(run.overlayRoot, recordTargetFile))); err != nil {
+		removeFileIfExists(filepath.Join(run.overlayRoot, recordTargetFile)),
+		removeExecutionOverlay(run.fixtureDir, run.execution.ExecutionID, run.overlayRoot)); err != nil {
 		return err
 	}
 	indexed.Status, indexed.UpdatedAt = "failed", now()

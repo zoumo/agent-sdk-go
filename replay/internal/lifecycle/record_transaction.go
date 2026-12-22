@@ -189,7 +189,8 @@ func (r *recordTransaction) settleConnection(status string) (ready, passed bool,
 func (r *recordTransaction) fail() error {
 	return errors.Join(r.restoreFailedRecordSeed(),
 		failTransaction(r.fixture, r.fixtureDir, "record", r.execution.ExecutionID, r.overlayRoot, r.restoreRoutes),
-		removeFileIfExists(filepath.Join(r.overlayRoot, recordTargetFile)))
+		removeFileIfExists(filepath.Join(r.overlayRoot, recordTargetFile)),
+		removeExecutionOverlay(r.fixtureDir, r.execution.ExecutionID, r.overlayRoot))
 }
 
 func (r *recordTransaction) restoreFailedRecordSeed() error {
@@ -372,7 +373,8 @@ func (r *recordTransaction) finishPublication() error {
 		}
 		return errors.New("record execution absent from index")
 	}), r.restoreRoutes(), scrubExecutionAuthentication(r.fixture, r.overlayRoot),
-		removeFileIfExists(filepath.Join(r.overlayRoot, recordTargetFile)), RefreshRoutes(r.fixture))
+		removeFileIfExists(filepath.Join(r.overlayRoot, recordTargetFile)), RefreshRoutes(r.fixture),
+		removeExecutionOverlay(r.fixtureDir, r.execution.ExecutionID, r.overlayRoot))
 }
 
 // RunRecord owns one record connection from allocation or join through result

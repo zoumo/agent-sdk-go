@@ -363,7 +363,7 @@ func validatePackagePreparation(root, executionID string, material Material) err
 	if err := ValidateAntigravityAuthBinding(plan, prepared, isolation); err != nil {
 		return err
 	}
-	if err := ValidateAntigravityAuthentication(root, plan); err != nil {
+	if err := ValidateAntigravityAuthentication(filepath.Join(root, "material"), plan); err != nil {
 		return err
 	}
 	for name, file := range map[string]string{"execution": "execution.json", "preparedPlan": "prepared-plan.json"} {

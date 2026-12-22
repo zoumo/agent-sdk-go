@@ -86,6 +86,7 @@ func TestExecutionStartUsesFirstMainProgressAfterResume(t *testing.T) {
 }
 
 func TestExecutionStartRejectsProgressAfterInterrupt(t *testing.T) {
+	const acpStopReasonCancelled = "cancelled" //nolint:misspell // ACP prompt stop reason.
 	s, p, ctx := runningSession(t)
 	stream, err := s.Events()
 	require.NoError(t, err)
@@ -99,7 +100,7 @@ func TestExecutionStartRejectsProgressAfterInterrupt(t *testing.T) {
 
 	textHistoryUpdate(t, p, "agent_message_chunk", "preempted")
 	nextEvent(t, ctx, stream, agent.EventAgentMessageChunk)
-	p.reply(t, request, map[string]any{"stopReason": "cancelled"})
+	p.reply(t, request, map[string]any{"stopReason": acpStopReasonCancelled})
 	idle := nextEvent(t, ctx, stream, agent.EventSessionStateUpdate)
 	assert.Equal(t, agent.StateIdle, idle.Payload.(agent.StateUpdatePayload).State)
 }

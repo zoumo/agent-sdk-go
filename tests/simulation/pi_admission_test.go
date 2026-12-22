@@ -81,6 +81,9 @@ func TestPiAdmissionReplaysControlledConnections(t *testing.T) {
 			root := t.TempDir()
 			fixture := syntheticPiFixture(t, root, tc.id, tc.profile, main, probe)
 			plan := map[string]any{"provider": "pi", "caseId": "SDK-CASE-" + tc.id, "piAdmission": true, "prompts": tc.prompts, "driverProfile": tc.profile}
+			if tc.id == "044" {
+				plan["model"] = "fixture/group/free-worker"
+			}
 			if tc.id == "045" {
 				plan["scenario"] = map[string]any{"parameters": map[string]any{"additionalSystemPrompt": map[string]any{
 					"open": "Reply with only CEDAR_OPEN_045.", "resume": "Reply with only WILLOW_RESUME_045.",
@@ -133,6 +136,9 @@ func syntheticPiFixture(t *testing.T, root, id, profile string, main, probe *piF
 	source, err := mocktest.Capture(root, "pi", main.Bytes(), mocktest.Options{})
 	require.NoError(t, err)
 	plan := map[string]any{"provider": "pi", "caseId": "SDK-CASE-" + id, "driverProfile": profile, "provenance": "synthetic"}
+	if id == "044" {
+		plan["model"] = "fixture/group/free-worker"
+	}
 	planPath := filepath.Join(source, "plan.json")
 	require.NoError(t, writeJSON(planPath, plan))
 	var manifest map[string]any

@@ -224,6 +224,94 @@ func TestFinalMessageRequiresAttributableChunkSegment(t *testing.T) {
 	}
 }
 
+func TestFinalMessageUsesAdjacentNativeMessageIDs(t *testing.T) {
+	type chunk struct {
+		messageID string
+		text      string
+		child     bool
+	}
+	for _, tc := range []struct {
+		name        string
+		chunks      []chunk
+		startAt     int
+		wantContent []string
+	}{
+		{
+			name: "main-id-gap-main",
+			chunks: []chunk{
+				{messageID: "A", text: "first"},
+				{text: "second"},
+				{messageID: "B", text: "third"},
+			},
+			startAt:     0,
+			wantContent: []string{"first", "second", "third"},
+		},
+		{
+			name: "child-gap-main",
+			chunks: []chunk{
+				{messageID: "A", text: "child task", child: true},
+				{text: "still same segment"},
+				{messageID: "B", text: "main progress"},
+			},
+			startAt: 1,
+		},
+	} {
+		for _, mode := range []struct {
+			name     string
+			disabled bool
+		}{{"native", false}, {"business-only", true}} {
+			t.Run(mode.name+"/"+tc.name, func(t *testing.T) {
+				s, p, stream, ctx := openAttributionTestSession(t, mode.disabled)
+				_, err := s.StartOrSteer(ctx, textInput("continue"))
+				require.NoError(t, err)
+				request := p.next(t, ctx, "session/prompt")
+
+				chunks := make([]agent.MessageChunk, 0, len(tc.chunks))
+				for i, part := range tc.chunks {
+					update := map[string]any{
+						"sessionUpdate": "agent_message_chunk",
+						"content":       map[string]any{"type": "text", "text": part.text},
+					}
+					if part.messageID != "" {
+						update["messageId"] = part.messageID
+					}
+					if part.child {
+						update["_meta"] = map[string]any{"parentToolCallId": "child-call"}
+					}
+					p.update(t, update)
+					if i == tc.startAt {
+						if !mode.disabled {
+							nextNativeEvent(t, ctx, stream, agent.NativeEventExpanded)
+						}
+						assertRunning(t, ctx, stream, agent.StateUnknown)
+					}
+					chunks = append(chunks, nextEvent(t, ctx, stream, agent.EventAgentMessageChunk).Payload.(agent.MessageChunk))
+				}
+
+				p.reply(t, request, map[string]any{"stopReason": "end_turn"})
+				if len(tc.wantContent) != 0 {
+					if !mode.disabled {
+						nextNativeEvent(t, ctx, stream, agent.NativeEventExpanded)
+					}
+					message := nextEvent(t, ctx, stream, agent.EventAgentMessage).Payload.(agent.AgentMessage)
+					assert.Equal(t, chunks[0].MessageID, message.MessageID)
+					got := make([]string, 0, len(message.Content))
+					for _, block := range message.Content {
+						require.NotNil(t, block.Text)
+						got = append(got, block.Text.Text)
+					}
+					assert.Equal(t, tc.wantContent, got)
+					for _, part := range chunks[1:] {
+						assert.Equal(t, chunks[0].MessageID, part.MessageID)
+					}
+				}
+				idle := nextEvent(t, ctx, stream, agent.EventSessionStateUpdate)
+				assert.Equal(t, agent.StateIdle, idle.Payload.(agent.StateUpdatePayload).State)
+			})
+		}
+	}
+}
+
 func acceptAttributionChunk(
 	t *testing.T, ctx context.Context, p *peer, stream agent.EventStream,
 	disabled bool, raw string, starts bool,

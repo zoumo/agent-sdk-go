@@ -106,7 +106,7 @@ func (b *projectedBlock) UnmarshalJSON(data []byte) error {
 type messagePreview struct {
 	kind         string
 	id           string
-	messageID    string
+	messageID    string // Native ID of the immediately preceding chunk.
 	prompt       *antigravitycontrol.PromptWriteState
 	content      []agent.ContentBlock
 	attributable bool
@@ -243,9 +243,9 @@ func (s *session) previewForChunk(
 			kind: kind, id: rand.Text(), messageID: messageID, prompt: prompt, attributable: attributable,
 		}
 	} else {
-		if s.preview.messageID == "" {
-			s.preview.messageID = messageID
-		}
+		// Segment boundaries compare directly adjacent chunks. A missing ID
+		// still becomes the adjacent state, without starting a new segment.
+		s.preview.messageID = messageID
 		if !attributable {
 			// An unattributed chunk makes the whole segment unavailable as a
 			// complete main response, including later chunks with the same ID.

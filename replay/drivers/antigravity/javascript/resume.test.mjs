@@ -34,17 +34,21 @@ assert.equal(index, steps.length, 'peer closed before consuming every expected f
 if (!resume) writeFileSync(mainExited, '');
 `;
 
-function exercise(t, { replay, declared, expectedEffort, readback, continued }) {
+function exercise(t, options) {
+    const { replay, declared, expectedEffort, readback, continued } = options;
     const root = mkdtempSync(join(tmpdir(), 'antigravity-resume-'));
     t.after(() => rmSync(root, { recursive: true, force: true }));
     const workspace = join(root, 'workspace');
     mkdirSync(workspace);
+    const selectedCase = options.caseId ?? caseId;
+    const selectedProfile = options.profile ?? 'ordinary-resume';
+    const officialLogin = options.authMode === 'official-login';
     const cwd = replay ? '/replay/workspace' : workspace;
     const modelOption = { id: 'model', currentValue: model };
     const setup = [
         ['initialize', { protocolVersion: 1, clientCapabilities: { elicitation: { form: {} } } },
-            { protocolVersion: 1, authMethods: [{ id: 'gemini-api-key' }] }],
-        ['authenticate', { methodId: 'gemini-api-key' }, {}],
+            { protocolVersion: 1, authMethods: [{ id: officialLogin ? 'oauth-personal' : 'gemini-api-key' }] }],
+        ...(officialLogin ? [] : [['authenticate', { methodId: 'gemini-api-key' }, {}]]),
     ];
     const configure = [
         ['session/set_mode', { sessionId, modeId: 'default' }, {}],
@@ -69,13 +73,14 @@ function exercise(t, { replay, declared, expectedEffort, readback, continued }) 
         JSON.stringify({ steps, mainExited: join(root, 'main-exited'), resume })] });
     const put = (name, value) => writeFileSync(join(root, name), JSON.stringify(value));
     put('case.json', {
-        provider: 'antigravity', caseId, storyId: 'SDK-US-001', driverProfile: 'ordinary-resume', prompts, model,
-        scenario: { caseId, mode: 'live-selected-path' }, ...(declared && { reasoningEffort: 'medium' }),
+        provider: 'antigravity', caseId: selectedCase, storyId: 'SDK-US-001', driverProfile: selectedProfile, prompts, model,
+        scenario: { caseId: selectedCase, mode: 'live-selected-path' }, ...(declared && { reasoningEffort: 'medium' }),
+        ...(Object.hasOwn(options, 'authMode') && { authMode: options.authMode }),
     });
     put('runtime.json', { schemaVersion: 1, replay, workspace, recordedWorkspace: cwd,
         root, home: root, config: root, raw: root, tmp: root, output: root,
         peer: { ...peer(main, false), probe: peer(probe, true) } });
-    put('request.json', { case: caseId, materials: root, runtime: join(root, 'runtime.json') });
+    put('request.json', { case: selectedCase, materials: root, runtime: join(root, 'runtime.json') });
     execFileSync(process.execPath, [cli, '--request', join(root, 'request.json')], { timeout: 15_000 });
     return JSON.parse(readFileSync(join(root, replay ? 'replay-report.json' : 'report.json'), 'utf8'));
 }
@@ -95,7 +100,18 @@ test('044 record and new strict replay set and read back resume effort before pr
     }
 });
 
-test('044 historical strict replay retains the original requests', t => {
+test('044 official-login record and strict replay skip authentication on both connections', t => {
+    for (const replay of [false, true]) {
+        const report = exercise(t, { replay, declared: replay, expectedEffort: true, readback: effortReadback,
+            continued: true, authMode: 'official-login' });
+        assert.equal(report.status, 'passed');
+        assert.equal(report.resumedSessionId, sessionId);
+        assert.deepEqual(report.resumedConfiguration, { sessionId, model, effort: 'medium' });
+        assert.equal(report.turns.length, 2);
+    }
+});
+
+test('044 historical strict replay retains API-key authentication and the original requests', t => {
     const report = exercise(t, { replay: true, continued: true });
     assert.equal(report.status, 'passed');
     assert.equal(report.resumedSessionId, sessionId);
@@ -114,4 +130,16 @@ test('044 mismatched effort or model readback prevents the resumed prompt', t =>
         assert.match(report.gaps[0], /resume effort receipt/);
         assert.equal(report.turns.length, 1);
     }
+});
+
+test('official-login is restricted to 044 and unknown authentication modes are rejected', t => {
+    assert.throws(() => exercise(t, { replay: false, authMode: 'interactive' }), error => {
+        assert.match(String(error.stderr), /unsupported Antigravity authMode/);
+        return true;
+    });
+    assert.throws(() => exercise(t, { replay: false, caseId: 'SDK-CASE-043', profile: 'main-history-read',
+        authMode: 'official-login' }), error => {
+        assert.match(String(error.stderr), /official login is only supported for SDK-CASE-044/);
+        return true;
+    });
 });

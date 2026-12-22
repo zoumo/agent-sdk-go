@@ -1,0 +1,35 @@
+replay/drivers/codex/rust/src/admission.rs
+  s_7bfc49f38f2e3e::t_586f6511236154 1-3,82-97,104-108,111,154,210-211
+  s_7bfc49f38f2e3e::t_a4a3d8fcc4d733 212
+replay/internal/native/environment.go
+  s_a00eb3377918e1::t_37beb68878a382 147-156
+replay/internal/native/environment_test.go
+  s_a00eb3377918e1::t_e972a3a92bbb9b 6,178-203
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "5768c1cd7df1ce5fa267ecd285d11836b51a4763",
+  "prompts": {},
+  "sessions": {
+    "s_7bfc49f38f2e3e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29ce2-7385-7133-97cd-d5cc694229a0",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_a00eb3377918e1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29ce8-bf00-7850-8335-c0a02249d0b0",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_586f6511236154": 3
+  }
+}

@@ -141,6 +141,11 @@ func (s *mcpScenario) turn(ctx context.Context, session agent.Session, stream ag
 		if event.SessionID != session.ID() {
 			return errors.New("antigravity MCP: event has the wrong session identity")
 		}
+		if s.transport != "" && (event.Type() == agent.EventAgentToolCall || event.Type() == agent.EventAgentToolResult) {
+			if err := json.NewEncoder(out).Encode(event); err != nil {
+				return err
+			}
+		}
 		switch payload := event.Payload.(type) {
 		case agent.MessageChunk:
 			for _, block := range payload.Content {
@@ -214,6 +219,12 @@ func (s *mcpScenario) turn(ctx context.Context, session agent.Session, stream ag
 			}
 			if s.transport != "" {
 				return writeAntigravityChecks(out, "tool-call", "tool-result", "execution-result")
+			}
+			if first {
+				if s.approvalRequired {
+					return writeAntigravityChecks(out, "origin", "answer", "result")
+				}
+				return writeAntigravityChecks(out, "native-request", "answer", "outcome")
 			}
 			return nil
 		}

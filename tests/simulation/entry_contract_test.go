@@ -45,7 +45,7 @@ func TestGoTestLongOutputArchivesClaudeHistory(t *testing.T) {
 	require.Greater(t, len(output), 200)
 	command := exec.CommandContext(t.Context(), os.Args[0],
 		"-test.run=^TestSimulationCase$", "-test.v",
-		"-simulation.provider=claude", "-simulation.case=SDK-CASE-029", "-simulation.output="+output)
+		"-simulation.provider=claude", "-simulation.case=delegation.observe-inherited-model", "-simulation.output="+output)
 	log, err := command.CombinedOutput()
 	require.NoError(t, err, string(log))
 	require.Contains(t, string(log), "Simulation artifacts: "+output)

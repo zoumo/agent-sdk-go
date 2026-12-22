@@ -68,15 +68,22 @@ agent-replay catalog --agent codex --sdk-revision "$SDK_SHA" \
   --coverage /absolute/gate/coverage.json
 ```
 
-Add `--query` with a behavior name, key, or legacy ID to narrow the view. The
+Add `--query` with a behavior name, key, or variant to narrow the view. The
 SDK column shows unverified when a matching full-matrix result is unavailable.
 The table links to the versioned report and names each row's archived summary.
 Use that archive to inspect the actual assertions and Replay executions.
 
 Check `scope`, `sdkRevision`, `contractVersion`, `admissionVersion`, and
 `admissionSHA256` before using a report. The full-matrix report can qualify a
-release when `admission.status` is `passed` and all of those values match the
+release when both `admission.status` and `regression.status` are `passed` and all of those values match the
 intended run. The release obligations come from the [admission manifest](../../replay/data/behavior/admission-v1.1.json).
+
+The [commitment list](commitments.json) preserves provider, behavior, variant
+and assertion IDs across changes to admission. Review additions to support
+commitments alongside the catalog. A committed item outside admission counts
+toward `matrix.regressionSlots`. Inspect `regression.blockers` for missing
+evidence, binding downgrades and failed assertions. The full matrix enforces
+both verdicts in normal and race CI.
 
 - **`coverage.json`** lists each provider, behavior, and variant. The `caseId`
   identifies the original fixture. Each entry in `assertions` names the required

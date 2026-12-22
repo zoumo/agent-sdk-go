@@ -100,6 +100,10 @@ func readClaudeBehaviorAssertions(selected replay.BehaviorSelection, run runResu
 		trace.lifecycle(selected.Case)
 	case "tools.call-external-mcp":
 		err = trace.mcp(selected.Variant)
+	default:
+		extra := observations{runID: run.RunID}
+		err = extra.regression(selected, run)
+		return extra.assertions, err
 	}
 	return trace.assertions, err
 }

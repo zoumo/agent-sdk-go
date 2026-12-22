@@ -19,7 +19,7 @@ var (
 	simulationOutput    = flag.String("simulation.output", "", "New absolute directory for archived simulation evidence")
 	simulationRecording = flag.String("simulation.recording", "", "Absolute external capture; cannot fill builtin gate coverage")
 	simulationProvider  = flag.String("simulation.provider", "codex", "Provider for TestSimulationCase")
-	simulationCase      = flag.String("simulation.case", "SDK-CASE-001", "Behavior key, qualified case[variant], or unambiguous legacy ID")
+	simulationCase      = flag.String("simulation.case", "conversation.follow-up", "Behavior key or qualified case[variant]")
 	simulationVariant   = flag.String("simulation.variant", "", "Variant of the selected behavior")
 	simulationJobs      = flag.Int("simulation.jobs", 2, "Concurrent gate cases")
 	simulationTimeout   = flag.Duration("simulation.timeout", 30*time.Second, "Per-case deadline")
@@ -61,6 +61,8 @@ func TestSimulationGate(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "passed", report.Admission.Status)
 	require.Empty(t, report.Admission.Blockers)
+	require.Equal(t, "passed", report.Regression.Status)
+	require.Empty(t, report.Regression.Blockers)
 }
 
 func TestSimulationCase(t *testing.T) {

@@ -1,0 +1,365 @@
+package simulate
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/replay"
+)
+
+type observations struct {
+	runID      string
+	assertions []replay.BehaviorAssertion
+}
+
+func (o *observations) add(id, source string) {
+	o.assertions = append(o.assertions, replay.BehaviorAssertion{ID: id, ExecutionID: o.runID, Observation: source})
+}
+
+func readRecords(path string, visit func(int, json.RawMessage) error) error {
+	file, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+	decoder := json.NewDecoder(file)
+	for index := 1; ; index++ {
+		var row json.RawMessage
+		err := decoder.Decode(&row)
+		if errors.Is(err, io.EOF) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if err := visit(index, row); err != nil {
+			return err
+		}
+	}
+}
+
+type toolIdentityKey struct {
+	session, id, name string
+	provider          agent.ToolProvider
+	kind              agent.ToolKind
+}
+
+type lifecycle struct {
+	calls    map[toolIdentityKey]string
+	terminal map[toolIdentityKey]agent.Event
+}
+
+func (l *lifecycle) observe(event agent.Event) {
+	if event.SessionID == "" || event.EventID == "" || event.Replay != nil {
+		return
+	}
+	switch v := event.Payload.(type) {
+	case agent.ToolCallPayload:
+		if v.ToolCallID == "" || v.ToolName == "" || v.Kind == "" || (v.Provider != "mcp" && !strings.HasPrefix(string(v.Provider), "mcp:")) {
+			return
+		}
+		if l.calls == nil {
+			l.calls = map[toolIdentityKey]string{}
+			l.terminal = map[toolIdentityKey]agent.Event{}
+		}
+		key := toolIdentityKey{event.SessionID, v.ToolCallID, v.ToolName, v.Provider, v.Kind}
+		l.calls[key] = event.EventID
+	case agent.ToolResultPayload:
+		key := toolIdentityKey{event.SessionID, v.ToolCallID, v.ToolName, v.Provider, v.Kind}
+		call := l.calls[key]
+		if call != "" && call != event.EventID && (v.Status == "completed" || v.Status == "failed" || v.Status == "declined") {
+			l.terminal[key] = event
+		}
+	}
+}
+
+func agentEvents(dir string) ([]agent.Event, error) {
+	var events []agent.Event
+	err := readRecords(filepath.Join(dir, "deliveries.jsonl"), func(_ int, raw json.RawMessage) error {
+		var header struct {
+			Type  string
+			Event json.RawMessage
+		}
+		if err := json.Unmarshal(raw, &header); err != nil {
+			return err
+		}
+		if len(header.Event) > 0 {
+			raw = header.Event
+		} else if header.Type != "session.state_update" && header.Type != "session.error" && header.Type != "agent.message" && header.Type != "agent.tool_call" && header.Type != "agent.tool_result" {
+			return nil
+		}
+		var event agent.Event
+		if err := json.Unmarshal(raw, &event); err != nil {
+			return err
+		}
+		if event.EventID != "" && event.SessionID != "" && event.Replay == nil {
+			events = append(events, event)
+		}
+		return nil
+	})
+	return events, err
+}
+
+func (o *observations) observeAgent(selected replay.BehaviorSelection, dir, expectedSession string) error {
+	events, err := agentEvents(dir)
+	if err != nil {
+		return err
+	}
+	var tools lifecycle
+	var start, message, session, failed string
+	for _, event := range events {
+		if expectedSession != "" && event.SessionID != expectedSession {
+			continue
+		}
+		tools.observe(event)
+		switch v := event.Payload.(type) {
+		case agent.StateUpdatePayload:
+			if v.State == agent.StateRunning && start == "" {
+				start = event.EventID
+				session = event.SessionID
+			}
+			if v.State != agent.StateIdle || event.SessionID != session || (start == "" && message == "") {
+				continue
+			}
+			if selected.Case == "session.interrupt-after-progress" && start != "" && v.Error != nil && v.Error.Message != "" && (v.StopReason == "failed" || v.StopReason == "error") {
+				o.add("execution-failure", "sdk/deliveries.jsonl#eventId="+event.EventID)
+				return nil
+			}
+			if selected.Case == "session.resume-with-context" && message != "" && v.Error == nil && failed == "" && (v.StopReason == "" || v.StopReason == "end_turn" || v.StopReason == "completed" || v.StopReason == "stop") {
+				if start != "" {
+					o.add("execution-start", "sdk/deliveries.jsonl#eventId="+start)
+				}
+				o.add("agent-message", "sdk/deliveries.jsonl#eventId="+message)
+				o.add("execution-end", "sdk/deliveries.jsonl#eventId="+event.EventID)
+				return nil
+			}
+			start, message, failed, session = "", "", "", ""
+		case agent.SessionErrorPayload:
+			if event.SessionID == session && v.Message != "" {
+				failed = event.EventID
+			}
+		case agent.AgentMessage:
+			if session == "" && selected.Provider == "antigravity" {
+				session = event.SessionID
+			}
+			if event.SessionID == session && strings.TrimSpace(behaviorText(v.Content)) == "marble-river-617" {
+				message = event.EventID
+			}
+		}
+	}
+	if selected.Case == "tools.call-external-mcp" {
+		records, err := readClaudeBehaviorJSONLines[nativeRecord](filepath.Join(dir, "raw", "raw.jsonl"))
+		if err != nil {
+			return err
+		}
+		for key, end := range tools.terminal {
+			start, terminal := nativeTrace(records).toolPair(selected.Provider, key, end.Payload.(agent.ToolResultPayload).Status)
+			if terminal.Ordinal == 0 {
+				continue
+			}
+			o.add("native-lifecycle", fmt.Sprintf("sdk/deliveries.jsonl#session=%s&toolCallId=%s&events=%s,%s; sdk/raw/raw.jsonl#ordinals=%d,%d", key.session, key.id, tools.calls[key], end.EventID, start.Ordinal, terminal.Ordinal))
+			break
+		}
+	}
+	return nil
+}
+
+func (o *observations) resumeConfiguration(s replay.BehaviorSelection, dir string, run runResult) error {
+	var runtime struct{ ProtocolCwd string }
+	var plan struct {
+		Project, Model string
+		Args           []string
+		Scenario       struct{ Parameters struct{ Effort string } }
+	}
+	if err := readJSON(filepath.Join(dir, "runtime.json"), &runtime); err != nil {
+		return err
+	}
+	if err := readJSON(filepath.Join(dir, "plan.json"), &plan); err != nil {
+		return err
+	}
+	if !run.Replay.passed(run.RunID) || !businessPassed(run.Business) {
+		return nil
+	}
+	o.add("headless-start", "sdk/raw/raw.jsonl#main")
+	if !filepath.IsAbs(runtime.ProtocolCwd) || !filepath.IsAbs(plan.Project) {
+		return nil
+	}
+	model, effort := plan.Model != "", plan.Scenario.Parameters.Effort != ""
+	var session string
+	probe := "remote-probe"
+	source := "sdk/raw/raw.jsonl"
+	if s.Provider == "codex" {
+		probe = ""
+	} else {
+		source += "; sdk/remote-probe/raw/raw.jsonl"
+	}
+	for i, path := range []string{"", probe} {
+		records, err := readClaudeBehaviorJSONLines[nativeRecord](filepath.Join(dir, path, "raw", "raw.jsonl"))
+		if err != nil {
+			return err
+		}
+		t := nativeTrace(records)
+		var id string
+		switch s.Provider {
+		case "pi":
+			// piPeerOutput validates the explicit command line on each connection.
+			// Independently require the native state before the first prompt.
+			for _, r := range t {
+				if r.method() == "prompt" {
+					break
+				}
+				data := codexObject(r.Wire["data"])
+				if r.method() != "response" || r.Wire["command"] != "get_state" || r.Wire["success"] != true {
+					continue
+				}
+				id = codexString(data["sessionId"])
+				current := codexObject(data["model"])
+				model = model && codexString(current["provider"])+"/"+codexString(current["id"]) == plan.Model
+				effort = effort && data["thinkingLevel"] == plan.Scenario.Parameters.Effort
+				break
+			}
+		case "codex":
+			req := t.find([]string{"thread/start", "thread/resume"}[i], 0)
+			p := req.params()
+			id = codexString(codexObject(t.reply(req).response()["thread"])["id"])
+			if p["cwd"] != plan.Project || i == 1 && p["threadId"] != session {
+				return nil
+			}
+			model = model && p["model"] == plan.Model && t.reply(req).response()["model"] == plan.Model
+			effort = effort && codexObject(p["config"])["model_reasoning_effort"] == plan.Scenario.Parameters.Effort && t.reply(req).response()["reasoningEffort"] == plan.Scenario.Parameters.Effort
+		case "antigravity":
+			req := t.find([]string{"session/new", "session/resume"}[i], 0)
+			if req.params()["cwd"] != plan.Project || t.reply(req).Ordinal == 0 {
+				return nil
+			}
+			id = codexString(t.reply(req).response()["sessionId"])
+			if i == 1 {
+				id = codexString(req.params()["sessionId"])
+			}
+			settings := map[string]string{}
+			for _, r := range t {
+				if r.method() == "session/prompt" {
+					break
+				}
+				if r.method() == "session/set_config_option" && r.params()["sessionId"] == id {
+					key := codexString(r.params()["configId"])
+					for _, option := range codexArray(t.reply(r).response()["configOptions"]) {
+						value := codexObject(option)
+						if value["id"] == key && value["currentValue"] == r.params()["value"] {
+							settings[key] = codexString(value["currentValue"])
+						}
+					}
+				}
+			}
+			model = model && settings["model"] == plan.Model
+			effort = effort && settings["thought_level"] == plan.Scenario.Parameters.Effort
+		case "claude":
+			for _, r := range t {
+				if r.Wire["subtype"] != "init" {
+					continue
+				}
+				if !filepath.IsAbs(codexString(r.Wire["cwd"])) {
+					return nil
+				}
+				id = codexString(r.Wire["session_id"])
+				model = model && r.Wire["model"] == plan.Model && exactClaudeArg(plan.Args, "--model", plan.Model)
+				settings := t.reply(t.find("get_settings", 0))
+				applied := codexString(codexObject(settings.response()["applied"])["effort"])
+				effort = effort && settings.Ordinal > 0 && settings.Ordinal < t.find("user", 0).Ordinal && applied == plan.Scenario.Parameters.Effort && exactClaudeArg(plan.Args, "--effort", applied)
+				break
+			}
+		}
+		if id == "" || i == 1 && id != session {
+			return nil
+		}
+		session = id
+	}
+	source += "#session=" + session
+	o.add("absolute-cwd", source)
+	if model {
+		o.add("resume-model", source)
+	}
+	if effort {
+		o.add("resume-effort", source)
+	}
+	return o.observeAgent(s, dir, session)
+}
+
+// Match both SDK events against native frames. An SDK-only terminal after
+// transport loss cannot complete the pair.
+func (t nativeTrace) toolPair(provider string, key toolIdentityKey, status string) (nativeRecord, nativeRecord) {
+	var start nativeRecord
+	var piSession string
+	for _, r := range t {
+		if r.Direction != "s2c" {
+			continue
+		}
+		p := r.params()
+		var begin bool
+		var end string
+		switch provider {
+		case "pi":
+			if id := codexString(codexObject(r.Wire["data"])["sessionId"]); id != "" {
+				piSession = id
+			}
+			if piSession != key.session || r.Wire["toolCallId"] != key.id || r.Wire["toolName"] != key.name || key.name != "mcp__fixture__replay_token" {
+				continue
+			}
+			begin = r.method() == "tool_execution_start"
+			if r.method() == "tool_execution_end" {
+				end = toolEndStatus(r.Wire["isError"])
+			}
+		case "claude":
+			if r.Wire["session_id"] != key.session {
+				continue
+			}
+			for _, block := range codexArray(codexObject(r.Wire["message"])["content"]) {
+				v := codexObject(block)
+				if r.method() == "assistant" && v["type"] == "tool_use" && v["id"] == key.id && v["name"] == "mcp__fixture__replay_token" && (key.name == v["name"] || key.name == "replay_token") {
+					begin = true
+				}
+				if r.method() == "user" && v["type"] == "tool_result" && v["tool_use_id"] == key.id {
+					end = toolEndStatus(v["is_error"])
+				}
+			}
+		case "codex":
+			item := codexObject(p["item"])
+			if p["threadId"] != key.session || item["type"] != "mcpToolCall" || item["id"] != key.id || item["tool"] != key.name || key.name != "replay_token" || "mcp:"+codexString(item["server"]) != string(key.provider) {
+				continue
+			}
+			begin = r.method() == "item/started" && item["status"] == "inProgress"
+			if r.method() == "item/completed" && p["turnId"] == start.params()["turnId"] && codexString(p["turnId"]) != "" {
+				end = codexString(item["status"])
+			}
+		case "antigravity":
+			update := codexObject(p["update"])
+			if p["sessionId"] != key.session || update["toolCallId"] != key.id || (key.name != "mcp_fixture_replay_token" && key.name != "call_mcp_tool") {
+				continue
+			}
+			begin = update["sessionUpdate"] == "tool_call" && strings.Contains(codexString(update["title"]), "replay_token")
+			if update["sessionUpdate"] == "tool_call_update" {
+				end = codexString(update["status"])
+			}
+		}
+		if begin {
+			start = r
+		}
+		if start.Ordinal > 0 && r.Ordinal > start.Ordinal && end == status {
+			return start, r
+		}
+	}
+	return nativeRecord{}, nativeRecord{}
+}
+
+func toolEndStatus(isError any) string {
+	if isError == true {
+		return "failed"
+	}
+	return "completed"
+}

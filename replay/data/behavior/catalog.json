@@ -91,7 +91,7 @@
           "materialId": "SDK-CASE-001",
           "preconditions": "创建一个隔离会话。为两轮准备不同输入和不同应答标记",
           "steps": [
-            "提交第一条文本并等到执行结果",
+            "提交第一条文本并等到执行结果。user.message 为可选原生回显，单独记录实时、历史及执行中追加输入的来源",
             "保持同一会话和观察入口，提交第二条文本",
             "等到第二次执行结果，再关闭会话"
           ],
@@ -1025,7 +1025,8 @@
       "title": "在执行进度后中断并读取确认及终态",
       "assertions": {
         "progress": "同一执行先报告进度，再发送中断",
-        "interrupt": "原生中断确认与终态均匹配该次执行。正常完成先到时单独报告该竞争结果"
+        "interrupt": "原生中断确认与终态均匹配该次执行。正常完成先到时单独报告该竞争结果",
+        "execution-failure": "真实失败执行交付原生错误及所属会话的失败终态，中断、正常结束和异常断连不能代替"
       },
       "executions": [
         {
@@ -1653,7 +1654,14 @@
       "title": "按原会话 ID 恢复并继续对话",
       "assertions": {
         "same-session": "核对 Resume 使用已保存的原生 Session ID，返回同一非空 ID。",
-        "continuation-result": "Resume 后的新输入完成，助手回复第一轮给出的代码。第二轮提示不包含代码。"
+        "continuation-result": "Resume 后的新输入完成，助手回复第一轮给出的代码。第二轮提示不包含代码。",
+        "headless-start": "无终端的 SDK 驱动启动原生连接并完成会话交互",
+        "absolute-cwd": "Open 和 Resume 使用显式绝对工作目录",
+        "resume-model": "恢复同一原生会话时显式指定模型并核对原生请求",
+        "resume-effort": "恢复同一原生会话时显式指定推理强度并核对原生请求",
+        "execution-start": "恢复后的输入使同一会话进入 running",
+        "agent-message": "同一执行交付含保存标记的完整 agent.message",
+        "execution-end": "同一执行交付正常结束的 idle 事件"
       },
       "executions": [
         {
@@ -1746,7 +1754,8 @@
       "assertions": {
         "tool-call": "所选传输上的受控服务收到实际 replay_token 调用，SDK 观察匹配工具 ID 和调用",
         "tool-result": "服务返回本次生成的标记，SDK 观察与同一工具 ID 关联的结果",
-        "execution-result": "同一执行的助手回复使用服务标记，用户输入省略该标记"
+        "execution-result": "同一执行的助手回复使用服务标记，用户输入省略该标记",
+        "native-lifecycle": "同一会话中 agent.tool_call 和终态 agent.tool_result 的原生 toolCallId、名称、provider 和 kind 一致，按原生阶段确认终态，独立于工具业务结果"
       },
       "executions": [
         {

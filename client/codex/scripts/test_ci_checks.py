@@ -691,7 +691,9 @@ class OfflineScheduling(unittest.TestCase):
 
     def test_sdk_simulation_and_eof_select_exact_identities(self):
         component_names = {
-            "TestAdmissionMatrixMatchesSharedPolicy", "TestCoverageSeparatesAdmissionAndCapabilityResults",
+            "TestAdmissionMatrixMatchesSharedPolicy", "TestNativeLifecycle", "TestNativeResumeEffort",
+            "TestRegressionEvidence", "TestCommittedBehaviorSurvivesAdmissionChanges",
+            "TestReplayRegressionRequiresCurrentSDKExecution", "TestCoverageSeparatesAdmissionAndCapabilityResults",
             "TestCoverageRequiresExactBuiltinMaterialIdentity",
             "TestReadHistoricalCoveragePreservesResultsWithoutQualifyingRelease",
             "TestProviderAssertionSidecarSelectsExactBehavior",

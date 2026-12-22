@@ -68,6 +68,7 @@ func TestPiCaptureCredentialModelAlias(t *testing.T) {
 
 func TestPiCaptureCredentialPlannedModelSection(t *testing.T) {
 	const plan = `{"provider":"pi","caseId":"SDK-CASE-044","driverProfile":"ordinary-resume","piAdmission":true,"cliVersion":"1.10.0","model":"example/group/test"}`
+	const namedSection = `"<model>\nYou are powered by the model Test Model (id: group/test, provider: example).\n</model>"`
 	const section = `"<model>\nYou are powered by the model group/test (provider: example).\n</model>"`
 	const message = `{"role":"system","content":"","sections":{"model":` + section + `}}`
 	const frame = `{"direction":"s2c","wire":{"type":"message_start","message":` + message + `}}`
@@ -77,10 +78,14 @@ func TestPiCaptureCredentialPlannedModelSection(t *testing.T) {
 	const historyPath = "history/runtime/config/sessions/admission/session.jsonl"
 	for _, tc := range []struct {
 		name, file, data, plan string
+		modelName              string
 		env                    map[string]string
 		pass                   bool
 	}{
 		{name: "native main", file: rawPath, data: frame, plan: plan, pass: true},
+		{name: "named model with explicit id", file: rawPath, data: strings.Replace(frame, section, namedSection, 1), plan: plan, modelName: "Test Model", pass: true},
+		{name: "untrusted display name", file: rawPath, data: strings.Replace(frame, section, namedSection, 1), plan: plan},
+		{name: "name matches but route in section differs", file: rawPath, data: strings.Replace(frame, section, strings.Replace(namedSection, "id: group/test", "id: group/other", 1), 1), plan: plan, modelName: "Test Model"},
 		{name: "native probe", file: "remote-probe/raw/raw.jsonl", data: ended, plan: plan, pass: true},
 		{name: "saved session", file: historyPath, data: history, plan: plan, pass: true},
 		{name: "no plan", file: rawPath, data: frame},
@@ -106,7 +111,12 @@ func TestPiCaptureCredentialPlannedModelSection(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			root, config := t.TempDir(), t.TempDir()
-			require.NoError(t, os.WriteFile(filepath.Join(config, "models.json"), []byte(`{"providers":{"example":{"apiKey":"example"}}}`), 0o600))
+			name := tc.modelName
+			if name == "" {
+				name = "group/test"
+			}
+			registry := `{"providers":{"example":{"apiKey":"example","models":[{"id":"group/test","name":"` + name + `"}]}}}`
+			require.NoError(t, os.WriteFile(filepath.Join(config, "models.json"), []byte(registry), 0o600))
 			if tc.plan != "" {
 				require.NoError(t, os.WriteFile(filepath.Join(root, "plan.json"), []byte(tc.plan), 0o600))
 			}

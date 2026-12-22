@@ -86,7 +86,8 @@ func ScanPiCaptureCredentials(root, config string, env map[string]string) (strin
 			return "unavailable", err
 		}
 	}
-	scan, err := scanCaptureCredentials(root, env, secrets, modelAliases, plan)
+	modelSections := piPlannedModelSection(plan, models)
+	scan, err := scanCaptureCredentials(root, env, secrets, modelAliases, modelSections)
 	if err != nil {
 		return scan, err
 	}
@@ -98,7 +99,7 @@ func ScanPiCaptureCredentials(root, config string, env map[string]string) (strin
 		if err != nil || !entry.Type().IsRegular() {
 			return err
 		}
-		return checkCredentialValues(path, root, secrets, modelAliases, plan)
+		return checkCredentialValues(path, root, secrets, modelAliases, modelSections)
 	})
 	if errors.Is(err, errCaptureCredentials) {
 		return "quarantined", err
@@ -109,7 +110,7 @@ func ScanPiCaptureCredentials(root, config string, env map[string]string) (strin
 	return "pass", nil
 }
 
-func scanCaptureCredentials(root string, env map[string]string, secrets, modelAliases []string, plan tool.Object) (string, error) {
+func scanCaptureCredentials(root string, env map[string]string, secrets, modelAliases []string, modelSections map[string]string) (string, error) {
 	for key, value := range env {
 		if value != "" && (strings.Contains(key, "TOKEN") || strings.Contains(key, "KEY")) {
 			secrets = append(secrets, value)
@@ -170,7 +171,7 @@ func scanCaptureCredentials(root string, env map[string]string, secrets, modelAl
 			return "unavailable", err
 		}
 		for _, path := range paths {
-			if err := checkCredentialValues(path, root, secrets, modelAliases, plan); errors.Is(err, errCaptureCredentials) {
+			if err := checkCredentialValues(path, root, secrets, modelAliases, modelSections); errors.Is(err, errCaptureCredentials) {
 				return "quarantined", err
 			} else if err != nil {
 				return "unavailable", err
@@ -182,7 +183,7 @@ func scanCaptureCredentials(root string, env map[string]string, secrets, modelAl
 
 var errCaptureCredentials = errors.New("capture contains selected credentials; private evidence quarantined")
 
-func checkCredentialValues(path, root string, secrets, modelAliases []string, plan tool.Object) error {
+func checkCredentialValues(path, root string, secrets, modelAliases []string, modelSections map[string]string) error {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return err
@@ -199,7 +200,7 @@ func checkCredentialValues(path, root string, secrets, modelAliases []string, pl
 	for _, alias := range modelAliases {
 		path := filepath.ToSlash(rel)
 		count := bytes.Count(data, []byte(alias))
-		sections, valid := piPlannedModelSections(path, data, alias, plan)
+		sections, valid := piPlannedModelSections(path, data, alias, modelSections[alias])
 		if !valid || (count > 0 && count != piModelAliasMetadata(path, data, alias)+sections) {
 			return errCaptureCredentials
 		}

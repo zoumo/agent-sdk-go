@@ -24,14 +24,19 @@ import (
 // separately with controlled startup and the original post-input server frames.
 type admissionMCPPeer struct {
 	Capture, SessionID, Workspace, Prompt string
+	RecordedCWD                           string
 	Transport, Command, URL               string
 	Args                                  []string
 }
 
 func projectAdmissionMCP(ctx context.Context, phase admissionPhase, opened admissionPhaseResult, out *json.Encoder) (err error) {
+	var manifest struct{ Native struct{ CWD string } }
+	if err := readAdmissionJSON(filepath.Join(phase.captureDir, "manifest.json"), &manifest); err != nil {
+		return err
+	}
 	server := phase.options.MCPServers[0]
 	peer := admissionMCPPeer{
-		Capture: filepath.Join(phase.captureDir, "raw.jsonl"), SessionID: opened.sessionID,
+		RecordedCWD: manifest.Native.CWD, Capture: filepath.Join(phase.captureDir, "raw.jsonl"), SessionID: opened.sessionID,
 		Workspace: opened.host.Workspace, Prompt: phase.prompts[0],
 		Transport: string(server.Transport), Command: server.Command, URL: server.URL, Args: server.Args,
 	}
@@ -46,8 +51,8 @@ func projectAdmissionMCP(ctx context.Context, phase admissionPhase, opened admis
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	core := agentclaude.New(agentclaude.Config{
-		Launch:                 &agentclaude.LaunchOptions{Executable: executable, Env: processenv.Complete(append(opened.host.Env, AdmissionResumePeerEnv+"="+string(encoded)))},
-		DisableContextSampling: true, ChildDetailPolicy: phase.options.ChildDetailPolicy,
+		Launch:     &agentclaude.LaunchOptions{Executable: executable, Env: processenv.Complete(append(opened.host.Env, AdmissionResumePeerEnv+"="+string(encoded)))},
+		Initialize: opened.initialize, DisableContextSampling: true, ChildDetailPolicy: phase.options.ChildDetailPolicy,
 	})
 	if _, err := core.Start(ctx); err != nil {
 		return err
@@ -91,7 +96,7 @@ func (m *admissionTool) checkAgentEvents(ctx context.Context, stream agent.Event
 		}
 		switch value := event.Payload.(type) {
 		case agent.SessionErrorPayload:
-			return errors.New("claude: MCP Agent execution failed")
+			return fmt.Errorf("claude: MCP Agent execution failed: %s", value.Reason)
 		case agent.ToolCallPayload:
 			if called || value.ToolCallID != m.callID || value.ToolName != m.name || value.Provider != "mcp:fixture" {
 				return errors.New("claude: Agent MCP call differs from native call")
@@ -199,6 +204,30 @@ func (p admissionMCPPeer) run(args []string, in io.Reader, out io.Writer) error 
 		}
 		if frame.Direction != "s2c" {
 			return errors.New("claude: unexpected extra MCP input")
+		}
+		var header struct {
+			Type, Subtype, CWD string
+			SessionID          string `json:"session_id"`
+		}
+		if err := json.Unmarshal(frame.Wire, &header); err != nil {
+			return err
+		}
+		if header.Type == "system" && header.Subtype == "init" {
+			if header.SessionID != p.SessionID || header.CWD == "" || header.CWD != p.RecordedCWD {
+				return errors.New("claude: recorded MCP initialization differs from native launch")
+			}
+			var init map[string]json.RawMessage
+			if err := json.Unmarshal(frame.Wire, &init); err != nil {
+				return err
+			}
+			init["cwd"], err = json.Marshal(p.Workspace)
+			if err != nil {
+				return err
+			}
+			if err := encoder.Encode(init); err != nil {
+				return err
+			}
+			continue
 		}
 		if err := encoder.Encode(frame.Wire); err != nil {
 			return err

@@ -39,6 +39,7 @@ type admissionPhase struct {
 }
 
 type admissionPhaseResult struct {
+	initialize  *types.InitializeOptions
 	sessionID   string
 	executionID string
 	host        Host
@@ -166,6 +167,7 @@ func runAdmissionPhase(
 		return result, err
 	}
 	phase.options.Initialize = &init
+	result.initialize = &init
 	if err := checkAdmissionArgs(phase); err != nil {
 		return result, err
 	}

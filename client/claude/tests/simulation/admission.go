@@ -123,6 +123,9 @@ func AcceptAdmission(ctx context.Context, mock *mocktest.Session, root string, p
 	if err != nil {
 		return fmt.Errorf("claude: %s main: %w", plan.DriverProfile, err)
 	}
+	if main.mcp != nil {
+		return projectAdmissionMCP(ctx, main, opened, out)
+	}
 	if plan.DriverProfile == "additional-system-prompt" {
 		if err := out.Encode(map[string]any{
 			"kind": "open-instruction", "connection": "main", "sessionId": opened.sessionID,

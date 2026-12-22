@@ -1,0 +1,25 @@
+replay/internal/mock/inprocess.go
+  s_7bfc49f38f2e3e::t_fd506ff08c1c81 170
+client/claude/tests/simulation/execution_failure.go
+  s_7bfc49f38f2e3e::t_a027713695863e 74-79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "c2b556f60f6ada49d43f8f3124b2fabb5eabe56f",
+  "prompts": {},
+  "sessions": {
+    "s_7bfc49f38f2e3e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29ce2-7385-7133-97cd-d5cc694229a0",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_a027713695863e": 11,
+    "t_fd506ff08c1c81": 11
+  }
+}

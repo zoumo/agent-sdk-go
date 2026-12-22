@@ -127,10 +127,6 @@ func (o *observations) observeAgent(selected replay.BehaviorSelection, dir, expe
 			if v.State != agent.StateIdle || event.SessionID != session || (start == "" && message == "") {
 				continue
 			}
-			if selected.Case == "session.interrupt-after-progress" && start != "" && v.Error != nil && v.Error.Message != "" && (v.StopReason == "failed" || v.StopReason == "error") {
-				o.add("execution-failure", "sdk/deliveries.jsonl#eventId="+event.EventID)
-				return nil
-			}
 			if selected.Case == "session.resume-with-context" && message != "" && v.Error == nil && failed == "" && (v.StopReason == "" || v.StopReason == "end_turn" || v.StopReason == "completed" || v.StopReason == "stop") {
 				if start != "" {
 					o.add("execution-start", "sdk/deliveries.jsonl#eventId="+start)

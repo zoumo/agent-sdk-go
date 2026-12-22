@@ -1,0 +1,129 @@
+package simulate
+
+import (
+	"encoding/json"
+	"fmt"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+	"github.com/zoumo/agent-sdk-go/agent"
+)
+
+func checkExecutionFailure(t *testing.T) {
+	native := []string{
+		`{"type":"system","subtype":"init","session_id":"s","cwd":"/work"}`,
+		`{"type":"system","subtype":"session_state_changed","session_id":"s","state":"running"}`,
+		`{"type":"assistant","uuid":"a","session_id":"s","user_message_uuid":"input","message":{"role":"assistant","content":[{"type":"tool_use","name":"Read","id":"read","input":{"file_path":"/work/sample.txt"}}]}}`,
+		`{"type":"user","uuid":"u","session_id":"s","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"read","content":"turquoise"}]}}`,
+		`{"type":"result","uuid":"r","session_id":"s","user_message_uuid":"input","user_message_uuids":["input"],"is_error":true,"subtype":"error_max_turns","terminal_reason":"max_turns"}`,
+		`{"type":"system","subtype":"session_state_changed","session_id":"s","state":"idle"}`,
+	}
+	fixture := func() (*claudeBehaviorTrace, []failureDelivery) {
+		trace := &claudeBehaviorTrace{inputs: make([]claudeBehaviorFrame, 1)}
+		trace.inputs[0].Wire.UUID = "input"
+		rows := []failureDelivery{{Connection: "main", Kind: "submission", SessionID: "s", Sent: true, Submission: "input"}}
+		for i, raw := range native {
+			frame := claudeBehaviorFrame{Ordinal: i + 1, Direction: "s2c"}
+			require.NoError(t, json.Unmarshal([]byte(raw), &frame.Wire))
+			trace.main = append(trace.main, frame)
+			meta := map[string]any{"type": frame.Wire.Type, "uuid": frame.Wire.UUID, "userMessageUuid": "input"}
+			event := &agent.Event{EventID: fmt.Sprint(i), SessionID: "s", Native: &agent.NativeEvent{AgentType: "claude", Raw: json.RawMessage(raw)}, Meta: map[string]any{"claude": meta}}
+			switch i {
+			case 1:
+				event.Payload = agent.StateUpdatePayload{State: agent.StateRunning}
+			case 2:
+				event.Payload = agent.ToolCallPayload{ToolCallID: "read", ToolName: "Read", RawInput: map[string]any{"file_path": "/work/sample.txt"}}
+			case 3:
+				event.Payload = agent.ToolResultPayload{ToolCallID: "read", Status: "completed"}
+			case 4:
+				meta["resultSubtype"] = "error_max_turns"
+				meta["terminalReason"] = "max_turns"
+				event.Payload = agent.SessionErrorPayload{Reason: "native_result_error", Message: "max turns"}
+			case 5:
+				event.Payload = agent.StateUpdatePayload{PreviousState: agent.StateRunning, State: agent.StateIdle}
+			}
+			rows = append(rows, failureDelivery{Connection: "main", Kind: "execution-failure", Event: event})
+		}
+		return trace, rows
+	}
+	trace, rows := fixture()
+	require.True(t, trace.matchesFailure(rows))
+	for _, name := range []string{"unsent", "submission", "session", "child", "tool", "result", "wrong turn", "list", "canceled", "startup", "transport", "no error", "wrong projection", "report only", "retry", "no idle", "no progress", "no raw"} {
+		t.Run(name, func(t *testing.T) {
+			trace, rows := fixture()
+			result := &trace.main[4].Wire
+			switch name {
+			case "unsent":
+				rows[0].Sent = false
+			case "submission":
+				rows[0].Submission = "other"
+			case "session":
+				rows[5].Event.SessionID = "child"
+			case "child":
+				trace.main[2].Wire.Parent = "parent"
+			case "tool":
+				trace.main[2].Wire.Message.Content.Blocks[0].ToolUse.Name = "Write"
+			case "result":
+				result.UUID = "wrong"
+			case "wrong turn":
+				result.Submission = "wrong"
+			case "list":
+				result.Submissions = append(result.Submissions, "retry")
+			case "canceled":
+				result.Terminal = "aborted_tools"
+			case "startup", "transport":
+				rows[5].Event.Payload = agent.SessionErrorPayload{Reason: name}
+			case "no error":
+				rows[5].Event.Payload = nil
+			case "wrong projection":
+				rows[5].Event.Meta["claude"].(map[string]any)["uuid"] = "wrong"
+			case "report only":
+				rows = nil
+			case "retry":
+				retry := trace.main[4]
+				retry.Wire.Subtype = "success"
+				trace.main = append(trace.main, retry)
+			case "no idle":
+				rows = rows[:6]
+			case "no progress":
+				rows = append(rows[:3], rows[4:]...)
+			case "no raw":
+				rows[5].Event.Native = nil
+			}
+			require.False(t, trace.matchesFailure(rows))
+		})
+	}
+}
+
+func checkInterrupt(t *testing.T) {
+	for _, reason := range []string{"aborted_tools", "aborted_streaming", "max_turns", "interrupted", ""} {
+		frames := make([]claudeBehaviorFrame, 6)
+		for i := range frames {
+			frames[i].Ordinal = i + 1
+			frames[i].Direction = "s2c"
+			frames[i].Wire.SessionID = "s"
+		}
+		frames[0].Wire.Type = "system"
+		frames[0].Wire.Subtype = "init"
+		frames[5].Wire.Type = "system"
+		frames[5].Wire.Subtype = "session_state_changed"
+		frames[5].Wire.State = "idle"
+		frames[5].Wire.UUID = "idle"
+		frames[4].Wire.Type = "result"
+		frames[1].Wire.Type = "stream_event"
+		frames[1].Wire.UUID = "progress"
+		frames[2].Direction = "c2s"
+		frames[2].Wire.Type = "control_request"
+		frames[2].Wire.Request.Subtype = "interrupt"
+		frames[2].Wire.RequestID = "id"
+		frames[3].Wire.Type = "control_response"
+		frames[3].Wire.Response.Subtype = "success"
+		frames[3].Wire.Response.RequestID = "id"
+		frames[4].Wire.Subtype = "error_during_execution"
+		frames[4].Wire.IsError = new(true)
+		frames[4].Wire.Terminal = reason
+		trace := claudeBehaviorTrace{main: frames, inputs: frames[:1], results: frames[4:5], delivered: map[string]bool{"progress": true, "idle": true}}
+		trace.interrupt()
+		require.Equal(t, reason == "aborted_tools" || reason == "aborted_streaming", len(trace.assertions) == 2, reason)
+	}
+}

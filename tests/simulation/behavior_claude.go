@@ -21,6 +21,12 @@ type claudeBehaviorFrame struct {
 	Direction string
 	Wire      struct {
 		Type, Subtype, UUID, Model, State, Result, CWD string
+		APIError                                       *int     `json:"api_error_status"`
+		Queued                                         int      `json:"queued_turn_count"`
+		Submission                                     string   `json:"user_message_uuid"`
+		Submissions                                    []string `json:"user_message_uuids"`
+		AgentID                                        *string  `json:"agent_id"`
+		Origin                                         *types.MessageOrigin
 		SessionID                                      string          `json:"session_id"`
 		Parent                                         string          `json:"parent_tool_use_id"`
 		Terminal                                       string          `json:"terminal_reason"`
@@ -93,6 +99,8 @@ func readClaudeBehaviorAssertions(selected replay.BehaviorSelection, run runResu
 		err = trace.model(selected.Case)
 	case "config.select-effort-at-open", "config.switch-effort-between-turns":
 		err = trace.effort(selected.Case)
+	case "session.execution-failure":
+		err = trace.executionFailure()
 	case "session.interrupt-after-progress":
 		trace.interrupt()
 	case "session.close-and-release", "session.stop-core", "history.read-main-messages", "session.resume-with-context",
@@ -283,11 +291,39 @@ func (t *claudeBehaviorTrace) interrupt() {
 		return
 	}
 	terminal := t.results[0]
-	if progress, observed := t.progress(request.Ordinal, terminal.Wire.SessionID); observed {
-		t.frame("progress", progress)
+	progress, observed := t.progress(request.Ordinal, terminal.Wire.SessionID)
+	if !observed || terminal.Wire.SessionID == "" {
+		return
 	}
+	t.frame("progress", progress)
 	ack, ok := t.response("s2c", request)
-	if ok && ack.Ordinal < terminal.Ordinal && terminal.Wire.Terminal == "aborted_streaming" {
+	var initialized, idle bool
+	requests, results := 0, 0
+	for _, frame := range t.main {
+		w := frame.Wire
+		if frame.Direction == "c2s" && w.Type == "control_request" && w.Request.Subtype == "interrupt" {
+			requests++
+		}
+		if frame.Direction != "s2c" || w.Parent != "" || w.AgentID != nil {
+			continue
+		}
+		if w.Type == "result" {
+			results++
+		}
+		if w.Type != "system" || w.SessionID != terminal.Wire.SessionID {
+			continue
+		}
+		if w.Subtype == "init" && frame.Ordinal < request.Ordinal {
+			initialized = true
+		}
+		if w.Subtype == "session_state_changed" && w.State == "idle" && frame.Ordinal > terminal.Ordinal && t.delivered[w.UUID] {
+			idle = true
+		}
+	}
+	if initialized && idle && requests == 1 && results == 1 && terminal.Wire.APIError == nil && terminal.Wire.Queued == 0 &&
+		ok && ack.Ordinal < terminal.Ordinal && terminal.Wire.Subtype == "error_during_execution" &&
+		terminal.Wire.IsError != nil && *terminal.Wire.IsError &&
+		(terminal.Wire.Terminal == "aborted_streaming" || terminal.Wire.Terminal == "aborted_tools") {
 		t.frame("interrupt", terminal)
 	}
 }

@@ -1,0 +1,23 @@
+replay/data/behavior/bindings/codex.json
+  s_061dca1babe8bb::t_138efaaaec2d21 755-760
+replay/drivers/codex/rust/src/admission.rs
+  s_061dca1babe8bb::t_60096dbc6f6f12 6,22,177-184,187-196,231,341,379,462-536
+replay/internal/catalog/behavior_test.go
+  s_061dca1babe8bb::t_0e8305f62375e2 211
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "f3deba65bede444946ee9de8d0a1f68eae001632",
+  "prompts": {},
+  "sessions": {
+    "s_061dca1babe8bb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cdb-42be-7811-9b8c-029666ee4261",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

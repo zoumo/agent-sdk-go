@@ -71,6 +71,12 @@ func AcceptExecutionFailure(ctx context.Context, root, fixtureDir, workspace str
 	if err != nil {
 		return "", err
 	}
+	// Core freezes the physical cwd before launch. Starting the mock rebinds
+	// the route symlink, so claim the same directory the child inherited.
+	workspace, err = filepath.EvalSymlinks(workspace)
+	if err != nil {
+		return "", err
+	}
 	dir, err := os.MkdirTemp(root, "claude-failure-")
 	if err != nil {
 		return "", err

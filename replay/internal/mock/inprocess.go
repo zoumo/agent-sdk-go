@@ -167,7 +167,7 @@ func claudeResumeProjection(run lifecycle.MockContext, document *recording.Docum
 				recorded, _ := cwd.String()
 				return &replay.ClaudeResumeProjection{
 					RecordedCWD: recorded,
-					Workspace:   run.Fixture().Routes["mock"].Workspace,
+					Workspace:   filepath.Join(lifecycle.TemplateRoot(run.FixtureDir(), "mock"), "workspace"),
 					Claim:       true,
 				}, nil
 			}

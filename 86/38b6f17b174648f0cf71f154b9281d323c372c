@@ -1,0 +1,47 @@
+agent/antigravity/background_test.go
+  s_791dbf2e208e8c::t_74ae7aaa8e52e4 42
+agent/claude/background_integration_test.go
+  s_791dbf2e208e8c::t_d15322524e80d6 21-22,78,111,116
+agent/claude/session.go
+  s_791dbf2e208e8c::t_d76f3b49f1f6fc 27
+agent/claude/tests/e2e/background_test.go
+  s_791dbf2e208e8c::t_1edef662d00dd2 43-44,116,125
+agent/codex/background_terminals_test.go
+  s_791dbf2e208e8c::t_5644137c8364e0 81,127,257
+agent/codex/session_status_test.go
+  s_791dbf2e208e8c::t_ce16de4164d7f3 54
+agent/opencode/control_test.go
+  s_791dbf2e208e8c::t_48ad35a4e4cd0a 190
+agent/pi/background_test.go
+  s_791dbf2e208e8c::t_164926b56cd125 38,57
+agent/session.go
+  s_791dbf2e208e8c::t_5ab74bbd2aa7d3 56-63
+harness/log.md
+  s_791dbf2e208e8c::t_97f707be5038d4 3-6
+harness/modules/agent/core.tsp
+  s_791dbf2e208e8c::t_78b05cde918aed 172-177
+harness/modules/agent/design.md
+  s_791dbf2e208e8c::t_8e39926edb4876 178-179
+harness/modules/antigravity/native-protocol.md
+  s_791dbf2e208e8c::t_3716f1de35d827 87
+harness/modules/codex/native-protocol.md
+  s_791dbf2e208e8c::t_15656bc2e9cfa2 70
+harness/modules/pi/native-protocol.md
+  s_791dbf2e208e8c::t_2c3b8eb5a926af 34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "8638b6f17b174648f0cf71f154b9281d323c372c",
+  "prompts": {},
+  "sessions": {
+    "s_791dbf2e208e8c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cde-b182-7750-adf0-f6f8e6dbc511",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

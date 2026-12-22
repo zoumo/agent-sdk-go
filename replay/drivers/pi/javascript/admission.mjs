@@ -14,6 +14,7 @@ import { fixtureReply } from './mcp-fixture.mjs';
 const oldCases = new Set(['005', '006', '031']);
 const newCases = new Set(['043', '044', '045', '046', '047', '065']);
 const mcpTool = 'mcp__fixture__replay_token';
+const failureMarker = 'fixture065_model_rejected';
 const steer = { streamingBehavior: 'steer' };
 const text = content => typeof content === 'string' ? content :
     content?.filter(block => block.type === 'text').map(block => block.text).join('') ?? '';
@@ -133,23 +134,32 @@ async function runTurn(client, prompt) {
     return { reply: terminal.reply, events: client.wires.slice(start, terminal.index + 1) };
 }
 
-async function failedTurn(client, prompt, sessionId) {
-    const { start } = await client.prompt(prompt, 'started', steer);
-    const { frame, index } = await client.wait(wire => wire.type === 'agent_settled', start);
-    const events = client.wires.slice(start, index);
+function isModelFailure(message) {
+    const prefix = '400: ';
+    if (typeof message !== 'string' || !message.startsWith(prefix)) return false;
+    try {
+        const error = JSON.parse(message.slice(prefix.length));
+        return error?.message === failureMarker &&
+            error.type === 'invalid_request_error' && error.code === 'invalid_request';
+    } catch {
+        return false;
+    }
+}
+
+export function assertFailedTurn(events, settled, prompt) {
     const stages = events.filter(wire => ['agent_start', 'turn_start', 'message_end', 'turn_end', 'agent_end',
         'tool_execution_start', 'tool_execution_end'].includes(wire.type) &&
         !(wire.type === 'message_end' && wire.message?.role === 'system'));
-    ensure(frame.aborted === false && isDeepStrictEqual(stages.map(wire => wire.type),
+    ensure(settled.aborted === false && isDeepStrictEqual(stages.map(wire => wire.type),
         ['agent_start', 'turn_start', 'message_end', 'message_end', 'turn_end', 'agent_end']),
-    'Pi did not settle one uninterrupted failed main turn');
+        'Pi did not settle one uninterrupted failed main turn');
     const user = stages[2].message;
     ensure(user?.role === 'user' && text(user.content) === prompt, 'Pi failed turn has different input');
     for (const message of [stages[3].message, stages[4].message, stages[5].messages?.at(-1)]) {
         ensure(message?.role === 'assistant' && message.stopReason === 'error' &&
-            message.model === 'group/free-worker' && message.provider === 'fixture065' && message.errorMessage?.includes('fixture065_model_rejected'), 'Pi terminal lacks the native model error');
+            message.model === 'group/free-worker' && message.provider === 'fixture065' &&
+            isModelFailure(message.errorMessage), 'Pi terminal lacks the native model error');
     }
-    return { reply: '', failure: { sessionId, marker: 'fixture065_model_rejected', stopReason: 'error' } };
 }
 
 function assertFiles(turn, workspace, replay, content) {
@@ -286,7 +296,9 @@ export async function probeAdmission(plan, runtime, code, sdk) {
                 ensure(state.model?.id === 'group/free-worker' && state.model.provider === 'fixture065' &&
                     plan.model === 'group/free-worker' && plan.prompts[0] === 'Reply only TEST065.',
                     'Pi failure plan differs from the loopback model or prompt');
-                return { state, turns: [await failedTurn(client, plan.prompts[0], state.sessionId)] };
+                const { start } = await client.prompt(plan.prompts[0], 'started', steer);
+                const { index } = await client.wait(wire => wire.type === 'agent_settled', start);
+                return { state, turns: [], failureWindow: { start, index } };
             }
             await checkLaunchEffort(client, state, plan.model, effort);
             if (transport) {
@@ -302,6 +314,13 @@ export async function probeAdmission(plan, runtime, code, sdk) {
             }
             return { state, turns, effort };
         });
+        if (code === '065') {
+            const { start, index } = main.failureWindow;
+            ensure(index === main.wires.length - 1,
+                'Pi emitted frames after the failed main turn settled');
+            assertFailedTurn(main.wires.slice(start, index), main.wires[index], plan.prompts[0]);
+            main.turns.push({ reply: '', failure: { sessionId: main.state.sessionId, marker: failureMarker, stopReason: 'error' } });
+        }
         const phases = { main };
         const facts = {};
         const turns = [...main.turns];

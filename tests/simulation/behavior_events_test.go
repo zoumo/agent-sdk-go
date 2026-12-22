@@ -14,6 +14,7 @@ import (
 
 func TestNativeLifecycle(t *testing.T) {
 	t.Run("execution failure", checkExecutionFailure)
+	t.Run("model failure", checkModelFailure)
 	t.Run("interrupt", checkInterrupt)
 	call := agent.ToolCallPayload{ToolCallID: "id", Provider: "mcp", ToolName: "mcp__fixture__replay_token", Kind: "other", Status: "in_progress"}
 	result := agent.ToolResultPayload{ToolCallID: call.ToolCallID, Provider: call.Provider, ToolName: call.ToolName, Kind: call.Kind, Status: "failed"}

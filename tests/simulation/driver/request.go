@@ -92,7 +92,7 @@ func runRequest(path string, credentials io.Reader) error {
 				return err
 			}
 		}
-		if piPlan.PiAdmission || piConfiguredLaunch(piPlan.CaseID) {
+		if piPlan.PiAdmission || piConfiguredLaunch(piPlan.CaseID) || (plan.Provider == "pi" && plan.DriverProfile == "execution-failure" && plan.CaseID == "SDK-CASE-065") {
 			executionID, caseErr = acceptPiAdmission(ctx, req.Output, req.Peer.FixtureDir, req.Workspace, piPlan)
 		} else if plan.Provider == "claude" && plan.DriverProfile == "execution-failure" {
 			executionID, caseErr = claudesim.AcceptExecutionFailure(ctx, req.Output, req.Peer.FixtureDir, req.Workspace, claude.ChildDetailPolicy(req.Policy))

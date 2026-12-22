@@ -42,6 +42,7 @@ func TestPiAdmissionReplaysControlledConnections(t *testing.T) {
 		{"045", "additional-system-prompt", []string{"Give the required reply", "Give the required reply"}, []string{"CEDAR_OPEN_045", "WILLOW_RESUME_045"}},
 		{"046", "mcp-stdio", []string{"Call replay_token"}, []string{piTestToken}},
 		{"047", "mcp-streamable-http", []string{"Call replay_token"}, []string{piTestToken}},
+		{"065", "execution-failure", []string{failurePrompt}, nil},
 	}
 	for _, tc := range cases {
 		t.Run(tc.id, func(t *testing.T) {
@@ -65,6 +66,20 @@ func TestPiAdmissionReplaysControlledConnections(t *testing.T) {
 				main.toolStart("write", "write", map[string]any{"path": "summary.txt", "content": "total=18\n"})
 				main.toolEnd("write", "write", "Successfully wrote to summary.txt", false)
 				main.finish(tc.replies[0])
+			case tc.id == "065":
+				main = &piFrames{}
+				main.command("get_state", nil, map[string]any{
+					"sessionId": piTestID,
+					"model":     map[string]any{"provider": "magpie", "id": "group/free-worker"},
+				})
+				main.prompt(tc.prompts[0], "started")
+				main.event(map[string]any{"type": "turn_start"})
+				main.event(map[string]any{"type": "message_end", "message": map[string]any{"role": "user", "content": piTextBlocks(tc.prompts[0])}})
+				message := map[string]any{"role": "assistant", "content": []any{}, "stopReason": "error", "errorMessage": "400 " + failureMarker}
+				main.event(map[string]any{"type": "message_end", "message": message})
+				main.event(map[string]any{"type": "turn_end", "message": message})
+				main.event(map[string]any{"type": "agent_end", "messages": []any{message}})
+				main.event(map[string]any{"type": "agent_settled", "aborted": false})
 			case approval:
 				main.prompt(tc.prompts[0], "started")
 				main.approval(tc.id)
@@ -83,6 +98,10 @@ func TestPiAdmissionReplaysControlledConnections(t *testing.T) {
 			plan := map[string]any{"provider": "pi", "caseId": "SDK-CASE-" + tc.id, "piAdmission": true, "prompts": tc.prompts, "driverProfile": tc.profile}
 			if tc.id == "044" {
 				plan["model"] = "fixture/group/free-worker"
+			}
+			if tc.id == "065" {
+				plan["model"] = "magpie/group/free-worker"
+				plan["args"] = []string{"--mode", "rpc", "--model", "magpie/group/free-worker"}
 			}
 			if tc.id == "045" {
 				plan["scenario"] = map[string]any{"parameters": map[string]any{"additionalSystemPrompt": map[string]any{
@@ -122,10 +141,16 @@ func TestPiAdmissionReplaysControlledConnections(t *testing.T) {
 					}
 				}
 			}))
-			if tc.id == "031" {
+			if tc.id == "031" || tc.id == "065" {
 				output, err := os.ReadFile(filepath.Join(root, "deliveries.jsonl"))
 				require.NoError(t, err)
-				require.Contains(t, string(output), `"type":"core.stopped"`)
+				if tc.id == "031" {
+					require.Contains(t, string(output), `"type":"core.stopped"`)
+				} else {
+					require.Contains(t, string(output), `"NativeAccepted":true`)
+					require.Contains(t, string(output), `"reason":"assistant_error"`)
+					require.Contains(t, string(output), `"stopReason":"error"`)
+				}
 			}
 		})
 	}

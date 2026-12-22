@@ -28,12 +28,24 @@ type coverageView struct {
 
 type coverageReport struct {
 	simulationreport.Contract
-	SchemaVersion int `json:"schemaVersion"`
+	SchemaVersion int            `json:"schemaVersion"`
+	Matrix        coverageMatrix `json:"matrix"`
 	Tool          struct {
 		ModuleRevision string `json:"moduleRevision"`
 	} `json:"tool"`
 	SDK   simulationreport.BuildIdentity `json:"sdk"`
 	Cases []coverageRow                  `json:"cases"`
+}
+
+type coverageMatrix struct {
+	Cases                int `json:"cases"`
+	Slots                int `json:"slots"`
+	AdmissionCases       int `json:"admissionCases"`
+	AdmissionSlots       int `json:"admissionSlots"`
+	AdmissionAssertions  int `json:"admissionAssertions"`
+	RegressionSlots      int `json:"regressionSlots"`
+	RegressionAssertions int `json:"regressionAssertions"`
+	CapabilitySlots      int `json:"capabilitySlots"`
 }
 
 type coverageMaterial struct {
@@ -135,6 +147,8 @@ func loadCoverage(snapshot *catalog.BehaviorSnapshot, options Options) (coverage
 		view.note = "报告的 SDK 构建身份与指定提交不匹配。"
 	case report.Contract != expected:
 		view.note = "报告的合同、清单或材料快照与目录不匹配。"
+	case !report.Matrix.matchesCatalog(expectedCoverageMatrix(snapshot)):
+		view.note = "报告的矩阵计数与当前目录不匹配。"
 	default:
 		view.note = ""
 		view.rows = make(map[catalog.AdmissionItem]coverageRow, len(report.Cases))
@@ -170,6 +184,32 @@ func hasMatrixRows(snapshot *catalog.BehaviorSnapshot, rows map[catalog.Admissio
 		}
 	}
 	return count > 0 && len(rows) == count
+}
+
+func expectedCoverageMatrix(snapshot *catalog.BehaviorSnapshot) coverageMatrix {
+	matrix := coverageMatrix{Cases: len(snapshot.Cases), AdmissionSlots: len(snapshot.Admission.Items)}
+	assertionCounts := map[catalog.BehaviorRef]int{}
+	for _, behavior := range snapshot.Cases {
+		for _, execution := range behavior.Executions {
+			ref := catalog.BehaviorRef{Case: behavior.Key, Variant: execution.Variant}
+			assertionCounts[ref] = len(behavior.Assertions) + len(execution.Assertions)
+			matrix.Slots += len(execution.Bindings)
+		}
+	}
+	admissionCases := map[string]bool{}
+	for _, item := range snapshot.Admission.Items {
+		matrix.AdmissionAssertions += assertionCounts[item.BehaviorRef]
+		admissionCases[item.Case] = true
+	}
+	matrix.AdmissionCases = len(admissionCases)
+	matrix.CapabilitySlots = matrix.Slots - matrix.AdmissionSlots
+	return matrix
+}
+
+func (matrix coverageMatrix) matchesCatalog(expected coverageMatrix) bool {
+	return matrix.Cases == expected.Cases && matrix.Slots == expected.Slots &&
+		matrix.AdmissionCases == expected.AdmissionCases && matrix.AdmissionSlots == expected.AdmissionSlots &&
+		matrix.AdmissionAssertions == expected.AdmissionAssertions && matrix.CapabilitySlots == expected.CapabilitySlots
 }
 
 func writeCoverage(out *strings.Builder, view coverageView, executions []execution, provider string) {
@@ -221,6 +261,9 @@ func (row coverageRow) result(run execution, tier string, material *catalog.Beha
 	if row.Status == "waived" {
 		return row.waivedResult(run, tier, waiver)
 	}
+	if row.hasWaiverMarkers() {
+		return "未验证", "报告包含无当前策略授权的豁免"
+	}
 	if row.CaseID != run.Run.MaterialID || row.Tier != tier || !row.matchesAssertions(run.Checks) {
 		return "未验证", "报告行与当前执行项的合同不匹配"
 	}
@@ -228,7 +271,7 @@ func (row coverageRow) result(run execution, tier string, material *catalog.Beha
 	case "passed", "supported":
 		if (row.Status == "passed") != (tier == "admission") || !row.CoverageEligible ||
 			row.Artifact == "" || row.MaterialStatus != "available" || row.SimulationStatus != "passed" ||
-			!row.matchesMaterial(material) {
+			!row.matchesMaterial(material) || row.hasExecutionErrors() {
 			return "未验证", "缺少符合当前执行项的材料或严格回放证据"
 		}
 		return "通过", row.Artifact + "/summary.json"
@@ -237,6 +280,20 @@ func (row coverageRow) result(run execution, tier string, material *catalog.Beha
 	default:
 		return "未验证", cmp.Or(row.MissingReason, row.assertionReason())
 	}
+}
+
+func (row coverageRow) hasExecutionErrors() bool {
+	return row.Error != "" || row.MaterialError != "" || row.ProtocolError != "" ||
+		row.BridgeError != "" || row.CleanupError != "" || row.CoverageNote != ""
+}
+
+func (row coverageRow) hasWaiverMarkers() bool {
+	for _, assertion := range row.Assertions {
+		if assertion.Status == "waived" || !absentCoverageWaiver(assertion.Waiver) {
+			return true
+		}
+	}
+	return false
 }
 
 func (row coverageRow) waivedResult(run execution, tier string, waiver *catalog.AdmissionWaiver) (string, string) {
@@ -282,6 +339,11 @@ func (material coverageMaterial) empty() bool {
 func emptyCoverageJSON(raw json.RawMessage) bool {
 	trimmed := bytes.TrimSpace(raw)
 	return len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) || bytes.Equal(trimmed, []byte("{}"))
+}
+
+func absentCoverageWaiver(raw json.RawMessage) bool {
+	trimmed := bytes.TrimSpace(raw)
+	return len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null"))
 }
 
 func (row coverageRow) matchesMaterial(material *catalog.BehaviorMaterial) bool {

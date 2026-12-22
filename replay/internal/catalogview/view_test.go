@@ -57,6 +57,7 @@ func TestCoverageUsesMatchingVersionAndEvidence(t *testing.T) {
 	require.NoError(t, err)
 	options := Options{Query: "046", Provider: "codex", SDKRevision: snapshot.BaselineRevision}
 	report := coverageReport{SchemaVersion: simulationreport.CoverageSchemaVersion}
+	report.Matrix = expectedCoverageMatrix(snapshot)
 	report.Contract = simulationreport.Contract{
 		Scope: simulationreport.FullMatrix, SDKRevision: options.SDKRevision,
 		ContractVersion: snapshot.ContractVersion, AdmissionVersion: snapshot.Admission.Version,
@@ -102,6 +103,11 @@ func TestCoverageUsesMatchingVersionAndEvidence(t *testing.T) {
 		{"incomplete matrix", func(r *coverageReport) { r.Cases = r.Cases[:len(r.Cases)-1] }, "未验证"},
 		{"wrong recording hash", func(r *coverageReport) { r.Cases[target].Material.RecordingSHA256 = hash }, "未验证"},
 		{"missing assertion evidence", func(r *coverageReport) { r.Cases[target].Assertions[0].Observations = nil }, "未验证"},
+		{"orphan waiver", func(r *coverageReport) {
+			r.Cases[target].Assertions[0].Waiver = json.RawMessage(mustJSON(t, snapshot.Admission.Waivers[0]))
+		}, "未验证"},
+		{"cleanup error", func(r *coverageReport) { r.Cases[target].CleanupError = "failed" }, "未验证"},
+		{"execution error", func(r *coverageReport) { r.Cases[target].Error = "failed" }, "未验证"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			scenario := report
@@ -207,6 +213,17 @@ func TestCatalogShowsVersionedAdmissionWaiver(t *testing.T) {
 		assert.NotContains(t, page, "| 已豁免 |")
 		assert.NotContains(t, page, "| 通过 |")
 	})
+	t.Run("required assertion count mismatch", func(t *testing.T) {
+		report := waivedCoverageReport(t, snapshot, options.SDKRevision, nil)
+		report.Matrix.AdmissionAssertions--
+		options.CoveragePath = writeCoverageReport(t, report)
+		page, err := Render(snapshot, options)
+		require.NoError(t, err)
+		assert.Contains(t, page, "报告的矩阵计数与当前目录不匹配")
+		assert.Contains(t, page, "| 未验证 |")
+		assert.NotContains(t, page, "| 已豁免 |")
+		assert.NotContains(t, page, "| 通过 |")
+	})
 
 	t.Run("removed policy", func(t *testing.T) {
 		withoutWaiver := *snapshot
@@ -225,6 +242,7 @@ func TestCatalogShowsVersionedAdmissionWaiver(t *testing.T) {
 func waivedCoverageReport(t *testing.T, snapshot *catalog.BehaviorSnapshot, revision string, edit func(*coverageRow)) coverageReport {
 	t.Helper()
 	report := coverageReport{SchemaVersion: simulationreport.CoverageSchemaVersion}
+	report.Matrix = expectedCoverageMatrix(snapshot)
 	report.Contract = simulationreport.Contract{
 		Scope: simulationreport.FullMatrix, SDKRevision: revision,
 		ContractVersion: snapshot.ContractVersion, AdmissionVersion: snapshot.Admission.Version,

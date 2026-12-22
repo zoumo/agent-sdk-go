@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "1e5d9d940dd401157db6b52854fbcdf27b9b2467",
+  "sourceRevision": "1cf86f26b9ad9bed32a6ab432590acb4fb5cf2fd",
   "scope": "local technical candidates; public release not authorized",
-  "indexSHA256": "cedd634e30dae96302f5cb8d21db31cc8b74bcb4ba857415e19cbd2ebcaa16a6",
+  "indexSHA256": "633b05c8b82f568149da7e956bb0b8c955eb746780d319d6f443aa455df63fad",
   "catalog": {
     "bindings.schema.json": "d4f87d1cf755d23380cd1726cc4b74c57090dbe551cff4204d6a5f05184bb19b",
     "bindings/antigravity-media/color-sequence.mp4": "4fbdd8565ed570bae8cab631926b05cc8f4ae2bf4390889bb43da65bb182d1ef",
@@ -10,11 +10,11 @@
     "bindings/antigravity-media/voice-marker.wav": "7b0d810025c3b0111b9acab97a5c3c03da11c69edd267a694f3433f5dcaf523c",
     "bindings/antigravity.json": "b33e8fa36f2320c20b415f98a89a531524bec3dc3ce1dcad7b201d7d972cfc32",
     "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
-    "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
-    "bindings/pi.json": "5c6996bb9ceeec193ebd380bd188ab1bc8ef7dd77e804447928f516ef35773ca",
+    "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+    "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
     "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
   },
-  "archiveSHA256": "42f6fb336fdec53f0b586adef43b635173f8b085815b1d2fede5271fe24cded0",
+  "archiveSHA256": "6878e9a109f4e5226d928e948f59201e7cf4c173001436766e04a35e3e1eb98a",
   "coverage": [
     {
       "adoption": "admitted",
@@ -3280,15 +3280,25 @@
       "verificationReason": "未验证本用例。"
     },
     {
-      "adoption": "missing",
-      "available": false,
+      "adoption": "admitted",
+      "adoptionSHA256": "e8f898235f8b154256750c6b0b05f49ffaf8dc7345af82ea785f81cd05b5addc",
+      "available": true,
       "caseId": "SDK-CASE-065",
-      "missingReason": "缺少独立主轮执行失败的已采用材料。",
+      "materialSHA256": "6975d07f80e72956143af06f23c0de59b462a02634fe025c9bbc7e456e019dbd",
+      "materials": "codex/SDK-US-007/SDK-CASE-065/5f376bedbc1b7b44da625a22",
+      "officialSDK": {
+        "package": "codex-app-server-remote-client",
+        "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
+        "version": "0.0.0"
+      },
       "provider": "codex",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-22T14:47:32.435244Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-007",
-      "verification": "unverified",
-      "verificationReason": "缺少独立主轮执行失败的已采用材料。"
+      "verification": "passed"
     },
     {
       "adoption": "admitted",
@@ -4265,15 +4275,25 @@
       "verificationReason": "未验证本用例。"
     },
     {
-      "adoption": "missing",
-      "available": false,
+      "adoption": "admitted",
+      "adoptionSHA256": "6106ef0f851620a16fec701b2db40c268ff2e397f23cc93b554ac3b34c54127b",
+      "available": true,
       "caseId": "SDK-CASE-065",
-      "missingReason": "缺少独立主轮执行失败的已采用材料。",
+      "materialSHA256": "caded91a7ef6ba921fb371962651d3cc04587f868ec0cdeea87820741e0ddf46",
+      "materials": "pi/SDK-US-007/SDK-CASE-065/8fbb9eef2fe6612445bef543",
+      "officialSDK": {
+        "client": "native-stdio",
+        "package": "@earendil-works/pi-coding-agent",
+        "version": "1.10.0"
+      },
       "provider": "pi",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-22T14:42:31.885231Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-007",
-      "verification": "unverified",
-      "verificationReason": "缺少独立主轮执行失败的已采用材料。"
+      "verification": "passed"
     }
   ],
   "materials": [
@@ -12880,7 +12900,7 @@
         "source-plan.json": "8168db28a2255d9a3b30140a7f43bc85ec142e7cef91f42a058df3faf6f38fa1"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -12989,7 +13009,7 @@
         "source-plan.json": "df5f5da4e8f3024fed6b0631e4e185dad9de459a21a8b01fdbdb4dd334cc617c"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -13097,7 +13117,7 @@
         "source-plan.json": "04b3354fcc7569144cf294479ecfeac6bd5d5ce02853e4b4c48c1989ee72f18c"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -13205,7 +13225,7 @@
         "source-plan.json": "5cc925183e73646e24b658a01df98476d2eeee1034959a909906d4306c0d11d2"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -13314,7 +13334,7 @@
         "source-plan.json": "5e19e7c6124bd7e19bdcffbd7d63720771419148065f7cb71b09e66596c9001d"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -13422,7 +13442,7 @@
         "source-plan.json": "fe0e6b27676378b4f234160fb72566e2c5147189e62b3cdbb22999bf51cffce6"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -13531,7 +13551,7 @@
         "source-plan.json": "fa92da9dc70841736742394d947dea99a5c731b1f3c958e0c8cb5cdeff867cf0"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -13646,7 +13666,7 @@
         "source-plan.json": "3e2e6a197d8c86b4c517381d852626993bf5e3f55e99d6153609aa9d1125a1d7"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -13761,7 +13781,7 @@
         "source-plan.json": "4399d5c6615fbd7551ce5de9066e9057bd512b2c837e362ef1f8f5e84b01f658"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -13874,7 +13894,7 @@
         "source-plan.json": "7e57f6807dc869000c7e65e8c9181168be34600aad74a593bb4192a39cafd9e0"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -13992,7 +14012,7 @@
         "source-plan.json": "9fbc85ebc02ae4209a876ae035b7e6a2ee7ed4f5981d69460a0ec6ba8f574b1c"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -14110,7 +14130,7 @@
         "source-plan.json": "f9f7b854eefe622492bf0db1d9e31a6f8debd663c55b095a92643cde9cbaaae5"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -14225,7 +14245,7 @@
         "source-plan.json": "b68252ba6e536c02e49f4f1e4da60d2d9ca493a780ea176f95756bf17566632c"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -14344,7 +14364,7 @@
         "source-plan.json": "aeb7c11c1be279648290856ff7f75e10acc2f7f3f0f045f2729d03dc83498447"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -14488,7 +14508,7 @@
         "source-plan.json": "ed0c0034eeda3fd8400e162f0ebeb42d8b3d1b74c2c6301c79628c30adaf2bd8"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -14631,7 +14651,7 @@
         "source-plan.json": "226b329ca05d4f3c842868fbc399307e741f0f093f2388f964a705b6db61fd97"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -14773,7 +14793,7 @@
         "source-plan.json": "7b8af3ae67398024899bdfd15b71b9d8dcbaae0d265b9f84aa0de0bcb476a187"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -14916,7 +14936,7 @@
         "source-plan.json": "17d87c0e0a6aa14b40310172af39ea31eba0c96f931fde4555cbfb23f571d2d6"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -15045,7 +15065,7 @@
         "source-plan.json": "a801a88efee651d4a51fdf7832fa17c39ff1a119a107161b9109f02344251fb1"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -15153,7 +15173,7 @@
         "source-plan.json": "f49cd6246c7d53200de1c344a9aed3d17635c61ac87652421e87ed8fde83245d"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -15268,7 +15288,7 @@
         "source-plan.json": "b899c81e3730a9bc2b2335d7428b46cc67ac9175d76c75c4a754cd033f22ea7f"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -15381,7 +15401,7 @@
         "source-plan.json": "a96ac19dccb6691d9d602a83dffedee50d097f461f4e0f2e995dead4c5347af5"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -15490,7 +15510,7 @@
         "source-plan.json": "ec8d0d73ada4bb0199b6f4f3b3bc014a8716601a85b567a69626ae01131b4420"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -15602,7 +15622,7 @@
         "source-plan.json": "22e6a7414a93aa894a42de8c87088eadc8c0429732ccb4422ffb187c4918f798"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -15714,7 +15734,7 @@
         "source-plan.json": "b08cef5e489219921883d30db08c5100b51d21a81687f9ba7d8f389709d5ca00"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -15843,7 +15863,7 @@
         "source-plan.json": "f1b7675381bfeb6fb8dcf9408f6745cc14ac24c3d21801af4a195299e60601d5"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -15949,7 +15969,7 @@
         "source-plan.json": "6f3a9f6ed714134e6ed3369505dd39bfe9bff9e9f8ac8fa70e1d4d2c249a15d3"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -16071,7 +16091,7 @@
         "source-plan.json": "a44cffeb41fe204917f64a3a61d23cd4c4fe109ee4417acfd3dedc0769c43a23"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -16186,7 +16206,7 @@
         "source-plan.json": "a3c9d9b69e9d1569a34689ed7eb52b2b5646cd82b928cb042fa63ca7faf9f83c"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -16304,7 +16324,7 @@
         "source-plan.json": "18499a1530ed89b5b529c9deda47fe341eeee79ed2b723bdd8b517747f24d8f6"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -16442,7 +16462,7 @@
         "source-plan.json": "c7d95c224e844433ab97ce820002884f85c2bef044a43fddeb2a1bc0f832dd4b"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -16605,7 +16625,7 @@
         "source-plan.json": "add1c4bdb588fa3476e5d1854f5b5c998488729e0bb11957671ed92d51089b06"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -16723,7 +16743,7 @@
         "source-plan.json": "64a97f71c93bff8168adc08b191875db47f4ae3cfa9a5a04944b256efe20fae1"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -16833,7 +16853,7 @@
         "source-plan.json": "661ea8209d74485667a771dd3b89d94accbe3cdfd144054231fbd9a6169bc5e9"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -16943,7 +16963,7 @@
         "source-plan.json": "dd2dc2957a5c894c87eb1166b6fb5106fa18f77134382430ab5e7e30f3a92026"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -17049,7 +17069,7 @@
         "source-plan.json": "97884fff12c63ff52f94e7039d307e99f16115efe267c8922c443db6cc586432"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -17165,7 +17185,7 @@
         "source-plan.json": "e9f7071d55ad4d0834839c67aae5d923da443105c68af8eb683d050f33644c58"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -17289,7 +17309,7 @@
         "source-plan.json": "8999526d6a8ce78566484b1d4feea152385288d9f332e21d4d7a2f259fa87c3f"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -17400,7 +17420,7 @@
         "source-plan.json": "09315ff53ac1021c40548f1b80d1c4565a847d986d06ac42085a329ff7145344"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -17520,7 +17540,7 @@
         "source-plan.json": "369603a90e1d708f1c6801e49d96997c8d6e5a6cd1a972b59821a8c0e85dc9ee"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -17636,7 +17656,7 @@
         "source-plan.json": "0be12843a64b99a8f8ad476fb8242e7160ba791fd931fc4074b22333552fb7cc"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -17759,7 +17779,7 @@
         "source-plan.json": "c1715cfff85e973c6921214ff2f5aaa3a4bc35af8c4d74e5c61511dab592d140"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -17883,7 +17903,7 @@
         "source-plan.json": "fbddedf3e196c3acd61362f884dd2c58b47a057ad048ab849d3c4ae06b83dd00"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -18006,7 +18026,7 @@
         "source-plan.json": "cd97f34a756057560c3b6f151ed3015d6e43ead086fd3ec95d0b4a0dce9e6065"
       },
       "contracts": {
-        "bindings/codex.json": "6b1e7d3c86bc12ab391f03a728158d31cdb7a299a05999df33019cbd35e221eb",
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -18097,6 +18117,118 @@
       }
     },
     {
+      "provider": "codex",
+      "caseId": "SDK-CASE-065",
+      "storyId": "SDK-US-007",
+      "attempt": "5f376bedbc1b7b44da625a22",
+      "path": "codex/SDK-US-007/SDK-CASE-065/5f376bedbc1b7b44da625a22",
+      "files": {
+        "history/runtime/config/sessions/2026/12/22/rollout-2026-12-22T22-43-22-01a29e34-fed7-77a3-99b8-13b666deaaaa.jsonl": "bd3ea9cb62b4cc96c33121075dcd74edee05ac2a7b67d3b7f2998f8be3d9efc7",
+        "manifest.json": "f26bfcd50eba37e30c8e6eb23fdd79cdc06251349aa9763543c38e28d691dd75",
+        "material.json": "6975d07f80e72956143af06f23c0de59b462a02634fe025c9bbc7e456e019dbd",
+        "official-origin.json": "85dba4b4ed7ae0e87e948dba27c73ed69fdd19e4e6c67ad681cf5829fd6c4538",
+        "origin/main.json": "70a7892033c30513008047aab91858d41b477d4ca9dc6b63ac730489d4b895fa",
+        "plan.json": "6e64f39030eb8fa605dc09390ef4d3696a8e858a50261399e0e20624d56e5dcb",
+        "raw/manifest.json": "aa937c89638035e0fcda403227780756eaa32f14cde6f02e94909c74a068f428",
+        "raw/raw.jsonl": "97cf04f8cb1f4ade6162fea786d023885c8532b324752684cd7a6f41f6f0725e",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "6646c626ef3ac6639b6e90f94ca3f8401656e6a6a6c57a866cee9b1628933760",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "bf44ad39318a713ff194420372d7ee1f52a54035e8b8bed1b4c5bd6a0bb56f49"
+      },
+      "contracts": {
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
+      },
+      "officialSDK": {
+        "package": "codex-app-server-remote-client",
+        "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
+        "version": "0.0.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-22T14:47:32.435244Z"
+      },
+      "plan": {
+        "args": [
+          "app-server",
+          "-c",
+          "features.default_mode_request_user_input=true",
+          "-c",
+          "project_root_markers=[]",
+          "-c",
+          "project_doc_max_bytes=0"
+        ],
+        "behavior": {
+          "case": "session.execution-failure",
+          "provider": "codex",
+          "contractVersion": "1.0.0"
+        },
+        "case": {
+          "id": "SDK-CASE-065",
+          "outOfScope": [
+            "中断、断连与子任务失败"
+          ],
+          "scope": "独立主轮执行失败的原生错误和终态。",
+          "storyId": "SDK-US-007"
+        },
+        "caseId": "SDK-CASE-065",
+        "cliSHA256": "dff4bebb18d09865a49a8175b4872cbeebeef752e60cdce0d061fa94ad5ab7bf",
+        "cliVersion": "codex-cli 0.179.0",
+        "driverProfile": "execution-failure",
+        "historyBindings": [
+          {
+            "role": "runtime",
+            "sessionId": "01a29e34-fed7-77a3-99b8-13b666deaaaa",
+            "project": "/private/tmp/t3-codex-065-parity.spLguA/fixture/runtime/routes/record/workspace",
+            "nativeTarget": "config/sessions/2026/12/22/rollout-2026-12-22T22-43-22-01a29e34-fed7-77a3-99b8-13b666deaaaa.jsonl",
+            "source": "history/runtime/config/sessions/2026/12/22/rollout-2026-12-22T22-43-22-01a29e34-fed7-77a3-99b8-13b666deaaaa.jsonl",
+            "sha256": "bd3ea9cb62b4cc96c33121075dcd74edee05ac2a7b67d3b7f2998f8be3d9efc7"
+          }
+        ],
+        "model": "group/free-worker",
+        "modelBackend": "loopback",
+        "project": "/private/tmp/t3-codex-065-parity.spLguA/fixture/runtime/routes/record/workspace",
+        "prompts": [
+          "Reply only TEST065."
+        ],
+        "provider": "codex",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-065",
+            "outOfScope": [
+              "中断、断连与子任务失败"
+            ],
+            "scope": "独立主轮执行失败的原生错误和终态。",
+            "storyId": "SDK-US-007"
+          },
+          "caseId": "SDK-CASE-065",
+          "configuration": {},
+          "driverProfile": "execution-failure",
+          "files": {
+            "sample.txt": "turquoise\n"
+          },
+          "mode": "live-selected-path",
+          "parameters": {
+            "modelBackend": "loopback"
+          },
+          "prompts": [
+            "Reply only TEST065."
+          ],
+          "provider": "codex",
+          "reason": "独立主轮向隔离回环模型服务发起请求并收到 HTTP 400。",
+          "requiredRequests": [],
+          "storyId": "SDK-US-007"
+        },
+        "sourcePlanSHA256": "bf44ad39318a713ff194420372d7ee1f52a54035e8b8bed1b4c5bd6a0bb56f49",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-007",
+        "storyId": "SDK-US-007"
+      }
+    },
+    {
       "provider": "pi",
       "caseId": "SDK-CASE-001",
       "storyId": "SDK-US-001",
@@ -18117,7 +18249,7 @@
         "source-plan.json": "c29502582929cc7d97ede94d12f6aa03dcf6590fca469b316bfaef11093d923b"
       },
       "contracts": {
-        "bindings/pi.json": "5c6996bb9ceeec193ebd380bd188ab1bc8ef7dd77e804447928f516ef35773ca",
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -18230,7 +18362,7 @@
         "source-plan.json": "581b7258d33e0aa009d25f3cbf36561382f024b26b01c2e04524de7e3fd879fa"
       },
       "contracts": {
-        "bindings/pi.json": "5c6996bb9ceeec193ebd380bd188ab1bc8ef7dd77e804447928f516ef35773ca",
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -18342,7 +18474,7 @@
         "source-plan.json": "9a31247e8de177bcf7d1d32105c25d22a22da5a76c884c20ef6965876a84ec08"
       },
       "contracts": {
-        "bindings/pi.json": "5c6996bb9ceeec193ebd380bd188ab1bc8ef7dd77e804447928f516ef35773ca",
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -18459,7 +18591,7 @@
         "source-plan.json": "5cbca258b7122ee16013643d647668acd792f49498e9a66f90256dad77b574a0"
       },
       "contracts": {
-        "bindings/pi.json": "5c6996bb9ceeec193ebd380bd188ab1bc8ef7dd77e804447928f516ef35773ca",
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -18579,7 +18711,7 @@
         "source-plan.json": "618f61433b505549089b69d27a7121551fb001208a4e42431853fd00292049f7"
       },
       "contracts": {
-        "bindings/pi.json": "5c6996bb9ceeec193ebd380bd188ab1bc8ef7dd77e804447928f516ef35773ca",
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -18711,7 +18843,7 @@
         "source-plan.json": "ab16fa82c25c213eae2ac90efe179ad25c888abad9181d43394d3fcabb2f8990"
       },
       "contracts": {
-        "bindings/pi.json": "5c6996bb9ceeec193ebd380bd188ab1bc8ef7dd77e804447928f516ef35773ca",
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -18843,7 +18975,7 @@
         "source-plan.json": "6fd87748c4cfa6a537d6e8d07c5a5caf500ed2f3bce97497d8cfbe9ac01e1f20"
       },
       "contracts": {
-        "bindings/pi.json": "5c6996bb9ceeec193ebd380bd188ab1bc8ef7dd77e804447928f516ef35773ca",
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -18974,7 +19106,7 @@
         "source-plan.json": "686ee62628378ec7e60835dffd96de7736192d1d358d3c22c9369e51f1bd16b4"
       },
       "contracts": {
-        "bindings/pi.json": "5c6996bb9ceeec193ebd380bd188ab1bc8ef7dd77e804447928f516ef35773ca",
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -19105,7 +19237,7 @@
         "source-plan.json": "b86d336a59872332db053fc11e898e36149e107a319303eb91101d34db35227f"
       },
       "contracts": {
-        "bindings/pi.json": "5c6996bb9ceeec193ebd380bd188ab1bc8ef7dd77e804447928f516ef35773ca",
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -19243,7 +19375,7 @@
         "source-plan.json": "569f38a055000463e084c598497b8848f1e2c4cf4f6584f328d45cb4837d7fdd"
       },
       "contracts": {
-        "bindings/pi.json": "5c6996bb9ceeec193ebd380bd188ab1bc8ef7dd77e804447928f516ef35773ca",
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -19378,7 +19510,7 @@
         "source-plan.json": "e5a6fbc4b0a198c9ced28c70641d319bd4bb8c323328d661cec008b672fab1e2"
       },
       "contracts": {
-        "bindings/pi.json": "5c6996bb9ceeec193ebd380bd188ab1bc8ef7dd77e804447928f516ef35773ca",
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -19490,7 +19622,7 @@
         "source-plan.json": "bf5258376384da40a518ef7a8d0933f402d0caaacfc86fd0cf28cbbf4876ee16"
       },
       "contracts": {
-        "bindings/pi.json": "5c6996bb9ceeec193ebd380bd188ab1bc8ef7dd77e804447928f516ef35773ca",
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -19607,7 +19739,7 @@
         "source-plan.json": "004e08a14019a1b06281dcdcaffdb95c8571ea66e764160bf3da80ad6258d1b8"
       },
       "contracts": {
-        "bindings/pi.json": "5c6996bb9ceeec193ebd380bd188ab1bc8ef7dd77e804447928f516ef35773ca",
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -19722,7 +19854,7 @@
         "source-plan.json": "b36d2426ac46cb5920ebda1eba306190d5a3ff0b2a273c6d444e98b28247dc1f"
       },
       "contracts": {
-        "bindings/pi.json": "5c6996bb9ceeec193ebd380bd188ab1bc8ef7dd77e804447928f516ef35773ca",
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -19835,7 +19967,7 @@
         "source-plan.json": "77b81e0746b4c7c85d7d1c99ccc12f8909a140e786da3852b75d0217921de71e"
       },
       "contracts": {
-        "bindings/pi.json": "5c6996bb9ceeec193ebd380bd188ab1bc8ef7dd77e804447928f516ef35773ca",
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -19953,7 +20085,7 @@
         "source-plan.json": "76f7d831b0e051d041038d8f0ec2202a386f2c390fa9b451f6cade8625eb71ef"
       },
       "contracts": {
-        "bindings/pi.json": "5c6996bb9ceeec193ebd380bd188ab1bc8ef7dd77e804447928f516ef35773ca",
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -20062,7 +20194,7 @@
         "source-plan.json": "09641163d90af16ece50e65ced49be25c08d26e2917480ce058ce52d0067fec8"
       },
       "contracts": {
-        "bindings/pi.json": "5c6996bb9ceeec193ebd380bd188ab1bc8ef7dd77e804447928f516ef35773ca",
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -20177,7 +20309,7 @@
         "source-plan.json": "0d10e0bf8d5a6a74963e6cede15f6c38757ba0034a6e0eeb0c75fe739ea34282"
       },
       "contracts": {
-        "bindings/pi.json": "5c6996bb9ceeec193ebd380bd188ab1bc8ef7dd77e804447928f516ef35773ca",
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -20288,7 +20420,7 @@
         "source-plan.json": "304f618d05df669206e0e4351ecb3a06c47f01786b9b30cb0fcdc858d8d51689"
       },
       "contracts": {
-        "bindings/pi.json": "5c6996bb9ceeec193ebd380bd188ab1bc8ef7dd77e804447928f516ef35773ca",
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -20401,7 +20533,7 @@
         "source-plan.json": "f9a4f9dd8459353dcf1f0e090615e5bb2593de294b3af50b82205d933437e89c"
       },
       "contracts": {
-        "bindings/pi.json": "5c6996bb9ceeec193ebd380bd188ab1bc8ef7dd77e804447928f516ef35773ca",
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -20531,7 +20663,7 @@
         "source-plan.json": "d9813fd8ef6bc025aa7634cf6f113200cd571256ba14c1b8634d93c8cf4096eb"
       },
       "contracts": {
-        "bindings/pi.json": "5c6996bb9ceeec193ebd380bd188ab1bc8ef7dd77e804447928f516ef35773ca",
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -20661,7 +20793,7 @@
         "source-plan.json": "d07b70ed9ab33fcfefbfc44d04c3758c7fc9dc9bb9a11441a49d8f258f633518"
       },
       "contracts": {
-        "bindings/pi.json": "5c6996bb9ceeec193ebd380bd188ab1bc8ef7dd77e804447928f516ef35773ca",
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -20788,7 +20920,7 @@
         "source-plan.json": "c375f1bf82f252112871cb870f7121c2cc63e67aaea00039603f013d73b71dd0"
       },
       "contracts": {
-        "bindings/pi.json": "5c6996bb9ceeec193ebd380bd188ab1bc8ef7dd77e804447928f516ef35773ca",
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -20914,7 +21046,7 @@
         "source-plan.json": "93d3cada2e226e89b7709f5a4ac0ba1fa6424248334a84f6ac19944883b2abc9"
       },
       "contracts": {
-        "bindings/pi.json": "5c6996bb9ceeec193ebd380bd188ab1bc8ef7dd77e804447928f516ef35773ca",
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -21042,7 +21174,7 @@
         "source-plan.json": "28094037ed2480175364fbe43bd8b74ed99a5e664b27600b89131446948e4279"
       },
       "contracts": {
-        "bindings/pi.json": "5c6996bb9ceeec193ebd380bd188ab1bc8ef7dd77e804447928f516ef35773ca",
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -21181,7 +21313,7 @@
         "source-plan.json": "7baf8ca90866052a78ab24b1d7a40cd117a5fc8ce3698b2d1b14e3e9fd7a8a72"
       },
       "contracts": {
-        "bindings/pi.json": "5c6996bb9ceeec193ebd380bd188ab1bc8ef7dd77e804447928f516ef35773ca",
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
         "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
@@ -21297,6 +21429,116 @@
         "stdinEOFAction": "close",
         "story": "SDK-US-002",
         "storyId": "SDK-US-002"
+      }
+    },
+    {
+      "provider": "pi",
+      "caseId": "SDK-CASE-065",
+      "storyId": "SDK-US-007",
+      "attempt": "8fbb9eef2fe6612445bef543",
+      "path": "pi/SDK-US-007/SDK-CASE-065/8fbb9eef2fe6612445bef543",
+      "files": {
+        "manifest.json": "843bae5580c088b818046c3e2dd1d74ba8c970cd38edc73fe363cc24d4a0b804",
+        "material.json": "caded91a7ef6ba921fb371962651d3cc04587f868ec0cdeea87820741e0ddf46",
+        "official-origin.json": "09bdd377ff646ed9619f7cf8b05880713993ce21d9f15bb7ffa35a2e1ca8aa3a",
+        "origin/main.json": "1533407153a982f1eb9941c8aa24bb2007a55dcea89dceeb67a5b79a237357ab",
+        "plan.json": "b77418352aeb869cdf5dc4b1bfef372d15c44651f0c5c4733c015967ebb1da95",
+        "raw/manifest.json": "1f0c0c16b23d39859c7ca2b8bec5bff09eabccf5f5bea5cbf4cd2c3c4b2d5be7",
+        "raw/raw.jsonl": "26a52118a0273e2b471b8f7df9533211ab29b42abf538b73a44fbdd50cf92f0f",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "7d63ffbdd80bf2b4a39a317a531ac3a5415a2323fd1455ab82e92f96626dc1a5",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "e525bd8cb65b566d06670c5d575d04c955e7f8c62ab912eba17817a28ab599fd"
+      },
+      "contracts": {
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
+      },
+      "officialSDK": {
+        "client": "native-stdio",
+        "package": "@earendil-works/pi-coding-agent",
+        "version": "1.10.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-22T14:42:31.885231Z"
+      },
+      "plan": {
+        "args": [
+          "--mode",
+          "rpc",
+          "--provider",
+          "fixture065",
+          "--offline",
+          "--no-mcp",
+          "--no-tools",
+          "--no-session",
+          "--model",
+          "group/free-worker",
+          "--no-extensions",
+          "--no-skills",
+          "--no-context-files",
+          "--no-prompt-templates"
+        ],
+        "behavior": {
+          "case": "session.execution-failure",
+          "provider": "pi",
+          "contractVersion": "1.0.0"
+        },
+        "case": {
+          "id": "SDK-CASE-065",
+          "outOfScope": [
+            "中断、断连与子任务失败"
+          ],
+          "scope": "独立主轮执行失败的原生错误和终态。",
+          "storyId": "SDK-US-007"
+        },
+        "caseId": "SDK-CASE-065",
+        "cliSHA256": "05b71fee980ced28ab968d0f288e4d70587dde8e23f5b7fc7f4b1847cc758c74",
+        "cliVersion": "1.10.0",
+        "driverProfile": "execution-failure",
+        "historyBindings": [],
+        "model": "group/free-worker",
+        "modelBackend": "loopback",
+        "piAdmission": true,
+        "project": "/private/tmp/t3-next.3YyWYY/pi-065/runtime/routes/record/workspace",
+        "prompts": [
+          "Reply only TEST065."
+        ],
+        "provider": "pi",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-065",
+            "outOfScope": [
+              "中断、断连与子任务失败"
+            ],
+            "scope": "独立主轮执行失败的原生错误和终态。",
+            "storyId": "SDK-US-007"
+          },
+          "caseId": "SDK-CASE-065",
+          "configuration": {},
+          "driverProfile": "execution-failure",
+          "files": {
+            "sample.txt": "turquoise\n"
+          },
+          "mode": "live-selected-path",
+          "parameters": {
+            "modelBackend": "loopback"
+          },
+          "prompts": [
+            "Reply only TEST065."
+          ],
+          "provider": "pi",
+          "reason": "独立主轮向隔离回环模型服务发起请求并收到 HTTP 400。",
+          "requiredRequests": [],
+          "storyId": "SDK-US-007"
+        },
+        "sourcePlanSHA256": "e525bd8cb65b566d06670c5d575d04c955e7f8c62ab912eba17817a28ab599fd",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-007",
+        "storyId": "SDK-US-007"
       }
     }
   ]

@@ -1,0 +1,78 @@
+{
+  "args": [
+    "app-server",
+    "-c",
+    "features.default_mode_request_user_input=true",
+    "-c",
+    "project_root_markers=[]",
+    "-c",
+    "project_doc_max_bytes=0"
+  ],
+  "behavior": {
+    "case": "session.execution-failure",
+    "provider": "codex",
+    "contractVersion": "1.0.0"
+  },
+  "case": {
+    "id": "SDK-CASE-065",
+    "outOfScope": [
+      "中断、断连与子任务失败"
+    ],
+    "scope": "独立主轮执行失败的原生错误和终态。",
+    "storyId": "SDK-US-007"
+  },
+  "caseId": "SDK-CASE-065",
+  "cliSHA256": "dff4bebb18d09865a49a8175b4872cbeebeef752e60cdce0d061fa94ad5ab7bf",
+  "cliVersion": "codex-cli 0.179.0",
+  "driverProfile": "execution-failure",
+  "historyBindings": [
+    {
+      "role": "runtime",
+      "sessionId": "01a29e34-fed7-77a3-99b8-13b666deaaaa",
+      "project": "/private/tmp/t3-codex-065-parity.spLguA/fixture/runtime/routes/record/workspace",
+      "nativeTarget": "config/sessions/2026/12/22/rollout-2026-12-22T22-43-22-01a29e34-fed7-77a3-99b8-13b666deaaaa.jsonl",
+      "source": "history/runtime/config/sessions/2026/12/22/rollout-2026-12-22T22-43-22-01a29e34-fed7-77a3-99b8-13b666deaaaa.jsonl",
+      "sha256": "bd3ea9cb62b4cc96c33121075dcd74edee05ac2a7b67d3b7f2998f8be3d9efc7"
+    }
+  ],
+  "model": "group/free-worker",
+  "modelBackend": "loopback",
+  "project": "/private/tmp/t3-codex-065-parity.spLguA/fixture/runtime/routes/record/workspace",
+  "prompts": [
+    "Reply only TEST065."
+  ],
+  "provider": "codex",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-065",
+      "outOfScope": [
+        "中断、断连与子任务失败"
+      ],
+      "scope": "独立主轮执行失败的原生错误和终态。",
+      "storyId": "SDK-US-007"
+    },
+    "caseId": "SDK-CASE-065",
+    "configuration": {},
+    "driverProfile": "execution-failure",
+    "files": {
+      "sample.txt": "turquoise\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {
+      "modelBackend": "loopback"
+    },
+    "prompts": [
+      "Reply only TEST065."
+    ],
+    "provider": "codex",
+    "reason": "独立主轮向隔离回环模型服务发起请求并收到 HTTP 400。",
+    "requiredRequests": [],
+    "storyId": "SDK-US-007"
+  },
+  "sourcePlanSHA256": "bf44ad39318a713ff194420372d7ee1f52a54035e8b8bed1b4c5bd6a0bb56f49",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-007",
+  "storyId": "SDK-US-007"
+}

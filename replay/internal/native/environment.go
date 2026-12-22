@@ -13,15 +13,23 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/pelletier/go-toml/v2"
 
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
+	"github.com/zoumo/agent-sdk-go/replay/internal/corpus"
 	"github.com/zoumo/agent-sdk-go/replay/internal/protocol"
 )
 
 func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root string) error {
+	isolatedFailure := corpus.LoopbackModelFailure(plan)
+	if isolatedFailure {
+		if err := prepareModelFailureOptions(o, plan); err != nil {
+			return err
+		}
+	}
 	if o.CLI == "" {
 		o.CLI = tool.Str(plan["cli"])
 	}
@@ -54,6 +62,9 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 	probe := exec.CommandContext(context.WithoutCancel(ctx), cli, "--version")
 	probe.Stdout = &version
 	probe.Dir = root
+	if isolatedFailure {
+		probe.Env = []string{"PATH=" + o.RuntimeEnv["PATH"], "HOME=" + o.RuntimeEnv["HOME"], "TMPDIR=" + o.RuntimeEnv["TMPDIR"]}
+	}
 	var trackingErr error
 	track := func(state string, pid int) error {
 		if o.ProbeProcess != nil {
@@ -132,6 +143,12 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 			return err
 		}
 	}
+	if isolatedFailure {
+		plan["modelBackend"] = "loopback"
+		if provider == "pi" {
+			args = append(args, "--provider", "fixture065", "--offline", "--no-mcp", "--no-tools", "--no-session")
+		}
+	}
 	if provider == "pi" {
 		model := tool.Str(plan["model"])
 		if initial := tool.Str(plan["initialModel"]); initial != "" {
@@ -167,7 +184,7 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 		}
 	}
 	env := map[string]string{}
-	if len(o.RuntimeEnv) > 0 {
+	if isolatedFailure || len(o.RuntimeEnv) > 0 {
 		maps.Copy(env, o.RuntimeEnv)
 	} else {
 		for _, key := range nativeEnvironmentNames(provider) {
@@ -176,7 +193,7 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 			}
 		}
 	}
-	if o.Config != "" && provider != "pi" {
+	if !isolatedFailure && o.Config != "" && provider != "pi" {
 		files := []string{"config.toml", "auth.json"}
 		if provider == "claude" {
 			files = []string{"settings.json", ".credentials.json"}
@@ -478,4 +495,24 @@ func StdinEOFAction(provider string, plan tool.Object, officialMain bool) string
 		return "interrupt"
 	}
 	return "close"
+}
+
+func prepareModelFailureOptions(o *Options, plan tool.Object) error {
+	if o.Config != "" || o.InitialModel != "" || (o.Model != "" && o.Model != corpus.ModelFailureModel) ||
+		plan["model"] != corpus.ModelFailureModel || !slices.Equal(tool.Strings(plan["prompts"]), []string{corpus.ModelFailurePrompt}) {
+		return errors.New("loopback failure requires the fixed model and input without external configuration")
+	}
+	args := []string{"app-server"}
+	if plan["provider"] == "pi" {
+		args = []string{"--mode", "rpc"}
+	}
+	if !slices.Equal(tool.Strings(plan["args"]), args) {
+		return errors.New("loopback failure requires the default native protocol arguments")
+	}
+	for _, key := range []string{"HOME", "TMPDIR", "PATH"} {
+		if o.RuntimeEnv[key] == "" {
+			return errors.New("loopback failure requires an isolated runtime environment")
+		}
+	}
+	return nil
 }

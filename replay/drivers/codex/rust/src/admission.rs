@@ -3,7 +3,7 @@ use std::io::{BufRead, BufReader};
 
 use anyhow::{Context, Result, bail, ensure};
 use codex_app_server_protocol::{
-    JSONRPCRequest, RequestId, ServerNotification, ThreadItemPayload, TurnStatus,
+    JSONRPCRequest, RequestId, ServerNotification, ThreadItemPayload, TurnStatus, UserInput,
 };
 use codex_app_server_remote_client::{AppServerEvent, RemoteAppServerClient};
 use serde_json::{Value, json};
@@ -19,6 +19,7 @@ pub(crate) fn case_spec(id: &str) -> Option<(&'static str, &'static str, usize)>
         "SDK-CASE-045" => ("SDK-US-006", "additional-system-prompt", 2),
         "SDK-CASE-046" => ("SDK-US-002", "mcp-stdio", 1),
         "SDK-CASE-047" => ("SDK-US-002", "mcp-streamable-http", 1),
+        "SDK-CASE-065" => ("SDK-US-007", "execution-failure", 1),
         _ => return None,
     })
 }
@@ -173,9 +174,26 @@ async fn exercise(
     if !plan.model.is_empty() {
         options["model"] = json!(plan.model);
     }
-    let thread = flow
+    let execution_failure = plan.case_id == "SDK-CASE-065";
+    if execution_failure {
+        ensure!(
+            plan.model == "group/free-worker" && plan.prompts[0] == "Reply only TEST065.",
+            "Codex failure plan differs from the loopback model or prompt"
+        );
+    }
+    let (thread, opened) = flow
         .attach(options.clone(), None, open_instruction, fixture)
         .await?;
+    if execution_failure {
+        ensure!(
+            opened["model"] == plan.model && opened["modelProvider"] == "fixture065",
+            "Codex did not open the loopback model"
+        );
+        flow.failed_turn(&thread, &plan.prompts[0]).await?;
+        flow.refresh_terminals(&thread).await?;
+        flow.detach(&thread).await?;
+        return Ok(thread);
+    }
     let first = flow.turn(&thread, &plan.prompts[0], fixture).await?;
     match plan.case_id.as_str() {
         "SDK-CASE-031" => {
@@ -210,7 +228,7 @@ async fn exercise(
             if let Some(effort) = effort {
                 options["config"]["model_reasoning_effort"] = effort;
             }
-            let resumed = flow
+            let (resumed, _) = flow
                 .attach(options, Some(&thread), resume_instruction, None)
                 .await?;
             ensure!(
@@ -320,7 +338,7 @@ impl Flow<'_> {
         resume: Option<&str>,
         instruction: Option<&str>,
         fixture: Option<&mcp::Fixture>,
-    ) -> Result<String> {
+    ) -> Result<(String, Value)> {
         let id = self.id();
         let config: Value = request(
             self.client,
@@ -358,7 +376,7 @@ impl Flow<'_> {
             result["thread"]["ephemeral"] == false,
             "thread did not persist"
         );
-        Ok(thread.to_owned())
+        Ok((thread.to_owned(), result))
     }
 
     async fn detach(&mut self, thread: &str) -> Result<()> {
@@ -439,6 +457,81 @@ impl Flow<'_> {
             "saved user and assistant messages differed from live order or contents"
         );
         Ok(())
+    }
+
+    async fn failed_turn(&mut self, thread: &str, prompt: &str) -> Result<()> {
+        const MARKER: &str = "fixture065_model_rejected";
+        let id = self.id();
+        let submitted = start_turn(self.client, id, thread, prompt).await?;
+        let turn = submitted.turn.id.clone();
+        ensure!(!turn.is_empty(), "missing failure turn ID");
+        increment(self.report, "inputs");
+        record_receipt(self.report, json!({"input-submitted": submitted}));
+        let mut started = false;
+        let mut input_observed = false;
+        let mut failed = false;
+        loop {
+            match notification(self.client).await? {
+                ServerNotification::TurnStarted(event) => {
+                    ensure!(
+                        !started
+                            && event.thread_id == thread
+                            && event.turn.id == turn
+                            && event.turn.status == TurnStatus::InProgress,
+                        "unexpected native failure start"
+                    );
+                    started = true;
+                    record_receipt(self.report, json!({"turn/started": event}));
+                }
+                ServerNotification::ItemCompleted(event) => {
+                    if let ThreadItemPayload::UserMessage { content, .. } = &event.item.payload {
+                        ensure!(
+                            started
+                                && !input_observed
+                                && !failed
+                                && event.thread_id == thread
+                                && event.turn_id == turn
+                                && matches!(content.as_slice(), [UserInput::Text { text, .. }] if text == prompt),
+                            "native user message differs from the started failure turn"
+                        );
+                        input_observed = true;
+                        record_receipt(self.report, json!({"failure-input": event}));
+                    }
+                }
+                ServerNotification::Error(event) => {
+                    ensure!(
+                        input_observed
+                            && !failed
+                            && event.thread_id == thread
+                            && event.turn_id == turn
+                            && !event.will_retry
+                            && event.error.message.contains(MARKER),
+                        "execution did not emit the matching non-retryable native error"
+                    );
+                    failed = true;
+                    record_receipt(self.report, json!({"error": event}));
+                }
+                ServerNotification::TurnCompleted(event) => {
+                    ensure!(
+                        started
+                            && failed
+                            && event.thread_id == thread
+                            && event.turn.id == turn
+                            && event.turn.status == TurnStatus::Failed
+                            && event
+                                .turn
+                                .error
+                                .as_ref()
+                                .is_some_and(|error| error.message.contains(MARKER)),
+                        "native failure did not complete the started turn"
+                    );
+                    record_receipt(self.report, json!({"turn/completed": event}));
+                    increment(self.report, "results");
+                    return Ok(());
+                }
+                _ => (),
+            }
+        }
     }
 
     async fn turn(

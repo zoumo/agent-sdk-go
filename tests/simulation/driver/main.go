@@ -107,7 +107,7 @@ func accept(ctx context.Context, provider, root, raw string, peer driverPeer, mo
 				return codexsim.AcceptSendOnly(ctx, mock, raw, codex.ChildDetailPolicy(policy), out, plan.Prompts)
 			}
 			return codexsim.AcceptFlow(ctx, mock, raw, codex.ChildDetailPolicy(policy), out)
-		case "main-history-read", "ordinary-resume", "additional-system-prompt", "mcp-stdio", "mcp-streamable-http":
+		case "main-history-read", "ordinary-resume", "additional-system-prompt", "mcp-stdio", "mcp-streamable-http", "execution-failure":
 			return codexsim.AcceptAdmission(ctx, mock, root, raw, out)
 		case "existing-children":
 			err = codexsim.AcceptExistingChildren(ctx, root, mock, raw, codex.ChildDetailPolicy(policy), out)

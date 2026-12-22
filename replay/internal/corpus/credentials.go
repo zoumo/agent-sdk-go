@@ -26,11 +26,11 @@ func ScanCaptureCredentials(root string) (string, error) {
 // environment is already represented by a descriptor and must not be copied
 // into material as a private native.env file.
 func ScanCaptureCredentialsWithEnvironment(root string, env map[string]string) (string, error) {
-	return scanCaptureCredentials(root, env, nil, nil)
+	return scanCaptureCredentials(root, env, nil, nil, nil, false)
 }
 
 // ScanPiCaptureCredentials also checks saved session history for credentials
-// from the isolated Pi auth and model stores.
+// and includes the isolated Pi auth and model stores as credential sources.
 func ScanPiCaptureCredentials(root, config string, env map[string]string) (string, error) {
 	var secrets []string
 	var modelAliases []string
@@ -80,30 +80,16 @@ func ScanPiCaptureCredentials(root, config string, env map[string]string) (strin
 	} else if !os.IsNotExist(err) {
 		return "unavailable", err
 	}
-	scan, err := scanCaptureCredentials(root, env, secrets, modelAliases)
-	if err != nil {
-		return scan, err
-	}
-	history := filepath.Join(root, "history")
-	err = filepath.WalkDir(history, func(path string, entry fs.DirEntry, err error) error {
-		if err != nil && path == history && os.IsNotExist(err) {
-			return nil
+	var plan tool.Object
+	if len(modelAliases) > 0 {
+		if err := tool.ReadJSON(filepath.Join(root, "plan.json"), &plan); err != nil && !os.IsNotExist(err) {
+			return "unavailable", err
 		}
-		if err != nil || !entry.Type().IsRegular() {
-			return err
-		}
-		return checkCredentialValues(path, root, secrets, modelAliases)
-	})
-	if errors.Is(err, errCaptureCredentials) {
-		return "quarantined", err
 	}
-	if err != nil {
-		return "unavailable", err
-	}
-	return "pass", nil
+	return scanCaptureCredentials(root, env, secrets, modelAliases, piPlannedModelSection(plan, models), true)
 }
 
-func scanCaptureCredentials(root string, env map[string]string, secrets, modelAliases []string) (string, error) {
+func scanCaptureCredentials(root string, env map[string]string, secrets, modelAliases []string, modelSections map[string]string, includeHistory bool) (string, error) {
 	for key, value := range env {
 		if value != "" && (strings.Contains(key, "TOKEN") || strings.Contains(key, "KEY")) {
 			secrets = append(secrets, value)
@@ -164,11 +150,29 @@ func scanCaptureCredentials(root string, env map[string]string, secrets, modelAl
 			return "unavailable", err
 		}
 		for _, path := range paths {
-			if err := checkCredentialValues(path, root, secrets, modelAliases); errors.Is(err, errCaptureCredentials) {
+			if err := checkCredentialValues(path, root, secrets, modelAliases, modelSections); errors.Is(err, errCaptureCredentials) {
 				return "quarantined", err
 			} else if err != nil {
 				return "unavailable", err
 			}
+		}
+	}
+	if includeHistory {
+		history := filepath.Join(root, "history")
+		err := filepath.WalkDir(history, func(path string, entry fs.DirEntry, err error) error {
+			if err != nil && path == history && os.IsNotExist(err) {
+				return nil
+			}
+			if err != nil || !entry.Type().IsRegular() {
+				return err
+			}
+			return checkCredentialValues(path, root, secrets, modelAliases, modelSections)
+		})
+		if errors.Is(err, errCaptureCredentials) {
+			return "quarantined", err
+		}
+		if err != nil {
+			return "unavailable", err
 		}
 	}
 	return "pass", nil
@@ -176,7 +180,7 @@ func scanCaptureCredentials(root string, env map[string]string, secrets, modelAl
 
 var errCaptureCredentials = errors.New("capture contains selected credentials; private evidence quarantined")
 
-func checkCredentialValues(path, root string, secrets, modelAliases []string) error {
+func checkCredentialValues(path, root string, secrets, modelAliases []string, modelSections map[string]string) error {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return err
@@ -191,7 +195,10 @@ func checkCredentialValues(path, root string, secrets, modelAliases []string) er
 		return err
 	}
 	for _, alias := range modelAliases {
-		if count := bytes.Count(data, []byte(alias)); count > 0 && count != piModelAliasMetadata(filepath.ToSlash(rel), data, alias) {
+		path := filepath.ToSlash(rel)
+		count := bytes.Count(data, []byte(alias))
+		sections, valid := piPlannedModelSections(path, data, alias, modelSections[alias])
+		if !valid || (count > 0 && count != piModelAliasMetadata(path, data, alias)+sections) {
 			return errCaptureCredentials
 		}
 	}

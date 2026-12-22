@@ -17,12 +17,12 @@ import (
 )
 
 func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session, out io.Writer) (err error) {
-	var plan antigravityPlan
-	data, err := os.ReadFile(filepath.Join(root, "plan.json"))
+	plan, err := readAntigravityPlan(root)
 	if err != nil {
 		return err
 	}
-	if err := json.Unmarshal(data, &plan); err != nil {
+	coreConfig, err := plan.coreConfig(plan.transportLimits())
+	if err != nil {
 		return err
 	}
 	if plan.CaseID == "SDK-CASE-040" {
@@ -79,31 +79,29 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 	if hasWorkflow {
 		limits.MaxPendingFrames = workflow.maxPendingFrames
 	}
-	core := antigravity.New(antigravity.Config{
-		AuthMethod: "gemini-api-key",
-		Limits:     limits,
-		ClientFactory: func(ctx context.Context, options native.ProcessOptions) (*native.Client, error) {
-			factoryCalls++
-			var err error
-			run, err = mock.NewRun(ctx, mocktest.RunOptions{Connection: connection, ExecutionID: executionID})
-			if err != nil {
-				factoryErr = err
-				return nil, err
+	coreConfig.Limits = limits
+	coreConfig.ClientFactory = func(ctx context.Context, options native.ProcessOptions) (*native.Client, error) {
+		factoryCalls++
+		var err error
+		run, err = mock.NewRun(ctx, mocktest.RunOptions{Connection: connection, ExecutionID: executionID})
+		if err != nil {
+			factoryErr = err
+			return nil, err
+		}
+		executionID = run.Start.ExecutionID
+		input := run.Writer
+		if connection == "probe" && plan.CaseID == "SDK-CASE-043" {
+			input = antigravityHistoryReplayInput{
+				WriteCloser: run.Writer,
+				consumed:    run.FullConsumption(),
+				done:        run.Done(),
+				canceled:    ctx.Done(),
 			}
-			executionID = run.Start.ExecutionID
-			input := run.Writer
-			if connection == "probe" && plan.CaseID == "SDK-CASE-043" {
-				input = antigravityHistoryReplayInput{
-					WriteCloser: run.Writer,
-					consumed:    run.FullConsumption(),
-					done:        run.Done(),
-					canceled:    ctx.Done(),
-				}
-			}
-			client, err = native.Attach(input, run.Reader, options.ConnectionOptions)
-			return client, err
-		},
-	})
+		}
+		client, err = native.Attach(input, run.Reader, options.ConnectionOptions)
+		return client, err
+	}
+	core := antigravity.New(coreConfig)
 	if _, err := core.Start(ctx); err != nil {
 		return err
 	}
@@ -244,6 +242,18 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 		return writeAntigravityChecks(out, "saved-session", "ordered-messages", "read-only")
 	}
 	return nil
+}
+
+func readAntigravityPlan(root string) (antigravityPlan, error) {
+	var plan antigravityPlan
+	data, err := os.ReadFile(filepath.Join(root, "plan.json"))
+	if err != nil {
+		return plan, err
+	}
+	if err := json.Unmarshal(data, &plan); err != nil {
+		return plan, err
+	}
+	return plan, nil
 }
 
 func observeAntigravityTurn(out io.Writer, caseID string, turn int) error {

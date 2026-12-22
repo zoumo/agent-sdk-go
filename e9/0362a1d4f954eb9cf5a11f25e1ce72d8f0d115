@@ -1,0 +1,74 @@
+replay/internal/record/model_failure.go
+  s_4e72fdb1eed21f::t_03b74fdfd80ce7 135-139,146,150-154
+  s_4e72fdb1eed21f::t_3c75a9b1a0cfea 140-145,147-149
+  s_4e72fdb1eed21f::t_047b794647cc92 1-134
+replay/internal/official/record.go
+  s_4e72fdb1eed21f::t_365644119f6b7a 58-60
+replay/internal/record/pi_admission.go
+  s_4e72fdb1eed21f::t_365644119f6b7a 18
+replay/internal/lifecycle/prepare.go
+  s_4e72fdb1eed21f::t_365644119f6b7a 307-312
+replay/internal/native/environment.go
+  s_4e72fdb1eed21f::t_365644119f6b7a 16,22,27-32,65-67,146-151,187,196,495-513
+  s_4e72fdb1eed21f::t_b829c3fc227ebb 514
+replay/data/behavior/bindings/pi.json
+  s_4e72fdb1eed21f::t_365644119f6b7a 741-746
+replay/internal/record/record.go
+  s_4e72fdb1eed21f::t_365644119f6b7a 61-63,88-89,91-96,166-168
+  s_4e72fdb1eed21f::t_03b74fdfd80ce7 90
+replay/internal/corpus/model_failure.go
+  s_4e72fdb1eed21f::t_365644119f6b7a 1-15
+replay/drivers/pi/javascript/admission.mjs
+  s_4e72fdb1eed21f::t_97c5cdf1d50f14 123-124
+  s_4e72fdb1eed21f::t_78d7dc65b27a2b 15,118-122,125-131,133-136,264-269,320
+  s_3d3e13018eae0c::t_cd320bd4e598f0 132
+replay/internal/corpus/sdk_identity.go
+  s_4e72fdb1eed21f::t_047b794647cc92 45,97
+replay/internal/catalog/behavior_test.go
+  s_3d3e13018eae0c::t_a4f6d7be3579d6 211
+replay/internal/corpus/package_evidence.go
+  s_061dca1babe8bb::t_9bcd0c083c04f6 370-373
+replay/internal/record/model_failure_test.go
+  s_4e72fdb1eed21f::t_d8761575f99a96 1-71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "e90362a1d4f954eb9cf5a11f25e1ce72d8f0d115",
+  "prompts": {},
+  "sessions": {
+    "s_061dca1babe8bb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cdb-42be-7811-9b8c-029666ee4261",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_3d3e13018eae0c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cd8-1723-7ea3-9e25-6b00dee3adfa",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_4e72fdb1eed21f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cd9-e068-7210-940f-ae4132a03c08",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_03b74fdfd80ce7": 6,
+    "t_047b794647cc92": 6,
+    "t_365644119f6b7a": 6,
+    "t_3c75a9b1a0cfea": 6,
+    "t_54daa35a132552": 6,
+    "t_78d7dc65b27a2b": 6,
+    "t_97c5cdf1d50f14": 6
+  }
+}

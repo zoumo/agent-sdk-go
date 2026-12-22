@@ -1,0 +1,32 @@
+agent/internal/eventstream/eventstream.go
+  s_64a74722326f20::t_9ffe48a18b2666 166-167
+harness/modules/agent/core.tsp
+  s_64a74722326f20::t_9ffe48a18b2666 175,183,189-192
+  s_64a74722326f20::t_a1becf1d0f841d 193-194
+agent/event.go
+  s_64a74722326f20::t_9ffe48a18b2666 155-157
+agent/internal/eventstream/close_backlog_test.go
+  s_64a74722326f20::t_e7bf33cbef6738 5,8,88-129
+  s_64a74722326f20::t_6a0a9f7f0f7c3b 130
+agent/internal/eventstream/replay.go
+  s_64a74722326f20::t_9ffe48a18b2666 68
+harness/modules/agent/events.md
+  s_64a74722326f20::t_9ffe48a18b2666 43,71
+  s_64a74722326f20::t_8294a4453a297a 72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "19b9dc003d33e8d7323c5cb9584961a0213fb90f",
+  "prompts": {},
+  "sessions": {
+    "s_64a74722326f20": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29a07-1487-7861-8490-941371cdb375",
+        "model": "codex/gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

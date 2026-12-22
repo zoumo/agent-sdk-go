@@ -38,6 +38,8 @@ SCENARIOS = {
                                      CLAUDE_MODEL_OPT_IN, ("CLAUDE_E2E_MODEL",)),
         "unified-open": Scenario(CLAUDE_ADAPTER, "TestUnifiedOpenBeforeInput", "CLAUDE_E2E_CLI",
                                  CLAUDE_MODEL_OPT_IN, ("CLAUDE_E2E_MODEL",)),
+        "max-turns": Scenario(CLAUDE_ADAPTER, "TestUnifiedMaxTurnsFailure", "CLAUDE_E2E_CLI",
+                              CLAUDE_MODEL_OPT_IN, ("CLAUDE_E2E_MODEL",)),
         "subagent-relationship": Scenario(CLAUDE, "TestNativeSubagentRelationship341", "CLAUDE_E2E_CLI",
                                           CLAUDE_MODEL_OPT_IN, ("CLAUDE_E2E_MODEL",)),
         "resume": Scenario(CLAUDE_ADAPTER, "TestUnifiedResumeIdentityWithoutInput", "CLAUDE_RESUME_E2E_CLI",

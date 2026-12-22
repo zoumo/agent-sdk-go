@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "f3c57d7ba3a21cde68e4bad39700ef13e89a9fee",
+  "sourceRevision": "dfaf8a69f661a96211ff7760033393dc80901c2f",
   "scope": "local technical candidates; public release not authorized",
-  "indexSHA256": "8341a8c8035f5cc00b1cb8a906ee127a7def82aa95f42ddf785fc335c444bbc5",
+  "indexSHA256": "699f1ac4697be1e37b73dc3fac2f80dbc4d2f35aafde631cabaa27162a34d8eb",
   "catalog": {
     "bindings.schema.json": "d4f87d1cf755d23380cd1726cc4b74c57090dbe551cff4204d6a5f05184bb19b",
     "bindings/antigravity-media/color-sequence.mp4": "4fbdd8565ed570bae8cab631926b05cc8f4ae2bf4390889bb43da65bb182d1ef",
@@ -14,7 +14,7 @@
     "bindings/pi.json": "9f639d606d2ebaa41b8dd3c551816966b621de95e6ee81a015da60b569dee58a",
     "drivers.json": "de44c977796fe925abfd36d8029f749a917721bfdb5aed7059ad2fcb8950590b"
   },
-  "archiveSHA256": "d3124a3ed9cbd4d3f375df756f5cf5a9462268d034eb170699571772413be7cd",
+  "archiveSHA256": "1f6e810d37d293cae1409c101ee1cbeb30e96969a80eb6b4e3f3cdbddd245065",
   "coverage": [
     {
       "adoption": "admitted",
@@ -1839,11 +1839,11 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "fb7f8432acb66b58816683b7ff618cdca9bedf3f5ff358cbe413291ff26059e0",
+      "adoptionSHA256": "dbace35455523c67ff9b927f6953691887acd89d26c34bddda9f8fd1d8cc730e",
       "available": true,
       "caseId": "SDK-CASE-044",
-      "materialSHA256": "216bff70133bee32ce6962cb2248bc09e09f9480a32dcf7c5bc1e41ba53b6dd2",
-      "materials": "claude/SDK-US-001/SDK-CASE-044/d4735a6550df6b17b31b3835",
+      "materialSHA256": "916b375b428a00f1d306d52c78d0d64ecd2e32bfd7b81460f2df25341c3ea533",
+      "materials": "claude/SDK-US-001/SDK-CASE-044/70370d5c464008b66f521652",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -1851,7 +1851,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-19T09:11:30.807705Z"
+        "qualifiedAt": "2026-12-22T09:34:18.669707Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-001",
@@ -2969,11 +2969,11 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "992595a6a6cf70a929f615ab0fb9a45f52c0fe447090251809cbda543c51efde",
+      "adoptionSHA256": "6e102af6ff18017c7b1c1690b27dc8b8e5d3d2eec8c5149f8001adfe3235db13",
       "available": true,
       "caseId": "SDK-CASE-044",
-      "materialSHA256": "64961c6e5483993a97bf72f65b67add193ba7df3b4ec7699fce444836c9d64c9",
-      "materials": "codex/SDK-US-001/SDK-CASE-044/a703dbfc041f7030de7db692",
+      "materialSHA256": "24be4bc6f4d62e73350af68ecbdff71017fd089e4bef3cf0e44903e47df4a3aa",
+      "materials": "codex/SDK-US-001/SDK-CASE-044/fbe44783fb3386e495ac3a28",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -2982,7 +2982,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-19T09:30:32.797822Z"
+        "qualifiedAt": "2026-12-22T09:33:42.89148Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-001",
@@ -12188,26 +12188,26 @@
       "provider": "claude",
       "caseId": "SDK-CASE-044",
       "storyId": "SDK-US-001",
-      "attempt": "d4735a6550df6b17b31b3835",
-      "path": "claude/SDK-US-001/SDK-CASE-044/d4735a6550df6b17b31b3835",
+      "attempt": "70370d5c464008b66f521652",
+      "path": "claude/SDK-US-001/SDK-CASE-044/70370d5c464008b66f521652",
       "files": {
-        "history/runtime/config/projects/-Users-jim-code-zoumo-mass-home-repo--scratch-sdk-baseline-1219-claude-e044-fixture-runtime-executions-4ec3f7afdcacded1413d486553155f66-workspace/aa62b996-3eff-4ac1-b056-40d1db93cb05.jsonl": "871ba0d59212845a964f230762db57dd8f0a619ebcd73f64eb8b35b69072e532",
-        "manifest.json": "3006be153e5f7f989b19325949bcd7d26a27aebe79ee9a15a9acd486706a14ba",
-        "material.json": "216bff70133bee32ce6962cb2248bc09e09f9480a32dcf7c5bc1e41ba53b6dd2",
-        "official-origin.json": "4d9541a9ce99da3652dcafd6f334adc193d24517b83c18131c96c1bcbb05f402",
-        "origin/main.json": "302d11089d79c23973c2ff18d668dc8f81d8e0db12e16f74694addceb92b8361",
-        "origin/probe.json": "8d020cd69a9534eca412bb2d3ad0546e6284e0db969d1313bed9de2cd8995a58",
-        "plan.json": "04512f66610db7916aa1911c7d5be0f8c683c53a8c524223ce87f9594b0cea40",
-        "raw/manifest.json": "df93c3f8ce150936b46ebede30e2ed8ae4c67e53f86eb8721ee4c30c390cad65",
-        "raw/raw.jsonl": "9bf68bd73adea9d119fe67aa5e149bf24c9d63d6e8b83a4fb4658688bc5fc2e9",
+        "history/runtime/config/projects/-private-tmp-t06-xaRhl2-claude2-runtime-executions-197db65afd7ca7a37ddc013c00be298c-workspace/636dc586-4745-4413-85f5-f4894be22f4a.jsonl": "8e838406d9b2ad589e36ce676ffc74c8ed857018b78e576ffdf37617052b596c",
+        "manifest.json": "0ab537460bb3af1a50d013c5c227274e80fd689fe0d639c0ff631fd30be061ef",
+        "material.json": "916b375b428a00f1d306d52c78d0d64ecd2e32bfd7b81460f2df25341c3ea533",
+        "official-origin.json": "d981b33614d2b0fe24399bc521a61be543e367525e092a6d69eaa0d65e7b71b7",
+        "origin/main.json": "60301e6bbe5346b06125339ab50a4b00a5fc0c3b1afffbdf517260b15f6f6e5c",
+        "origin/probe.json": "16f055a9c2843bb2d5e9b38dabd9574c4834dd00710ec228f4cc9fc1b22ae482",
+        "plan.json": "368150f7e3e320b83e0fec2f631d28899405e7f8eb5a2b8ca79fb9083ab02285",
+        "raw/manifest.json": "e6469ba5dae9e41fb51251e096b4f79f07c82f4a58951487ca80abbba90e58d9",
+        "raw/raw.jsonl": "8c15165e560733a97128d16396ee9786ac22d11a2fbe548186f3790a5f0d2cfa",
         "raw/stderr.raw": "1e0c298ce999d3febf591df9082aa20410ce847a31b9fc696b323bd6ed191e8c",
-        "raw/transport.json": "5b4a43856ce2579dca3c6d350ce1265f2040b6165db9e6bc0b5e7905719a0e6b",
-        "remote-probe/raw/manifest.json": "a83272abb483868dc42fec5a01687dd008c9d7805ace2efaaeb124a5fa475d83",
-        "remote-probe/raw/raw.jsonl": "2012cb7be752c8393dfd3bb2aa56fdac7c405d5e6b1649e0a97c0703bc01dac5",
+        "raw/transport.json": "5802a8d72f01cab8392ba6077bc126a5dad797235b92b84a83fbdcc8f3561864",
+        "remote-probe/raw/manifest.json": "b7def3de983c7775f8ac5b5aea8a57ed0e6202beb4b9a6de33883d8fb433cf19",
+        "remote-probe/raw/raw.jsonl": "c2a8fb29f97e0765b71a59065a99eb3a85338f452a329ae1aa569358dc7c7d8f",
         "remote-probe/raw/stderr.raw": "1e0c298ce999d3febf591df9082aa20410ce847a31b9fc696b323bd6ed191e8c",
-        "remote-probe/raw/transport.json": "d76c94003add57a5c55006d0bded707d4a1505262424a4ed353fe80e3043618b",
+        "remote-probe/raw/transport.json": "799edd64cead65ee9fdbbc364dbca86229ca376e9843bf9750ffd3d4699fbd8a",
         "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
-        "source-plan.json": "a8a068571f6aa5bdc1ee563ff7475b4465aaa007565c10a5e0207f9118b07522"
+        "source-plan.json": "81358ec941ff4682df69a7e2ace906f1c0cba86476dbe786da2fc3e74cd063ae"
       },
       "contracts": {
         "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd",
@@ -12219,7 +12219,7 @@
       },
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-19T09:11:30.807705Z"
+        "qualifiedAt": "2026-12-22T09:34:18.669707Z"
       },
       "plan": {
         "args": [
@@ -12233,20 +12233,20 @@
           "stdio",
           "--print",
           "--system-prompt",
-          "Complete the supplied synthetic task in the working directory. Be concise. Working directory: \"/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/claude/e044/fixture/runtime/routes/record/workspace\". Use paths relative to this directory.",
+          "Complete the supplied synthetic task in the working directory. Be concise. Working directory: \"/private/tmp/t06.xaRhl2/claude2/runtime/routes/record/workspace\". Use paths relative to this directory.",
           "--setting-sources",
           "user",
           "--disable-slash-commands",
           "--strict-mcp-config",
           "--model",
-          "group/free-worker"
+          "group/free-worker",
+          "--effort",
+          "medium"
         ],
         "behavior": {
           "case": "session.resume-with-context",
           "provider": "claude",
-          "legacyCase": "SDK-CASE-044",
-          "contractVersion": "1.0.0",
-          "admissionSHA256": "8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3"
+          "contractVersion": "1.0.0"
         },
         "case": {
           "id": "SDK-CASE-044",
@@ -12264,15 +12264,15 @@
         "historyBindings": [
           {
             "role": "runtime",
-            "sessionId": "aa62b996-3eff-4ac1-b056-40d1db93cb05",
-            "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/claude/e044/fixture/runtime/executions/4ec3f7afdcacded1413d486553155f66/workspace",
-            "nativeTarget": "config/projects/-Users-jim-code-zoumo-mass-home-repo--scratch-sdk-baseline-1219-claude-e044-fixture-runtime-executions-4ec3f7afdcacded1413d486553155f66-workspace/aa62b996-3eff-4ac1-b056-40d1db93cb05.jsonl",
-            "source": "history/runtime/config/projects/-Users-jim-code-zoumo-mass-home-repo--scratch-sdk-baseline-1219-claude-e044-fixture-runtime-executions-4ec3f7afdcacded1413d486553155f66-workspace/aa62b996-3eff-4ac1-b056-40d1db93cb05.jsonl",
-            "sha256": "871ba0d59212845a964f230762db57dd8f0a619ebcd73f64eb8b35b69072e532"
+            "sessionId": "636dc586-4745-4413-85f5-f4894be22f4a",
+            "project": "/private/tmp/t06.xaRhl2/claude2/runtime/executions/197db65afd7ca7a37ddc013c00be298c/workspace",
+            "nativeTarget": "config/projects/-private-tmp-t06-xaRhl2-claude2-runtime-executions-197db65afd7ca7a37ddc013c00be298c-workspace/636dc586-4745-4413-85f5-f4894be22f4a.jsonl",
+            "source": "history/runtime/config/projects/-private-tmp-t06-xaRhl2-claude2-runtime-executions-197db65afd7ca7a37ddc013c00be298c-workspace/636dc586-4745-4413-85f5-f4894be22f4a.jsonl",
+            "sha256": "8e838406d9b2ad589e36ce676ffc74c8ed857018b78e576ffdf37617052b596c"
           }
         ],
         "model": "group/free-worker",
-        "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/claude/e044/fixture/runtime/routes/record/workspace",
+        "project": "/private/tmp/t06.xaRhl2/claude2/runtime/routes/record/workspace",
         "prompts": [
           "Remember the code marble-river-617. Reply only Ready. Use no tools.",
           "What was the code I asked you to remember? Reply with only that code. Use no tools."
@@ -12309,7 +12309,7 @@
           "requiredRequests": [],
           "storyId": "SDK-US-001"
         },
-        "sourcePlanSHA256": "a8a068571f6aa5bdc1ee563ff7475b4465aaa007565c10a5e0207f9118b07522",
+        "sourcePlanSHA256": "81358ec941ff4682df69a7e2ace906f1c0cba86476dbe786da2fc3e74cd063ae",
         "stdinEOFAction": "close",
         "story": "SDK-US-001",
         "storyId": "SDK-US-001"
@@ -17336,21 +17336,21 @@
       "provider": "codex",
       "caseId": "SDK-CASE-044",
       "storyId": "SDK-US-001",
-      "attempt": "a703dbfc041f7030de7db692",
-      "path": "codex/SDK-US-001/SDK-CASE-044/a703dbfc041f7030de7db692",
+      "attempt": "fbe44783fb3386e495ac3a28",
+      "path": "codex/SDK-US-001/SDK-CASE-044/fbe44783fb3386e495ac3a28",
       "files": {
-        "history/runtime/config/sessions/2026/12/19/rollout-2026-12-19T17-30-24-01a28da3-5fd5-7050-9821-41c4c2953979.jsonl": "6af530ee8f7ce73e2cbc0b971074e8f335bb438fecf5476c892cda4ce976470c",
-        "manifest.json": "2ae3fb235a4979d67c1bbe19e9190179c3e14656a38223e68abc260072fc0452",
-        "material.json": "64961c6e5483993a97bf72f65b67add193ba7df3b4ec7699fce444836c9d64c9",
-        "official-origin.json": "6ab19485c11373e0decb30adcbf0e05d8d599eb363b1d3fbedf96353c27af744",
-        "origin/main.json": "0ce9ec333d53a1724ba15f97e42349356c0e7091926fba8b40b6457d944062e9",
-        "plan.json": "1983cce4227326142f280f1ddecc11d476c41a20bd9fdb7ef4ab12aafc01694b",
-        "raw/manifest.json": "701830f321a5aff6fd8be117491f2aa54f7650234873837ee3ef929449511372",
-        "raw/raw.jsonl": "d4fca92a0e175f890dfade7ab4e679f0b1d3ec7ac14c1581ac94752f22102a57",
+        "history/runtime/config/sessions/2026/12/22/rollout-2026-12-22T17-11-35-01a29d05-3cde-76c2-8fb6-36c77d101d90.jsonl": "fa1fedfb279b5c60c66096ff1c288aace0e06a9bdf3e8e6fedf27fdc86249016",
+        "manifest.json": "af6e9fe563330696b9fe38bc6100929fd82f8accf6aa9a65042d3452c403f0cd",
+        "material.json": "24be4bc6f4d62e73350af68ecbdff71017fd089e4bef3cf0e44903e47df4a3aa",
+        "official-origin.json": "c7283bf73a02e3e18aa1358310aec4f6a33e547149d9ebec46209f375fff4fc5",
+        "origin/main.json": "2dc92438414cc80c7d89f4eebb69411919c24e325a0db293fa80d8f9a4952016",
+        "plan.json": "15b9bea731b12252b24bef20b277ea1b8dd24565e747884aa6138fefb3de9b55",
+        "raw/manifest.json": "9a10bf5ad8efbac2de7a227cf2779c6512e1d3e51140a7325c0683dc515f0dd8",
+        "raw/raw.jsonl": "1b403f67db72e9ff8e5b6ba8aca0a4984a094b9f0044cc487a67ec233a6e0057",
         "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "raw/transport.json": "f483f596e0197c8b567480a7d8037fa6d2a09fde4ab6decad3257faf31f9bc2d",
+        "raw/transport.json": "f3a1b6ec755060b8c73443e46f2b9c80da11ed377f04741c117975dda4e724db",
         "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
-        "source-plan.json": "d9797e234190a1e200f51d7d3d89bc931a1aea30c8ef0141f9651cfbe4874387"
+        "source-plan.json": "369603a90e1d708f1c6801e49d96997c8d6e5a6cd1a972b59821a8c0e85dc9ee"
       },
       "contracts": {
         "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486",
@@ -17363,7 +17363,7 @@
       },
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-19T09:30:32.797822Z"
+        "qualifiedAt": "2026-12-22T09:33:42.89148Z"
       },
       "plan": {
         "args": [
@@ -17380,9 +17380,7 @@
         "behavior": {
           "case": "session.resume-with-context",
           "provider": "codex",
-          "legacyCase": "SDK-CASE-044",
-          "contractVersion": "1.0.0",
-          "admissionSHA256": "8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3"
+          "contractVersion": "1.0.0"
         },
         "case": {
           "id": "SDK-CASE-044",
@@ -17400,15 +17398,15 @@
         "historyBindings": [
           {
             "role": "runtime",
-            "sessionId": "01a28da3-5fd5-7050-9821-41c4c2953979",
-            "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/codex/fresh/044/runtime/routes/record/workspace",
-            "nativeTarget": "config/sessions/2026/12/19/rollout-2026-12-19T17-30-24-01a28da3-5fd5-7050-9821-41c4c2953979.jsonl",
-            "source": "history/runtime/config/sessions/2026/12/19/rollout-2026-12-19T17-30-24-01a28da3-5fd5-7050-9821-41c4c2953979.jsonl",
-            "sha256": "6af530ee8f7ce73e2cbc0b971074e8f335bb438fecf5476c892cda4ce976470c"
+            "sessionId": "01a29d05-3cde-76c2-8fb6-36c77d101d90",
+            "project": "/private/tmp/t06.xaRhl2/codex/runtime/routes/record/workspace",
+            "nativeTarget": "config/sessions/2026/12/22/rollout-2026-12-22T17-11-35-01a29d05-3cde-76c2-8fb6-36c77d101d90.jsonl",
+            "source": "history/runtime/config/sessions/2026/12/22/rollout-2026-12-22T17-11-35-01a29d05-3cde-76c2-8fb6-36c77d101d90.jsonl",
+            "sha256": "fa1fedfb279b5c60c66096ff1c288aace0e06a9bdf3e8e6fedf27fdc86249016"
           }
         ],
         "model": "group/free-worker",
-        "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/codex/fresh/044/runtime/routes/record/workspace",
+        "project": "/private/tmp/t06.xaRhl2/codex/runtime/routes/record/workspace",
         "prompts": [
           "Remember the code marble-river-617. Reply only Ready. Use no tools.",
           "What was the code I asked you to remember? Reply with only that code. Use no tools."
@@ -17444,7 +17442,7 @@
           "requiredRequests": [],
           "storyId": "SDK-US-001"
         },
-        "sourcePlanSHA256": "d9797e234190a1e200f51d7d3d89bc931a1aea30c8ef0141f9651cfbe4874387",
+        "sourcePlanSHA256": "369603a90e1d708f1c6801e49d96997c8d6e5a6cd1a972b59821a8c0e85dc9ee",
         "stdinEOFAction": "close",
         "story": "SDK-US-001",
         "storyId": "SDK-US-001"

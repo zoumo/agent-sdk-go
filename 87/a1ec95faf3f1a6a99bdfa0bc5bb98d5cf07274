@@ -1,0 +1,34 @@
+client/claude/tests/simulation/admission_resume.go
+  s_7bfc49f38f2e3e::t_9cb20d2e3be98d 26,229-239,250,256-261
+  s_7bfc49f38f2e3e::t_5b692da8cd5f4c 218
+client/claude/tests/simulation/execution_failure.go
+  s_bb8826f9f3b520::t_6cd759f55fb0de 1-220
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "87a1ec95faf3f1a6a99bdfa0bc5bb98d5cf07274",
+  "prompts": {},
+  "sessions": {
+    "s_7bfc49f38f2e3e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29ce2-7385-7133-97cd-d5cc694229a0",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_bb8826f9f3b520": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29ceb-6e18-7e41-b468-b14ee7351d96",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_5b692da8cd5f4c": 10,
+    "t_9cb20d2e3be98d": 10
+  }
+}

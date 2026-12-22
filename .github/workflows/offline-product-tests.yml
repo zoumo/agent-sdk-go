@@ -11,6 +11,10 @@ on:
         description: Test mode (normal or race)
         required: true
         type: string
+      group:
+        description: Race test group
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -43,8 +47,9 @@ jobs:
     env:
       AGENT_SDK_TEST_MODE: ${{ inputs.mode }}
       CI_TEST_PRODUCT: ${{ inputs.product }}
-      CI_TEST_ARTIFACT_SCOPE: ${{ inputs.mode == 'normal' && 'checks' || 'race' }}
-      SDK_TEST_TIMING_DIR: .artifacts/test-timing/${{ inputs.product }}-${{ inputs.mode == 'normal' && 'checks' || 'race' }}
+      CI_TEST_GROUP: ${{ inputs.group }}
+      CI_TEST_ARTIFACT_SCOPE: ${{ inputs.mode == 'normal' && 'checks' || format('race-{0}', inputs.group) }}
+      SDK_TEST_TIMING_DIR: .artifacts/test-timing/${{ inputs.product }}-${{ inputs.mode == 'normal' && 'checks' || format('race-{0}', inputs.group) }}
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -57,17 +62,44 @@ jobs:
           install_args: go
       - name: Download Go dependencies
         run: mise exec -- go mod download
+      - name: Download Replay CLIs
+        if: inputs.product == 'replay'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: replay-cli
+          path: ${{ runner.temp }}/replay-cli
+      - name: Restore Replay executables
+        if: inputs.product == 'replay'
+        run: |
+          cd "$RUNNER_TEMP/replay-cli"
+          chmod +x agent-replay agent-replay-race
+          echo "AGENT_REPLAY_NORMAL_BIN=$PWD/agent-replay" >> "$GITHUB_ENV"
+          echo "AGENT_REPLAY_RACE_BIN=$PWD/agent-replay-race" >> "$GITHUB_ENV"
       - name: Run offline tests
         env:
           GOPROXY: 'off'
           GOSUMDB: 'off'
-        run: mise run --skip-tools "$CI_TEST_PRODUCT:test"
+        run: |
+          case "$CI_TEST_PRODUCT:$AGENT_SDK_TEST_MODE:$CI_TEST_GROUP" in
+            sdk:normal:|replay:normal:) tasks=("$CI_TEST_PRODUCT:test") ;;
+            sdk:race:component-system) tasks=(sdk:test:component sdk:test:system) ;;
+            sdk:race:integration) tasks=(sdk:test:component-integration) ;;
+            replay:race:component-integration) tasks=(replay:test:component replay:test:component-integration) ;;
+            replay:race:official|replay:race:core) tasks=("replay:test:system:$CI_TEST_GROUP") ;;
+            *) echo 'Unexpected offline test selection' >&2; exit 2 ;;
+          esac
+          status=0
+          for task in "${tasks[@]}"; do
+            mise run --skip-tools "$task" || status=1
+          done
+          exit "$status"
       - name: Preserve simulation coverage and diagnostics
-        if: always() && inputs.product == 'sdk'
+        if: always() && inputs.product == 'sdk' && inputs.group != 'integration'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: simulation-${{ env.CI_TEST_ARTIFACT_SCOPE }}-ubuntu-26.04
           path: .artifacts/simulation/gates/
+          overwrite: true
           if-no-files-found: warn
           include-hidden-files: true
       - name: Summarize test layer timings
@@ -79,5 +111,6 @@ jobs:
         with:
           name: ${{ env.CI_TEST_PRODUCT }}-${{ env.CI_TEST_ARTIFACT_SCOPE }}-test-timings
           path: ${{ env.SDK_TEST_TIMING_DIR }}/
+          overwrite: true
           if-no-files-found: warn
           include-hidden-files: true

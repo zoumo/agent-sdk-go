@@ -169,9 +169,8 @@ func (o *observations) observeAgent(selected replay.BehaviorSelection, dir, expe
 func (o *observations) resumeConfiguration(s replay.BehaviorSelection, dir string, run runResult) error {
 	var runtime struct{ ProtocolCwd string }
 	var plan struct {
-		Project, Model string
-		Args           []string
-		Scenario       struct{ Parameters struct{ Effort string } }
+		Project, Model, ReasoningEffort string
+		Args                            []string
 	}
 	if err := readJSON(filepath.Join(dir, "runtime.json"), &runtime); err != nil {
 		return err
@@ -238,31 +237,18 @@ func (o *observations) resumeConfiguration(s replay.BehaviorSelection, dir strin
 			}
 		case "antigravity":
 			req := t.find([]string{"session/new", "session/resume"}[i], 0)
-			if req.params()["cwd"] != plan.Project || t.reply(req).Ordinal == 0 {
+			opened := t.reply(req)
+			if req.Direction != "c2s" || req.params()["cwd"] != plan.Project || opened.Ordinal == 0 {
 				return nil
 			}
-			id = codexString(t.reply(req).response()["sessionId"])
+			id = codexString(opened.response()["sessionId"])
 			if i == 1 {
 				id = codexString(req.params()["sessionId"])
 			}
-			settings := map[string]string{}
-			for _, r := range t {
-				if r.method() == "session/prompt" {
-					break
-				}
-				if r.method() == "session/set_config_option" && r.params()["sessionId"] == id {
-					key := codexString(r.params()["configId"])
-					for _, option := range codexArray(t.reply(r).response()["configOptions"]) {
-						value := codexObject(option)
-						if value["id"] == key && value["currentValue"] == r.params()["value"] {
-							settings[key] = codexString(value["currentValue"])
-						}
-					}
-				}
-			}
-			model = model && settings["model"] == plan.Model
+			appliedModel, appliedEffort := t.antigravityResumeConfig(id, plan.Model, plan.ReasoningEffort, opened.Ordinal)
+			model = model && appliedModel
 			if i == 1 {
-				effort = plan.Scenario.Parameters.Effort != "" && settings["thought_level"] == plan.Scenario.Parameters.Effort
+				effort = appliedEffort
 			}
 		case "claude":
 			for _, r := range t {
@@ -296,6 +282,50 @@ func (o *observations) resumeConfiguration(s replay.BehaviorSelection, dir strin
 		o.add("resume-effort", source)
 	}
 	return o.observeAgent(s, dir, session)
+}
+
+// On 044, the probe explicitly sets the model and then the resume effort.
+// Require the matching config replies before the prompt on that connection.
+func (t nativeTrace) antigravityResumeConfig(session, model, effort string, opened int) (bool, bool) {
+	prompt := t.find("session/prompt", opened)
+	if session == "" || model == "" || prompt.Direction != "c2s" || prompt.params()["sessionId"] != session {
+		return false, false
+	}
+	modelApplied := 0
+	effortApplied := false
+	for _, req := range t {
+		params := req.params()
+		if req.Ordinal <= opened || req.Ordinal >= prompt.Ordinal || req.Direction != "c2s" ||
+			req.method() != "session/set_config_option" || params["sessionId"] != session {
+			continue
+		}
+		reply := t.reply(req)
+		if reply.Direction != "s2c" || reply.Ordinal >= prompt.Ordinal {
+			continue
+		}
+		options := codexArray(reply.response()["configOptions"])
+		switch params["configId"] {
+		case "model":
+			modelApplied, effortApplied = 0, false
+			if params["value"] == model && antigravityConfigValue(options, "model") == model {
+				modelApplied = reply.Ordinal
+			}
+		case "thought_level":
+			effortApplied = effort != "" && modelApplied != 0 && modelApplied < req.Ordinal && params["value"] == effort &&
+				antigravityConfigValue(options, "thought_level") == effort && antigravityConfigValue(options, "model") == model
+		}
+	}
+	return modelApplied != 0, effortApplied
+}
+
+func antigravityConfigValue(options []any, id string) string {
+	for _, entry := range options {
+		value := codexObject(entry)
+		if value["id"] == id {
+			return codexString(value["currentValue"])
+		}
+	}
+	return ""
 }
 
 // Match both SDK events against native frames. An SDK-only terminal after

@@ -199,6 +199,9 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 			}
 			connection, run, factoryErr = "probe", nil, nil
 			opts.AdditionalSystemPrompt = instructions.Resume
+			if plan.CaseID == "SDK-CASE-044" {
+				opts.Config.Effort = plan.ReasoningEffort
+			}
 			session, err = core.Resume(ctx, agent.ResumeOptions{SessionID: resumeID, OpenOptions: opts})
 			if err != nil {
 				return finishAntigravityRun(ctx, run, nil, errors.Join(err, factoryErr))

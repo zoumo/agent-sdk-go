@@ -16,6 +16,7 @@ type antigravityPlan struct {
 	CaseID                 string
 	Model                  string
 	InitialModel           string
+	ReasoningEffort        string
 	Project                string
 	Prompts                []string
 	Scenario               antigravityContentAndForms
@@ -38,8 +39,6 @@ func antigravityModelResults(caseID string) []string {
 func (plan antigravityPlan) openConfig() (agent.SessionConfig, error) {
 	cfg := agent.SessionConfig{Model: plan.Model}
 	switch plan.CaseID {
-	case "SDK-CASE-044":
-		cfg.Effort = plan.Scenario.Parameters.Effort
 	case "SDK-CASE-022", "SDK-CASE-023", "SDK-CASE-024":
 		if plan.InitialModel == "" || plan.InitialModel == plan.Model {
 			return cfg, errors.New("antigravity: model-change case needs distinct initial and target models")

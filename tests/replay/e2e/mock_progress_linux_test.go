@@ -18,9 +18,9 @@ import (
 
 func TestMockProgressWritesLastByteAfterSplice(t *testing.T) {
 	root := t.TempDir()
-	_, _, env := isolatedCommands(t, root, "codex")
+	_, _, env := IsolatedCommands(t, root, "codex")
 	raw := `{"ordinal":1,"direction":"s2c","epoch":1,"channel":"protocol","wire":{}}` + "\n"
-	fixture := prepareFixture(t, env, "--recording", syntheticReplayMaterial(t, "codex", raw))
+	fixture := PrepareFixture(t, env, "--recording", syntheticReplayMaterial(t, "codex", raw))
 	reader, writer := testutil.ProgressPipe(t)
 	fd := writer.Fd()
 	capacity, err := unix.FcntlInt(fd, unix.F_SETPIPE_SZ, os.Getpagesize())

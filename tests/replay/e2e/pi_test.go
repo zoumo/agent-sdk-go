@@ -16,26 +16,26 @@ import (
 
 func TestPiCLIPrepareRecordMock(t *testing.T) {
 	root := t.TempDir()
-	_, _, env := isolatedCommands(t, root, "codex")
+	_, _, env := IsolatedCommands(t, root, "codex")
 	env = append(env, "PI_CODING_AGENT_DIR="+filepath.Join(root, "isolated-pi"))
-	builtinFixture := prepareFixture(t, env, "--agent", "pi", "--case", "SDK-CASE-001")
-	builtinRoot := fixtureMaterialRoot(t, builtinFixture, latestCapture(t, builtinFixture))
-	builtinPlan := readJSON(t, filepath.Join(builtinRoot, "plan.json"))
+	builtinFixture := PrepareFixture(t, env, "--agent", "pi", "--case", "SDK-CASE-001")
+	builtinRoot := FixtureMaterialRoot(t, builtinFixture, LatestCapture(t, builtinFixture))
+	builtinPlan := ReadJSON(t, filepath.Join(builtinRoot, "plan.json"))
 	require.Equal(t, "pi", builtinPlan["provider"])
 	require.Equal(t, "SDK-CASE-001", builtinPlan["caseId"])
 
 	unsupported := filepath.Join(root, "unsupported")
-	result := runTool(t, env, root, "", "prepare", "--fixture-dir", unsupported,
+	result := RunTool(t, env, root, "", "prepare", "--fixture-dir", unsupported,
 		"--agent", "pi", "--case", "conversation.read-attachment[document]", "--model", "example/synthetic")
-	require.NotZero(t, result.code)
-	require.Contains(t, result.stderr, "official case binding is unsupported")
+	require.NotZero(t, result.Code)
+	require.Contains(t, result.Stderr, "official case binding is unsupported")
 	require.NoDirExists(t, unsupported)
 
 	plan := filepath.Join(root, "plan.json")
-	writeJSON(t, plan, object{
+	WriteJSON(t, plan, Object{
 		"version": 1, "agentType": "pi", "caseId": "synthetic-pi", "driverProfile": "consumer", "project": root,
 	})
-	fixture := prepareFixture(t, env, "--plan", plan)
+	fixture := PrepareFixture(t, env, "--plan", plan)
 	peer := filepath.Join(root, "pi")
 	require.NoError(t, os.WriteFile(peer, []byte(`#!/bin/sh
 set -eu
@@ -43,27 +43,27 @@ test "$*" = "--mode rpc"
 IFS= read -r request
 printf '%s\n' '{"id":"record","type":"response","command":"get_state","success":true,"data":{"sessionId":"synthetic"}}'
 `), 0o700))
-	record := mustRun(t, env, root, `{"id":"record","type":"get_state"}`+"\n",
+	record := MustRun(t, env, root, `{"id":"record","type":"get_state"}`+"\n",
 		"agent", "record", "--fixture-dir", fixture, "--cmd", peer, "--", "--mode", "rpc")
 	const recorded = `{"id":"record","type":"response","command":"get_state","success":true,"data":{"sessionId":"synthetic"}}` + "\n"
-	require.JSONEq(t, recorded, record.stdout)
-	require.NotEmpty(t, currentMaterialID(t, fixture))
+	require.JSONEq(t, recorded, record.Stdout)
+	require.NotEmpty(t, CurrentMaterialID(t, fixture))
 
-	mock := mustRun(t, env, root, `{"id":"replay","type":"get_state"}`+"\n",
+	mock := MustRun(t, env, root, `{"id":"replay","type":"get_state"}`+"\n",
 		"agent", "mock", "--fixture-dir", fixture, "--", "--mode", "rpc")
-	require.JSONEq(t, `{"id":"replay","type":"response","command":"get_state","success":true,"data":{"sessionId":"synthetic"}}`+"\n", mock.stdout)
+	require.JSONEq(t, `{"id":"replay","type":"response","command":"get_state","success":true,"data":{"sessionId":"synthetic"}}`+"\n", mock.Stdout)
 }
 
 func TestPiCLIExtensionAnswerAfterControlReceipt(t *testing.T) {
 	root := t.TempDir()
-	_, _, env := isolatedCommands(t, root, "codex")
+	_, _, env := IsolatedCommands(t, root, "codex")
 	env = append(env, "PI_CODING_AGENT_DIR="+filepath.Join(root, "isolated-pi"))
 	plan := filepath.Join(root, "dialog-plan.json")
-	writeJSON(t, plan, object{
+	WriteJSON(t, plan, Object{
 		"version": 1, "agentType": "pi", "caseId": "synthetic-pi-extension-dialog",
 		"driverProfile": "consumer", "project": root,
 	})
-	fixture := prepareFixture(t, env, "--plan", plan)
+	fixture := PrepareFixture(t, env, "--plan", plan)
 	peer := filepath.Join(root, "synthetic-pi")
 	const native = `#!/bin/sh
 set -eu
@@ -85,37 +85,37 @@ printf '%s\n' '{"type":"agent_settled","aborted":false}'
 
 	recordArgs := []string{"agent", "record", "--fixture-dir", fixture, "--cmd", peer, "--", "--mode", "rpc"}
 	exchangePiDialog(t, root, env, recordArgs, "prompt-record", "shared", "shared")
-	materialID := currentMaterialID(t, fixture)
+	materialID := CurrentMaterialID(t, fixture)
 	require.NotEmpty(t, materialID)
 	material := fixtureMaterialRootByID(t, fixture, materialID)
-	report := readJSON(t, filepath.Join(material, "report.json"))
+	report := ReadJSON(t, filepath.Join(material, "report.json"))
 	require.Equal(t, "consumer", report["provenance"])
-	record := readJSON(t, filepath.Join(material, "raw", "transport.json"))
+	record := ReadJSON(t, filepath.Join(material, "raw", "transport.json"))
 	require.Equal(t, "complete", record["captureStatus"])
 	require.Equal(t, true, record["reaped"])
-	original := readAllFiles(t, material)
+	original := ReadAllFiles(t, material)
 
 	mockArgs := []string{"agent", "mock", "--fixture-dir", fixture, "--", "--mode", "rpc"}
 	t.Run("answer original dialog after state response", func(t *testing.T) {
 		exchangePiDialog(t, root, env, mockArgs, "prompt-live", "control-live", "shared")
-		execution := latestExecution(t, fixture, "mock")
+		execution := LatestExecution(t, fixture, "mock")
 		require.Equal(t, "passed", connectionStatus(t, fixture, execution, "main"))
-		connection := obj(array(execution["connections"])[0])
-		receipt := readJSON(t, resolveFixtureReference(t, executionPackageRoot(t, fixture, execution), str(connection["receipt"])))
+		connection := Obj(Array(execution["connections"])[0])
+		receipt := ReadJSON(t, ResolveFixtureReference(t, executionPackageRoot(t, fixture, execution), Str(connection["receipt"])))
 		require.Equal(t, true, receipt["fullConsumption"])
 		require.Equal(t, true, receipt["clientEOF"])
 		require.Equal(t, false, receipt["nativeLaunched"])
 	})
 	t.Run("control ID cannot answer the dialog", func(t *testing.T) {
 		exchangePiDialog(t, root, env, mockArgs, "prompt-live", "control-live", "control-live")
-		execution := latestExecution(t, fixture, "mock")
+		execution := LatestExecution(t, fixture, "mock")
 		require.Equal(t, "failed", connectionStatus(t, fixture, execution, "main"))
-		connection := obj(array(execution["connections"])[0])
-		receipt := readJSON(t, resolveFixtureReference(t, executionPackageRoot(t, fixture, execution), str(connection["receipt"])))
+		connection := Obj(Array(execution["connections"])[0])
+		receipt := ReadJSON(t, ResolveFixtureReference(t, executionPackageRoot(t, fixture, execution), Str(connection["receipt"])))
 		require.Equal(t, false, receipt["fullConsumption"])
 		require.Equal(t, "strict-replay", receipt["failureClass"])
 	})
-	require.Equal(t, original, readAllFiles(t, material))
+	require.Equal(t, original, ReadAllFiles(t, material))
 }
 
 func exchangePiDialog(t *testing.T, root string, env, args []string, promptID, controlID, answerID string) {

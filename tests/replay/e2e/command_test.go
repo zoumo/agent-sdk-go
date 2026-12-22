@@ -271,9 +271,9 @@ func prepareSyntheticMock(t *testing.T, binary, source string) string {
 	root := t.TempDir()
 	material := filepath.Join(root, "material")
 	require.NoError(t, os.MkdirAll(filepath.Join(material, "raw"), 0o700))
-	raw := readFile(t, source)
+	raw := ReadFile(t, source)
 	require.NoError(t, os.WriteFile(filepath.Join(material, "raw", "raw.jsonl"), raw, 0o600))
-	writeJSON(t, filepath.Join(material, "plan.json"), object{"provider": "codex", "caseId": "synthetic-protocol", "driverProfile": "continuation", "project": filepath.Join(root, "project"), "scenario": object{"files": object{}}})
-	writeJSON(t, filepath.Join(material, "manifest.json"), object{"provenance": "synthetic", "planSHA256": digestFile(t, filepath.Join(material, "plan.json")), "files": object{"raw.jsonl": digestBytes(raw)}})
-	return prepareFixture(t, nil, "--recording", material)
+	WriteJSON(t, filepath.Join(material, "plan.json"), Object{"provider": "codex", "caseId": "synthetic-protocol", "driverProfile": "continuation", "project": filepath.Join(root, "project"), "scenario": Object{"files": Object{}}})
+	WriteJSON(t, filepath.Join(material, "manifest.json"), Object{"provenance": "synthetic", "planSHA256": DigestFile(t, filepath.Join(material, "plan.json")), "files": Object{"raw.jsonl": digestBytes(raw)}})
+	return PrepareFixture(t, nil, "--recording", material)
 }

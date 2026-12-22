@@ -28,13 +28,13 @@ func checkLegacyChildHistorySeed(t *testing.T, provider string) {
 	repository, err := testutil.RepositoryRoot()
 	require.NoError(t, err)
 	original := syntheticLegacyChildHistory(t, provider)
-	require.NotContains(t, readJSON(t, filepath.Join(original, "plan.json")), "historyBindings")
-	inventory := officialInventory(t, original)
+	require.NotContains(t, ReadJSON(t, filepath.Join(original, "plan.json")), "historyBindings")
+	inventory := OfficialInventory(t, original)
 	external := filepath.Join(t.TempDir(), "legacy-source")
 	require.NoError(t, tool.CopyTree(original, external))
-	require.Equal(t, inventory, officialInventory(t, external))
-	priorHash := digestFile(t, filepath.Join(external, "plan.json"))
-	agent, drivers, env := isolatedCommands(t, t.TempDir(), provider)
+	require.Equal(t, inventory, OfficialInventory(t, external))
+	priorHash := DigestFile(t, filepath.Join(external, "plan.json"))
+	agent, drivers, env := IsolatedCommands(t, t.TempDir(), provider)
 	require.NoError(t, os.WriteFile(agent, []byte("#!"+python+"\n"+`
 import json, os, pathlib, re, sys
 if sys.argv[1:] == ['--version']:
@@ -86,41 +86,41 @@ out = pathlib.Path(runtime['output'])
 (out / 'result.json').write_text(json.dumps({'status':'passed','sdk':report['officialSDK']}))
 `, filepath.Join(repository, "tests", "replay", "driver_contracts"))
 	installPythonDriver(t, drivers, provider, python, driverCode)
-	fixture := prepareFixture(t, env, "--agent", provider, "--case", "SDK-CASE-035", "--history-seed", external)
-	require.Equal(t, inventory, officialInventory(t, filepath.Join(fixture, "source", "history-seed", "source")))
+	fixture := PrepareFixture(t, env, "--agent", provider, "--case", "SDK-CASE-035", "--history-seed", external)
+	require.Equal(t, inventory, OfficialInventory(t, filepath.Join(fixture, "source", "history-seed", "source")))
 	require.NoError(t, os.RemoveAll(external))
 	nativeArgs := []string{"app-server", "--listen", "stdio://"}
 	if provider == "claude" {
 		nativeArgs = []string{"--input-format", "stream-json", "--output-format", "stream-json", "--permission-prompt-tool", "stdio"}
 	}
-	mustRun(t, env, t.TempDir(), "", append([]string{"official", "record", "--fixture-dir", fixture, "--cmd", agent, "--"}, nativeArgs...)...)
-	core := fixtureMaterialRoot(t, fixture, latestCapture(t, fixture))
-	plan := readJSON(t, filepath.Join(core, "plan.json"))
-	seed := obj(plan["historySeed"])
+	MustRun(t, env, t.TempDir(), "", append([]string{"official", "record", "--fixture-dir", fixture, "--cmd", agent, "--"}, nativeArgs...)...)
+	core := FixtureMaterialRoot(t, fixture, LatestCapture(t, fixture))
+	plan := ReadJSON(t, filepath.Join(core, "plan.json"))
+	seed := Obj(plan["historySeed"])
 	for _, key := range []string{"files", "sourceFiles", "projectFiles", "sourceRoot"} {
 		require.NotContains(t, seed, key)
 	}
-	require.Equal(t, 3, int(readJSON(t, filepath.Join(core, "manifest.json"))["materialFormatVersion"].(float64)))
-	require.Equal(t, "history/seed/source/plan.json", obj(seed["materialPlan"])["path"])
-	require.Equal(t, priorHash, obj(seed["materialPlan"])["sha256"])
-	require.Equal(t, digestFile(t, filepath.Join(fixture, "source", "plan.json")), plan["sourcePlanSHA256"])
+	require.Equal(t, 3, int(ReadJSON(t, filepath.Join(core, "manifest.json"))["materialFormatVersion"].(float64)))
+	require.Equal(t, "history/seed/source/plan.json", Obj(seed["materialPlan"])["path"])
+	require.Equal(t, priorHash, Obj(seed["materialPlan"])["sha256"])
+	require.Equal(t, DigestFile(t, filepath.Join(fixture, "source", "plan.json")), plan["sourcePlanSHA256"])
 	require.NotEqual(t, priorHash, plan["sourcePlanSHA256"])
-	require.Equal(t, inventory, officialInventory(t, filepath.Join(core, "history", "seed", "source")))
-	saved := obj(readJSON(t, filepath.Join(original, "manifest.json"))["savedFiles"])
-	require.Len(t, array(plan["historyBindings"]), len(saved))
-	for _, value := range array(plan["historyBindings"]) {
-		binding := obj(value)
-		target := str(binding["nativeTarget"])
+	require.Equal(t, inventory, OfficialInventory(t, filepath.Join(core, "history", "seed", "source")))
+	saved := Obj(ReadJSON(t, filepath.Join(original, "manifest.json"))["savedFiles"])
+	require.Len(t, Array(plan["historyBindings"]), len(saved))
+	for _, value := range Array(plan["historyBindings"]) {
+		binding := Obj(value)
+		target := Str(binding["nativeTarget"])
 		require.Equal(t, "seed", binding["role"])
 		require.Equal(t, "history/seed/source/"+target, binding["source"])
 		require.Equal(t, saved[target], binding["sha256"])
 	}
-	before := officialInventory(t, core)
-	mustRun(t, env, t.TempDir(), "", "official", "verify", "--fixture-dir", fixture)
-	require.Equal(t, before, officialInventory(t, core))
-	require.Equal(t, inventory, officialInventory(t, original))
+	before := OfficialInventory(t, core)
+	MustRun(t, env, t.TempDir(), "", "official", "verify", "--fixture-dir", fixture)
+	require.Equal(t, before, OfficialInventory(t, core))
+	require.Equal(t, inventory, OfficialInventory(t, original))
 	if target := os.Getenv("TESTIFY_LEGACY_SEED_INVENTORY"); target != "" {
-		require.NoError(t, writeJSONFile(target+"-"+provider+".json", object{"source": inventory, "core": before, "plan": plan}))
+		require.NoError(t, WriteJSONFile(target+"-"+provider+".json", Object{"source": inventory, "core": before, "plan": plan}))
 	}
 }
 
@@ -129,48 +129,48 @@ func syntheticLegacyChildHistory(t *testing.T, provider string) string {
 	root := t.TempDir()
 	const project = "/synthetic/legacy/project"
 	const parent, child = "legacy-parent", "legacy-child"
-	plan := object{
+	plan := Object{
 		"provider": provider, "driverProfile": "history", "project": project,
 		"model": "synthetic-model", "recordingIsolation": "personal-skills-v1",
-		"scenario": object{
-			"parameters": object{"historyTarget": "child-messages"},
-			"files":      object{"fixture.txt": "synthetic legacy seed\n"},
+		"scenario": Object{
+			"parameters": Object{"historyTarget": "child-messages"},
+			"files":      Object{"fixture.txt": "synthetic legacy seed\n"},
 		},
 	}
-	writeJSON(t, filepath.Join(root, "plan.json"), plan)
-	receipts := []object{{"list_subagents": object{"sessionId": parent, "agentIds": []string{child}}}}
-	history := map[string]object{
+	WriteJSON(t, filepath.Join(root, "plan.json"), plan)
+	receipts := []Object{{"list_subagents": Object{"sessionId": parent, "agentIds": []string{child}}}}
+	history := map[string]Object{
 		"config/projects/-synthetic-legacy-project/" + parent + ".jsonl":                                   {"cwd": project, "sessionId": parent},
 		"config/projects/-synthetic-legacy-project/" + parent + "/subagents/agent-" + child + ".jsonl":     {"cwd": project, "sessionId": parent, "agentId": child},
 		"config/projects/-synthetic-legacy-project/" + parent + "/subagents/agent-" + child + ".meta.json": {"agentType": "fixture_reader"},
 	}
 	if provider == "codex" {
-		receipts = []object{{"history-query": object{
+		receipts = []Object{{"history-query": Object{
 			"method":   "thread/list",
-			"params":   object{"parentThreadId": parent},
-			"response": object{"data": []object{{"id": child, "parentThreadId": parent}}},
+			"params":   Object{"parentThreadId": parent},
+			"response": Object{"data": []Object{{"id": child, "parentThreadId": parent}}},
 		}}}
-		history = map[string]object{
-			"config/sessions/2026/11/01/rollout-" + parent + ".jsonl": {"type": "session_meta", "payload": object{"id": parent, "cwd": project}},
-			"config/sessions/2026/11/01/rollout-" + child + ".jsonl":  {"type": "session_meta", "payload": object{"id": child, "cwd": project, "parentThreadId": parent}},
+		history = map[string]Object{
+			"config/sessions/2026/11/01/rollout-" + parent + ".jsonl": {"type": "session_meta", "payload": Object{"id": parent, "cwd": project}},
+			"config/sessions/2026/11/01/rollout-" + child + ".jsonl":  {"type": "session_meta", "payload": Object{"id": child, "cwd": project, "parentThreadId": parent}},
 		}
 	}
-	saved := object{}
+	saved := Object{}
 	for name, row := range history {
 		path := filepath.Join(root, filepath.FromSlash(name))
 		require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o700))
 		data, err := json.Marshal(row)
 		require.NoError(t, err)
 		require.NoError(t, os.WriteFile(path, append(data, '\n'), 0o600))
-		saved[name] = digestFile(t, path)
+		saved[name] = DigestFile(t, path)
 	}
-	writeJSON(t, filepath.Join(root, "report.json"), object{"status": "passed", "provenance": "synthetic", "receipts": receipts})
+	WriteJSON(t, filepath.Join(root, "report.json"), Object{"status": "passed", "provenance": "synthetic", "receipts": receipts})
 	require.NoError(t, os.MkdirAll(filepath.Join(root, "raw"), 0o700))
 	require.NoError(t, os.WriteFile(filepath.Join(root, "raw", "raw.jsonl"), []byte("{}\n"), 0o600))
-	writeJSON(t, filepath.Join(root, "manifest.json"), object{
+	WriteJSON(t, filepath.Join(root, "manifest.json"), Object{
 		"provenance": "capture", "status": "passed", "captureStatus": "complete",
-		"planSHA256": digestFile(t, filepath.Join(root, "plan.json")), "savedFiles": saved,
-		"files": object{"raw.jsonl": digestFile(t, filepath.Join(root, "raw", "raw.jsonl"))},
+		"planSHA256": DigestFile(t, filepath.Join(root, "plan.json")), "savedFiles": saved,
+		"files": Object{"raw.jsonl": DigestFile(t, filepath.Join(root, "raw", "raw.jsonl"))},
 	})
 	return root
 }

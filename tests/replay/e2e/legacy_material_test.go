@@ -20,82 +20,82 @@ func TestLegacyMaterialFormatsPreserveBytesAcrossImportMockExport(t *testing.T) 
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			root := t.TempDir()
-			_, _, env := isolatedCommands(t, root, "codex")
+			_, _, env := IsolatedCommands(t, root, "codex")
 			source, sourceHashes, sourceContents := writeLegacyMaterial(t, root, tc.format)
 			descriptorless := tc.format == "none"
 
-			fixtureDir := prepareFixture(t, env, "--recording", source)
+			fixtureDir := PrepareFixture(t, env, "--recording", source)
 			require.Equal(t, sourceContents, legacyMaterialContents(t, source), "prepare changed its source")
-			var index object
-			require.NoError(t, readJSONFile(filepath.Join(fixtureDir, "packages", "index.json"), &index))
-			material := obj(array(index["materials"])[0])
-			materialRoot := fixtureMaterialRoot(t, fixtureDir, material)
+			var index Object
+			require.NoError(t, ReadJSONFile(filepath.Join(fixtureDir, "packages", "index.json"), &index))
+			material := Obj(Array(index["materials"])[0])
+			materialRoot := FixtureMaterialRoot(t, fixtureDir, material)
 			require.Equal(t, sourceHashes, packageHashes(t, materialRoot))
 			if descriptorless {
-				require.Equal(t, []string{str(material["id"])}, stringsOf(index["descriptorless"]))
+				require.Equal(t, []string{Str(material["id"])}, StringsOf(index["descriptorless"]))
 				require.NotContains(t, material, "formatVersion")
 				require.NoFileExists(t, filepath.Join(materialRoot, "material.json"))
 			} else {
-				require.Empty(t, stringsOf(index["descriptorless"]))
+				require.Empty(t, StringsOf(index["descriptorless"]))
 				if tc.formatVersion == 0 {
 					require.NotContains(t, material, "formatVersion")
 				} else {
 					require.EqualValues(t, tc.formatVersion, material["formatVersion"])
 				}
 				require.NotContains(t, material, "path")
-				require.Equal(t, sourceContents["material.json"], readFile(t, filepath.Join(materialRoot, "material.json")))
+				require.Equal(t, sourceContents["material.json"], ReadFile(t, filepath.Join(materialRoot, "material.json")))
 			}
 
 			require.NoError(t, os.RemoveAll(source))
 			require.NoError(t, os.RemoveAll(filepath.Join(root, "stale-location")))
-			mock := runPreparedMock(t, env, fixtureDir, "", "")
-			require.JSONEq(t, "{}\n", mock.stdout)
+			mock := RunPreparedMock(t, env, fixtureDir, "", "")
+			require.JSONEq(t, "{}\n", mock.Stdout)
 
 			exported := filepath.Join(root, "exported")
-			mustRun(t, env, t.TempDir(), "", "export", "--fixture-dir", fixtureDir, "--output", exported)
+			MustRun(t, env, t.TempDir(), "", "export", "--fixture-dir", fixtureDir, "--output", exported)
 			require.Equal(t, sourceContents, legacyMaterialContents(t, exported))
 			require.Equal(t, sourceHashes, packageHashes(t, exported))
 
 			require.NoError(t, os.RemoveAll(fixtureDir))
-			reimported := prepareFixture(t, env, "--recording", exported)
-			var reimportedIndex object
-			require.NoError(t, readJSONFile(filepath.Join(reimported, "packages", "index.json"), &reimportedIndex))
-			reimportedMaterial := obj(array(reimportedIndex["materials"])[0])
-			require.Equal(t, sourceHashes, packageHashes(t, fixtureMaterialRoot(t, reimported, reimportedMaterial)))
+			reimported := PrepareFixture(t, env, "--recording", exported)
+			var reimportedIndex Object
+			require.NoError(t, ReadJSONFile(filepath.Join(reimported, "packages", "index.json"), &reimportedIndex))
+			reimportedMaterial := Obj(Array(reimportedIndex["materials"])[0])
+			require.Equal(t, sourceHashes, packageHashes(t, FixtureMaterialRoot(t, reimported, reimportedMaterial)))
 			if descriptorless {
-				require.Equal(t, []string{str(reimportedMaterial["id"])}, stringsOf(reimportedIndex["descriptorless"]))
+				require.Equal(t, []string{Str(reimportedMaterial["id"])}, StringsOf(reimportedIndex["descriptorless"]))
 			}
-			require.JSONEq(t, "{}\n", runPreparedMock(t, env, reimported, "", "").stdout)
+			require.JSONEq(t, "{}\n", RunPreparedMock(t, env, reimported, "", "").Stdout)
 
 			secondExport := filepath.Join(root, "second-export")
-			mustRun(t, env, t.TempDir(), "", "export", "--fixture-dir", reimported, "--output", secondExport)
+			MustRun(t, env, t.TempDir(), "", "export", "--fixture-dir", reimported, "--output", secondExport)
 			require.Equal(t, sourceContents, legacyMaterialContents(t, secondExport))
 		})
 	}
 }
 
-func writeLegacyMaterial(t *testing.T, root, format string) (string, object, map[string][]byte) {
+func writeLegacyMaterial(t *testing.T, root, format string) (string, Object, map[string][]byte) {
 	t.Helper()
 	source := filepath.Join(root, "legacy-material")
 	require.NoError(t, os.MkdirAll(filepath.Join(source, "raw"), 0o700))
-	plan := object{
+	plan := Object{
 		"version": 1, "agentType": "codex", "caseId": "legacy-cli-" + format,
 		"driverProfile": "consumer", "project": filepath.Join(root, "recorded-project"),
 		"model": "synthetic-model", "cliVersion": "synthetic-conformance-native",
-		"scenario": object{"files": object{"fixture.txt": "fixture\n"}},
+		"scenario": Object{"files": Object{"fixture.txt": "fixture\n"}},
 	}
-	writeJSON(t, filepath.Join(source, "plan.json"), plan)
+	WriteJSON(t, filepath.Join(source, "plan.json"), plan)
 	raw := `{"ordinal":1,"direction":"s2c","epoch":1,"channel":"protocol","wire":{}}` + "\n"
 	require.NoError(t, os.WriteFile(filepath.Join(source, "raw", "raw.jsonl"), []byte(raw), 0o600))
 	require.NoError(t, os.MkdirAll(filepath.Join(source, "evidence"), 0o700))
 	require.NoError(t, os.WriteFile(filepath.Join(source, "evidence", "legacy.txt"), []byte("legacy evidence bytes\n"), 0o600))
-	writeJSON(t, filepath.Join(source, "manifest.json"), object{
-		"provenance": "consumer", "planSHA256": digestFile(t, filepath.Join(source, "plan.json")),
-		"files": object{"raw.jsonl": digestBytes([]byte(raw))},
+	WriteJSON(t, filepath.Join(source, "manifest.json"), Object{
+		"provenance": "consumer", "planSHA256": DigestFile(t, filepath.Join(source, "plan.json")),
+		"files": Object{"raw.jsonl": digestBytes([]byte(raw))},
 	})
 	hashes := packageHashes(t, source)
 	if format != "none" {
-		material := object{
+		material := Object{
 			"id": "legacy-cli-material", "kind": "material", "action": "mock", "provenance": "consumer",
 			"planSHA256": hashes["plan.json"], "manifestSHA256": hashes["manifest.json"],
 			"recordingSHA256": hashes["raw/raw.jsonl"], "connections": []string{"main"}, "files": hashes,
@@ -105,7 +105,7 @@ func writeLegacyMaterial(t *testing.T, root, format string) (string, object, map
 		} else {
 			material["formatVersion"] = 2
 		}
-		writeJSON(t, filepath.Join(source, "material.json"), material)
+		WriteJSON(t, filepath.Join(source, "material.json"), material)
 	}
 	return source, packageHashes(t, source), legacyMaterialContents(t, source)
 }
@@ -124,7 +124,7 @@ func legacyMaterialContents(t *testing.T, root string) map[string][]byte {
 		if err != nil {
 			return err
 		}
-		contents[filepath.ToSlash(name)] = readFile(t, path)
+		contents[filepath.ToSlash(name)] = ReadFile(t, path)
 		return nil
 	}))
 	return contents

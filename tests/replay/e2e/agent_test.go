@@ -19,7 +19,7 @@ import (
 
 // Each caller owns a separate result channel. Tests resolve the actual execution
 // from that channel, never from the newest execution directory.
-func runAgentResult(t *testing.T, env []string, fixtureDir, input, action string, extra ...string) (commandResult, object) {
+func runAgentResult(t *testing.T, env []string, fixtureDir, input, action string, extra ...string) (CommandResult, Object) {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "result.jsonl")
 	file, err := os.Create(path)
@@ -29,22 +29,22 @@ func runAgentResult(t *testing.T, env []string, fixtureDir, input, action string
 	args = append(args, extra...)
 	result := runToolWithFiles(t, env, t.TempDir(), input, []*os.File{file}, args...)
 	require.NoError(t, file.Close())
-	lines := strings.Split(strings.TrimSpace(string(readFile(t, path))), "\n")
-	require.Len(t, lines, 2, result.stderr)
-	var started, completed object
+	lines := strings.Split(strings.TrimSpace(string(ReadFile(t, path))), "\n")
+	require.Len(t, lines, 2, result.Stderr)
+	var started, completed Object
 	require.NoError(t, json.Unmarshal([]byte(lines[0]), &started))
 	require.NoError(t, json.Unmarshal([]byte(lines[1]), &completed))
 	require.Equal(t, "running", started["status"])
 	require.Equal(t, started["executionId"], completed["executionId"])
 	require.Equal(t, started["connectionId"], completed["connectionId"])
-	packageRoot := filepath.Join(fixtureDir, "packages", str(completed["materialId"]))
+	packageRoot := filepath.Join(fixtureDir, "packages", Str(completed["materialId"]))
 	require.Equal(t, started["materialId"], completed["materialId"])
 	require.Equal(t, started["executionSHA256"], completed["executionSHA256"])
-	resultPath := resolveFixtureReference(t, packageRoot, str(completed["result"]))
-	executionPath := resolveFixtureReference(t, packageRoot, str(completed["execution"]))
-	require.Equal(t, completed, readJSON(t, resultPath))
-	require.Equal(t, digestFile(t, executionPath), completed["executionSHA256"])
-	require.Equal(t, completed["executionId"], readJSON(t, executionPath)["executionId"])
+	resultPath := ResolveFixtureReference(t, packageRoot, Str(completed["result"]))
+	executionPath := ResolveFixtureReference(t, packageRoot, Str(completed["execution"]))
+	require.Equal(t, completed, ReadJSON(t, resultPath))
+	require.Equal(t, DigestFile(t, executionPath), completed["executionSHA256"])
+	require.Equal(t, completed["executionId"], ReadJSON(t, executionPath)["executionId"])
 	return result, completed
 }
 
@@ -52,36 +52,36 @@ func TestAgentRecordSourcesDoNotLaunchDriver(t *testing.T) {
 	for _, source := range []string{"case", "plan", "recording"} {
 		t.Run(source, func(t *testing.T) {
 			root := t.TempDir()
-			agent, drivers, env := isolatedCommands(t, root, "codex")
+			agent, drivers, env := IsolatedCommands(t, root, "codex")
 			marker := filepath.Join(root, "driver-launched")
 			require.NoError(t, os.WriteFile(filepath.Join(drivers, "agent-sdk-testify-codex"), []byte("#!/bin/sh\ntouch "+shellQuote(marker)+"\nexit 42\n"), 0o700))
 			var fixtureDir string
 			switch source {
 			case "case":
-				fixtureDir = prepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-001")
+				fixtureDir = PrepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-001")
 			case "plan":
-				fixtureDir = prepareFixture(t, env, "--plan", writeConsumerPlan(t, root, "public-agent"))
+				fixtureDir = PrepareFixture(t, env, "--plan", WriteConsumerPlan(t, root, "public-agent"))
 			case "recording":
-				producer := prepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-001")
-				material := artifactByID(t, producer, currentMaterialID(t, producer))
-				fixtureDir = prepareFixture(t, env, "--recording", fixtureMaterialRoot(t, producer, material))
+				producer := PrepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-001")
+				material := artifactByID(t, producer, CurrentMaterialID(t, producer))
+				fixtureDir = PrepareFixture(t, env, "--recording", FixtureMaterialRoot(t, producer, material))
 				require.NoError(t, os.RemoveAll(producer))
 			}
-			descriptor := readJSON(t, filepath.Join(fixtureDir, "fixture.json"))
+			descriptor := ReadJSON(t, filepath.Join(fixtureDir, "fixture.json"))
 			for _, action := range []string{"record", "mock"} {
-				route := obj(obj(descriptor["routes"])[action])
+				route := Obj(Obj(descriptor["routes"])[action])
 				require.Equal(t, "external-sdk", route["executor"])
-				require.Len(t, array(route["connections"]), 1)
+				require.Len(t, Array(route["connections"]), 1)
 			}
-			initial := currentMaterialID(t, fixtureDir)
+			initial := CurrentMaterialID(t, fixtureDir)
 			var previousID, previousWorkspace string
 			for range 2 {
 				result, reference := runAgentResult(t, env, fixtureDir, requestOne, "record", "--cmd", agent, "--", "app-server", "--listen", "stdio://")
-				require.Zero(t, result.code, result.stderr)
-				require.JSONEq(t, `{"id":1,"result":{"synthetic":true}}`, result.stdout)
+				require.Zero(t, result.Code, result.Stderr)
+				require.JSONEq(t, `{"id":1,"result":{"synthetic":true}}`, result.Stdout)
 				require.Equal(t, "passed", reference["status"])
-				execution := readJSON(t, resolveFixtureReference(t, resultPackageRoot(t, fixtureDir, reference), str(reference["execution"])))
-				executionArgs := stringsOf(execution["args"])
+				execution := ReadJSON(t, ResolveFixtureReference(t, resultPackageRoot(t, fixtureDir, reference), Str(reference["execution"])))
+				executionArgs := StringsOf(execution["args"])
 				require.Equal(t, "--cmd", executionArgs[0])
 				require.NotContains(t, executionArgs, "--fixture-dir")
 				workspace := executionOverlayPath(t, fixtureDir, execution, "workspace")
@@ -89,13 +89,13 @@ func TestAgentRecordSourcesDoNotLaunchDriver(t *testing.T) {
 				require.NotEqual(t, previousWorkspace, workspace)
 				require.NoFileExists(t, filepath.Join(workspace, "previous-execution"))
 				require.NoError(t, os.WriteFile(filepath.Join(workspace, "previous-execution"), []byte("isolated"), 0o600))
-				previousID, previousWorkspace = str(reference["executionId"]), workspace
-				material := obj(reference["material"])
+				previousID, previousWorkspace = Str(reference["executionId"]), workspace
+				material := Obj(reference["material"])
 				require.NotEqual(t, initial, material["id"])
-				require.Equal(t, currentMaterialID(t, fixtureDir), material["id"])
-				aggregate := readJSON(t, resolveFixtureReference(t, resultPackageRoot(t, fixtureDir, reference), str(reference["result"])))
-				artifact := obj(aggregate["material"])
-				require.Equal(t, obj(execution["artifact"])["id"], artifact["id"])
+				require.Equal(t, CurrentMaterialID(t, fixtureDir), material["id"])
+				aggregate := ReadJSON(t, ResolveFixtureReference(t, resultPackageRoot(t, fixtureDir, reference), Str(reference["result"])))
+				artifact := Obj(aggregate["material"])
+				require.Equal(t, Obj(execution["artifact"])["id"], artifact["id"])
 				for key, value := range material {
 					require.Equal(t, artifact[key], value, key)
 				}
@@ -104,19 +104,19 @@ func TestAgentRecordSourcesDoNotLaunchDriver(t *testing.T) {
 					provenance = "consumer"
 				}
 				require.Equal(t, provenance, material["provenance"])
-				materialRoot := fixtureMaterialRoot(t, fixtureDir, material)
-				assertFileHashes(t, materialRoot, obj(readJSON(t, filepath.Join(materialRoot, "manifest.json"))["files"]))
+				materialRoot := FixtureMaterialRoot(t, fixtureDir, material)
+				AssertFileHashes(t, materialRoot, Obj(ReadJSON(t, filepath.Join(materialRoot, "manifest.json"))["files"]))
 				require.NoFileExists(t, filepath.Join(materialRoot, "result.json"))
-				sealed := readAllFiles(t, materialRoot)
+				sealed := ReadAllFiles(t, materialRoot)
 				// A parent business report written after capture cannot enter the material.
-				writeJSON(t, filepath.Join(root, "parent-report.json"), object{"status": "failed"})
+				WriteJSON(t, filepath.Join(root, "parent-report.json"), Object{"status": "failed"})
 				replay, mockReference := runAgentResult(t, env, fixtureDir, requestOne, "mock", "--", "app-server", "--listen", "stdio://")
-				require.Zero(t, replay.code, replay.stderr)
+				require.Zero(t, replay.Code, replay.Stderr)
 				require.Equal(t, "passed", mockReference["status"])
 				require.Equal(t, material, mockReference["material"])
 				require.NotEqual(t, reference["executionId"], mockReference["executionId"])
-				require.Equal(t, "passed", readJSON(t, resolveFixtureReference(t, resultPackageRoot(t, fixtureDir, mockReference), str(mockReference["receipt"])))["status"])
-				require.Equal(t, sealed, readAllFiles(t, materialRoot))
+				require.Equal(t, "passed", ReadJSON(t, ResolveFixtureReference(t, resultPackageRoot(t, fixtureDir, mockReference), Str(mockReference["receipt"])))["status"])
+				require.Equal(t, sealed, ReadAllFiles(t, materialRoot))
 			}
 			require.NoFileExists(t, marker)
 		})
@@ -125,16 +125,16 @@ func TestAgentRecordSourcesDoNotLaunchDriver(t *testing.T) {
 
 func TestConsumerRecordAndMockWithSDKStartupArgs(t *testing.T) {
 	root := t.TempDir()
-	agent, _, env := isolatedCommands(t, root, "claude")
+	agent, _, env := IsolatedCommands(t, root, "claude")
 	argvFile := filepath.Join(root, "observed-argv")
 	require.NoError(t, os.WriteFile(agent, []byte("#!/bin/sh\n"+
 		"printf '%s\\0' \"$@\" > "+shellQuote(argvFile)+"\n"+
 		"while IFS= read -r line; do printf '%s\\n' '{\"id\":1,\"result\":{\"synthetic\":true}}'; done\n"), 0o700))
-	planPath := writeConsumerPlan(t, root, "consumer-sdk-startup-args")
-	plan := readJSON(t, planPath)
+	planPath := WriteConsumerPlan(t, root, "consumer-sdk-startup-args")
+	plan := ReadJSON(t, planPath)
 	plan["agentType"] = "claude"
-	writeJSON(t, planPath, plan)
-	fixtureDir := prepareFixture(t, env, "--plan", planPath)
+	WriteJSON(t, planPath, plan)
+	fixtureDir := PrepareFixture(t, env, "--plan", planPath)
 
 	const marker = "private-inline-settings-marker"
 	native := []string{
@@ -146,35 +146,35 @@ func TestConsumerRecordAndMockWithSDKStartupArgs(t *testing.T) {
 	}
 	recordArgs := append([]string{"--cmd", agent, "--"}, native...)
 	result, record := runAgentResult(t, env, fixtureDir, requestOne, "record", recordArgs...)
-	require.Zero(t, result.code, result.stderr)
+	require.Zero(t, result.Code, result.Stderr)
 	require.Equal(t, "passed", record["status"])
-	require.Equal(t, strings.Join(native, "\x00")+"\x00", string(readFile(t, argvFile)))
-	materialRoot := fixtureMaterialRoot(t, fixtureDir, obj(record["material"]))
-	manifest := readJSON(t, filepath.Join(materialRoot, "raw", "manifest.json"))
-	require.Empty(t, obj(manifest["native"])["args"])
-	sealed := readAllFiles(t, materialRoot)
+	require.Equal(t, strings.Join(native, "\x00")+"\x00", string(ReadFile(t, argvFile)))
+	materialRoot := FixtureMaterialRoot(t, fixtureDir, Obj(record["material"]))
+	manifest := ReadJSON(t, filepath.Join(materialRoot, "raw", "manifest.json"))
+	require.Empty(t, Obj(manifest["native"])["args"])
+	sealed := ReadAllFiles(t, materialRoot)
 
-	route := readJSON(t, filepath.Join(fixtureDir, "runtime", "routes", "mock.json"))
-	connection := obj(array(route["connections"])[0])
-	mockArgs := stringsOf(connection["args"])
+	route := ReadJSON(t, filepath.Join(fixtureDir, "runtime", "routes", "mock.json"))
+	connection := Obj(Array(route["connections"])[0])
+	mockArgs := StringsOf(connection["args"])
 	require.Equal(t, "--", mockArgs[len(mockArgs)-1])
 	for _, input := range []string{requestOne, requestTwo} {
-		replay := runTool(t, env, root, input, append(slices.Clone(mockArgs), native...)...)
+		replay := RunTool(t, env, root, input, append(slices.Clone(mockArgs), native...)...)
 		if input == requestOne {
-			require.Zero(t, replay.code, replay.stderr)
-			require.Equal(t, result.stdout, replay.stdout)
+			require.Zero(t, replay.Code, replay.Stderr)
+			require.Equal(t, result.Stdout, replay.Stdout)
 		} else {
-			require.Equal(t, 1, replay.code, replay.stderr)
-			require.Empty(t, replay.stdout)
-			execution := latestExecution(t, fixtureDir, "mock")
-			receipt := obj(array(execution["connections"])[0])["receipt"]
-			outcome := readJSON(t, resolveFixtureReference(t, executionPackageRoot(t, fixtureDir, execution), str(receipt)))
+			require.Equal(t, 1, replay.Code, replay.Stderr)
+			require.Empty(t, replay.Stdout)
+			execution := LatestExecution(t, fixtureDir, "mock")
+			receipt := Obj(Array(execution["connections"])[0])["receipt"]
+			outcome := ReadJSON(t, ResolveFixtureReference(t, executionPackageRoot(t, fixtureDir, execution), Str(receipt)))
 			require.Equal(t, "strict-replay", outcome["failureClass"])
 		}
-		require.NotContains(t, replay.stderr, marker)
+		require.NotContains(t, replay.Stderr, marker)
 	}
-	require.Equal(t, sealed, readAllFiles(t, materialRoot))
-	require.NotContains(t, result.stderr, marker)
+	require.Equal(t, sealed, ReadAllFiles(t, materialRoot))
+	require.NotContains(t, result.Stderr, marker)
 	evidence := string(readFixtureEvidence(t, fixtureDir))
 	for _, arg := range []string{marker, "--permission-mode=auto", "--future-option"} {
 		require.NotContains(t, evidence, arg)
@@ -183,39 +183,39 @@ func TestConsumerRecordAndMockWithSDKStartupArgs(t *testing.T) {
 
 func TestAgentFailureResultsKeepCurrent(t *testing.T) {
 	root := t.TempDir()
-	agent, _, env := isolatedCommands(t, root, "codex")
-	fixtureDir := prepareFixture(t, env, "--plan", writeConsumerPlan(t, root, "agent-failure"))
-	recordConsumer(t, env, fixtureDir, agent, requestOne)
-	current := readFile(t, filepath.Join(fixtureDir, "current.json"))
+	agent, _, env := IsolatedCommands(t, root, "codex")
+	fixtureDir := PrepareFixture(t, env, "--plan", WriteConsumerPlan(t, root, "agent-failure"))
+	RecordConsumer(t, env, fixtureDir, agent, requestOne)
+	current := ReadFile(t, filepath.Join(fixtureDir, "current.json"))
 	failing := filepath.Join(root, "failing-agent")
 	require.NoError(t, os.WriteFile(failing, []byte("#!/bin/sh\necho native-failure >&2\nexit 7\n"), 0o700))
 	failed, reference := runAgentResult(t, env, fixtureDir, requestTwo, "record", "--cmd", failing, "--", "app-server", "--listen", "stdio://")
-	require.Equal(t, 1, failed.code)
+	require.Equal(t, 1, failed.Code)
 	require.Equal(t, "failed", reference["status"])
 	require.NotContains(t, reference, "material")
-	resultPackage := filepath.Join(fixtureDir, "packages", str(reference["materialId"]))
-	receiptPath := resolveFixtureReference(t, resultPackage, str(reference["receipt"]))
+	resultPackage := filepath.Join(fixtureDir, "packages", Str(reference["materialId"]))
+	receiptPath := ResolveFixtureReference(t, resultPackage, Str(reference["receipt"]))
 	require.FileExists(t, receiptPath)
-	executionPath := resolveFixtureReference(t, resultPackage, str(reference["execution"]))
-	require.Contains(t, string(readFile(t, filepath.Join(filepath.Dir(executionPath), "capture", "raw", "stderr.raw"))), "native-failure")
-	require.Equal(t, current, readFile(t, filepath.Join(fixtureDir, "current.json")))
+	executionPath := ResolveFixtureReference(t, resultPackage, Str(reference["execution"]))
+	require.Contains(t, string(ReadFile(t, filepath.Join(filepath.Dir(executionPath), "capture", "raw", "stderr.raw"))), "native-failure")
+	require.Equal(t, current, ReadFile(t, filepath.Join(fixtureDir, "current.json")))
 	bad, mockReference := runAgentResult(t, env, fixtureDir, `{"id":1,"method":"wrong"}`+"\n", "mock")
-	require.Equal(t, 1, bad.code)
+	require.Equal(t, 1, bad.Code)
 	require.Equal(t, "failed", mockReference["status"])
-	mockPackage := filepath.Join(fixtureDir, "packages", str(mockReference["materialId"]))
-	require.Equal(t, "failed", readJSON(t, resolveFixtureReference(t, mockPackage, str(mockReference["receipt"])))["status"])
-	require.Equal(t, "failed", readJSON(t, resolveFixtureReference(t, mockPackage, str(mockReference["processReceipt"])))["status"])
-	require.Equal(t, current, readFile(t, filepath.Join(fixtureDir, "current.json")))
+	mockPackage := filepath.Join(fixtureDir, "packages", Str(mockReference["materialId"]))
+	require.Equal(t, "failed", ReadJSON(t, ResolveFixtureReference(t, mockPackage, Str(mockReference["receipt"])))["status"])
+	require.Equal(t, "failed", ReadJSON(t, ResolveFixtureReference(t, mockPackage, Str(mockReference["processReceipt"])))["status"])
+	require.Equal(t, current, ReadFile(t, filepath.Join(fixtureDir, "current.json")))
 }
 
 func TestAgentCancellationPersistsOwnedExecution(t *testing.T) {
 	for _, action := range []string{"record", "mock"} {
 		t.Run(action, func(t *testing.T) {
 			root := t.TempDir()
-			agent, _, env := isolatedCommands(t, root, "codex")
-			fixtureDir := prepareFixture(t, env, "--plan", writeConsumerPlan(t, root, "agent-cancel"))
-			recordConsumer(t, env, fixtureDir, agent, requestOne)
-			current := readFile(t, filepath.Join(fixtureDir, "current.json"))
+			agent, _, env := IsolatedCommands(t, root, "codex")
+			fixtureDir := PrepareFixture(t, env, "--plan", WriteConsumerPlan(t, root, "agent-cancel"))
+			RecordConsumer(t, env, fixtureDir, agent, requestOne)
+			current := ReadFile(t, filepath.Join(fixtureDir, "current.json"))
 			r, w, err := os.Pipe()
 			require.NoError(t, err)
 			defer r.Close()
@@ -243,7 +243,7 @@ func TestAgentCancellationPersistsOwnedExecution(t *testing.T) {
 			reader := bufio.NewReader(r)
 			line, err := reader.ReadBytes('\n')
 			require.NoError(t, err)
-			var started object
+			var started Object
 			require.NoError(t, json.Unmarshal(line, &started))
 			require.Equal(t, "running", started["status"])
 			_, err = stdin.Write([]byte(requestOne))
@@ -255,18 +255,18 @@ func TestAgentCancellationPersistsOwnedExecution(t *testing.T) {
 			require.Equal(t, 1, cmd.ProcessState.ExitCode(), stderr.String())
 			line, err = reader.ReadBytes('\n')
 			require.NoError(t, err)
-			var completed object
+			var completed Object
 			require.NoError(t, json.Unmarshal(line, &completed))
 			require.Equal(t, started["executionId"], completed["executionId"])
 			require.Equal(t, "failed", completed["status"])
 			if action == "mock" {
 				require.Equal(t, "canceled", completed["failureClass"])
-				require.Equal(t, "canceled", readJSON(t, resolveFixtureReference(t, filepath.Join(fixtureDir, "packages", str(completed["materialId"])), str(completed["receipt"])))["failureClass"])
+				require.Equal(t, "canceled", ReadJSON(t, ResolveFixtureReference(t, filepath.Join(fixtureDir, "packages", Str(completed["materialId"])), Str(completed["receipt"])))["failureClass"])
 			}
-			resultPackage := filepath.Join(fixtureDir, "packages", str(completed["materialId"]))
-			require.Equal(t, completed, readJSON(t, resolveFixtureReference(t, resultPackage, str(completed["result"]))))
-			require.FileExists(t, resolveFixtureReference(t, resultPackage, str(completed["receipt"])))
-			require.Equal(t, current, readFile(t, filepath.Join(fixtureDir, "current.json")))
+			resultPackage := filepath.Join(fixtureDir, "packages", Str(completed["materialId"]))
+			require.Equal(t, completed, ReadJSON(t, ResolveFixtureReference(t, resultPackage, Str(completed["result"]))))
+			require.FileExists(t, ResolveFixtureReference(t, resultPackage, Str(completed["receipt"])))
+			require.Equal(t, current, ReadFile(t, filepath.Join(fixtureDir, "current.json")))
 		})
 	}
 }
@@ -275,10 +275,10 @@ func TestAgentResultBackpressureIsBounded(t *testing.T) {
 	for _, action := range []string{"record", "mock"} {
 		t.Run(action, func(t *testing.T) {
 			root := t.TempDir()
-			agent, _, env := isolatedCommands(t, root, "codex")
-			fixtureDir := prepareFixture(t, env, "--plan", writeConsumerPlan(t, root, "result-backpressure"))
-			recordConsumer(t, env, fixtureDir, agent, requestOne)
-			current := readFile(t, filepath.Join(fixtureDir, "current.json"))
+			agent, _, env := IsolatedCommands(t, root, "codex")
+			fixtureDir := PrepareFixture(t, env, "--plan", WriteConsumerPlan(t, root, "result-backpressure"))
+			RecordConsumer(t, env, fixtureDir, agent, requestOne)
+			current := ReadFile(t, filepath.Join(fixtureDir, "current.json"))
 			r, w, err := os.Pipe()
 			require.NoError(t, err)
 			defer r.Close()
@@ -301,16 +301,16 @@ func TestAgentResultBackpressureIsBounded(t *testing.T) {
 			started := time.Now()
 			result := runToolWithFiles(t, env, root, "", []*os.File{w}, args...)
 			require.Less(t, time.Since(started), 3*time.Second, "notification ignored timeout/backpressure")
-			require.Equal(t, 1, result.code)
-			require.Contains(t, result.stderr, "timeout")
-			rows := array(fixtureIndex(t, fixtureDir)["executions"])
+			require.Equal(t, 1, result.Code)
+			require.Contains(t, result.Stderr, "timeout")
+			rows := Array(FixtureIndex(t, fixtureDir)["executions"])
 			require.Len(t, rows, 2)
-			require.Equal(t, "failed", obj(rows[1])["status"])
-			id := str(obj(rows[1])["id"])
-			reference := readJSON(t, filepath.Join(fixtureDir, "packages", str(obj(rows[1])["materialId"]), "executions", id, "receipts", "main.result.json"))
+			require.Equal(t, "failed", Obj(rows[1])["status"])
+			id := Str(Obj(rows[1])["id"])
+			reference := ReadJSON(t, filepath.Join(fixtureDir, "packages", Str(Obj(rows[1])["materialId"]), "executions", id, "receipts", "main.result.json"))
 			require.Equal(t, id, reference["executionId"])
 			require.Equal(t, "failed", reference["status"])
-			require.Equal(t, current, readFile(t, filepath.Join(fixtureDir, "current.json")))
+			require.Equal(t, current, ReadFile(t, filepath.Join(fixtureDir, "current.json")))
 		})
 	}
 }

@@ -1,0 +1,35 @@
+client/claude/tests/simulation/execution_failure.go
+  s_061dca1babe8bb::t_25f45e84d43e9e 163,175,180-188,201-203
+replay/drivers/claude/typescript/src/admission.ts
+  s_d0e2851eed6c63::t_a4cd08045f9712 38-39,81-82,85-88,96-99
+replay/internal/mock/inprocess.go
+  s_061dca1babe8bb::t_e03696494ca0d4 149,157-168
+replay/internal/protocol/replay/claude_resume.go
+  s_061dca1babe8bb::t_0d7c432386b727 18,35,55-66,132-141,199-221
+replay/internal/protocol/replay/claude_resume_test.go
+  s_061dca1babe8bb::t_820e1ea0b7d176 91-125
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "40e500b655dd93ecbfc34062e0913e6a03d58005",
+  "prompts": {},
+  "sessions": {
+    "s_061dca1babe8bb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cdb-42be-7811-9b8c-029666ee4261",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_d0e2851eed6c63": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29d00-ebda-7883-9293-26b1525adbe3",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -104,7 +104,7 @@ func caseBindings(id string) ([]string, error) {
 		if err != nil {
 			return nil, err
 		}
-		raw, err := fs.ReadFile(data.Scenarios(), profile.binding)
+		raw, err := fs.ReadFile(data.Behavior(), profile.binding)
 		if err != nil {
 			return nil, err
 		}
@@ -124,7 +124,7 @@ func resolveCase(o PrepareOptions) (*sourceSpec, error) {
 	if err != nil {
 		return nil, err
 	}
-	return prepareCase(o, selected.Provider, selected.LegacyCase, &selected.BehaviorIdentity)
+	return prepareCase(o, selected.Provider, selected.Binding.MaterialID, &selected.BehaviorIdentity)
 }
 
 func resolveBaselineCase(o PrepareOptions) (*sourceSpec, error) {
@@ -146,7 +146,7 @@ func prepareCase(o PrepareOptions, agent, id string, behavior *catalog.BehaviorI
 	if err := validateAgent(agent); err != nil {
 		return nil, err
 	}
-	plan, err := catalog.Load(data.Scenarios(), catalog.Selection{Provider: agent, Case: id, Model: o.Model})
+	plan, err := catalog.Load(data.Behavior(), catalog.Selection{Provider: agent, Case: id, Model: o.Model})
 	if err != nil {
 		return nil, err
 	}

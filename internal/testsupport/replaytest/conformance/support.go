@@ -487,7 +487,7 @@ func NewSyntheticCorpus(t *testing.T) syntheticCorpus {
 	}
 	corpus := syntheticCorpus{
 		Index:     filepath.Join(root, "corpus", "index.json"),
-		Scenarios: filepath.Join(repository, "replay", "data", "scenarios"),
+		Scenarios: filepath.Join(repository, "replay", "data", "behavior"),
 		Archive:   filepath.Join(root, "private-archive"),
 	}
 	WriteJSON(t, corpus.Index, index)

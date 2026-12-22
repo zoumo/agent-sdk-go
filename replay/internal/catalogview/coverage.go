@@ -177,7 +177,7 @@ func (row coverageRow) result(run execution, tier string, material *catalog.Beha
 	if row.Provider == "" {
 		return "未验证", ""
 	}
-	if row.CaseID != run.Run.LegacyCase || row.Tier != tier || !row.matchesAssertions(run.Checks) {
+	if row.CaseID != run.Run.MaterialID || row.Tier != tier || !row.matchesAssertions(run.Checks) {
 		return "未验证", "报告行与当前执行项的合同不匹配"
 	}
 	switch row.Status {

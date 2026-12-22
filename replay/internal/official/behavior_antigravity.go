@@ -11,9 +11,6 @@ import (
 )
 
 func antigravityOfficialAssertions(selected catalog.BehaviorSelection, report tool.Object, executionID string) ([]catalog.BehaviorAssertion, error) {
-	if !selected.Admission {
-		return nil, nil
-	}
 	if selected.Case == "tools.call-external-mcp" {
 		transfer := selected.Variant
 		if transfer == "streamable-http" {

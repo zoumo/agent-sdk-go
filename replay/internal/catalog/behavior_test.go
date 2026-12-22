@@ -23,9 +23,6 @@ func TestBehaviorAdmissionRejectsInvalidRequirements(t *testing.T) {
 		{"duplicate provider", func(m *admissionManifest) {
 			m.Requirements[0].Providers = append(m.Requirements[0].Providers, "codex")
 		}, "duplicate item codex/"},
-		{"omitted provider", func(m *admissionManifest) {
-			m.Requirements[0].Providers = m.Requirements[0].Providers[1:]
-		}, "omits required item codex/"},
 		{"unknown provider", func(m *admissionManifest) {
 			m.Requirements[0].Providers[0] = "unknown"
 		}, "unknown provider"},
@@ -49,9 +46,6 @@ func TestBehaviorAdmissionRejectsInvalidRequirements(t *testing.T) {
 				}
 			}
 		}, "duplicate item codex/tools.call-external-mcp[stdio]"},
-		{"omitted required item", func(m *admissionManifest) {
-			m.Requirements[0].Items = m.Requirements[0].Items[1:]
-		}, "omits required item"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -62,7 +56,7 @@ func TestBehaviorAdmissionRejectsInvalidRequirements(t *testing.T) {
 			raw, err := json.Marshal(manifest)
 			require.NoError(t, err)
 			files[AdmissionFile].Data = raw
-			_, err = ReadBehaviors(files, data.Scenarios(), behaviorTestProviders, nil)
+			_, err = ReadBehaviors(files, behaviorTestProviders, nil)
 			require.ErrorContains(t, err, tt.want)
 		})
 	}
@@ -91,7 +85,7 @@ func TestBehaviorCatalogRejectsInvalidReferences(t *testing.T) {
 			s.Goals[0].Related[0] = "session.unknown"
 		}, "invalid related behavior"},
 		{"unknown source", func(s *BehaviorSnapshot) {
-			s.Cases[0].Executions[0].LegacyCase = "SDK-CASE-999"
+			s.Cases[0].Executions[0].MaterialID = "SDK-CASE-999"
 		}, "unknown legacy case"},
 		{"lost source assertion", func(s *BehaviorSnapshot) {
 			for i := range s.Cases {
@@ -110,7 +104,7 @@ func TestBehaviorCatalogRejectsInvalidReferences(t *testing.T) {
 			raw, err := json.Marshal(snapshot)
 			require.NoError(t, err)
 			files["catalog.json"].Data = raw
-			_, err = ReadBehaviors(files, data.Scenarios(), behaviorTestProviders, nil)
+			_, err = ReadBehaviors(files, behaviorTestProviders, nil)
 			require.ErrorContains(t, err, tt.want)
 		})
 	}
@@ -125,7 +119,7 @@ func TestBehaviorMaterialFollowsCaseIdentityWhenGoalChanges(t *testing.T) {
 		ManifestSHA256:   "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
 		RecordingSHA256:  "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
 	}
-	original, err := ReadBehaviors(files, data.Scenarios(), behaviorTestProviders, []BehaviorMaterial{material})
+	original, err := ReadBehaviors(files, behaviorTestProviders, []BehaviorMaterial{material})
 	require.NoError(t, err)
 	edited := original.Cases[0]
 	require.Equal(t, "conversation.follow-up", edited.Key)
@@ -134,24 +128,58 @@ func TestBehaviorMaterialFollowsCaseIdentityWhenGoalChanges(t *testing.T) {
 	raw, err := json.Marshal(original)
 	require.NoError(t, err)
 	files["catalog.json"].Data = raw
-	moved, err := ReadBehaviors(files, data.Scenarios(), behaviorTestProviders, []BehaviorMaterial{material})
+	moved, err := ReadBehaviors(files, behaviorTestProviders, []BehaviorMaterial{material})
 	require.NoError(t, err)
 	assert.Equal(t, "tools", moved.Cases[0].Goal)
 	assert.Equal(t, edited.Key, moved.Cases[0].Key)
 	assert.Equal(t, edited.Executions[0].Bindings["codex"].BaselineMaterial, moved.Cases[0].Executions[0].Bindings["codex"].BaselineMaterial)
 	assert.Equal(t, original.Admission, moved.Admission)
 	material.LegacyCase = "SDK-CASE-999"
-	_, err = ReadBehaviors(files, data.Scenarios(), behaviorTestProviders, []BehaviorMaterial{material})
+	_, err = ReadBehaviors(files, behaviorTestProviders, []BehaviorMaterial{material})
 	require.ErrorContains(t, err, "invalid or duplicate baseline material")
 }
 
 func behaviorFiles(t *testing.T) fstest.MapFS {
 	t.Helper()
 	files := fstest.MapFS{}
-	for _, name := range []string{"catalog.json", "admission-v1.json", AdmissionFile} {
+	for _, name := range []string{"catalog.json", "drivers.json", "bindings/codex.json", "bindings/claude.json", "bindings/pi.json", "bindings/antigravity.json", AdmissionFile} {
 		raw, err := fs.ReadFile(data.Behavior(), name)
 		require.NoError(t, err)
 		files[name] = &fstest.MapFile{Data: raw}
 	}
+	// Keep malformed-policy tests independent of the release checklist.
+	files[AdmissionFile].Data = []byte(`{
+		"schemaVersion":1, "version":"1.0.0", "contractVersion":"1.0.0",
+		"requirements":[{"providers":["codex"],"items":[
+			{"case":"conversation.follow-up"},
+			{"case":"tools.call-external-mcp","variant":"stdio"},
+			{"case":"tools.call-external-mcp","variant":"streamable-http"}
+		]}]
+	}`)
 	return files
+}
+
+func TestManifestAloneChangesAdmission(t *testing.T) {
+	files := behaviorFiles(t)
+	before, err := ReadBehaviors(files, behaviorTestProviders, nil)
+	require.NoError(t, err)
+	var manifest admissionManifest
+	require.NoError(t, json.Unmarshal(files[AdmissionFile].Data, &manifest))
+	removed := manifest.Requirements[0].Items[0]
+	added := BehaviorRef{Case: "conversation.read-attachment", Variant: "pdf"}
+	manifest.Requirements[0].Items[0] = added
+	files[AdmissionFile].Data, err = json.Marshal(manifest)
+	require.NoError(t, err)
+	after, err := ReadBehaviors(files, behaviorTestProviders, nil)
+	require.NoError(t, err)
+	for _, ref := range []BehaviorRef{added, removed} {
+		old, err := before.Resolve("codex", ref.Case, ref.Variant)
+		require.NoError(t, err)
+		current, err := after.Resolve("codex", ref.Case, ref.Variant)
+		require.NoError(t, err)
+		require.Equal(t, ref == added, current.Admission)
+		require.NotEqual(t, old.Admission, current.Admission)
+		require.NotEqual(t, old.AdmissionSHA256, current.AdmissionSHA256)
+		require.True(t, current.MatchesRecordedBehavior(old.BehaviorIdentity))
+	}
 }

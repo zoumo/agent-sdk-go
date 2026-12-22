@@ -73,11 +73,11 @@ func TestClaudeBehaviorReusesIntactInstructionCapture(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, "SDK-CASE-045", selected.LegacyCase)
 			plan, hash := historicalClaudePlan(t, &selected)
-			require.NoError(t, catalog.CheckBehaviorCandidate(data.Scenarios(), selected, plan, hash))
-			require.ErrorIs(t, catalog.CheckBehaviorCandidate(data.Scenarios(), selected, plan, "wrong-digest"),
+			require.NoError(t, catalog.CheckBehaviorCandidate(data.Behavior(), selected, plan, hash))
+			require.ErrorIs(t, catalog.CheckBehaviorCandidate(data.Behavior(), selected, plan, "wrong-digest"),
 				catalog.ErrHistoricalBehaviorMaterial)
 			tool.Obj(plan["scenario"])["recordingConnections"] = []any{"main"}
-			require.Error(t, catalog.CheckBehaviorCandidate(data.Scenarios(), selected, plan, hash))
+			require.Error(t, catalog.CheckBehaviorCandidate(data.Behavior(), selected, plan, hash))
 		})
 	}
 }
@@ -98,8 +98,8 @@ func TestClaudePublishedBindingsPreserveFrozenPlans(t *testing.T) {
 			reason := tool.Str(tool.Obj(plan["scenario"])["reason"])
 			require.NotContains(t, selected.Binding.Reason, "缺少已验证并采用的官方录制")
 			require.NotEqual(t, selected.Binding.Reason, reason)
-			require.ErrorIs(t, catalog.CheckBehaviorMaterial(data.Scenarios(), selected, plan), catalog.ErrHistoricalBehaviorMaterial)
-			require.NoError(t, catalog.CheckBehaviorCandidate(data.Scenarios(), selected, plan, hash))
+			require.ErrorIs(t, catalog.CheckBehaviorMaterial(data.Behavior(), selected, plan), catalog.ErrHistoricalBehaviorMaterial)
+			require.NoError(t, catalog.CheckBehaviorCandidate(data.Behavior(), selected, plan, hash))
 		})
 	}
 }
@@ -112,5 +112,5 @@ func TestClaudeCombinedElicitationCannotSupplyFormBehavior(t *testing.T) {
 	require.NoError(t, tool.ReadJSON(root+"/plan.json", &plan))
 	digest, err := tool.FileDigest(root + "/material.json")
 	require.NoError(t, err)
-	require.ErrorIs(t, catalog.CheckBehaviorCandidate(data.Scenarios(), selected, plan, digest), catalog.ErrHistoricalBehaviorMaterial)
+	require.ErrorIs(t, catalog.CheckBehaviorCandidate(data.Behavior(), selected, plan, digest), catalog.ErrHistoricalBehaviorMaterial)
 }

@@ -48,7 +48,7 @@ func Record(ctx context.Context, o RecordOptions) (runErr error) {
 	if fixture.Source.Kind == "plan" || fixture.Source.Provenance == "consumer" {
 		return errors.New("record source has no official driver")
 	}
-	bound, err := catalog.Load(data.Scenarios(), catalog.Selection{Provider: fixture.AgentType, Case: tool.Str(plan["caseId"]), Model: tool.Str(plan["model"])})
+	bound, err := catalog.Load(data.Behavior(), catalog.Selection{Provider: fixture.AgentType, Case: tool.Str(plan["caseId"]), Model: tool.Str(plan["model"])})
 	if err != nil {
 		return err
 	}

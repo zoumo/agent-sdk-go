@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -9,11 +9,10 @@ import { fileURLToPath } from 'node:url';
 
 const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url));
 const peer = fileURLToPath(new URL('./interaction-peer.mjs', import.meta.url));
-const catalog = fileURLToPath(new URL('../../../../data/scenarios/', import.meta.url));
+const catalog = fileURLToPath(new URL('../../../../data/behavior/', import.meta.url));
 const read = filename => JSON.parse(readFileSync(filename, 'utf8'));
 const bindings = read(join(catalog, 'bindings', 'claude.json')).cases;
-const cases = readdirSync(catalog).filter(name => /^SDK-US-\d+\.json$/.test(name))
-    .flatMap(name => read(join(catalog, name)).cases);
+const cases = Object.entries(read(join(catalog, 'drivers.json'))).map(([id, driver]) => ({id, ...driver}));
 
 function run(t, number, variant, expectedStatus) {
     const caseId = 'SDK-CASE-' + number;

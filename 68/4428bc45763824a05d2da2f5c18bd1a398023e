@@ -1,0 +1,35 @@
+harness/acceptance/validation-cases.md
+  s_37ee3945219f95::t_16dc6a5fcd597f 25-27,205,207
+scripts/test-sdk.sh
+  s_37ee3945219f95::t_05eec5eb9a5b47 135-136
+tests/simulation/README.md
+  s_37ee3945219f95::t_11f0289b34a9c1 78,81-90
+tests/simulation/commitments.go
+  s_37ee3945219f95::t_9242dd0ae08827 1-64
+tests/simulation/commitments.json
+  s_37ee3945219f95::t_7a90feda98d838 1-59
+tests/simulation/coverage.go
+  s_37ee3945219f95::t_0feadb251ff019 20-21,55,95-96,134,143-150,208,215-217,228-232,289,480-481,489-497,499,501,504-507,509-532
+tests/simulation/docs/design.md
+  s_37ee3945219f95::t_29c83ffc559c6d 162-167
+tests/simulation/gate_test.go
+  s_37ee3945219f95::t_64b2591ab68059 64-65
+tests/simulation/report.go
+  s_37ee3945219f95::t_a9761b56dd7736 6,62,74,80-84,87,93,102-104,113-115,117,120-122,128-129
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "684428bc45763824a05d2da2f5c18bd1a398023e",
+  "prompts": {},
+  "sessions": {
+    "s_37ee3945219f95": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cd9-bebd-7f12-90a8-bcabc09dabb6",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

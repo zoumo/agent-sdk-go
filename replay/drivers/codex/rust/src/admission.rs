@@ -273,6 +273,16 @@ fn check_text(text: &str, expected: &str) -> Result<()> {
     Ok(())
 }
 
+fn is_model_failure(message: &str) -> bool {
+    // App server relays the response body as JSON, without the HTTP status.
+    serde_json::from_str::<Value>(message).is_ok_and(|response| {
+        let error = &response["error"];
+        error["message"] == "fixture065_model_rejected"
+            && error["type"] == "invalid_request_error"
+            && error["code"] == "invalid_request"
+    })
+}
+
 struct Flow<'a> {
     client: &'a mut RemoteAppServerClient,
     report: &'a mut Value,
@@ -460,7 +470,6 @@ impl Flow<'_> {
     }
 
     async fn failed_turn(&mut self, thread: &str, prompt: &str) -> Result<()> {
-        const MARKER: &str = "fixture065_model_rejected";
         let id = self.id();
         let submitted = start_turn(self.client, id, thread, prompt).await?;
         let turn = submitted.turn.id.clone();
@@ -505,7 +514,7 @@ impl Flow<'_> {
                             && event.thread_id == thread
                             && event.turn_id == turn
                             && !event.will_retry
-                            && event.error.message.contains(MARKER),
+                            && is_model_failure(&event.error.message),
                         "execution did not emit the matching non-retryable native error"
                     );
                     failed = true;
@@ -522,7 +531,7 @@ impl Flow<'_> {
                                 .turn
                                 .error
                                 .as_ref()
-                                .is_some_and(|error| error.message.contains(MARKER)),
+                                .is_some_and(|error| is_model_failure(&error.message)),
                         "native failure did not complete the started turn"
                     );
                     record_receipt(self.report, json!({"turn/completed": event}));
@@ -587,6 +596,30 @@ impl Flow<'_> {
                 }
                 _ => (),
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_model_failure;
+
+    #[test]
+    fn checks_the_model_error_envelope() {
+        let expected = r#"{"error":{"message":"fixture065_model_rejected","type":"invalid_request_error","code":"invalid_request"}}"#;
+        assert!(is_model_failure(expected));
+        for unexpected in [
+            expected.replace(
+                "fixture065_model_rejected",
+                "unrelated_fixture065_model_rejected_temporary",
+            ),
+            expected.replace("invalid_request_error", "server_error"),
+            expected.replace(r#""invalid_request""#, r#""different_code""#),
+            format!("503: {expected}"),
+            format!("{expected} trailing text"),
+            "fixture065_model_rejected".into(),
+        ] {
+            assert!(!is_model_failure(&unexpected), "{unexpected}");
         }
     }
 }

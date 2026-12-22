@@ -88,7 +88,7 @@ func captureNative(ctx context.Context, run lifecycle.RecordContext, command str
 	var model *modelFailureFixture
 	if corpus.LoopbackModelFailure(plan) {
 		execution.RuntimeEnv = loopbackEnvironment(execution)
-		model, err = startModelFailureFixture(execution, tool.Str(plan["provider"]))
+		model, err = startModelFailureFixture(ctx, execution, tool.Str(plan["provider"]))
 		if err != nil {
 			return err
 		}

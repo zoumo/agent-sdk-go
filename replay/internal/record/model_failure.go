@@ -1,6 +1,7 @@
 package record
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -24,8 +25,9 @@ type modelFailureFixture struct {
 	reject atomic.Bool
 }
 
-func startModelFailureFixture(execution lifecycle.Execution, provider string) (*modelFailureFixture, error) {
-	listener, err := net.Listen("tcp4", "127.0.0.1:0")
+func startModelFailureFixture(ctx context.Context, execution lifecycle.Execution, provider string) (*modelFailureFixture, error) {
+	var config net.ListenConfig
+	listener, err := config.Listen(ctx, "tcp4", "127.0.0.1:0")
 	if err != nil {
 		return nil, err
 	}

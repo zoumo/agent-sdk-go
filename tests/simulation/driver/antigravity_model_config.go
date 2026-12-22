@@ -9,17 +9,45 @@ import (
 	"strings"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	adapter "github.com/zoumo/agent-sdk-go/agent/antigravity"
 	native "github.com/zoumo/agent-sdk-go/client/antigravity"
 )
 
 type antigravityPlan struct {
 	CaseID                 string
+	AuthMode               string `json:"authMode,omitempty"`
 	Model                  string
 	InitialModel           string
+	ReasoningEffort        string
 	Project                string
 	Prompts                []string
 	Scenario               antigravityContentAndForms
 	ChildHistoryConnection string
+}
+
+func (plan antigravityPlan) authMethod() (string, error) {
+	switch plan.AuthMode {
+	case "":
+		return "gemini-api-key", nil
+	case "official-login":
+		if plan.CaseID != "SDK-CASE-044" {
+			return "", fmt.Errorf("antigravity: official-login authMode is unavailable for %q", plan.CaseID)
+		}
+		if plan.Model != "gemini-helium" {
+			return "", fmt.Errorf("antigravity: official-login requires model %q, got %q", "gemini-helium", plan.Model)
+		}
+		return "", nil
+	default:
+		return "", fmt.Errorf("antigravity: unknown authMode %q", plan.AuthMode)
+	}
+}
+
+func (plan antigravityPlan) coreConfig(limits native.Limits) (adapter.Config, error) {
+	authMethod, err := plan.authMethod()
+	if err != nil {
+		return adapter.Config{}, err
+	}
+	return adapter.Config{AuthMethod: authMethod, Limits: limits}, nil
 }
 
 func antigravityModelResults(caseID string) []string {
@@ -38,8 +66,6 @@ func antigravityModelResults(caseID string) []string {
 func (plan antigravityPlan) openConfig() (agent.SessionConfig, error) {
 	cfg := agent.SessionConfig{Model: plan.Model}
 	switch plan.CaseID {
-	case "SDK-CASE-044":
-		cfg.Effort = plan.Scenario.Parameters.Effort
 	case "SDK-CASE-022", "SDK-CASE-023", "SDK-CASE-024":
 		if plan.InitialModel == "" || plan.InitialModel == plan.Model {
 			return cfg, errors.New("antigravity: model-change case needs distinct initial and target models")

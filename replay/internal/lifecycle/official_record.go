@@ -7,15 +7,27 @@ import (
 	"path/filepath"
 
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
+	"github.com/zoumo/agent-sdk-go/replay/internal/corpus"
 )
 
 // settleIncompleteRecord runs under the exclusive action lock, after the
 // driver group and registered service writers have stopped. Native capture
 // and version probes can have separate process groups.
 func (r *OfficialRun) settleIncompleteRecord(indexed *IndexExecution, journal tool.Object) error {
-	if r.processes["driver"]["state"] != "stopped" || indexed.Command != "record" || indexed.Status != "open" ||
+	driverState := r.processes["driver"]["state"]
+	if (driverState != "stopped" && driverState != "not-started") || indexed.Command != "record" ||
 		indexed.ID != journal["executionId"] || indexed.MaterialID != journal["materialId"] ||
 		indexed.Publishing != nil || indexed.ArtifactID != "" {
+		return errors.New("incomplete record differs from the official run or may have published")
+	}
+	allConnectionsPending := true
+	for _, connection := range indexed.Connections {
+		if connection.Status != "pending" {
+			allConnectionsPending = false
+			break
+		}
+	}
+	if indexed.Status != "open" && (indexed.Status != "running" || !allConnectionsPending) {
 		return errors.New("incomplete record differs from the official run or may have published")
 	}
 	descriptor := filepath.Join(PackageExecutionRoot(r.FixtureDir, indexed.MaterialID, indexed.ID), "execution.json")
@@ -66,12 +78,19 @@ func (r *OfficialRun) settleIncompleteRecord(indexed *IndexExecution, journal to
 			return fmt.Errorf("record peer %s is not settled", connection.ID)
 		}
 	}
+	plan, err := LoadPlan(r.Fixture)
+	if err != nil {
+		return err
+	}
 	if skipped == 0 || skipped == len(indexed.Connections) {
-		return errors.New("incomplete record does not have both started and unstarted connections")
+		if skipped != len(indexed.Connections) || !corpus.AntigravityOfficialLogin(plan) {
+			return errors.New("incomplete record does not have both started and unstarted connections")
+		}
 	}
 	if err := errors.Join(run.restoreFailedRecordSeed(), run.restoreRoutes(),
 		scrubExecutionAuthentication(run.fixture, run.overlayRoot),
-		removeFileIfExists(filepath.Join(run.overlayRoot, recordTargetFile))); err != nil {
+		removeFileIfExists(filepath.Join(run.overlayRoot, recordTargetFile)),
+		removeOfficialLoginScratch(run.fixtureDir, run.execution.ExecutionID, run.overlayRoot, corpus.AntigravityOfficialLogin(plan))); err != nil {
 		return err
 	}
 	indexed.Status, indexed.UpdatedAt = "failed", now()
@@ -104,13 +123,37 @@ func (r *OfficialRun) requireUnstartedRecordPeer(run *recordTransaction, id stri
 		filepath.Join(run.dir, "receipts", id+".origin.json"),
 		filepath.Join(run.dir, "receipts", id+".result.json"),
 		filepath.Join(run.dir, "receipts", id+".native-process.json"),
-		filepath.Join(run.dir, "receipts", id+".probe.native-process.json"),
 	} {
 		if err := requireAbsent(path); err != nil {
 			return fmt.Errorf("record peer %s has unresolved launch evidence: %w", id, err)
 		}
 	}
+	if err := requireStoppedVersionProbe(filepath.Join(run.dir, "receipts", id+".probe.native-process.json")); err != nil {
+		return fmt.Errorf("record peer %s has unresolved version probe evidence: %w", id, err)
+	}
 	return nil
+}
+
+func requireStoppedVersionProbe(path string) error {
+	var process tool.Object
+	err := tool.ReadJSON(path, &process)
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	switch process["state"] {
+	case "not-started":
+		return nil
+	case "stopped":
+		if processPID(process["pid"]) <= 0 {
+			return errors.New("stopped version probe has no process identity")
+		}
+		return nil
+	default:
+		return fmt.Errorf("version probe is not confirmed stopped: state %v", process["state"])
+	}
 }
 
 func (r *OfficialRun) requireStoppedRecordPeer(run *recordTransaction, connection IndexConnection, descriptorHash string) error {

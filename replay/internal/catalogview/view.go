@@ -57,10 +57,11 @@ func Render(snapshot *catalog.BehaviorSnapshot, options Options) (string, error)
 	if options.Query == "" {
 		writeJourneys(&out, snapshot.Journeys, executions)
 		writeGoals(&out, snapshot.Goals, executions)
-		writeAdmission(&out, executions)
+		writeAdmission(&out, executions, snapshot.Admission.Waivers)
 	} else {
 		out.WriteString("\n## 查找结果\n\n")
 		writeExecutionTable(&out, executions)
+		writeWaiverDetails(&out, executions, snapshot.Admission.Waivers)
 	}
 	if showCoverage {
 		writeCoverage(&out, coverage, executions, options.Provider)
@@ -164,13 +165,36 @@ func writeExecutionTable(out *strings.Builder, executions []execution) {
 	}
 }
 
-func writeAdmission(out *strings.Builder, executions []execution) {
+func writeAdmission(out *strings.Builder, executions []execution, waivers []catalog.AdmissionWaiver) {
 	out.WriteString("\n## 准入清单\n\n| 执行项 | 必跑 provider | 断言 |\n| --- | --- | --- |\n")
 	for _, run := range executions {
 		if len(run.Required) > 0 {
 			fmt.Fprintf(out, "| `%s` | %s | %s |\n",
 				run.BehaviorRef, strings.Join(run.Required, "、"), assertionLink(run, "断言"))
 		}
+	}
+	writeWaiverDetails(out, executions, waivers)
+}
+
+func writeWaiverDetails(out *strings.Builder, executions []execution, waivers []catalog.AdmissionWaiver) {
+	var visible []catalog.AdmissionWaiver
+	for _, waiver := range waivers {
+		for _, run := range executions {
+			if run.BehaviorRef == waiver.BehaviorRef && slices.Contains(run.Required, waiver.Provider) {
+				visible = append(visible, waiver)
+				break
+			}
+		}
+	}
+	if len(visible) == 0 {
+		return
+	}
+	out.WriteString("\n### 已知问题豁免\n\n这些条目仍保留在 Required 中；豁免只说明列出的断言当前没有可交付的当前 SDK 执行证据，不代表该断言或整个执行项通过。\n\n")
+	out.WriteString("| Provider | 执行项 | 断言 | Agent 版本 | 原因 | 证据 | 撤销条件 |\n| --- | --- | --- | --- | --- | --- | --- |\n")
+	for _, waiver := range visible {
+		fmt.Fprintf(out, "| %s | `%s` | `%s` | `%s` | %s | %s | %s |\n",
+			escape(waiver.Provider), waiver.BehaviorRef, escape(waiver.Assertion), escape(waiver.AgentVersion),
+			sentence(waiver.Reason), sentence(waiver.Evidence), sentence(waiver.RevokeWhen))
 	}
 }
 

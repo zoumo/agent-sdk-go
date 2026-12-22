@@ -19,6 +19,7 @@ type coverageSlot struct {
 	replay.BehaviorSelection
 	Tier      string
 	Committed bool
+	Waiver    *replay.BehaviorAdmissionWaiver
 }
 
 func acceptanceSlots(snapshot *replay.BehaviorCatalogSnapshot) ([]coverageSlot, error) {
@@ -35,7 +36,11 @@ func acceptanceSlots(snapshot *replay.BehaviorCatalogSnapshot) ([]coverageSlot, 
 		if err != nil {
 			return nil, err
 		}
-		slots = append(slots, coverageSlot{BehaviorSelection: selected, Tier: "admission"})
+		waiver, err := admissionWaiverFor(snapshot.Admission.Waivers, selected)
+		if err != nil {
+			return nil, err
+		}
+		slots = append(slots, coverageSlot{BehaviorSelection: selected, Tier: "admission", Waiver: waiver})
 	}
 	for _, behavior := range snapshot.Cases {
 		for _, execution := range behavior.Executions {
@@ -153,7 +158,9 @@ type coverageMatrix struct {
 type admissionCoverage struct {
 	Status           string             `json:"status"`
 	Passed           int                `json:"passed"`
+	Waived           int                `json:"waived"`
 	AssertionsPassed int                `json:"assertionsPassed"`
+	AssertionsWaived int                `json:"assertionsWaived"`
 	Blockers         []admissionBlocker `json:"blockers"`
 }
 
@@ -210,15 +217,22 @@ func gate(ctx context.Context, tool toolIdentity, o options, snapshot *replay.Be
 		report.Admission.Status = "unverified"
 		report.Regression.Status = "unverified"
 	}
+	gateErr := coverageGateError(report)
+	return errors.Join(gateErr, writeJSON(filepath.Join(o.Output, "coverage.json"), report))
+}
+
+func coverageGateError(report coverage) error {
 	var gateErr error
 	if report.Admission.Status != "passed" {
-		gateErr = fmt.Errorf("admission %s: %d/%d execution items passed; %d blockers in coverage.json",
-			report.Admission.Status, report.Admission.Passed, report.Matrix.AdmissionSlots, len(report.Admission.Blockers))
+		gateErr = fmt.Errorf("admission %s: %d/%d execution items passed, %d waived; %d blockers in coverage.json",
+			report.Admission.Status, report.Admission.Passed, report.Matrix.AdmissionSlots,
+			report.Admission.Waived, len(report.Admission.Blockers))
 	}
 	if report.Regression.Status != "passed" {
-		gateErr = errors.Join(gateErr, fmt.Errorf("regression %s: %d/%d committed optional items passed; %d blockers in coverage.json", report.Regression.Status, report.Regression.Passed, report.Matrix.RegressionSlots, len(report.Regression.Blockers)))
+		gateErr = errors.Join(gateErr, fmt.Errorf("regression %s: %d/%d committed optional items passed; %d blockers in coverage.json",
+			report.Regression.Status, report.Regression.Passed, report.Matrix.RegressionSlots, len(report.Regression.Blockers)))
 	}
-	return errors.Join(gateErr, writeJSON(filepath.Join(o.Output, "coverage.json"), report))
+	return gateErr
 }
 
 func newCoverageReport(tool toolIdentity, o options, snapshot *replay.BehaviorCatalogSnapshot, slots []coverageSlot, external *externalSelection) coverage {
@@ -286,6 +300,7 @@ func selectExternalRecording(path string, slots []coverageSlot) (*externalSelect
 func evaluateSlot(ctx context.Context, tool toolIdentity, o options, slot coverageSlot,
 	proof replay.BehaviorSourceEvidence, evidenceErr error, external *externalSelection, contract reportContract,
 ) (row coverageRow) {
+	allowAdmissionWaiver := contract.Scope == scopeFullMatrix
 	row = coverageRow{
 		BehaviorRef: slot.BehaviorRef, Provider: slot.Provider, CaseID: slot.Binding.MaterialID, Tier: slot.Tier, Committed: slot.Committed,
 		Binding: slot.Binding.Mode, BindingReason: slot.Binding.Reason, OfficialMaterial: slot.Binding.BaselineMaterial,
@@ -315,8 +330,19 @@ func evaluateSlot(ctx context.Context, tool toolIdentity, o options, slot covera
 			return row
 		}
 		source = sourceSelection{Recording: o.Recording}
-	} else if !hasBuiltinCandidate(&row, proof, evidenceErr) {
-		return row
+	} else {
+		if evidenceErr != nil {
+			row.MaterialStatus = materialStatusInvalid
+			row.MaterialError = evidenceErr.Error()
+			return row
+		}
+		if contract.Scope == scopeFullMatrix && validAdmissionWaiverEvidence(slot, proof) {
+			applyAdmissionWaiver(&row, *slot.Waiver, proof.MissingReason)
+			return row
+		}
+		if !hasBuiltinCandidate(&row, proof, evidenceErr) {
+			return row
+		}
 	}
 	child := o
 	// Use short output paths for the SDK process and Unix socket path limits.
@@ -354,7 +380,7 @@ func evaluateSlot(ctx context.Context, tool toolIdentity, o options, slot covera
 		return row
 	}
 	if row.MaterialStatus == materialStatusAvailable {
-		qualifyBuiltinReplay(&row, result, slot, proof, contract, o.SDK)
+		qualifyBuiltinReplay(&row, result, slot, proof, contract, o.SDK, allowAdmissionWaiver)
 	}
 	return row
 }
@@ -445,11 +471,13 @@ func completeCoverageRow(row *coverageRow, result summary, simulationErr error) 
 
 func coverageStatus(row coverageRow) string {
 	switch {
+	case isWaivedCoverageRow(row):
+		return "waived"
 	case row.Binding == "planned" || row.Binding == "unsupported":
 		return row.Binding
 	case row.Verification == "failed", row.SimulationStatus == "failed",
 		row.MaterialStatus == materialStatusInvalid, row.MaterialError != "",
-		row.ProtocolError != "", row.BridgeError != "", row.CleanupError != "":
+		row.Error != "", row.ProtocolError != "", row.BridgeError != "", row.CleanupError != "":
 		return "failed"
 	case row.Binding == "live-selected-path" && row.CoverageEligible &&
 		row.Verification == "passed" && row.Adoption == "admitted" &&
@@ -507,10 +535,16 @@ func summarizeCoverage(report *coverage) {
 func (result *admissionCoverage) record(row coverageRow, success string) {
 	if row.Status == success {
 		result.Passed++
+	} else if success == "passed" && row.Status == "waived" {
+		result.Waived++
 	}
 	for _, assertion := range row.Assertions {
 		if assertion.Status == "passed" {
 			result.AssertionsPassed++
+			continue
+		}
+		if success == "passed" && row.Status == "waived" && assertion.Status == "waived" {
+			result.AssertionsWaived++
 			continue
 		}
 		result.Blockers = append(result.Blockers, admissionBlocker{
@@ -522,7 +556,8 @@ func (result *admissionCoverage) record(row coverageRow, success string) {
 
 func (result *admissionCoverage) settle(slots, assertions int) {
 	result.Status = "blocked"
-	if result.Passed == slots && result.AssertionsPassed == assertions && len(result.Blockers) == 0 {
+	if slots > 0 && assertions > 0 && result.Passed+result.Waived == slots &&
+		result.AssertionsPassed+result.AssertionsWaived == assertions && len(result.Blockers) == 0 {
 		result.Status = "passed"
 	}
 }

@@ -31,6 +31,8 @@ const profiles = {
 };
 
 const resumeEffort = 'medium';
+const officialLoginAuthMode = 'official-login';
+const officialLoginModel = 'gemini-helium';
 
 const probePromptCounts = {
     continuation: 3,
@@ -45,6 +47,13 @@ function read(path) {
 
 function check(condition, description) {
     if (!condition) throw new Error(description);
+}
+
+function validateAuthMode(request, plan) {
+    if (!Object.hasOwn(plan, 'authMode')) return;
+    check(plan.authMode === officialLoginAuthMode, 'unsupported Antigravity authMode');
+    check(request.case === 'SDK-CASE-044', 'Antigravity official login is only supported for SDK-CASE-044');
+    check(plan.model === officialLoginModel, 'Antigravity official login requires model gemini-helium');
 }
 
 function validate(request, plan, runtime) {
@@ -64,6 +73,7 @@ function validate(request, plan, runtime) {
     check(Array.isArray(plan.prompts) && plan.prompts.length === promptCount
         && plan.prompts.every(prompt => typeof prompt === 'string' && prompt !== ''), 'invalid Antigravity prompts');
     check(typeof plan.model === 'string' && plan.model !== '', 'prepare with a native Antigravity --model');
+    validateAuthMode(request, plan);
     if (configCase) modelConfigOptions(plan, configCase);
     if (request.case === 'SDK-CASE-044' && runtime.replay && Object.hasOwn(plan, 'reasoningEffort')) {
         check(plan.reasoningEffort === resumeEffort, 'unsupported Antigravity 044 recorded effort');
@@ -75,20 +85,22 @@ function validate(request, plan, runtime) {
     }
 }
 
-async function withPeer(runtime, command, capabilities, run) {
+async function withPeer(runtime, command, capabilities, run, authMode) {
     const peer = new Peer(command, runtime.workspace);
     try {
         const hello = await peer.request('initialize', { protocolVersion: 1, ...(capabilities && { clientCapabilities: capabilities }) });
         check(hello.protocolVersion === 1, 'unsupported peer ACP version');
-        check(hello.authMethods?.some(method => method.id === 'gemini-api-key'), 'Gemini API key authentication is unavailable');
-        await peer.request('authenticate', { methodId: 'gemini-api-key' });
+        if (authMode !== officialLoginAuthMode) {
+            check(hello.authMethods?.some(method => method.id === 'gemini-api-key'), 'Gemini API key authentication is unavailable');
+            await peer.request('authenticate', { methodId: 'gemini-api-key' });
+        }
         return await run(peer, hello);
     } finally {
         await peer.close();
     }
 }
 
-async function withSession(runtime, command, model, resume, run, { mcpServers = [], systemPrompt, beforeOpen } = {}) {
+async function withSession(runtime, command, model, resume, run, { mcpServers = [], systemPrompt, beforeOpen, authMode } = {}) {
     const cwd = runtime.replay ? runtime.recordedWorkspace : runtime.workspace;
     return withPeer(runtime, command, { elicitation: { form: {} } }, async (peer, hello) => {
         // Recording binds the workspace to the active execution as the peer starts.
@@ -104,10 +116,10 @@ async function withSession(runtime, command, model, resume, run, { mcpServers = 
             check(configured.configOptions?.some(option => option.id === 'model' && option.currentValue === model), 'peer did not select the requested model');
         }
         return await run(peer, id, attached, hello);
-    });
+    }, authMode);
 }
 
-async function readMainHistory(runtime, sessionId, prompts, replies) {
+async function readMainHistory(runtime, sessionId, prompts, replies, authMode) {
     return withPeer(runtime, runtime.peer.probe, undefined, async (peer, hello) => {
         check((hello.agentCapabilities?.loadSession ?? hello.agentCapabilities?.load_session) === true,
             'peer did not advertise session/load');
@@ -130,7 +142,7 @@ async function readMainHistory(runtime, sessionId, prompts, replies) {
                 'saved main history differs at turn ' + (index + 1));
         });
         return { sessionId, messages, probeSubmittedInput: false };
-    });
+    }, authMode);
 }
 
 const childMCPMarker = 'MCP_CHILD_APPROVAL_MARKER';
@@ -166,10 +178,11 @@ async function checkChildHistory(peer, sessionId, cwd, { childSessionId, childTo
 }
 
 async function flow(plan, runtime, report) {
+    const { authMode } = plan;
     const configCase = modelConfigCase(plan.caseId);
     if (configCase) {
         return withSession(runtime, runtime.peer, '', '', (peer, id, attached) =>
-            runModelConfig(plan, configCase, report, peer, id, attached));
+            runModelConfig(plan, configCase, report, peer, id, attached), { authMode });
     }
     const [first, followup, resumed] = plan.prompts;
     const fixture = mcpProfiles[plan.caseId]
@@ -190,7 +203,7 @@ async function flow(plan, runtime, report) {
             report.sessionId = await withSession(runtime, runtime.peer, plan.model, '', async (peer, id) => {
                 await runAdmissionMCP(peer, id, first, runtime.replay, tokenFixture, report, expect);
                 return id;
-            }, { mcpServers: [tokenFixture.server], beforeOpen: tokenFixture.install });
+            }, { mcpServers: [tokenFixture.server], beforeOpen: tokenFixture.install, authMode });
         } finally {
             await tokenFixture.close?.();
         }
@@ -309,23 +322,23 @@ async function flow(plan, runtime, report) {
         }
         }
         return id;
-    }, { mcpServers: fixture ? [fixture.server] : servers, systemPrompt: instructions?.open, beforeOpen: fixture?.install });
+    }, { mcpServers: fixture ? [fixture.server] : servers, systemPrompt: instructions?.open, beforeOpen: fixture?.install, authMode });
     report.sessionId = sessionId;
     if (plan.caseId === 'SDK-CASE-040' && plan.childHistoryConnection === 'probe') {
         await withPeer(runtime, runtime.peer.probe, undefined, async (peer, hello) => {
             check((hello.agentCapabilities?.loadSession ?? hello.agentCapabilities?.load_session) === true,
                 'peer did not advertise session/load');
             await checkChildHistory(peer, sessionId, cwd, report.childMCPApproval);
-        });
+        }, authMode);
     } else if (plan.driverProfile === 'continuation') {
         await withSession(runtime, runtime.peer.probe, plan.model, sessionId, async (peer, id) => {
             const turn = await peer.prompt(id, resumed);
             check(turn.text.trim().split(/\s+/).at(-1) === 'ACP-REPLAY-ORCHID', 'resumed prompt did not retain the label');
             expect(turn, 'end_turn');
-        });
+        }, { authMode });
         report.resumedSessionId = sessionId;
     } else if (plan.caseId === 'SDK-CASE-043') {
-        report.mainHistory = await readMainHistory(runtime, sessionId, plan.prompts, ['quartz', 'indigo']);
+        report.mainHistory = await readMainHistory(runtime, sessionId, plan.prompts, ['quartz', 'indigo'], authMode);
     } else if (plan.caseId === 'SDK-CASE-044' || plan.caseId === 'SDK-CASE-045') {
         const expected = plan.caseId === 'SDK-CASE-044' ? 'marble-river-617' : 'WILLOW_RESUME_045';
         check(!followup.includes(expected), 'resume prompt discloses the expected marker');
@@ -341,7 +354,7 @@ async function flow(plan, runtime, report) {
             expect(await peer.prompt(id, followup), 'end_turn', expected);
             report.resumedSessionId = id;
             if (instructions) report.resumeInstruction = { sessionId: id, instruction: instructions.resume, turn: 1 };
-        }, { systemPrompt: instructions?.resume });
+        }, { systemPrompt: instructions?.resume, authMode });
     }
 }
 

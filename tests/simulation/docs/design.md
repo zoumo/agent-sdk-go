@@ -159,6 +159,58 @@ the binding and assertions for every combination. A missing capture leaves an
 unverified row. An unmet admission assertion produces a blocker with the
 provider, behavior, variant, assertion ID, and reason.
 
+## Versioned admission waivers
+
+A manifest waiver is an exceptional release-policy decision for one exact
+provider, behavior, variant, and assertion. It does not remove the Required
+entry or act as execution evidence. The gate copies the manifest entry into the
+matching admission slot. It supports two distinct scopes. A planned binding
+must still have one assertion and no candidate material. A
+`live-selected-path` binding must have multiple assertions and an exact
+verified, admitted official baseline material. Evidence lookup failures take
+precedence over both branches. External recordings, single-case runs,
+capability items, changed bindings, and other material identities follow the
+strict path.
+
+The row and its sole assertion become `waived`, and the assertion retains the
+versioned policy metadata. The original facts remain explicit: simulation and
+source verification are `unverified`, official adoption is `missing`, material
+status is `not-evaluated`, and replay qualification is false. A waived row has
+no artifact, run, session, material, source selection, error, or observation.
+The admission summary counts empirically passed and separately waived execution
+items and assertions. Waived values never enter the passed counts.
+
+Admission policy is satisfied only when passed plus waived covers the complete
+non-empty item and assertion totals and no blockers remain. A waiver-only
+admission matrix can therefore satisfy admission policy while its empirical
+pass count remains zero. This result says the policy accepted a known exception,
+not that the native behavior worked. Regression is evaluated independently and
+never consumes admission waivers.
+
+For a material-backed binding, the gate executes the frozen official material
+before considering the waiver. The descriptor, plan, manifest, recording,
+source identity, driver profile, provider, case, and connections must match the
+current baseline and builtin evidence. Each expected execution must pass its
+sibling assertions and the complete strict replay contract, including business
+success, full consumption, client EOF, cleanup, and one stable execution ID.
+The policy-named assertion must have no candidate observation. Only then does
+that assertion become `waived`; the row keeps its actual simulation, material,
+verification, and replay facts, and `coverageEligible` remains false. If the
+named assertion has a valid observation, the row remains `passed` and does not
+use the waiver. A missing sibling, duplicate run, invalid candidate,
+material mismatch, or execution, evidence, protocol, bridge, or cleanup error
+keeps the row blocked.
+
+The coverage reader recomputes aggregates from the rows and current policy. It
+accepts a planned waived row only with the original empty and unverified facts,
+and a material-backed waived row only with the exact material, source, replay,
+run, sibling observation, and policy facts above. Missing rows, duplicate rows,
+stale schema versions, removed or changed waivers, unauthorized waived markers,
+fabricated or orphan observations, wrong material values, incomplete replay,
+and any failure field make the report ineligible. Report-supplied aggregates
+have no authority. Archived reports remain readable with their historical facts
+and do not qualify a new release.
+
 The [regression policy](../commitments.json) preserves commitments independently
 of the current bindings and available recordings. Removing a committed binding
 or assertion invalidates the matrix. Moving a committed item out of admission

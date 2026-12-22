@@ -48,20 +48,50 @@ func Run(ctx context.Context, prepared Prepared, streams capture.IO) (*lifecycle
 	})
 }
 
+// PrepareOfficial allocates and prepares the official record execution in the
+// foreground. The supervising driver starts only after this returns, while its
+// peers join the pending execution and verify the already sealed login state.
+func PrepareOfficial(ctx context.Context, prepared Prepared, origin *corpus.OfficialOrigin) error {
+	return lifecycle.PrepareRecord(ctx, lifecycle.RecordRequest{
+		FixtureDir: prepared.FixtureDir,
+		Connection: prepared.Connection,
+		Args:       prepared.Args,
+		NativeArgs: prepared.NativeArgs,
+		Timeout:    prepared.Timeout,
+		Target:     prepared.Target,
+	}, recordPolicy{
+		command:            prepared.Command,
+		args:               prepared.NativeArgs,
+		remote:             prepared.Remote,
+		timeout:            prepared.Timeout,
+		allowOfficialLogin: true,
+	}, origin)
+}
+
 type recordPolicy struct {
-	command string
-	args    []string
-	remote  *capture.ConnectOptions
-	timeout time.Duration
-	streams capture.IO
+	command            string
+	args               []string
+	remote             *capture.ConnectOptions
+	timeout            time.Duration
+	streams            capture.IO
+	allowOfficialLogin bool
 }
 
 func (p recordPolicy) Prepare(ctx context.Context, run lifecycle.RecordContext, trackProbe lifecycle.RecordProbeTracker) (tool.Object, error) {
 	plan := run.Plan()
+	if err := corpus.ValidateAntigravityAuthMode(plan); err != nil {
+		return nil, err
+	}
+	if corpus.AntigravityOfficialLogin(plan) && (!run.IsOfficialCapture() || p.remote != nil) {
+		return nil, errors.New("official-login authentication requires a local official capture")
+	}
+	if corpus.LoopbackModelFailure(plan) && (!run.IsOfficialCapture() || p.remote != nil || run.Connection() != "main") {
+		return nil, errors.New("loopback failure requires the official local main connection")
+	}
 	if !run.IsOfficialCapture() {
 		return plan, nil
 	}
-	return prepareOfficialCapture(ctx, run, p.command, p.args, p.remote, trackProbe)
+	return prepareOfficialCapture(ctx, run, p.command, p.args, p.remote, p.allowOfficialLogin, trackProbe)
 }
 
 func (p recordPolicy) Capture(ctx context.Context, run lifecycle.RecordContext) error {
@@ -81,7 +111,19 @@ func (p recordPolicy) Package(_ context.Context, run lifecycle.RecordContext) (*
 func captureNative(ctx context.Context, run lifecycle.RecordContext, command string, args []string, remote *capture.ConnectOptions, timeout time.Duration, streams capture.IO) (err error) {
 	execution := run.Execution()
 	plan := run.Plan()
+	if corpus.AntigravityOfficialLogin(plan) {
+		execution.RuntimeEnv = antigravityOfficialLoginEnvironment(execution.RuntimeEnv)
+	}
 	var mcp *claudeMCPFixture
+	var model *modelFailureFixture
+	if corpus.LoopbackModelFailure(plan) {
+		execution.RuntimeEnv = loopbackEnvironment(execution)
+		model, err = startModelFailureFixture(ctx, execution, tool.Str(plan["provider"]))
+		if err != nil {
+			return err
+		}
+		defer func() { err = errors.Join(err, model.close()) }()
+	}
 	if run.IsOfficialCapture() && remote == nil {
 		if transport := corpus.ClaudeAdmissionMCP(plan); transport != "" {
 			mcp, err = startClaudeMCPFixture(ctx, run.OverlayRoot(), transport)
@@ -151,6 +193,9 @@ func captureNative(ctx context.Context, run lifecycle.RecordContext, command str
 		MaxFrameBytes:       execution.Limits.MaxFrameBytes,
 		CleanupTimeout:      2 * time.Second,
 	}, streams)
+	if captureErr == nil && model != nil {
+		captureErr = model.verify()
+	}
 	if captureErr != nil || mcp == nil {
 		return captureErr
 	}

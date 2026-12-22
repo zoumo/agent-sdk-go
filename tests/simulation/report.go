@@ -88,7 +88,8 @@ func hasExpectedCoverageRows(report coverage, slots []coverageSlot) bool {
 	for _, row := range report.Cases {
 		key := replay.BehaviorAdmissionItem{Provider: row.Provider, BehaviorRef: row.BehaviorRef}
 		slot, ok := expected[key]
-		if !ok || row.CaseID != slot.Binding.MaterialID || row.Tier != slot.Tier || row.Committed != slot.Committed || row.Binding != slot.Binding.Mode || !hasExpectedCoverageAssertions(row, slot) {
+		if !ok || row.CaseID != slot.Binding.MaterialID || row.Tier != slot.Tier || row.Committed != slot.Committed ||
+			row.Binding != slot.Binding.Mode || !hasExpectedCoverageWaiver(row, slot) || !hasExpectedCoverageAssertions(row, slot) {
 			return false
 		}
 		delete(expected, key)
@@ -106,6 +107,9 @@ func hasExpectedCoverageAssertions(row coverageRow, slot coverageSlot) bool {
 	}
 	for i, assertion := range row.Assertions {
 		if assertion.ID != required[i].ID || assertion.Expected != required[i].Expected || assertion.Status == "" {
+			return false
+		}
+		if assertion.Status != "waived" && assertion.Waiver != nil {
 			return false
 		}
 		if row.CoverageEligible && (!row.ReplayVerified || assertion.Status != "passed") {

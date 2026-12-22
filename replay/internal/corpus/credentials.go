@@ -26,7 +26,17 @@ func ScanCaptureCredentials(root string) (string, error) {
 // environment is already represented by a descriptor and must not be copied
 // into material as a private native.env file.
 func ScanCaptureCredentialsWithEnvironment(root string, env map[string]string) (string, error) {
-	return scanCaptureCredentials(root, env, nil, nil, nil, false)
+	var plan tool.Object
+	if err := tool.ReadJSON(filepath.Join(root, "plan.json"), &plan); err != nil && !os.IsNotExist(err) {
+		return "unavailable", err
+	}
+	return scanCaptureCredentials(root, env, nil, nil, nil, plan, false)
+}
+
+// ScanCaptureCredentialsWithPlan applies plan-specific evidence rules before
+// package publication, when the plan is still held by the recording caller.
+func ScanCaptureCredentialsWithPlan(root string, plan tool.Object, env map[string]string) (string, error) {
+	return scanCaptureCredentials(root, env, nil, nil, nil, plan, false)
 }
 
 // ScanPiCaptureCredentials also checks saved session history for credentials
@@ -81,15 +91,13 @@ func ScanPiCaptureCredentials(root, config string, env map[string]string) (strin
 		return "unavailable", err
 	}
 	var plan tool.Object
-	if len(modelAliases) > 0 {
-		if err := tool.ReadJSON(filepath.Join(root, "plan.json"), &plan); err != nil && !os.IsNotExist(err) {
-			return "unavailable", err
-		}
+	if err := tool.ReadJSON(filepath.Join(root, "plan.json"), &plan); err != nil && !os.IsNotExist(err) {
+		return "unavailable", err
 	}
-	return scanCaptureCredentials(root, env, secrets, modelAliases, piPlannedModelSection(plan, models), true)
+	return scanCaptureCredentials(root, env, secrets, modelAliases, piPlannedModelSection(plan, models), plan, true)
 }
 
-func scanCaptureCredentials(root string, env map[string]string, secrets, modelAliases []string, modelSections map[string]string, includeHistory bool) (string, error) {
+func scanCaptureCredentials(root string, env map[string]string, secrets, modelAliases []string, modelSections map[string]string, plan tool.Object, includeHistory bool) (string, error) {
 	for key, value := range env {
 		if value != "" && (strings.Contains(key, "TOKEN") || strings.Contains(key, "KEY")) {
 			secrets = append(secrets, value)
@@ -154,6 +162,13 @@ func scanCaptureCredentials(root string, env map[string]string, secrets, modelAl
 				return "quarantined", err
 			} else if err != nil {
 				return "unavailable", err
+			}
+			if AntigravityOfficialLogin(plan) {
+				if err := checkAntigravityOfficialLoginValues(path); errors.Is(err, errCaptureCredentials) {
+					return "quarantined", err
+				} else if err != nil {
+					return "unavailable", err
+				}
 			}
 		}
 	}

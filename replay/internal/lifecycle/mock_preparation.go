@@ -33,7 +33,7 @@ func saveMockPreparation(fixtureDir string, fixture *Fixture, execution Executio
 		connections = append(connections, tool.Object{"connectionId": connection.ID, "executionId": execution.ExecutionID, "executionSHA256": executionDigest})
 	}
 	prepared := tool.Object{"schemaVersion": 3, "fixtureId": fixture.FixtureID, "executionId": execution.ExecutionID, "materialId": material.ID, "sourcePlanSHA256": material.SourcePlanSHA256, "planSHA256": material.PlanSHA256, "manifestSHA256": material.ManifestSHA256, "provider": fixture.AgentType, "command": "mock", "project": execution.ProtocolCwd, "root": filepath.Dir(execution.Workspace), "home": execution.Home, "config": execution.Config, "tmp": execution.Tmp, "args": execution.NativeArgs, "limits": execution.Limits}
-	for _, name := range []string{"caseId", "storyId", "driverProfile", "model", "reasoningEffort"} {
+	for _, name := range []string{"caseId", "storyId", "driverProfile", "model", "reasoningEffort", "authMode"} {
 		if value, ok := plan[name]; ok {
 			prepared[name] = value
 		}
@@ -53,6 +53,9 @@ func saveMockPreparation(fixtureDir string, fixture *Fixture, execution Executio
 		"preparedPlan": tool.Object{"path": "executions/" + execution.ExecutionID + "/prepared-plan.json", "sha256": preparedHash},
 		"workspace":    execution.Workspace, "protocolCwd": execution.ProtocolCwd, "home": execution.Home, "config": execution.Config, "tmp": execution.Tmp,
 		"environment": env, "configuration": configuration, "connections": connections,
+	}
+	if mode, ok := plan["authMode"]; ok {
+		isolation["authMode"] = mode
 	}
 	return tool.WriteJSON(filepath.Join(dir, "isolation.json"), isolation)
 }

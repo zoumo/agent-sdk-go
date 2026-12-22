@@ -1,0 +1,235 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SDK behavior admission manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "version",
+    "contractVersion",
+    "requirements"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "version": {
+      "$ref": "#/$defs/version"
+    },
+    "contractVersion": {
+      "$ref": "#/$defs/version"
+    },
+    "requirements": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["providers", "items"],
+        "properties": {
+          "providers": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/behaviorRef"
+            }
+          }
+        }
+      }
+    },
+    "waivers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/waiver"
+      }
+    },
+    "waiverMaterials": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/waiverMaterial"
+      }
+    }
+  },
+  "$defs": {
+    "version": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*\\.[0-9]+\\.[0-9]+$"
+    },
+    "label": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "behaviorRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["case"],
+      "properties": {
+        "case": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*\\.[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+        },
+        "variant": {
+          "$ref": "#/$defs/label"
+        }
+      }
+    },
+    "waiver": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "case",
+        "variant",
+        "assertion",
+        "agentVersion",
+        "reason",
+        "evidence",
+        "revokeWhen"
+      ],
+      "properties": {
+        "provider": {
+          "$ref": "#/$defs/label"
+        },
+        "case": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*\\.[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+        },
+        "variant": {
+          "anyOf": [
+            {
+              "const": ""
+            },
+            {
+              "$ref": "#/$defs/label"
+            }
+          ]
+        },
+        "assertion": {
+          "$ref": "#/$defs/label"
+        },
+        "agentVersion": {
+          "$ref": "#/$defs/version"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revokeWhen": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "waiverMaterial": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "case",
+        "variant",
+        "assertion",
+        "material"
+      ],
+      "properties": {
+        "provider": {
+          "$ref": "#/$defs/label"
+        },
+        "case": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*\\.[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+        },
+        "variant": {
+          "anyOf": [
+            {
+              "const": ""
+            },
+            {
+              "$ref": "#/$defs/label"
+            }
+          ]
+        },
+        "assertion": {
+          "$ref": "#/$defs/label"
+        },
+        "material": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "materialId",
+            "path",
+            "descriptorSHA256",
+            "planSHA256",
+            "manifestSHA256",
+            "recordingSHA256",
+            "verification",
+            "adoption",
+            "qualification"
+          ],
+          "properties": {
+            "materialId": {
+              "type": "string",
+              "pattern": "^SDK-CASE-[0-9]{3}$"
+            },
+            "path": {
+              "type": "string",
+              "minLength": 1
+            },
+            "descriptorSHA256": {
+              "$ref": "#/$defs/digest"
+            },
+            "planSHA256": {
+              "$ref": "#/$defs/digest"
+            },
+            "manifestSHA256": {
+              "$ref": "#/$defs/digest"
+            },
+            "recordingSHA256": {
+              "$ref": "#/$defs/digest"
+            },
+            "verification": {
+              "const": "passed"
+            },
+            "adoption": {
+              "const": "admitted"
+            },
+            "qualification": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "method",
+                "qualifiedAt"
+              ],
+              "properties": {
+                "method": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "qualifiedAt": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

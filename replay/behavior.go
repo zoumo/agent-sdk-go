@@ -35,6 +35,11 @@ type BehaviorAdmission = catalog.Admission
 // BehaviorAdmissionItem is one provider and behavior execution in the checklist.
 type BehaviorAdmissionItem = catalog.AdmissionItem
 
+// BehaviorAdmissionWaiver identifies a versioned exception to one assertion.
+// The exception does not change the Required items or turn missing evidence
+// into a pass.
+type BehaviorAdmissionWaiver = catalog.AdmissionWaiver
+
 // BehaviorCatalogSnapshot holds the validated catalog and release checklist.
 type BehaviorCatalogSnapshot = catalog.BehaviorSnapshot
 

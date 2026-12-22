@@ -91,6 +91,142 @@ func TestPackagePublicationCleanupFailuresKeepCommittedCurrent(t *testing.T) {
 	}
 }
 
+func TestRecordPublicationMovesAuthenticationReceiptIntoMaterialInventory(t *testing.T) {
+	fixtureDir := prepareRecordTransactionFixture(t)
+	var packages int
+	policy := successfulRecordPolicy(t, &packages)
+	capture := policy.capture
+	policy.capture = func(ctx context.Context, run RecordContext) error {
+		if err := capture(ctx, run); err != nil {
+			return err
+		}
+		return os.WriteFile(filepath.Join(run.ArtifactRoot(), corpus.AntigravityAuthenticationFile), []byte("{\"fixture\":true}\n"), 0o600)
+	}
+	result, err := RunRecord(t.Context(), recordTransactionRequest(fixtureDir, 0), policy)
+	require.NoError(t, err)
+	require.FileExists(t, filepath.Join(result.Material.Path, corpus.AntigravityAuthenticationFile))
+	require.NoFileExists(t, filepath.Join(PackageRoot(fixtureDir, result.MaterialID), corpus.AntigravityAuthenticationFile))
+	var descriptor tool.Object
+	require.NoError(t, tool.ReadJSON(filepath.Join(result.Material.Path, "material.json"), &descriptor))
+	digest, err := tool.FileDigest(filepath.Join(result.Material.Path, corpus.AntigravityAuthenticationFile))
+	require.NoError(t, err)
+	require.Equal(t, digest, tool.Obj(descriptor["files"])[corpus.AntigravityAuthenticationFile])
+}
+
+func TestRecordTransactionRetainsExecutionOverlayAfterPublicationAndFailure(t *testing.T) {
+	for _, fails := range []bool{false, true} {
+		t.Run(map[bool]string{false: "published", true: "failed"}[fails], func(t *testing.T) {
+			fixtureDir := prepareRecordTransactionFixture(t)
+			host := t.TempDir()
+			marker := filepath.Join(host, "caller-owned")
+			require.NoError(t, os.WriteFile(marker, []byte("preserved"), 0o600))
+			var packages int
+			policy := successfulRecordPolicy(t, &packages)
+			capture := policy.capture
+			var overlay string
+			var workspace string
+			plant := func(run RecordContext) {
+				overlay = filepath.Dir(run.Execution().Home)
+				workspace = run.Workspace()
+				for _, name := range []string{"home/.config/antigravity/login-state", "tmp/oauth-exchange"} {
+					path := filepath.Join(overlay, filepath.FromSlash(name))
+					require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o700))
+					require.NoError(t, os.WriteFile(path, []byte("synthetic-login-state"), 0o600))
+				}
+				require.NoError(t, os.Symlink(host, filepath.Join(overlay, "home", "caller-link")))
+			}
+			if fails {
+				policy.prepare = func(_ context.Context, run RecordContext, _ RecordProbeTracker) (tool.Object, error) {
+					plant(run)
+					return nil, errors.New("synthetic login failure")
+				}
+			} else {
+				policy.capture = func(ctx context.Context, run RecordContext) error {
+					plant(run)
+					return capture(ctx, run)
+				}
+			}
+			_, err := RunRecord(t.Context(), recordTransactionRequest(fixtureDir, 0), policy)
+			if fails {
+				require.ErrorContains(t, err, "synthetic login failure")
+			} else {
+				require.NoError(t, err)
+			}
+			require.DirExists(t, overlay)
+			require.DirExists(t, workspace)
+			require.FileExists(t, marker)
+			data, err := os.ReadFile(marker)
+			require.NoError(t, err)
+			require.Equal(t, "preserved", string(data))
+		})
+	}
+}
+
+func TestOfficialLoginScratchCleanupPreservesExecutionAndCallerData(t *testing.T) {
+	fixtureDir := t.TempDir()
+	overlay := ExecutionOverlayRoot(fixtureDir, "execution")
+	for _, directory := range []string{
+		"workspace",
+		"tmp",
+		"home/.config/antigravity",
+		"home/.cache/antigravity",
+		"home/.local/share/antigravity",
+		"home/.gemini/antigravity-cli",
+	} {
+		require.NoError(t, os.MkdirAll(filepath.Join(overlay, filepath.FromSlash(directory)), 0o700))
+	}
+	for _, file := range []string{
+		"tmp/oauth-exchange",
+		"home/.config/antigravity/login-state",
+		"home/.cache/antigravity/cache-entry",
+		"home/.local/share/antigravity/account-cache",
+		"home/.gemini/antigravity-cli/session-state",
+	} {
+		require.NoError(t, os.WriteFile(filepath.Join(overlay, filepath.FromSlash(file)), []byte("synthetic-login-state"), 0o600))
+	}
+	require.NoError(t, os.WriteFile(filepath.Join(overlay, "workspace", "fixture.txt"), []byte("preserved"), 0o600))
+	host := t.TempDir()
+	hostMarker := filepath.Join(host, "caller-owned")
+	require.NoError(t, os.WriteFile(hostMarker, []byte("preserved"), 0o600))
+	require.NoError(t, os.Symlink(host, filepath.Join(overlay, "home", "caller-link")))
+	cleanupLink := filepath.Join(overlay, "tmp", "host-link")
+	require.NoError(t, os.Symlink(host, cleanupLink))
+
+	require.NoError(t, removeOfficialLoginScratch(fixtureDir, "execution", overlay, true))
+	require.FileExists(t, filepath.Join(overlay, "workspace", "fixture.txt"))
+	for _, path := range []string{
+		"tmp/oauth-exchange",
+		"home/.config/antigravity/login-state",
+		"home/.cache/antigravity/cache-entry",
+		"home/.local/share/antigravity/account-cache",
+		"home/.gemini/antigravity-cli/session-state",
+	} {
+		require.NoFileExists(t, filepath.Join(overlay, filepath.FromSlash(path)))
+	}
+	require.FileExists(t, hostMarker)
+	_, linkErr := os.Lstat(cleanupLink)
+	require.ErrorIs(t, linkErr, os.ErrNotExist)
+	entries, err := os.ReadDir(filepath.Join(overlay, "tmp"))
+	require.NoError(t, err)
+	require.Empty(t, entries)
+}
+
+func TestOfficialLoginScratchCleanupNeverTraversesSymbolicLinks(t *testing.T) {
+	fixtureDir := t.TempDir()
+	overlay := ExecutionOverlayRoot(fixtureDir, "execution")
+	require.NoError(t, os.MkdirAll(filepath.Join(overlay, "tmp"), 0o700))
+	require.NoError(t, os.MkdirAll(filepath.Join(overlay, "home"), 0o700))
+	host := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(host, "antigravity"), 0o700))
+	marker := filepath.Join(host, "antigravity", "caller-owned")
+	require.NoError(t, os.WriteFile(marker, []byte("preserved"), 0o600))
+	require.NoError(t, os.Symlink(host, filepath.Join(overlay, "home", ".config")))
+
+	err := removeOfficialLoginScratch(fixtureDir, "execution", overlay, true)
+	require.ErrorContains(t, err, "symbolic link")
+	require.FileExists(t, marker)
+}
+
 func currentIDForTest(t *testing.T, fixtureDir string) string {
 	t.Helper()
 	fixture, err := OpenFixture(fixtureDir)

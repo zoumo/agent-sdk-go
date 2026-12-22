@@ -17,6 +17,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/replay/internal/native"
 	"github.com/zoumo/agent-sdk-go/replay/internal/protocol"
 	"github.com/zoumo/agent-sdk-go/replay/internal/protocol/capture"
+	"github.com/zoumo/agent-sdk-go/replay/internal/record"
 )
 
 type RecordOptions struct {
@@ -54,6 +55,9 @@ func Record(ctx context.Context, o RecordOptions) (runErr error) {
 	}
 	if err := catalog.CheckVerifierPlan(plan, bound); err != nil {
 		return err
+	}
+	if corpus.LoopbackModelFailure(plan) && (o.URL != "" || o.TokenFile != "") {
+		return errors.New("loopback failure requires a local native executable")
 	}
 	if o.URL != "" || o.TokenFile != "" {
 		if o.Command != "" || len(o.NativeArgs) > 0 {
@@ -183,6 +187,26 @@ func Record(ctx context.Context, o RecordOptions) (runErr error) {
 	if err != nil {
 		return err
 	}
+	if corpus.AntigravityOfficialLogin(plan) {
+		if err := activity.TrackProcess("driver", "not-started", 0); err != nil {
+			return err
+		}
+		origin, err := activity.RecordOrigin()
+		if err != nil {
+			return err
+		}
+		if err := record.PrepareOfficial(ctx, record.Prepared{
+			FixtureDir: activity.FixtureDir,
+			Connection: "main",
+			Args:       []string{"--fixture-dir", activity.FixtureDir, "--cmd", o.Command, "--"},
+			NativeArgs: o.NativeArgs,
+			Command:    o.Command,
+			Target:     "local",
+			Timeout:    o.Timeout,
+		}, origin); err != nil {
+			return err
+		}
+	}
 	peers := make(map[string]tool.Command, len(ids))
 	for _, id := range ids {
 		args := []string{"agent", "record", "--fixture-dir", o.FixtureDir, "--connection", id}
@@ -297,7 +321,7 @@ func Record(ctx context.Context, o RecordOptions) (runErr error) {
 
 			// The parent report is produced after material closure. Apply the
 			// capture credential check at its driver-run evidence location.
-			scan, scanErr := corpus.ScanCaptureCredentialsWithEnvironment(root, env)
+			scan, scanErr := corpus.ScanCaptureCredentialsWithPlan(root, plan, env)
 			result["credentialScan"] = scan
 			return errors.Join(inspectErr, scanErr)
 		},

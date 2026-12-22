@@ -232,3 +232,45 @@ func TestAntigravityResumeEffortIsSealedForReplay(t *testing.T) {
 		})
 	}
 }
+
+func TestPrepareNativeOfficialLoginVersionProbeUsesIsolatedEnvironment(t *testing.T) {
+	root := t.TempDir()
+	isolatedHome := filepath.Join(root, "isolated-home")
+	isolatedTmp := filepath.Join(root, "isolated-tmp")
+	require.NoError(t, os.MkdirAll(isolatedHome, 0o700))
+	require.NoError(t, os.MkdirAll(isolatedTmp, 0o700))
+	require.NoError(t, os.WriteFile(filepath.Join(isolatedHome, "isolated-marker"), nil, 0o600))
+
+	callerHome := filepath.Join(root, "caller-home")
+	require.NoError(t, os.MkdirAll(callerHome, 0o700))
+	t.Setenv("HOME", callerHome)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(callerHome, ".config"))
+	t.Setenv("TMPDIR", filepath.Join(root, "caller-tmp"))
+	t.Setenv("GEMINI_API_KEY", "synthetic-test-value")
+	t.Setenv("GOOGLE_GEMINI_BASE_URL", "http://fixture.invalid")
+
+	cli := filepath.Join(root, "fixture-agy")
+	require.NoError(t, os.WriteFile(cli, []byte(`#!/bin/sh
+if [ -n "${GEMINI_API_KEY+x}" ] || [ -n "${GOOGLE_GEMINI_BASE_URL+x}" ] || [ -n "${XDG_CONFIG_HOME+x}" ]; then
+  printf 'inherited-environment\n'
+  exit 42
+fi
+if [ ! -f "$HOME/isolated-marker" ]; then
+  printf 'caller-home\n'
+  exit 43
+fi
+printf 'fixture-agy 1.0\n'
+`), 0o700))
+	plan := tool.Object{
+		"provider": "antigravity", "caseId": "SDK-CASE-044", "driverProfile": "ordinary-resume",
+		"model": "gemini-helium", "authMode": corpus.AntigravityAuthOfficialLogin,
+		"project": root, "scenario": tool.Object{"parameters": tool.Object{}},
+	}
+	runtimeEnv := map[string]string{
+		"PATH":   os.Getenv("PATH"),
+		"HOME":   isolatedHome,
+		"TMPDIR": isolatedTmp,
+	}
+	require.NoError(t, PrepareNative(t.Context(), &Options{CLI: cli, RuntimeEnv: runtimeEnv}, plan, root))
+	require.Equal(t, "fixture-agy 1.0", plan["cliVersion"])
+}

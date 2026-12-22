@@ -106,6 +106,7 @@ type PrepareOptions struct {
 	Recording     string
 	Model         string
 	InitialModel  string
+	AuthMode      string
 	HistorySeed   string
 	ProtocolBytes int64
 	StderrBytes   int64
@@ -364,6 +365,7 @@ func Prepare(options PrepareOptions) (*Fixture, error) {
 		Recording:        options.Recording,
 		Model:            options.Model,
 		InitialModel:     options.InitialModel,
+		AuthMode:         options.AuthMode,
 		HistorySeed:      options.HistorySeed,
 		ProtocolBytes:    options.ProtocolBytes,
 		StderrBytes:      options.StderrBytes,

@@ -1,0 +1,79 @@
+.github/CODEOWNERS
+  s_64a74722326f20::t_ab0464c86044cf 1
+.github/workflows/superagent-github-routing.yml
+  s_64a74722326f20::t_a5cf901480f600 1-231
+agent/claude/background_existing_test.go
+  s_64a74722326f20::t_c7ad5601f22a44 1-12
+agent/claude/formal_background_test.go
+  s_64a74722326f20::t_d94c4c0ee621be 1-21
+agent/internal/sessionstatus/formal_background_test.go
+  s_64a74722326f20::t_8649899edba23d 1-74
+agent/opencode/formal_behavior_test.go
+  s_64a74722326f20::t_ecd83e0e8f0b46 1-9
+client/opencode/formal_behavior_test.go
+  s_64a74722326f20::t_f219a19fa09b66 1-176
+mise-tasks/verify/formal/background
+  s_64a74722326f20::t_64cf3adacf7bbf 1-3
+mise-tasks/verify/formal/opencode
+  s_64a74722326f20::t_c93fc503e8e3e5 1-4
+mise-tasks/verify/formal/sessionrecovery
+  s_64a74722326f20::t_a1fece0010c47e 1-3
+verification/README.md
+  s_64a74722326f20::t_73f4ff8cd6f02f 14-16
+verification/background/Background.cfg
+  s_64a74722326f20::t_64946567116285 1-4
+verification/background/Background.tla
+  s_64a74722326f20::t_cd3e817ee8bf6d 1-52
+verification/background/README.md
+  s_64a74722326f20::t_4a2ae7f6ae1cc7 1-11
+verification/background/manifest.toml
+  s_64a74722326f20::t_f866feaf3ac3b1 1-62
+verification/cmd/verify-formal/coverage_test.go
+  s_64a74722326f20::t_b6d64b3439d85c 96
+verification/cmd/verify-formal/manifest.go
+  s_64a74722326f20::t_304fbf0c9ef247 63-70,88-90,113-117
+verification/opencode/OpenCodeLifecycle.cfg
+  s_64a74722326f20::t_6a738b1be8a538 1-4
+verification/opencode/OpenCodeLifecycle.tla
+  s_64a74722326f20::t_e0336bad9df3aa 1-118
+verification/opencode/README.md
+  s_64a74722326f20::t_de5f3f3ff9de32 1-7
+verification/opencode/doc.go
+  s_64a74722326f20::t_9f12a890a0b156 1
+verification/opencode/formal_opencode_test.go
+  s_64a74722326f20::t_0c88ee6c738cea 1-69
+verification/opencode/manifest.toml
+  s_64a74722326f20::t_802656843f142a 1-73
+verification/sessionrecovery/README.md
+  s_64a74722326f20::t_276428e2eb28d3 1-15
+verification/sessionrecovery/SessionRecovery.cfg
+  s_64a74722326f20::t_a93ff2f51f0ea2 1-4
+verification/sessionrecovery/SessionRecovery.tla
+  s_64a74722326f20::t_05fd778b30abfe 1-111
+verification/sessionrecovery/checks.json
+  s_64a74722326f20::t_c3a6bac2b84043 1-8
+verification/sessionrecovery/doc.go
+  s_64a74722326f20::t_dfeab28a6134c2 1
+verification/sessionrecovery/existing_session_recovery_test.go
+  s_64a74722326f20::t_ff68ec56792a4a 1-5
+verification/sessionrecovery/formal_session_recovery_test.go
+  s_64a74722326f20::t_08443908e212f4 1-60
+verification/sessionrecovery/manifest.toml
+  s_64a74722326f20::t_4b5822ee2686d0 1-70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "a4c437733b693e0ca07555f3563bca583f453aaf",
+  "prompts": {},
+  "sessions": {
+    "s_64a74722326f20": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29a07-1487-7861-8490-941371cdb375",
+        "model": "codex/gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

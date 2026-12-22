@@ -120,8 +120,9 @@ func TestAgentSessionConfigUpdatesActiveWorkAcrossProviders(t *testing.T) {
 		require.NoError(t, err)
 		assert.NotEmpty(t, submitted.Submission)
 		if providerName == "antigravity" {
-			// ACP has no explicit running notification. The peer holds the prompt
-			// open after this chunk until it receives the active configuration request.
+			// ACP progress supplies the start. The peer holds the prompt open after
+			// this chunk until it receives the active configuration request.
+			awaitAgentExecutionState(t, ctx, stream, agent.StateRunning)
 			event, err := stream.Next(ctx)
 			require.NoError(t, err)
 			require.Equal(t, agent.EventAgentMessageChunk, event.Type())

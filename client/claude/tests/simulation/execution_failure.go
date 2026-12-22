@@ -42,8 +42,9 @@ func AcceptExecutionFailure(ctx context.Context, root, fixtureDir, workspace str
 		return "", errors.New("claude: expected one embedded main connection")
 	}
 	var plan struct {
-		DriverProfile, Model string
-		Prompts              []string
+		DriverProfile, Model, CLIVersion string
+		Args                             []string
+		Prompts                          []string
 	}
 	if err := readAdmissionJSON(filepath.Join(root, "plan.json"), &plan); err != nil {
 		return "", err
@@ -51,16 +52,7 @@ func AcceptExecutionFailure(ctx context.Context, root, fixtureDir, workspace str
 	if plan.DriverProfile != "execution-failure" || plan.Model == "" || len(plan.Prompts) != 1 || plan.Prompts[0] == "" {
 		return "", errors.New("claude: expected a single execution failure input")
 	}
-	var manifest struct {
-		Native struct {
-			Version string
-			Args    []string
-		}
-	}
-	if err := readAdmissionJSON(filepath.Join(root, "raw", "manifest.json"), &manifest); err != nil {
-		return "", err
-	}
-	if err := checkFailureArgs(manifest.Native.Args, plan.Model); err != nil {
+	if err := checkFailureArgs(plan.Args, plan.Model); err != nil {
 		return "", err
 	}
 	raw, err := os.Open(filepath.Join(root, "raw", "raw.jsonl"))
@@ -85,7 +77,7 @@ func AcceptExecutionFailure(ctx context.Context, root, fixtureDir, workspace str
 	}
 	defer func() { err = errors.Join(err, os.RemoveAll(dir)) }()
 	peer := admissionResumePeer{Fixture: fixtureDir, Workspace: workspace, Config: dir, FailureModel: plan.Model,
-		RecordedVersion: manifest.Native.Version, ProbeVersion: manifest.Native.Version, Completion: filepath.Join(dir, "consumed")}
+		RecordedVersion: plan.CLIVersion, ProbeVersion: plan.CLIVersion, Completion: filepath.Join(dir, "consumed")}
 	encoded, err := json.Marshal(peer)
 	if err != nil {
 		return "", err

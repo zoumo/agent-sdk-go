@@ -458,17 +458,17 @@ func TestDecodeContextSummary(t *testing.T) {
 		decodeContextSummary(json.RawMessage(`{"totalTokens":0,"maxTokens":null,"percentage":12,"model":null}`), at))
 }
 
-func TestSuccessfulResultReportsAttachmentTotals(t *testing.T) {
+func TestUsageSuccessfulResultReportsAttachmentTotals(t *testing.T) {
 	session := &session{id: "native-session"}
 	events := convertUsageResult(t, session, `{"type":"result","subtype":"success","modelUsage":{"synthetic-model":
-		{"inputTokens":7,"outputTokens":3,"cacheReadInputTokens":0,"cacheCreationInputTokens":0,"costUSD":0.25}}}`)
+		{"inputTokens":2145,"outputTokens":906,"cacheReadInputTokens":1536,"cacheCreationInputTokens":0,"costUSD":0.25}}}`)
 	require.Len(t, events, 1)
 	assert.Equal(t, agent.EventSessionUsageUpdate, events[0].Type())
 	assert.Equal(t, agent.UsageUpdatePayload{
 		Totals: &agent.TotalsPayload{
 			Scope:       agent.UsageScopeAttachment,
 			Coverage:    agent.UsageCoverageNative,
-			TotalTokens: new(int64(10)),
+			TotalTokens: new(int64(4587)), CacheReadTokens: new(int64(1536)), CacheWriteTokens: new(int64(0)),
 			Cost: &agent.UsageCost{
 				Amount:   json.Number("0.25"),
 				Currency: "USD",

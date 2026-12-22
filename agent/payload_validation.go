@@ -210,6 +210,16 @@ func validateContextUsage(value ContextUsagePayload) error {
 	return nil
 }
 
+func validateCacheUsage(total, read, write *int64) error {
+	if total == nil && (read != nil || write != nil) {
+		return invalidArgument("missing_total_tokens", "cache counts require totalTokens")
+	}
+	if read != nil && *read < 0 || write != nil && *write < 0 {
+		return invalidArgument("invalid_cache_tokens", "cache counts must not be negative")
+	}
+	return nil
+}
+
 func validateTurnUsage(value TurnUsagePayload) error {
 	if value.TurnID == "" {
 		return invalidArgument("missing_turn_id", "turn turnId is required")
@@ -220,7 +230,7 @@ func validateTurnUsage(value TurnUsagePayload) error {
 	if !validUsageCoverage(value.Coverage) {
 		return invalidArgument("invalid_usage_coverage", "turn coverage is not supported")
 	}
-	return nil
+	return validateCacheUsage(&value.TotalTokens, value.CacheReadTokens, value.CacheWriteTokens)
 }
 
 func validateTotalsUsage(value TotalsPayload) error {
@@ -243,7 +253,7 @@ func validateTotalsUsage(value TotalsPayload) error {
 			return err
 		}
 	}
-	return nil
+	return validateCacheUsage(value.TotalTokens, value.CacheReadTokens, value.CacheWriteTokens)
 }
 
 func validateUsageCost(value UsageCost) error {

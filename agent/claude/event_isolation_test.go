@@ -51,12 +51,12 @@ func TestChildFramesDoNotSettleMainUsage(t *testing.T) {
 			}
 			require.Len(t, usages, 1)
 			assert.Equal(t, agent.UsageUpdatePayload{
-				Turn: &agent.TurnUsagePayload{TurnID: "foreground", TotalTokens: 1100, Coverage: agent.UsageCoverageMain},
+				Turn: &agent.TurnUsagePayload{TurnID: "foreground", TotalTokens: 1100, CacheReadTokens: new(int64(0)), CacheWriteTokens: new(int64(0)), Coverage: agent.UsageCoverageMain},
 				Totals: &agent.TotalsPayload{
 					Scope:       agent.UsageScopeAttachment,
 					Coverage:    agent.UsageCoverageNative,
-					TotalTokens: new(int64(1115)),
-					Cost:        &agent.UsageCost{Amount: json.Number("1.01"), Currency: "USD"},
+					TotalTokens: new(int64(1115)), CacheReadTokens: new(int64(0)), CacheWriteTokens: new(int64(0)),
+					Cost: &agent.UsageCost{Amount: json.Number("1.01"), Currency: "USD"},
 				},
 			}, usages[0])
 		})

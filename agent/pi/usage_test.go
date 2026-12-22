@@ -338,7 +338,7 @@ func releaseUsagePeer(t *testing.T, fixture usageFixture) {
 func TestPiUsageReportsContextAndSessionTotalsSeparately(t *testing.T) {
 	script := usagePeerScript{
 		Stats: []usagePeerStats{
-			{Data: json.RawMessage(`{"sessionId":"01-test","tokens":{"total":4219},"cost":0.00034169399999999997,"contextUsage":{"tokens":2124,"contextWindow":1048576,"percent":0.2025604248046875}}`)},
+			{Data: json.RawMessage(`{"sessionId":"01-test","tokens":{"total":4219,"cacheRead":0,"cacheWrite":17},"cost":0.00034169399999999997,"contextUsage":{"tokens":2124,"contextWindow":1048576,"percent":0.2025604248046875}}`)},
 			{Data: json.RawMessage(`{"sessionId":"01-test","tokens":{"total":4300},"contextUsage":{"tokens":2200,"contextWindow":1048576}}`)},
 		},
 		PromptEvents: []json.RawMessage{
@@ -363,6 +363,8 @@ func TestPiUsageReportsContextAndSessionTotalsSeparately(t *testing.T) {
 	require.NotNil(t, initial.Totals)
 	require.NotNil(t, initial.Totals.TotalTokens)
 	assert.Equal(t, int64(4219), *initial.Totals.TotalTokens)
+	assert.Equal(t, new(int64(0)), initial.Totals.CacheReadTokens)
+	assert.Equal(t, new(int64(17)), initial.Totals.CacheWriteTokens)
 	require.NotNil(t, initial.Totals.Cost)
 	assert.Equal(t, "0.00034169399999999997", initial.Totals.Cost.Amount.String())
 	assert.Equal(t, "USD", initial.Totals.Cost.Currency)

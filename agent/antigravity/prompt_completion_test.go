@@ -76,7 +76,7 @@ func observePromptResponse(t *testing.T, ctx context.Context, peer net.Conn, cli
 	t.Helper()
 	require.NoError(t, json.NewEncoder(peer).Encode(map[string]any{
 		"jsonrpc": "2.0", "id": id,
-		"result": map[string]any{"stopReason": "end_turn", "usage": map[string]any{"totalTokens": tokens}},
+		"result": map[string]any{"stopReason": "end_turn", "usage": map[string]any{"totalTokens": tokens, "cachedReadTokens": 0, "cachedWriteTokens": 1}},
 	}))
 	completion, err := client.Receive(ctx)
 	require.NoError(t, err)
@@ -92,7 +92,7 @@ func assertPromptTurn(t *testing.T, ctx context.Context, stream agent.EventStrea
 	require.NoError(t, err)
 	require.Equal(t, agent.EventSessionUsageUpdate, event.Type())
 	assert.Equal(t, &agent.TurnUsagePayload{
-		TurnID: id, TotalTokens: tokens, Coverage: agent.UsageCoverageNative,
+		TurnID: id, TotalTokens: tokens, CacheReadTokens: new(int64(0)), CacheWriteTokens: new(int64(1)), Coverage: agent.UsageCoverageNative,
 	}, event.Payload.(agent.UsageUpdatePayload).Turn)
 }
 

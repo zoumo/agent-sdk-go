@@ -127,6 +127,10 @@ Codex 已知来源时在 `_meta.codex.sourceThreadId` 保留根或子线程 ID�
 
 `turn` 是已结算且可归属到一个逻辑回合的前台用量。`turnId` 必须来自原生回合身份或适配器持有的稳定逻辑回合身份。同一 `turnId` 的顺序更新替换旧值，不累加；无法正确归属时省略。
 
+当 `turn` 或 `totals` 提供 `totalTokens` 时，可同时提供缓存读取量 `cacheReadTokens` 和缓存创建量 `cacheWriteTokens`。两项独立可选，均为非负 int64。显式零表示已知为零，缺失表示未知。明细沿用该块的归属，不再加到总数上。新总数替换整组计数，未报告的明细随之清空。仅有费用时不得携带明细。
+
+Claude 的回合读写来自 `usage.cache_read_input_tokens` 和 `usage.cache_creation_input_tokens`，累计按 `modelUsage` 中各模型的 `cacheReadInputTokens`、`cacheCreationInputTokens` 分别求和。构成总数的分项缺失时不发布不完整的总数或明细。Codex 使用 `total.cachedInputTokens` 和 `total.cacheWriteInputTokens`，缺少对应字段时省略该项。Pi 使用会话统计的 `tokens.cacheRead` 和 `tokens.cacheWrite`。Antigravity 使用成功结算的 prompt 的 `usage.cachedReadTokens` 和 `usage.cachedWriteTokens`。
+
 `totals` 是绝对值，不按事件相加。`scope` 区分原生会话统计和本次附着统计，`coverage` 区分主循环、已证实的 Agent 树及后端原生归属。`totalTokens` 与 `cost` 至少一个存在，并分别替换；只报费用不会清除已知计数。不同 scope 或 coverage 的读数不相加。
 
 ### 工具身份、Provider 与 Kind

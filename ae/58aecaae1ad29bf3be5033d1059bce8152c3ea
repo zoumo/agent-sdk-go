@@ -1,0 +1,33 @@
+scripts/test-sdk.sh
+  s_8bf7a984566284::t_f48685667671e9 135
+tests/simulation/behavior_claude.go
+  s_8bf7a984566284::t_0d0f71de807586 309,328,351,384
+tests/simulation/behavior_events.go
+  s_8bf7a984566284::t_ec656567e1fb7f 193,224-227,234,238-242,268-270,280-285
+tests/simulation/behavior_events_test.go
+  s_8bf7a984566284::t_44a832f17fea24 4-6,12,60-119
+tests/simulation/behavior_regression.go
+  s_8bf7a984566284::t_36ee611c5d4332 4-5,10-11,125,143-148,160-162,164-171,174-177,180-195,207-208,219-226,228,251-263,265-267,296-316,324-328,331,380-385,387,389-391,395-416,418-420,423-426,428,433,436-442,445,448-450,453-459,462-476,478,496-498,500-507,514,521-538,541-577,580-584,602-609,630,667-669,706-723,745,747,750-754,792-806,824-826,828-844,855-858,861,881-899,905-913,915-921,924-927,929-930,934-937,939,941-942,945-946,948-950,952-953,956-964,966-973,977-979
+tests/simulation/behavior_regression_test.go
+  s_8bf7a984566284::t_a9fb893590b225 1-88
+tests/simulation/coverage.go
+  s_8bf7a984566284::t_c79744345f2243 193-197
+tests/simulation/driver/pi_admission.go
+  s_8bf7a984566284::t_13387763644dd3 141,553-556,560
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "ae58aecaae1ad29bf3be5033d1059bce8152c3ea",
+  "prompts": {},
+  "sessions": {
+    "s_8bf7a984566284": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27dfb-822b-7511-a5c9-7eca6ed69d46",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

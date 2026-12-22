@@ -1,0 +1,37 @@
+.github/workflows/ci.yml
+  s_fcd0372f3ced97::t_4fa9602558624b 79,83,180,200
+  s_fcd0372f3ced97::t_0a6a7eaab02279 34
+client/codex/scripts/test_ci_checks.py
+  s_fcd0372f3ced97::t_1af01d253608e0 8,49,51,70,72,81-84,100-112,158-175,178-179,182-209,224-253,263,423-425,626,637-640
+  s_fcd0372f3ced97::t_4d806688977869 617-618,620,633-636
+docs/testing.md
+  s_c7b66c3352d0e4::t_ee0f8c94dd17e4 305-307,309-312
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "0a384f284a430f69864698b73773635802a90b00",
+  "prompts": {},
+  "sessions": {
+    "s_c7b66c3352d0e4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29346-6cb3-72a0-a30c-ca6919a03236",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_fcd0372f3ced97": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29bc9-6fd3-7350-9097-e252a19d8f9f",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_1af01d253608e0": 2,
+    "t_4fa9602558624b": 2
+  }
+}

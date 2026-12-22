@@ -1,4 +1,4 @@
-// Package catalog projects the authoritative story and provider bindings into
+// Package catalog projects the behavior driver and provider bindings into
 // one run plan. It does not embed or discover a source checkout.
 package catalog
 
@@ -86,36 +86,20 @@ func ResolveVerifierPlan(catalog fs.FS, selection Selection, plan tool.Object) (
 }
 
 func load(catalog fs.FS, selection Selection, historical bool) (tool.Object, error) {
-	paths, err := fs.Glob(catalog, "SDK-US-*.json")
-	if err != nil {
+	var drivers map[string]json.RawMessage
+	if err := readCatalogJSON(catalog, "drivers.json", &drivers); err != nil {
 		return nil, err
 	}
-	sort.Strings(paths)
-	read := func(path string, v any) error {
-		b, err := fs.ReadFile(catalog, path)
-		if err != nil {
-			return err
-		}
-		return json.Unmarshal(b, v)
+	raw, ok := drivers[selection.Case]
+	if !ok {
+		return nil, fmt.Errorf("material %q is absent from behavior drivers", selection.Case)
 	}
-	var core, story tool.Object
-	for _, path := range paths {
-		var s tool.Object
-		if err := read(path, &s); err != nil {
-			return nil, err
-		}
-		for _, c := range tool.Array(s["cases"]) {
-			if tool.Str(tool.Obj(c)["id"]) == selection.Case {
-				core = tool.Obj(c)
-				story = s
-			}
-		}
-	}
-	if core == nil {
-		return nil, fmt.Errorf("case %q is absent from shared materials", selection.Case)
+	var core tool.Object
+	if err := json.Unmarshal(raw, &core); err != nil {
+		return nil, err
 	}
 	var bindings tool.Object
-	if err := read("bindings/"+selection.Provider+".json", &bindings); err != nil {
+	if err := readCatalogJSON(catalog, "bindings/"+selection.Provider+".json", &bindings); err != nil {
 		return nil, err
 	}
 	rawBinding, ok := tool.Obj(bindings["cases"])[selection.Case]
@@ -174,7 +158,7 @@ func load(catalog fs.FS, selection Selection, historical bool) (tool.Object, err
 	}
 	scenario := tool.Object{
 		"provider":         selection.Provider,
-		"storyId":          story["id"],
+		"storyId":          core["storyId"],
 		"caseId":           selection.Case,
 		"driverProfile":    core["driverProfile"],
 		"mode":             execution["mode"],
@@ -187,7 +171,7 @@ func load(catalog fs.FS, selection Selection, historical bool) (tool.Object, err
 		"requiredRequests": requests,
 		"case": tool.Object{
 			"id":         selection.Case,
-			"storyId":    story["id"],
+			"storyId":    core["storyId"],
 			"scope":      scope["scope"],
 			"outOfScope": scope["outOfScope"],
 		},
@@ -197,8 +181,8 @@ func load(catalog fs.FS, selection Selection, historical bool) (tool.Object, err
 	}
 	return tool.Object{
 		"provider":      selection.Provider,
-		"story":         story["id"],
-		"storyId":       story["id"],
+		"story":         core["storyId"],
+		"storyId":       core["storyId"],
 		"caseId":        selection.Case,
 		"case":          scenario["case"],
 		"driverProfile": core["driverProfile"],

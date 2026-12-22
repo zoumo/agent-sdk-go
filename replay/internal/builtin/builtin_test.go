@@ -15,7 +15,7 @@ import (
 func TestBuiltinCatalogCoverage(t *testing.T) {
 	manifest, _, err := Read()
 	require.NoError(t, err)
-	cases, err := catalog.Cases(data.Scenarios(), []string{"codex", "claude", "pi", "antigravity"})
+	cases, err := catalog.Cases(data.Behavior(), []string{"codex", "claude", "pi", "antigravity"})
 	require.NoError(t, err)
 	var expected, actual []string
 	for _, c := range cases {

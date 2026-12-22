@@ -1,10 +1,8 @@
 package catalog_test
 
 import (
-	"crypto/sha256"
 	"encoding/json"
 	"fmt"
-	"io/fs"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -16,35 +14,10 @@ import (
 	"github.com/zoumo/agent-sdk-go/replay/internal/lifecycle"
 )
 
-func TestRecordedBehaviorAcrossAdmissionVersions(t *testing.T) {
-	snapshot, err := lifecycle.EmbeddedBehaviors()
-	require.NoError(t, err)
-	raw, err := fs.ReadFile(data.Behavior(), "admission-v1.json")
-	require.NoError(t, err)
-	previous := fmt.Sprintf("%x", sha256.Sum256(raw))
-
-	denial, err := snapshot.Resolve("codex", "decision.deny-command", "")
-	require.NoError(t, err)
-	old := denial.BehaviorIdentity
-	old.AdmissionSHA256 = previous
-	require.True(t, denial.MatchesRecordedBehavior(old))
-
-	cancellation, err := snapshot.Resolve("codex", "decision.cancel-command", "")
-	require.NoError(t, err)
-	require.False(t, cancellation.MatchesRecordedBehavior(old))
-	old = cancellation.BehaviorIdentity
-	old.AdmissionSHA256 = previous
-	require.False(t, cancellation.MatchesRecordedBehavior(old))
-
-	old = denial.BehaviorIdentity
-	old.AdmissionSHA256 = fmt.Sprintf("%064d", 0)
-	require.False(t, denial.MatchesRecordedBehavior(old))
-}
-
 func TestBehaviorMaterialIdentity(t *testing.T) {
 	snapshot, err := lifecycle.EmbeddedBehaviors()
 	require.NoError(t, err)
-	scenarios := data.Scenarios()
+	scenarios := data.Behavior()
 	read := func(id string) tool.Object {
 		t.Helper()
 		source, _, err := builtin.Select("codex", id)
@@ -96,7 +69,7 @@ func TestAdoptedSiblingRequiresExactFlow(t *testing.T) {
 			var plan tool.Object
 			require.NoError(t, json.Unmarshal(source.Plan, &plan))
 			hash := tool.Str(source.Files["material.json"])
-			scenarios := data.Scenarios()
+			scenarios := data.Behavior()
 			require.ErrorContains(t, catalog.CheckBehaviorMaterial(scenarios, selected, plan), "material behavior differs")
 			require.NoError(t, catalog.CheckBehaviorCandidate(scenarios, selected, plan, hash))
 			require.Error(t, catalog.CheckBehaviorCandidate(scenarios, selected, plan, ""))

@@ -277,7 +277,7 @@ def recording_contract_errors(case):
 
 
 def check_catalog(root):
-    directory = root / 'replay/data/scenarios'
+    directory = root / 'replay/data/behavior'
     try:
         providers = read_bindings(directory)
         stories = read_stories(directory)
@@ -355,7 +355,7 @@ if __name__ == "__main__":
         print(failure, file=sys.stderr)
     if failures:
         sys.exit(1)
-    stories = read_stories(ROOT / 'replay/data/scenarios')
+    stories = read_stories(ROOT / 'replay/data/behavior')
     cases = [case for story in stories for case in story['cases']]
     print(f"Simulation evidence: {len(stories)} stories, {len(cases)} cases, {len(admission_cases(cases))} admission; "
           "identities, availability and documentation valid (offline, no recording claim).")

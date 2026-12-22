@@ -51,7 +51,7 @@ func EmbeddedBehaviors() (*catalog.BehaviorSnapshot, error) {
 			return nil, fmt.Errorf("baseline coverage points to missing material %s/%s", key[0], key[1])
 		}
 	}
-	snapshot, err := catalog.ReadBehaviors(data.Behavior(), data.Scenarios(), AgentTypes(), materials)
+	snapshot, err := catalog.ReadBehaviors(data.Behavior(), AgentTypes(), materials)
 	if err != nil {
 		return nil, err
 	}

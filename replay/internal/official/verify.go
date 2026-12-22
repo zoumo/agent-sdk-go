@@ -120,7 +120,7 @@ func Verify(ctx context.Context, o VerifyOptions) (runErr error) {
 	if err := corpus.ValidatePiExtensionPlan(plan); err != nil {
 		return err
 	}
-	bound, err := catalog.ResolveVerifierPlan(data.Scenarios(), catalog.Selection{
+	bound, err := catalog.ResolveVerifierPlan(data.Behavior(), catalog.Selection{
 		Provider: fixture.AgentType,
 		Case:     tool.Str(plan["caseId"]),
 		Model:    tool.Str(plan["model"]),
@@ -130,8 +130,8 @@ func Verify(ctx context.Context, o VerifyOptions) (runErr error) {
 	}
 	evidence["case"], evidence["provider"], evidence["binding"] = plan["caseId"], fixture.AgentType, bound
 	contracts := tool.Object{}
-	for _, name := range []string{tool.Str(bound["storyId"]) + ".json", "bindings/" + fixture.AgentType + ".json"} {
-		content, err := fs.ReadFile(data.Scenarios(), name)
+	for _, name := range []string{"catalog.json", "drivers.json", "bindings/" + fixture.AgentType + ".json"} {
+		content, err := fs.ReadFile(data.Behavior(), name)
 		if err != nil {
 			return err
 		}

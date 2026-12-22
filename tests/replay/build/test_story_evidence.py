@@ -19,12 +19,12 @@ SPEC.loader.exec_module(gate)
 
 class StoryEvidenceTests(unittest.TestCase):
     def cases(self, root=ROOT):
-        stories = gate.read_stories(root / 'replay/data/scenarios')
+        stories = gate.read_stories(root / 'replay/data/behavior')
         return [case for story in stories for case in story['cases']]
 
     def copy_catalog(self):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        shutil.copytree(REPLAY / 'data/scenarios', root / 'replay/data/scenarios')
+        shutil.copytree(REPLAY / 'data/behavior', root / 'replay/data/behavior')
         document = root / gate.CATALOG
         document.parent.mkdir(parents=True)
         shutil.copyfile(ROOT / gate.CATALOG, document)
@@ -55,7 +55,7 @@ class StoryEvidenceTests(unittest.TestCase):
             46: ['input.submit', 'agent.tool_call', 'agent.tool_result', 'execution.result'] + end,
             47: ['input.submit', 'agent.tool_call', 'agent.tool_result', 'execution.result'] + end,
         }
-        bindings = gate.read_bindings(REPLAY / 'data/scenarios')
+        bindings = gate.read_bindings(REPLAY / 'data/behavior')
         for number, steps in expected.items():
             with self.subTest(case=number):
                 case = by_id[number]
@@ -92,7 +92,7 @@ class StoryEvidenceTests(unittest.TestCase):
 
     def test_capability_material_status_matches_provider_bindings(self):
         cases = self.cases()
-        providers = gate.read_bindings(REPLAY / 'data/scenarios')
+        providers = gate.read_bindings(REPLAY / 'data/behavior')
         rows = {(row['provider'], row['caseId']): row
                 for row in json.loads((REPLAY / 'data/index.json').read_text())['cases']}
         antigravity_media = {'SDK-CASE-052', 'SDK-CASE-063', 'SDK-CASE-064'}
@@ -141,8 +141,8 @@ class StoryEvidenceTests(unittest.TestCase):
     def test_public_gate_rejects_invalid_classifications(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            scenarios = root / 'replay/data/scenarios'
-            shutil.copytree(REPLAY / 'data/scenarios', scenarios)
+            scenarios = root / 'replay/data/behavior'
+            shutil.copytree(REPLAY / 'data/behavior', scenarios)
             catalog = root / gate.CATALOG
             catalog.parent.mkdir(parents=True)
             shutil.copyfile(ROOT / gate.CATALOG, catalog)
@@ -177,7 +177,7 @@ class StoryEvidenceTests(unittest.TestCase):
 
     def test_story_requires_primary_category_and_nonblank_scope(self):
         root = self.copy_catalog()
-        path = root / 'replay/data/scenarios/SDK-US-001.json'
+        path = root / 'replay/data/behavior/SDK-US-001.json'
         original = gate.read_story(path)
         for change, error in [
             ({'primaryCategory': 'tools'}, 'expected primaryCategory prompt'),
@@ -190,7 +190,7 @@ class StoryEvidenceTests(unittest.TestCase):
 
     def test_cross_category_case_requires_an_exact_documented_exception(self):
         root = self.copy_catalog()
-        path = root / 'replay/data/scenarios/SDK-US-001.json'
+        path = root / 'replay/data/behavior/SDK-US-001.json'
         story = gate.read_story(path)
         original = story['categoryExceptions']
         self.assertEqual([('SDK-CASE-044', 'lifecycle')],
@@ -245,7 +245,7 @@ class StoryEvidenceTests(unittest.TestCase):
 
     def test_legacy_requirement_does_not_change_admission_or_documentation(self):
         root = self.copy_catalog()
-        scenarios = root / 'replay/data/scenarios'
+        scenarios = root / 'replay/data/behavior'
         path = scenarios / 'SDK-US-001.json'
         story = gate.read_story(path)
         for case in story['cases']:
@@ -267,12 +267,12 @@ class StoryEvidenceTests(unittest.TestCase):
     def test_public_gate_rejects_synthetic_route_and_unexplained_unavailability(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            shutil.copytree(REPLAY / 'data/scenarios', root / 'replay/data/scenarios')
+            shutil.copytree(REPLAY / 'data/behavior', root / 'replay/data/behavior')
             catalog = root / gate.CATALOG
             catalog.parent.mkdir(parents=True)
             shutil.copyfile(ROOT / gate.CATALOG, catalog)
             self.assertEqual([], gate.check_catalog(root))
-            binding = root / 'replay/data/scenarios/bindings/codex.json'
+            binding = root / 'replay/data/behavior/bindings/codex.json'
             original = json.loads(binding.read_text())
             for mode, reason, diagnostic in [
                 ('offline-only', 'synthetic check', 'invalid simulation route'),

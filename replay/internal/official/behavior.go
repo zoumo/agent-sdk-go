@@ -29,9 +29,9 @@ func verifyBehavior(fixture *lifecycle.Fixture, plan tool.Object, descriptorSHA2
 		return nil, err
 	}
 	if !selected.MatchesRecordedBehavior(*identity) {
-		return nil, errors.New("official material belongs to a different behavior contract or admission manifest")
+		return nil, errors.New("official material belongs to a different behavior contract")
 	}
-	if err := catalog.CheckBehaviorCandidate(data.Scenarios(), selected, plan, descriptorSHA256); err != nil {
+	if err := catalog.CheckBehaviorCandidate(data.Behavior(), selected, plan, descriptorSHA256); err != nil {
 		return nil, err
 	}
 	return &selected, nil

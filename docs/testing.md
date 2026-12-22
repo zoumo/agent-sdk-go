@@ -302,10 +302,14 @@ formal jobs and `ubuntu-24.04 / race` for race jobs. Both checks run on Ubuntu
 | Replay package | Source + installed candidate (sealed recordings with Codex, Claude, Pi drivers) on `main`, PRs, manual runs, and 4-target tag releases | `replay-<target>-test-timings` |
 | Replay release consumer | Tagged module and `agent-replay` CLI install on `v*.*.*` tag push | `replay-consumer-test-timings` |
 
-Replay jobs download both normal and race CLIs from the same run’s
+A same-repository PR targeting main runs 21 SDK checks jobs and one Replay
+distribution job. The shared `test-build` job publishes two artifacts from one
+checkout. Replay jobs download both normal and race CLIs from the same run’s
 `replay-cli` artifact. Pressure jobs, including the optional manual candidate,
-download `pressure-driver`. Rerunning a build replaces its artifact. If an
-artifact has expired, rerun its build with the dependent jobs.
+download `pressure-driver`. Each of four providers runs two parallel groups,
+one for input and output and one for mixed10, mixed50 and ratio. Each group
+runs its scenarios sequentially with two confirmations per scenario.
+Rerunning `test-build` replaces both artifacts and reruns dependent jobs.
 
 Timing summaries appear on each Actions run summary page, and jobs attempt to
 upload timing and simulation artifacts even after failures.

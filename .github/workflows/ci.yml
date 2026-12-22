@@ -31,7 +31,7 @@ env:
   MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
 
 jobs:
-  pressure-driver:
+  test-build:
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     env:
@@ -59,22 +59,6 @@ jobs:
           if-no-files-found: error
           path: |
             ${{ runner.temp }}/pressure
-
-  replay-cli:
-    runs-on: ubuntu-26.04
-    timeout-minutes: 20
-    env:
-      MISE_DISABLE_TOOLS: golangci-lint
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca
-        with:
-          version: '2026.5.3'
-          install_args: go
-      - name: Download Go dependencies
-        run: mise exec -- go mod download
       - name: Build replay-cli
         env:
           GOPROXY: 'off'
@@ -92,11 +76,11 @@ jobs:
             ${{ runner.temp }}/agent-replay-race
 
   pressure:
-    needs: pressure-driver
+    needs: test-build
     uses: ./.github/workflows/sdk-pressure.yml
 
   pressure-candidate:
-    needs: pressure-driver
+    needs: test-build
     if: github.event_name == 'workflow_dispatch' && inputs.pressure_codex_output != ''
     uses: ./.github/workflows/sdk-pressure.yml
     with:
@@ -192,8 +176,8 @@ jobs:
       mode: normal
 
   replay-normal:
-    needs: replay-cli
     name: ubuntu-26.04 / replay / normal
+    needs: test-build
     uses: ./.github/workflows/offline-product-tests.yml
     with:
       product: replay
@@ -213,7 +197,7 @@ jobs:
 
   replay-race:
     name: ubuntu-26.04 / replay / race / ${{ matrix.group }}
-    needs: replay-cli
+    needs: test-build
     strategy:
       fail-fast: false
       matrix:

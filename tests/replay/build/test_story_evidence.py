@@ -151,7 +151,6 @@ class StoryEvidenceTests(unittest.TestCase):
             for field, valid, invalid, diagnostic in [
                 ('tier', 'admission', None, 'tier must be admission or capability'),
                 ('tier', 'admission', '"required"', 'tier must be admission or capability'),
-                ('tier', 'admission', '"capability"', 'expected admission'),
                 ('tier', 'admission', '["admission", "capability"]', 'tier must be admission or capability'),
                 ('category', 'prompt', None, 'category must be a known case category'),
                 ('category', 'prompt', '"unknown"', 'category must be a known case category'),
@@ -245,6 +244,7 @@ class StoryEvidenceTests(unittest.TestCase):
 
     def test_legacy_requirement_does_not_change_admission_or_documentation(self):
         root = self.copy_catalog()
+        original = {case['id'] for case in gate.admission_cases(self.cases(root))}
         scenarios = root / 'replay/data/behavior'
         path = scenarios / 'SDK-US-001.json'
         story = gate.read_story(path)
@@ -256,7 +256,7 @@ class StoryEvidenceTests(unittest.TestCase):
         bindings['cases']['SDK-CASE-001']['required'] = False
         bindings['cases']['SDK-CASE-050']['required'] = True
         path.write_text(json.dumps(bindings))
-        self.assertEqual(gate.ADMISSION_CASES, {case['id'] for case in gate.admission_cases(self.cases(root))})
+        self.assertEqual(original, {case['id'] for case in gate.admission_cases(self.cases(root))})
         self.assertEqual([], gate.check_catalog(root))
 
     def test_current_simulation_catalog_passes_without_historical_corpus(self):

@@ -30,10 +30,8 @@ CASE_STORIES = {
     'SDK-US-007': [30, 31, 32, 56],
     'SDK-US-008': [33, 34, 35, 36, 43, 51],
 }
-ADMISSION_CASES = {f'SDK-CASE-{n:03}' for n in (1, 5, 6, 8, 9, 10, 11, 21, 22, 23, 27, 30, 31, 43, 44, 45, 46, 47)}
-NEW_ADMISSION = {f'SDK-CASE-{n:03}' for n in range(43, 48)}
 CAPABILITY_BACKLOG = {f'SDK-CASE-{n:03}' for n in range(48, 62)}
-RECORDING_CONTRACT_CASES = NEW_ADMISSION | CAPABILITY_BACKLOG
+RECORDING_CONTRACT_CASES = {f'SDK-CASE-{n:03}' for n in range(43, 62)}
 BEHAVIOR_ONLY_CASES = {'SDK-CASE-062', 'SDK-CASE-063', 'SDK-CASE-064'}
 CASE_ROW = re.compile(r'^\| (SDK-CASE-\d{3}) \| (.+) \|$', re.M)
 
@@ -239,7 +237,7 @@ def document_view_errors(document, stories, cases):
     return errors
 
 
-def admission_contract_errors(cases):
+def historical_ownership_errors(cases):
     errors = []
     by_id = {case['id']: case for case in cases}
     for story, ids in CASE_STORIES.items():
@@ -247,9 +245,6 @@ def admission_contract_errors(cases):
             case_id = f'SDK-CASE-{number:03}'
             if by_id.get(case_id, {}).get('storyId') != story:
                 errors.append(f'{case_id}: stable case must belong to {story}')
-    actual = {case['id'] for case in admission_cases(cases)}
-    errors += [f'{case_id}: expected admission' for case_id in sorted(ADMISSION_CASES - actual)]
-    errors += [f'{case_id}: expected capability' for case_id in sorted(actual - ADMISSION_CASES)]
     if by_id.get('SDK-CASE-044', {}).get('category') != 'lifecycle':
         errors.append('SDK-CASE-044: expected lifecycle category')
     return errors
@@ -289,7 +284,7 @@ def check_catalog(root):
     expected_ids = {f'SDK-CASE-{n:03}' for ids in CASE_STORIES.values() for n in ids}
     errors = inventory_errors('Catalog stories', STORY_CATEGORIES.keys(), story_ids)
     errors += inventory_errors('Catalog cases', expected_ids, (case['id'] for case in cases))
-    errors += case_mapping_errors(story_ids, cases) + admission_contract_errors(cases)
+    errors += case_mapping_errors(story_ids, cases) + historical_ownership_errors(cases)
     for story in stories:
         errors += story_contract_errors(story)
     if not errors:
@@ -357,5 +352,5 @@ if __name__ == "__main__":
         sys.exit(1)
     stories = read_stories(ROOT / 'replay/data/behavior')
     cases = [case for story in stories for case in story['cases']]
-    print(f"Simulation evidence: {len(stories)} stories, {len(cases)} cases, {len(admission_cases(cases))} admission; "
+    print(f"Historical simulation inventory: {len(stories)} stories, {len(cases)} cases, {len(admission_cases(cases))} admission; "
           "identities, availability and documentation valid (offline, no recording claim).")

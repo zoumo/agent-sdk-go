@@ -147,6 +147,15 @@ func behaviorFiles(t *testing.T) fstest.MapFS {
 		require.NoError(t, err)
 		files[name] = &fstest.MapFile{Data: raw}
 	}
+	// Keep malformed-policy tests independent of the release checklist.
+	files[AdmissionFile].Data = []byte(`{
+		"schemaVersion":1, "version":"1.0.0", "contractVersion":"1.0.0",
+		"requirements":[{"providers":["codex"],"items":[
+			{"case":"conversation.follow-up"},
+			{"case":"tools.call-external-mcp","variant":"stdio"},
+			{"case":"tools.call-external-mcp","variant":"streamable-http"}
+		]}]
+	}`)
 	return files
 }
 

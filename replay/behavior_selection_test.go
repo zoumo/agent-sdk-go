@@ -2,6 +2,7 @@ package replay_test
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 
@@ -15,8 +16,12 @@ func TestResolveBehaviorSelection(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "调用外部 MCP 工具并在答复中使用结果", stdio.Title)
 	require.Equal(t, "tools", stdio.Goal.ID)
-	require.True(t, stdio.Admission)
-	require.Equal(t, "1.1.0", stdio.AdmissionVersion)
+	snapshot, err := replay.BehaviorCatalog()
+	require.NoError(t, err)
+	item := replay.BehaviorAdmissionItem{Provider: stdio.Provider, BehaviorRef: stdio.BehaviorRef}
+	require.Equal(t, slices.Contains(snapshot.Admission.Items, item), stdio.Admission)
+	require.Equal(t, snapshot.Admission.Version, stdio.AdmissionVersion)
+	require.Equal(t, snapshot.Admission.SHA256, stdio.AdmissionSHA256)
 	require.Equal(t, "live-selected-path", stdio.Binding.Mode)
 	require.Equal(t, "SDK-CASE-046", stdio.LegacyCase)
 	require.Equal(t, "official-sdk", stdio.Binding.BaselineMaterial.Qualification.Method)

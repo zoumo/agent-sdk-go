@@ -2,6 +2,7 @@ package replay_test
 
 import (
 	"encoding/json"
+	"os"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -86,12 +87,25 @@ func TestBehaviorCatalog(t *testing.T) {
 	} {
 		assert.Equal(t, keys, legacy[id], "%s", id)
 	}
-	counts := map[string]int{}
-	for _, item := range snapshot.Admission.Items {
-		counts[item.Provider]++
-		assert.Contains(t, cases, item.BehaviorRef)
+	raw, err := os.ReadFile("data/behavior/admission-v1.1.json")
+	require.NoError(t, err)
+	var policy struct {
+		Requirements []struct {
+			Providers []string
+			Items     []replay.BehaviorRef
+		}
 	}
-	assert.Equal(t, map[string]int{"codex": 21, "claude": 21, "pi": 21, "antigravity": 21}, counts)
+	require.NoError(t, json.Unmarshal(raw, &policy))
+	var expected []replay.BehaviorAdmissionItem
+	for _, group := range policy.Requirements {
+		for _, provider := range group.Providers {
+			for _, ref := range group.Items {
+				assert.Contains(t, cases, ref)
+				expected = append(expected, replay.BehaviorAdmissionItem{Provider: provider, BehaviorRef: ref})
+			}
+		}
+	}
+	assert.ElementsMatch(t, expected, snapshot.Admission.Items)
 
 	stdio := cases[legacy["SDK-CASE-046"][0]]
 	http := cases[legacy["SDK-CASE-047"][0]]

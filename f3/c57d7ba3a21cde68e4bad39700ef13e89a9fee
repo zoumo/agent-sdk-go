@@ -1,0 +1,153 @@
+replay/internal/catalog/behavior_selection_test.go
+  s_3d3e13018eae0c::t_00c086bcd12574 20,72
+replay/behavior.go
+  s_3d3e13018eae0c::t_00c086bcd12574 49,62
+replay/internal/lifecycle/source.go
+  s_3d3e13018eae0c::t_00c086bcd12574 107,127,149
+replay/data/behavior/bindings/antigravity-media/.gitattributes
+  s_3d3e13018eae0c::t_00c086bcd12574 1
+replay/data/behavior/SDK-US-001.json
+  s_3d3e13018eae0c::t_00c086bcd12574 1-865
+replay/data/behavior/bindings.schema.json
+  s_3d3e13018eae0c::t_00c086bcd12574 1-183
+replay/data/behavior/SDK-US-008.json
+  s_3d3e13018eae0c::t_00c086bcd12574 1-444
+replay/internal/catalog/behavior_pi.go
+  s_3d3e13018eae0c::t_00c086bcd12574 21
+replay/docs/behavior-catalog.md
+  s_3d3e13018eae0c::t_00c086bcd12574 5
+replay/internal/builtin/builtin_test.go
+  s_3d3e13018eae0c::t_00c086bcd12574 18
+replay/data/behavior/SDK-US-006.json
+  s_3d3e13018eae0c::t_00c086bcd12574 1-1010
+replay/internal/catalog/behavior_antigravity_test.go
+  s_3d3e13018eae0c::t_00c086bcd12574 37,44
+replay/data/behavior/bindings/antigravity.json
+  s_3d3e13018eae0c::t_00c086bcd12574 1-912
+replay/data/embed.go
+  s_3d3e13018eae0c::t_00c086bcd12574 10
+replay/internal/lifecycle/descriptor.go
+  s_3d3e13018eae0c::t_00c086bcd12574 825-830
+harness/acceptance/validation-cases.md
+  s_3d3e13018eae0c::t_00c086bcd12574 43
+replay/README.md
+  s_3d3e13018eae0c::t_00c086bcd12574 68,79
+replay/internal/catalog/catalog.go
+  s_3d3e13018eae0c::t_00c086bcd12574 1,89-90,93-95,97-99,102,161,174,184-185
+replay/data/behavior/scenario.schema.json
+  s_3d3e13018eae0c::t_00c086bcd12574 1-451
+replay/data/behavior/SDK-US-002.json
+  s_3d3e13018eae0c::t_00c086bcd12574 1-464
+replay/behavior_test.go
+  s_3d3e13018eae0c::t_00c086bcd12574 4,18,20-26,28,90-106,108,119-134
+  s_3d3e13018eae0c::t_5226d6a6587bb5 135
+replay/data/behavior/SDK-US-005.json
+  s_3d3e13018eae0c::t_00c086bcd12574 1-302
+replay/behavior_selection_test.go
+  s_3d3e13018eae0c::t_00c086bcd12574 5,19-24
+replay/internal/catalog/behavior.go
+  s_3d3e13018eae0c::t_00c086bcd12574 55-56,70,133-139,149-150,167,175,178,194,214-215,217,219,222,224,227,230,238,247,270-271,287,292,296-298,300,309-317,319-320,323,328,330,337,367,374,392-393,403-405,408-410,416-417,422-429,432,436
+replay/internal/catalog/behavior_antigravity.go
+  s_3d3e13018eae0c::t_00c086bcd12574 9
+replay/drivers/README.md
+  s_3d3e13018eae0c::t_00c086bcd12574 123,155,165,226,232,257
+replay/internal/catalogview/view.go
+  s_3d3e13018eae0c::t_00c086bcd12574 91,181
+replay/internal/corpus/corpus.go
+  s_3d3e13018eae0c::t_00c086bcd12574 250-253,269-292,294,300-317
+  s_3d3e13018eae0c::t_8815b5d6cddae5 318-319
+harness/modules/replay/design.md
+  s_3d3e13018eae0c::t_00c086bcd12574 25-30
+replay/drivers/claude/typescript/test/interactions.test.mjs
+  s_3d3e13018eae0c::t_00c086bcd12574 4,12,15
+replay/internal/lifecycle/material.go
+  s_3d3e13018eae0c::t_00c086bcd12574 69,88,90
+replay/internal/corpus/conformance/fixture_test.go
+  s_3d3e13018eae0c::t_00c086bcd12574 29
+scripts/replay/check-story-evidence.py
+  s_3d3e13018eae0c::t_00c086bcd12574 34,240,275,287,353,355
+replay/data/behavior/index.json
+  s_3d3e13018eae0c::t_00c086bcd12574 1-14
+replay/internal/official/record.go
+  s_3d3e13018eae0c::t_00c086bcd12574 51
+replay/internal/builtin/generate.go
+  s_3d3e13018eae0c::t_00c086bcd12574 53,67
+replay/data/behavior/bindings/pi.json
+  s_3d3e13018eae0c::t_00c086bcd12574 1-740
+replay/internal/catalogview/coverage.go
+  s_3d3e13018eae0c::t_00c086bcd12574 180
+tests/replay/build/builtin_test.go
+  s_3d3e13018eae0c::t_00c086bcd12574 78
+replay/data/behavior/catalog.json
+  s_3d3e13018eae0c::t_00c086bcd12574 91,125,139,153,180,194,208,249,272,307,341,366,391,417,444,470,497,530,557,571,596,621,645,669,693,719,748,774,806,833,859,883,905,942,983,1006,1032,1055,1085,1128,1151,1182,1204,1227,1249,1282,1320,1334,1360,1382,1413,1445,1468,1506,1529,1567,1590,1627,1660,1691,1721,1754,1781,1819,1855,1892,1928,1960,1983,2006,2038,2065,2094,2126,2169,2206,2244,2282
+replay/internal/catalog/behavior_pi_test.go
+  s_3d3e13018eae0c::t_00c086bcd12574 29
+replay/internal/catalog/behavior_test.go
+  s_3d3e13018eae0c::t_00c086bcd12574 59,88,107,122,131,138,145,150-158,161-184
+  s_3d3e13018eae0c::t_22e8a009349192 185
+replay/internal/builtin/builtin.go
+  s_3d3e13018eae0c::t_00c086bcd12574 64
+replay/data/behavior/bindings/codex.json
+  s_3d3e13018eae0c::t_00c086bcd12574 1-754
+replay/internal/catalog/behavior_selection.go
+  s_3d3e13018eae0c::t_00c086bcd12574 11,20-21,30-31,34,59,118,120-121,140-141
+internal/testsupport/replaytest/conformance/support.go
+  s_3d3e13018eae0c::t_00c086bcd12574 490
+replay/internal/official/behavior.go
+  s_3d3e13018eae0c::t_00c086bcd12574 32,34
+replay/internal/lifecycle/behavior.go
+  s_3d3e13018eae0c::t_00c086bcd12574 54
+replay/internal/official/verify.go
+  s_3d3e13018eae0c::t_00c086bcd12574 123,133-134
+replay/data/behavior/bindings/claude.json
+  s_3d3e13018eae0c::t_00c086bcd12574 1-719
+replay/internal/corpus/corpus_test.go
+  s_3d3e13018eae0c::t_00c086bcd12574 34
+replay/internal/catalog/antigravity_media_test.go
+  s_3d3e13018eae0c::t_00c086bcd12574 23
+replay/internal/catalog/behavior_plan.go
+  s_3d3e13018eae0c::t_00c086bcd12574 24-28,32-34,37,43-45,54,56,61,63,65,73,89-90,102,109-110,119,125
+replay/internal/integration/native/run_test.go
+  s_3d3e13018eae0c::t_00c086bcd12574 154,288
+replay/internal/catalog/behavior_claude_test.go
+  s_3d3e13018eae0c::t_00c086bcd12574 76-77,80,101-102,115
+replay/data/behavior/SDK-US-004.json
+  s_3d3e13018eae0c::t_00c086bcd12574 1-426
+replay/internal/catalog/catalog_test.go
+  s_3d3e13018eae0c::t_00c086bcd12574 45,54,58,90,103,106,128,131
+replay/internal/corpus/run.go
+  s_3d3e13018eae0c::t_00c086bcd12574 28
+tests/replay/build/test_story_evidence.py
+  s_3d3e13018eae0c::t_00c086bcd12574 22,27,58,95,144-145,179,192,247-248,259,270,275
+replay/catalog.go
+  s_3d3e13018eae0c::t_00c086bcd12574 4,17,20,22-23,32-55,60-63,68,70-71
+replay/data/behavior/SDK-US-007.json
+  s_3d3e13018eae0c::t_00c086bcd12574 1-296
+replay/data/behavior/SDK-US-003.json
+  s_3d3e13018eae0c::t_00c086bcd12574 1-693
+replay/data/behavior/drivers.json
+  s_3d3e13018eae0c::t_00c086bcd12574 1-2017
+replay/data/behavior/index.schema.json
+  s_3d3e13018eae0c::t_00c086bcd12574 1-26
+replay/internal/command/command.go
+  s_3d3e13018eae0c::t_00c086bcd12574 250
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "f3c57d7ba3a21cde68e4bad39700ef13e89a9fee",
+  "prompts": {},
+  "sessions": {
+    "s_3d3e13018eae0c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cd8-1723-7ea3-9e25-6b00dee3adfa",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_00c086bcd12574": 4
+  }
+}

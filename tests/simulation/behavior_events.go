@@ -190,7 +190,7 @@ func (o *observations) resumeConfiguration(s replay.BehaviorSelection, dir strin
 	if !filepath.IsAbs(runtime.ProtocolCwd) || !filepath.IsAbs(plan.Project) {
 		return nil
 	}
-	model, effort := plan.Model != "", plan.Scenario.Parameters.Effort != ""
+	model, effort := plan.Model != "", false
 	var session string
 	probe := "remote-probe"
 	source := "sdk/raw/raw.jsonl"
@@ -221,18 +221,25 @@ func (o *observations) resumeConfiguration(s replay.BehaviorSelection, dir strin
 				id = codexString(data["sessionId"])
 				current := codexObject(data["model"])
 				model = model && codexString(current["provider"])+"/"+codexString(current["id"]) == plan.Model
-				effort = effort && data["thinkingLevel"] == plan.Scenario.Parameters.Effort
+				if i == 1 {
+					applied := codexString(data["thinkingLevel"])
+					effort = exactLaunchArg(plan.Args, "--thinking", applied)
+				}
 				break
 			}
 		case "codex":
 			req := t.find([]string{"thread/start", "thread/resume"}[i], 0)
 			p := req.params()
 			id = codexString(codexObject(t.reply(req).response()["thread"])["id"])
-			if p["cwd"] != plan.Project || i == 1 && p["threadId"] != session {
+			if p["cwd"] != plan.Project || t.reply(req).response()["cwd"] != plan.Project || i == 1 && p["threadId"] != session {
 				return nil
 			}
 			model = model && p["model"] == plan.Model && t.reply(req).response()["model"] == plan.Model
-			effort = effort && codexObject(p["config"])["model_reasoning_effort"] == plan.Scenario.Parameters.Effort && t.reply(req).response()["reasoningEffort"] == plan.Scenario.Parameters.Effort
+			if i == 1 {
+				first := t.find("turn/start", req.Ordinal)
+				requested := codexString(codexObject(p["config"])["model_reasoning_effort"])
+				effort = requested != "" && t.reply(req).response()["reasoningEffort"] == requested && t.reply(req).Ordinal < first.Ordinal && first.params()["threadId"] == id
+			}
 		case "antigravity":
 			req := t.find([]string{"session/new", "session/resume"}[i], 0)
 			if req.params()["cwd"] != plan.Project || t.reply(req).Ordinal == 0 {
@@ -258,7 +265,9 @@ func (o *observations) resumeConfiguration(s replay.BehaviorSelection, dir strin
 				}
 			}
 			model = model && settings["model"] == plan.Model
-			effort = effort && settings["thought_level"] == plan.Scenario.Parameters.Effort
+			if i == 1 {
+				effort = plan.Scenario.Parameters.Effort != "" && settings["thought_level"] == plan.Scenario.Parameters.Effort
+			}
 		case "claude":
 			for _, r := range t {
 				if r.Wire["subtype"] != "init" {
@@ -268,10 +277,12 @@ func (o *observations) resumeConfiguration(s replay.BehaviorSelection, dir strin
 					return nil
 				}
 				id = codexString(r.Wire["session_id"])
-				model = model && r.Wire["model"] == plan.Model && exactClaudeArg(plan.Args, "--model", plan.Model)
-				settings := t.reply(t.find("get_settings", 0))
-				applied := codexString(codexObject(settings.response()["applied"])["effort"])
-				effort = effort && settings.Ordinal > 0 && settings.Ordinal < t.find("user", 0).Ordinal && applied == plan.Scenario.Parameters.Effort && exactClaudeArg(plan.Args, "--effort", applied)
+				model = model && r.Wire["model"] == plan.Model && exactLaunchArg(plan.Args, "--model", plan.Model)
+				if i == 1 {
+					settings := t.reply(t.find("get_settings", 0))
+					applied := codexObject(settings.response()["applied"])
+					effort = settings.Ordinal > 0 && settings.Ordinal < t.find("user", 0).Ordinal && applied["model"] == plan.Model && exactLaunchArg(plan.Args, "--effort", codexString(applied["effort"]))
+				}
 				break
 			}
 		}

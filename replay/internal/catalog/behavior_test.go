@@ -208,7 +208,7 @@ func TestExecutionFailureRequiresIndependentMaterial(t *testing.T) {
 			plan, err := Load(data.Behavior(), Selection{Provider: provider, Case: failure.Binding.MaterialID})
 			require.NoError(t, err)
 			require.Equal(t, "execution-failure", plan["driverProfile"])
-			if provider == "claude" || provider == "pi" {
+			if provider != "antigravity" {
 				require.NoError(t, CheckLiveBinding(plan))
 			} else {
 				require.NotEmpty(t, failure.Binding.Reason)

@@ -1,0 +1,140 @@
+client/claude/tests/simulation/admission_mcp_agent.go
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 1-243
+scripts/test-sdk.sh
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 135-136
+tests/simulation/docs/design.md
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 162-167
+  s_bb8826f9f3b520::t_09e5bab9762665 156
+tests/simulation/driver/pi_admission.go
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 101,103,139-141,217-219,391,552
+tests/simulation/driver/antigravity_mcp.go
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 144-148,223-228
+replay/internal/official/behavior_pi.go
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 56
+replay/internal/official/behavior_codex.go
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 36-40,93-125
+  s_bb8826f9f3b520::t_ac09611afff138 126
+replay/data/behavior/admission-v2.json
+  s_bb8826f9f3b520::t_09e5bab9762665 1-52
+tests/simulation/entry_contract_test.go
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 48
+tests/simulation/README.md
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 71,78,80-86
+  s_bb8826f9f3b520::t_09e5bab9762665 79
+tests/simulation/coverage_assertions.go
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 66,94-101,162,165-166,169
+tests/simulation/behavior_claude.go
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 103-106
+tests/simulation/pi_admission_test.go
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 84-86,139-141
+replay/docs/development.md
+  s_bb8826f9f3b520::t_09e5bab9762665 87
+replay/internal/native/environment_test.go
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 6,178-202
+  s_bb8826f9f3b520::t_63aa714a974af9 203
+replay/internal/official/behavior_claude.go
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 13,28,30,35-36,38,117-121
+tests/simulation/behavior_codex.go
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 195-196,231-234
+tests/simulation/driver/antigravity_model_config.go
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 41-42
+tests/simulation/behavior_events.go
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 1-365
+tests/simulation/driver/antigravity_config_evidence.go
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 21-22
+tests/simulation/process_test.go
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 326,407
+tests/simulation/simulate.go
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 77
+tests/simulation/antigravity_admission_test.go
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 25-26,31
+tests/simulation/coverage_test.go
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 23-24,73,78,80,122,141,146,152,204,208,239,245-249,280,316-317,319-320,326,353,405,489-539
+tests/simulation/behavior_regression.go
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 1-680
+docs/agent-support.md
+  s_bb8826f9f3b520::t_09e5bab9762665 32
+replay/internal/official/verify.go
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 270
+tests/simulation/behavior_codex_mcp.go
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 29-33,36,44,58-59
+replay/behavior_test.go
+  s_bb8826f9f3b520::t_09e5bab9762665 83
+tests/simulation/coverage.go
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 20-21,55,95-96,134,143-150,193-194,207,214-216,227-229,265,283,286,307,320-321,325,358,477-478,486-487,489,491,494-510,512-522
+tests/simulation/driver/antigravity.go
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 185-188,255-262,359-363
+replay/internal/official/behavior_antigravity.go
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 28-29
+replay/internal/catalog/behavior.go
+  s_bb8826f9f3b520::t_09e5bab9762665 125
+tests/simulation/behavior_events_test.go
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 1-55
+tests/simulation/commitments.go
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 1-53
+replay/behavior_selection_test.go
+  s_bb8826f9f3b520::t_09e5bab9762665 31-35,77
+replay/data/behavior/catalog.json
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 94,1028-1029,1657-1664,1757-1758
+client/claude/tests/simulation/admission_resume.go
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 26,211-212
+  s_bb8826f9f3b520::t_329ea854ecf8c4 213
+tests/simulation/session.go
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 103-105,317-318,321
+tests/simulation/commitments.json
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 1-59
+tests/simulation/report.go
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 6,62,74,80-82,85,91,100-102,111-113,115,118-120,126-127
+replay/drivers/codex/rust/src/admission.rs
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 1-3,82-97,104-108,111,154,210-211
+  s_bb8826f9f3b520::t_9a4cdab6007612 212
+replay/README.md
+  s_bb8826f9f3b520::t_09e5bab9762665 68
+replay/internal/official/behavior.go
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 57-77
+tests/simulation/remote_test.go
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 233
+tests/simulation/behavior.go
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 39-49,66-71
+tests/simulation/failure_test.go
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 19,73
+replay/internal/official/behavior_codex_test.go
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 1-57
+tests/simulation/material_test.go
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 21,46,119-124
+  s_bb8826f9f3b520::t_81382542c7805d 125
+harness/acceptance/validation-cases.md
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 27,33,205,207
+  s_bb8826f9f3b520::t_09e5bab9762665 25
+  s_bb8826f9f3b520::t_61bddd85b8d2b2 26
+replay/internal/native/environment.go
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 147-156
+replay/internal/official/behavior_test.go
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 1-51
+tests/simulation/run.go
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 190
+tests/simulation/gate_test.go
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 22,64-65
+client/claude/tests/simulation/admission.go
+  s_bb8826f9f3b520::t_a6fe3e4d0be4df 42,127-129,170
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "3fee5ab0227d392c4853288adb8af127a15938ee",
+  "prompts": {},
+  "sessions": {
+    "s_bb8826f9f3b520": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29ceb-6e18-7e41-b468-b14ee7351d96",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_09e5bab9762665": 2,
+    "t_a6fe3e4d0be4df": 2
+  }
+}

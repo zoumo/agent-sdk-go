@@ -3,6 +3,7 @@ package native
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/pelletier/go-toml/v2"
@@ -173,4 +174,30 @@ func mustReadFile(t *testing.T, path string) []byte {
 	data, err := os.ReadFile(path)
 	require.NoError(t, err)
 	return data
+}
+
+func TestOrdinaryResumeLaunchOptions(t *testing.T) {
+	for _, tc := range []struct{ provider, model, flag, effort string }{
+		{"claude", "group/free-worker", "--effort", "medium"},
+		{"pi", "magpie/group/free-worker", "--thinking", "max"},
+	} {
+		t.Run(tc.provider, func(t *testing.T) {
+			root := t.TempDir()
+			cli := filepath.Join(root, tc.provider)
+			require.NoError(t, os.WriteFile(cli, []byte("#!/bin/sh\necho test\n"), 0o700))
+			plan := tool.Object{
+				"provider": tc.provider, "caseId": "SDK-CASE-044", "driverProfile": "ordinary-resume",
+				"model": tc.model, "project": root, "scenario": tool.Object{},
+			}
+			require.NoError(t, PrepareNative(t.Context(), &Options{CLI: cli}, plan, root))
+			args := tool.Strings(plan["args"])
+			for flag, value := range map[string]string{"--model": tc.model, tc.flag: tc.effort} {
+				index := slices.Index(args, flag)
+				require.NotEqual(t, -1, index)
+				require.Less(t, index+1, len(args))
+				require.Equal(t, value, args[index+1])
+				require.NotContains(t, args[index+1:], flag)
+			}
+		})
+	}
 }

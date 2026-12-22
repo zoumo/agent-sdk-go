@@ -1,0 +1,23 @@
+replay/drivers/codex/rust/src/admission.rs
+  s_abde333da2c38c::t_d13d21727b740c 1-3,82-97,104-108,111,154,210-212
+replay/internal/native/environment.go
+  s_abde333da2c38c::t_a9fe39d7be1207 147-156
+replay/internal/native/environment_test.go
+  s_abde333da2c38c::t_af6cf3be7f937e 6,178-203
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "274191af68b0c20d19bf80dbe913ff414617468e",
+  "prompts": {},
+  "sessions": {
+    "s_abde333da2c38c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29be5-fa67-73b1-b552-56df33548eb7",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

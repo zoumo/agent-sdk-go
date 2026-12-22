@@ -1,0 +1,27 @@
+tests/simulation/behavior.go
+  s_8bf7a984566284::t_562adcbfffd35d 43-46,66-71
+tests/simulation/behavior_events.go
+  s_8bf7a984566284::t_f207310fc08305 109,117-119,134,271-274,291
+tests/simulation/behavior_events_test.go
+  s_8bf7a984566284::t_d139e543c477e1 7
+tests/simulation/coverage_test.go
+  s_8bf7a984566284::t_86e47005acdc79 239
+tests/simulation/pi_admission_test.go
+  s_8bf7a984566284::t_7c75a145c413a7 84-86,139-141
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "578348fb7ef06996518570c160f6aae73f14a9e5",
+  "prompts": {},
+  "sessions": {
+    "s_8bf7a984566284": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27dfb-822b-7511-a5c9-7eca6ed69d46",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

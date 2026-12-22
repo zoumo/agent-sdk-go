@@ -465,6 +465,13 @@ func (s *session) projectPrompt(completion *native.PromptCompletion, raw json.Ra
 	return s.publishNative(raw, events)
 }
 
+func cacheTokenCount(value *uint64) *int64 {
+	if value == nil || *value > math.MaxInt64 {
+		return nil
+	}
+	return new(int64(*value))
+}
+
 func promptTurn(completion *native.PromptCompletion, prompt *antigravitycontrol.PromptWriteState) (*agent.TurnUsagePayload, bool) {
 	if completion.Err != nil || !completion.Response.Sent || prompt.Ambiguous() {
 		return nil, false
@@ -481,9 +488,11 @@ func promptTurn(completion *native.PromptCompletion, prompt *antigravitycontrol.
 		return nil, true
 	}
 	return &agent.TurnUsagePayload{
-		TurnID:      completion.ID,
-		TotalTokens: int64(usage.TotalTokens),
-		Coverage:    agent.UsageCoverageNative,
+		TurnID:           completion.ID,
+		TotalTokens:      int64(usage.TotalTokens),
+		CacheReadTokens:  cacheTokenCount(usage.CachedReadTokens),
+		CacheWriteTokens: cacheTokenCount(usage.CachedWriteTokens),
+		Coverage:         agent.UsageCoverageNative,
 	}, false
 }
 

@@ -379,6 +379,6 @@ func assertInterruptUsage(t *testing.T, usage agent.UsageUpdatePayload, submissi
 	if submission == "" {
 		assert.Nil(t, usage.Turn)
 	} else {
-		assert.Equal(t, &agent.TurnUsagePayload{TurnID: submission, TotalTokens: 14, Coverage: agent.UsageCoverageMain}, usage.Turn)
+		assert.Equal(t, &agent.TurnUsagePayload{TurnID: submission, TotalTokens: 14, CacheReadTokens: new(int64(0)), CacheWriteTokens: new(int64(0)), Coverage: agent.UsageCoverageMain}, usage.Turn)
 	}
 }

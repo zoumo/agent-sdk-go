@@ -101,9 +101,11 @@ func (p *TurnUsagePayload) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	var wire struct {
-		TurnID      string        `json:"turnId"`
-		TotalTokens *int64        `json:"totalTokens"`
-		Coverage    UsageCoverage `json:"coverage"`
+		TurnID           string        `json:"turnId"`
+		TotalTokens      *int64        `json:"totalTokens"`
+		CacheReadTokens  *int64        `json:"cacheReadTokens"`
+		CacheWriteTokens *int64        `json:"cacheWriteTokens"`
+		Coverage         UsageCoverage `json:"coverage"`
 	}
 	if err := decodeSingleJSON(data, &wire); err != nil {
 		return invalidArgument("invalid_turn_usage", err.Error())
@@ -112,9 +114,11 @@ func (p *TurnUsagePayload) UnmarshalJSON(data []byte) error {
 		return invalidArgument("missing_turn_tokens", "turn totalTokens is required")
 	}
 	decoded := TurnUsagePayload{
-		TurnID:      wire.TurnID,
-		TotalTokens: *wire.TotalTokens,
-		Coverage:    wire.Coverage,
+		TurnID:           wire.TurnID,
+		TotalTokens:      *wire.TotalTokens,
+		CacheReadTokens:  wire.CacheReadTokens,
+		CacheWriteTokens: wire.CacheWriteTokens,
+		Coverage:         wire.Coverage,
 	}
 	if err := validateTurnUsage(decoded); err != nil {
 		return err
@@ -128,19 +132,23 @@ func (p *TotalsPayload) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	var wire struct {
-		Scope       UsageScope    `json:"scope"`
-		Coverage    UsageCoverage `json:"coverage"`
-		TotalTokens *int64        `json:"totalTokens"`
-		Cost        *UsageCost    `json:"cost"`
+		Scope            UsageScope    `json:"scope"`
+		Coverage         UsageCoverage `json:"coverage"`
+		TotalTokens      *int64        `json:"totalTokens"`
+		CacheReadTokens  *int64        `json:"cacheReadTokens"`
+		CacheWriteTokens *int64        `json:"cacheWriteTokens"`
+		Cost             *UsageCost    `json:"cost"`
 	}
 	if err := decodeSingleJSON(data, &wire); err != nil {
 		return invalidArgument("invalid_totals_usage", err.Error())
 	}
 	decoded := TotalsPayload{
-		Scope:       wire.Scope,
-		Coverage:    wire.Coverage,
-		TotalTokens: wire.TotalTokens,
-		Cost:        wire.Cost,
+		Scope:            wire.Scope,
+		Coverage:         wire.Coverage,
+		TotalTokens:      wire.TotalTokens,
+		CacheReadTokens:  wire.CacheReadTokens,
+		CacheWriteTokens: wire.CacheWriteTokens,
+		Cost:             wire.Cost,
 	}
 	if err := validateTotalsUsage(decoded); err != nil {
 		return err

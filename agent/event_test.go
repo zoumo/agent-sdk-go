@@ -72,10 +72,12 @@ func TestUsageUpdateBlocksRoundTrip(t *testing.T) {
 		},
 		{
 			name:    "mixed blocks",
-			payload: `{"context":{"state":"unknown","observedAt":"2026-11-07T09:00:00Z"},"turn":{"turnId":"turn-1","totalTokens":25,"coverage":"tree"},"totals":{"scope":"session","coverage":"main","totalTokens":50}}`,
+			payload: `{"context":{"state":"unknown","observedAt":"2026-11-07T09:00:00Z"},"turn":{"turnId":"turn-1","totalTokens":25,"cacheWriteTokens":0,"coverage":"tree"},"totals":{"scope":"session","coverage":"main","totalTokens":50,"cacheReadTokens":12}}`,
 			check: func(t *testing.T, payload agent.UsageUpdatePayload) {
 				assert.Equal(t, agent.ContextUsageUnknown, payload.Context.State)
 				assert.Equal(t, agent.UsageCoverageTree, payload.Turn.Coverage)
+				assert.Equal(t, new(int64(0)), payload.Turn.CacheWriteTokens)
+				assert.Equal(t, new(int64(12)), payload.Totals.CacheReadTokens)
 				assert.Equal(t, int64(50), *payload.Totals.TotalTokens)
 				assert.Nil(t, payload.Totals.Cost)
 			},
@@ -656,6 +658,18 @@ func TestEventJSONRejectsMissingOrNullRequiredPayloadFields(t *testing.T) {
 			name:      "usage update negative context tokens",
 			eventType: agent.EventSessionUsageUpdate,
 			payload:   `{"context":{"state":"available","observedAt":"2026-11-07T09:00:00Z","usedTokens":-1}}`,
+		},
+		{
+			name: "usage update negative cache read", eventType: agent.EventSessionUsageUpdate,
+			payload: `{"turn":{"turnId":"one","coverage":"main","totalTokens":1,"cacheReadTokens":-1}}`,
+		},
+		{
+			name: "usage update negative cache write", eventType: agent.EventSessionUsageUpdate,
+			payload: `{"totals":{"scope":"session","coverage":"main","totalTokens":1,"cacheWriteTokens":-1}}`,
+		},
+		{
+			name: "usage update cache without total", eventType: agent.EventSessionUsageUpdate,
+			payload: `{"totals":{"scope":"session","coverage":"main","cost":{"amount":1,"currency":"USD"},"cacheWriteTokens":0}}`,
 		},
 		{
 			name:      "usage update negative totals",

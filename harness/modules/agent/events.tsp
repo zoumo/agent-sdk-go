@@ -424,6 +424,12 @@ model TurnUsage {
   @minValue(0)
   totalTokens: int64;
 
+  @minValue(0)
+  cacheReadTokens?: int64;
+
+  @minValue(0)
+  cacheWriteTokens?: int64;
+
   coverage: UsageCoverage;
 }
 
@@ -435,6 +441,12 @@ model TotalsUsage {
 
   @minValue(0)
   totalTokens?: int64;
+
+  @minValue(0)
+  cacheReadTokens?: int64;
+
+  @minValue(0)
+  cacheWriteTokens?: int64;
 
   cost?: {
     @minValue(0)

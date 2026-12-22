@@ -1039,22 +1039,25 @@ func projectTokenUsage(
 		return agent.UsageUpdatePayload{}, "child_token_usage"
 	}
 	var payload agent.UsageUpdatePayload
-	if last, ok := nativeTokenCount(value.Last); ok {
+	if last := nativeTokenCount(nativeTokenFields(value.Last)["totalTokens"]); last != nil {
 		context := &agent.ContextUsagePayload{
 			State:      agent.ContextUsageAvailable,
 			ObservedAt: observedAt,
-			UsedTokens: &last,
+			UsedTokens: last,
 		}
 		if window, ok := nativeContextWindow(value.ModelContextWindow); ok {
 			context.WindowTokens = window
 		}
 		payload.Context = context
 	}
-	if total, ok := nativeTokenCount(value.Total); ok {
+	fields := nativeTokenFields(value.Total)
+	if total := nativeTokenCount(fields["totalTokens"]); total != nil {
 		payload.Totals = &agent.TotalsPayload{
-			Scope:       agent.UsageScopeSession,
-			Coverage:    agent.UsageCoverageMain,
-			TotalTokens: &total,
+			Scope:            agent.UsageScopeSession,
+			Coverage:         agent.UsageCoverageMain,
+			TotalTokens:      total,
+			CacheReadTokens:  nativeTokenCount(fields["cachedInputTokens"]),
+			CacheWriteTokens: nativeTokenCount(fields["cacheWriteInputTokens"]),
 		}
 	}
 	if payload.Context == nil && payload.Totals == nil {
@@ -1063,27 +1066,27 @@ func projectTokenUsage(
 	return payload, ""
 }
 
-func nativeTokenCount(raw json.RawMessage) (int64, bool) {
+func nativeTokenFields(raw json.RawMessage) map[string]json.RawMessage {
 	if len(raw) == 0 {
-		return 0, false
+		return nil
 	}
 	var members map[string]json.RawMessage
 	if json.Unmarshal(raw, &members) != nil {
-		return 0, false
+		return nil
 	}
-	value, ok := members["totalTokens"]
-	if !ok {
-		return 0, false
-	}
+	return members
+}
+
+func nativeTokenCount(value json.RawMessage) *int64 {
 	var number json.Number
 	if json.Unmarshal(value, &number) != nil {
-		return 0, false
+		return nil
 	}
 	count, err := strconv.ParseInt(number.String(), 10, 64)
 	if err != nil || count < 0 {
-		return 0, false
+		return nil
 	}
-	return count, true
+	return &count
 }
 
 func nativeContextWindow(raw json.RawMessage) (*int64, bool) {

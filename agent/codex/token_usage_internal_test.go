@@ -23,24 +23,28 @@ func TestProjectTokenUsageSeparatesContextAndTotals(t *testing.T) {
 	}{
 		{
 			name:       "main thread with window",
-			raw:        `{"total":{"totalTokens":99},"last":{"totalTokens":15},"modelContextWindow":200000}`,
+			raw:        `{"total":{"totalTokens":40681,"inputTokens":40343,"outputTokens":338,"cachedInputTokens":8704},"last":{"totalTokens":15},"modelContextWindow":200000}`,
 			threadID:   "root",
 			mainThread: "root",
 			check: func(t *testing.T, payload agent.UsageUpdatePayload) {
 				assert.Equal(t, observedAt, payload.Context.ObservedAt)
 				assert.Equal(t, int64(15), *payload.Context.UsedTokens)
 				assert.Equal(t, int64(200000), *payload.Context.WindowTokens)
-				assert.Equal(t, int64(99), *payload.Totals.TotalTokens)
+				assert.Equal(t, int64(40681), *payload.Totals.TotalTokens)
+				assert.Equal(t, new(int64(8704)), payload.Totals.CacheReadTokens)
+				assert.Nil(t, payload.Totals.CacheWriteTokens)
 			},
 		},
 		{
 			name:       "missing context retains totals",
-			raw:        `{"total":{"totalTokens":99},"last":{},"modelContextWindow":0}`,
+			raw:        `{"total":{"totalTokens":99,"cacheWriteInputTokens":17},"last":{"cacheWriteInputTokens":3},"modelContextWindow":0}`,
 			threadID:   "root",
 			mainThread: "root",
 			check: func(t *testing.T, payload agent.UsageUpdatePayload) {
 				assert.Nil(t, payload.Context)
 				assert.Equal(t, int64(99), *payload.Totals.TotalTokens)
+				assert.Equal(t, new(int64(17)), payload.Totals.CacheWriteTokens)
+				assert.Nil(t, payload.Totals.CacheReadTokens)
 			},
 		},
 		{
@@ -55,13 +59,14 @@ func TestProjectTokenUsageSeparatesContextAndTotals(t *testing.T) {
 		},
 		{
 			name:       "explicit zero is an observation",
-			raw:        `{"total":{"totalTokens":0},"last":{"totalTokens":0},"modelContextWindow":0}`,
+			raw:        `{"total":{"totalTokens":0,"cacheWriteInputTokens":0},"last":{"totalTokens":0},"modelContextWindow":0}`,
 			threadID:   "root",
 			mainThread: "root",
 			check: func(t *testing.T, payload agent.UsageUpdatePayload) {
 				assert.Equal(t, int64(0), *payload.Context.UsedTokens)
 				assert.Nil(t, payload.Context.WindowTokens)
 				assert.Equal(t, int64(0), *payload.Totals.TotalTokens)
+				assert.Equal(t, new(int64(0)), payload.Totals.CacheWriteTokens)
 			},
 		},
 		{

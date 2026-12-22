@@ -217,12 +217,15 @@ scalar ExampleBytes extends Base64Data {
         turn: #{
           turnId: "turn-1",
           totalTokens: 900,
+          cacheReadTokens: 0,
+          cacheWriteTokens: 80,
           coverage: AgentSDK.UsageCoverage.main,
         },
         totals: #{
           scope: "session",
           coverage: AgentSDK.UsageCoverage.main,
           totalTokens: 24000,
+          cacheReadTokens: 1536,
           cost: #{ amount: 0.03, currency: "USD" },
         },
       },

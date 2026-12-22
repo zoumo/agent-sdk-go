@@ -1,0 +1,48 @@
+replay/data/behavior/bindings/pi.json
+  s_4e72fdb1eed21f::t_f3ad13422c07fd 738-744
+replay/data/behavior/catalog.json
+  s_4e72fdb1eed21f::t_f3ad13422c07fd 1028,1046-1062
+  s_4e72fdb1eed21f::t_ade01b7722896b 1063-1067
+replay/data/behavior/admission-v2.json
+  s_4e72fdb1eed21f::t_f3ad13422c07fd 30-31
+  s_4e72fdb1eed21f::t_a2d97d4aea7276 29
+replay/data/behavior/drivers.json
+  s_4e72fdb1eed21f::t_f3ad13422c07fd 2016-2040
+replay/data/behavior/bindings/claude.json
+  s_4e72fdb1eed21f::t_f3ad13422c07fd 717-723
+replay/data/behavior/bindings/antigravity.json
+  s_4e72fdb1eed21f::t_f3ad13422c07fd 910-915
+replay/behavior_test.go
+  s_4e72fdb1eed21f::t_f3ad13422c07fd 34,70-71,80
+replay/data/behavior/bindings/codex.json
+  s_4e72fdb1eed21f::t_f3ad13422c07fd 752-758
+replay/data/index.json
+  s_149d8195677121::t_618bd2caa4eee2 3838-3873
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "d874e7810d15969ff1b848b8d576bb22c12f1d01",
+  "prompts": {},
+  "sessions": {
+    "s_149d8195677121": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29d2b-ac3c-72d2-bcf1-0b46a979a03e",
+        "model": "group/free-worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_4e72fdb1eed21f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cd9-e068-7210-940f-ae4132a03c08",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_f3ad13422c07fd": 4
+  }
+}

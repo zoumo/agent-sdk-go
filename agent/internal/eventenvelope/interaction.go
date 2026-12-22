@@ -15,7 +15,7 @@ func CopyInteractionRequested(event agent.Event) agent.Event {
 	payload.Request.Options = slices.Clone(payload.Request.Options)
 	payload.Request.Content = slices.Clone(payload.Request.Content)
 	for index, block := range payload.Request.Content {
-		payload.Request.Content[index] = copyContentBlock(block)
+		payload.Request.Content[index] = CopyContentBlock(block)
 	}
 	payload.Request.RequestedSchema = copyObject(payload.Request.RequestedSchema)
 	event.Payload = payload
@@ -53,7 +53,8 @@ func copyJSONValue(value any) any {
 	}
 }
 
-func copyContentBlock(block agent.ContentBlock) agent.ContentBlock {
+// CopyContentBlock isolates retained content from event consumers.
+func CopyContentBlock(block agent.ContentBlock) agent.ContentBlock {
 	switch {
 	case block.Text != nil:
 		block.Text = new(*block.Text)

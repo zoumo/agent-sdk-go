@@ -1,5 +1,9 @@
 # SDK harness 更新记录
 
+## 2026-12-22
+
+* [统一事件](modules/agent/events.md)明确完整回复、原生用户回显和工具终态要求，[Provider 矩阵](modules/agent/provider-matrix.md)列出各适配器的投影来源。
+
 ## 2026-12-19
 
 * Agent 支持列表统一最低支持版与首次录制、验证基线。Claude Code 沿用 2.1.341，[Codex](modules/codex/native-protocol.md) 采用 0.179.0，[Pi](modules/pi/native-protocol.md) 采用 1.10.0，[Antigravity](modules/antigravity/native-protocol.md) 采用 1.6.1。提升下限时按升级流程全量重录。

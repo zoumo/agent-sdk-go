@@ -85,6 +85,7 @@ func AcceptAdmission(ctx context.Context, mock *mocktest.Session, root, raw stri
 		return errors.Join(err, errors.New("missing Codex initialize"))
 	}
 	var start types.ThreadStartParams
+	var resumeEffort string
 	var terminalRefresh chan struct{}
 	for _, frame := range frames {
 		if frame.Direction != "c2s" {
@@ -100,6 +101,18 @@ func AcceptAdmission(ctx context.Context, mock *mocktest.Session, root, raw stri
 		if request.Method == "thread/start" {
 			if err := json.Unmarshal(request.Params, &start); err != nil {
 				return err
+			}
+		}
+		if plan.CaseID == "SDK-CASE-044" && request.Method == "thread/resume" {
+			var resume types.ThreadResumeParams
+			if err := json.Unmarshal(request.Params, &resume); err != nil {
+				return err
+			}
+			config, _ := resume.Config.Get()
+			if raw, ok := config["model_reasoning_effort"]; ok {
+				if err := json.Unmarshal(raw, &resumeEffort); err != nil {
+					return fmt.Errorf("decode recorded resume effort: %w", err)
+				}
 			}
 		}
 		if request.Method == "thread/backgroundTerminals/list" && terminalRefresh == nil {
@@ -217,6 +230,9 @@ func AcceptAdmission(ctx context.Context, mock *mocktest.Session, root, raw stri
 		if plan.CaseID == "SDK-CASE-045" {
 			firstWant, secondWant = "CEDAR_OPEN_045", "WILLOW_RESUME_045"
 			options.AdditionalSystemPrompt = plan.Scenario.Parameters.AdditionalSystemPrompt.Resume
+		} else {
+			// Older 044 requests omit this override even when the response reports an effort.
+			options.Config.Effort = resumeEffort
 		}
 		if !admissionText(first.text, firstWant) {
 			return errors.New("unexpected result before ordinary resume")

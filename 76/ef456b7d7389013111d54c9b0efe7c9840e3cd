@@ -1,0 +1,106 @@
+tests/simulation/README.md
+  s_061dca1babe8bb::t_b7829ea198567c 86
+  s_061dca1babe8bb::t_18926a687ddb03 71
+tests/simulation/behavior_regression.go
+  s_061dca1babe8bb::t_d91d2e8ff420e9 21,27,32,37,44,47,53-54,56,63,65,79-80,82,87,108-109,130-132,141,148-150,157,171-172,175,179,182-184,199,211,218,235-238,256,263-264,266-267,269-321,323-328,330-420
+  s_061dca1babe8bb::t_573296b91ed857 18-20
+  s_061dca1babe8bb::t_3079291b5197b5 22-26
+  s_061dca1babe8bb::t_50f904e6d7fe9d 28-31
+  s_061dca1babe8bb::t_f87163adba12a8 33-36
+  s_061dca1babe8bb::t_f5e1734b2c8f78 38-43
+  s_061dca1babe8bb::t_26a244e96e1a83 45-46
+  s_061dca1babe8bb::t_5b139e9de1b09a 48-52
+  s_061dca1babe8bb::t_fa6f686d10bd84 55
+  s_061dca1babe8bb::t_758d3abab3ee5d 57-62
+  s_061dca1babe8bb::t_a3654fff1e562a 64
+  s_061dca1babe8bb::t_8a49452bb78975 66-68,76-78
+  s_061dca1babe8bb::t_0e47b6c2d6b821 81
+  s_061dca1babe8bb::t_4b9d5f3774dc81 83-86
+  s_061dca1babe8bb::t_dfda146ddea577 88-90,105-107
+  s_061dca1babe8bb::t_1ac75f41971ad6 110-112,127-129
+  s_061dca1babe8bb::t_98c6c033402f7d 133-135,138-140
+  s_061dca1babe8bb::t_bbc81b16f5d90e 142-147
+  s_061dca1babe8bb::t_2064fef6d76cba 151-156
+  s_061dca1babe8bb::t_f0e1c50494d5b1 158-160,168-170
+  s_061dca1babe8bb::t_94c521ed058b0f 173-174
+  s_061dca1babe8bb::t_3434a3c8421478 176-178
+  s_061dca1babe8bb::t_858c647680fcb5 180-181
+  s_061dca1babe8bb::t_66335a61a8bc34 185-187,196-198
+  s_061dca1babe8bb::t_d34df86f91e6d4 200-202,208-210
+  s_061dca1babe8bb::t_4487b7dbd59554 212-217
+  s_061dca1babe8bb::t_6015bece03b7d5 219-221,232-234
+  s_061dca1babe8bb::t_04ea5ca285962e 239-241,253-255
+  s_061dca1babe8bb::t_2cc80ed648025a 257-262
+  s_061dca1babe8bb::t_e4ebab9ff9ace3 265
+  s_061dca1babe8bb::t_9479a92f5e220a 268
+  s_061dca1babe8bb::t_6075d1726dad7a 322
+  s_061dca1babe8bb::t_7ba2b6043d7e29 329
+  s_061dca1babe8bb::t_2b17aad515ff7a 421-423
+tests/simulation/behavior_events.go
+  s_061dca1babe8bb::t_5b2e8e3ded15e5 1-117
+  s_061dca1babe8bb::t_143620da86654e 118-120
+tests/simulation/report.go
+  s_061dca1babe8bb::t_b7829ea198567c 80,91
+tests/simulation/coverage.go
+  s_061dca1babe8bb::t_b7829ea198567c 21,95,193-194,227,265,283,286,307,320-321,325,358,486
+  s_061dca1babe8bb::t_d1732ab91d558b 20
+tests/simulation/coverage_test.go
+  s_061dca1babe8bb::t_b7829ea198567c 152,204,208,274,347,399,496,500,513,521-522
+replay/data/behavior/admission-v1.1.json
+  s_00ce92b1545c44::t_a5d2dc62e33c08 3
+replay/data/behavior/catalog.json
+  s_00ce92b1545c44::t_484c46a3ccdb04 94,1028-1029,1657-1664,1757-1758
+tests/simulation/commitments.json
+  s_00ce92b1545c44::t_cfe6974af56c14 2-16,18-19,22-29,31-58
+tests/simulation/coverage_assertions.go
+  s_b39a6acceb5853::t_7b9efa571a45c6 66,162,165-166,169
+tests/simulation/entry_contract_test.go
+  s_b39a6acceb5853::t_73ff5e5fb8c07b 48
+tests/simulation/failure_test.go
+  s_b39a6acceb5853::t_80d5b3239df6ce 19,73
+tests/simulation/gate_test.go
+  s_b39a6acceb5853::t_59d40477efc9be 22
+tests/simulation/process_test.go
+  s_b39a6acceb5853::t_74d38053aa066b 326,407
+tests/simulation/run.go
+  s_b39a6acceb5853::t_893cf39842d025 190
+tests/simulation/simulate.go
+  s_b39a6acceb5853::t_c0c42884eec34d 77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "76ef456b7d7389013111d54c9b0efe7c9840e3cd",
+  "prompts": {},
+  "sessions": {
+    "s_00ce92b1545c44": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29be1-0d40-7aa2-aba1-2fcbe3672b0b",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_061dca1babe8bb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cdb-42be-7811-9b8c-029666ee4261",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_b39a6acceb5853": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cda-fe1c-7810-abcb-597bc8de6f26",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_5b2e8e3ded15e5": 2,
+    "t_b7829ea198567c": 2,
+    "t_d91d2e8ff420e9": 2
+  }
+}

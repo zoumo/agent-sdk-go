@@ -174,27 +174,26 @@ async fn exercise(
     if !plan.model.is_empty() {
         options["model"] = json!(plan.model);
     }
-    if plan.case_id == "SDK-CASE-065" {
+    let execution_failure = plan.case_id == "SDK-CASE-065";
+    if execution_failure {
         ensure!(
             plan.model == "group/free-worker" && plan.prompts[0] == "Reply only TEST065.",
             "Codex failure plan differs from the loopback model or prompt"
         );
-        let response = flow.rpc("thread/start", options).await?;
-        let thread = response["thread"]["id"]
-            .as_str()
-            .filter(|id| !id.is_empty())
-            .context("missing failure thread ID")?;
-        ensure!(
-            response["model"] == plan.model && response["modelProvider"] == "fixture065",
-            "Codex did not open the loopback model"
-        );
-        flow.failed_turn(thread, &plan.prompts[0]).await?;
-        flow.detach(thread).await?;
-        return Ok(thread.to_owned());
     }
-    let thread = flow
+    let (thread, opened) = flow
         .attach(options.clone(), None, open_instruction, fixture)
         .await?;
+    if execution_failure {
+        ensure!(
+            opened["model"] == plan.model && opened["modelProvider"] == "fixture065",
+            "Codex did not open the loopback model"
+        );
+        flow.failed_turn(&thread, &plan.prompts[0]).await?;
+        flow.refresh_terminals(&thread).await?;
+        flow.detach(&thread).await?;
+        return Ok(thread);
+    }
     let first = flow.turn(&thread, &plan.prompts[0], fixture).await?;
     match plan.case_id.as_str() {
         "SDK-CASE-031" => {
@@ -229,7 +228,7 @@ async fn exercise(
             if let Some(effort) = effort {
                 options["config"]["model_reasoning_effort"] = effort;
             }
-            let resumed = flow
+            let (resumed, _) = flow
                 .attach(options, Some(&thread), resume_instruction, None)
                 .await?;
             ensure!(
@@ -339,7 +338,7 @@ impl Flow<'_> {
         resume: Option<&str>,
         instruction: Option<&str>,
         fixture: Option<&mcp::Fixture>,
-    ) -> Result<String> {
+    ) -> Result<(String, Value)> {
         let id = self.id();
         let config: Value = request(
             self.client,
@@ -377,7 +376,7 @@ impl Flow<'_> {
             result["thread"]["ephemeral"] == false,
             "thread did not persist"
         );
-        Ok(thread.to_owned())
+        Ok((thread.to_owned(), result))
     }
 
     async fn detach(&mut self, thread: &str) -> Result<()> {

@@ -1,0 +1,90 @@
+replay/internal/corpus/package_evidence.go
+  s_3d3e13018eae0c::t_5c7725042f084c 63-65,224-226,258-260,269,363-368
+replay/library.go
+  s_3d3e13018eae0c::t_5c7725042f084c 109,368
+replay/internal/lifecycle/native_preparation.go
+  s_3d3e13018eae0c::t_5c7725042f084c 14,66-67
+  s_3d3e13018eae0c::t_22cb031816cc3d 68
+replay/internal/record/antigravity_auth_test.go
+  s_3d3e13018eae0c::t_5c7725042f084c 1-233
+replay/internal/corpus/antigravity_credentials.go
+  s_3d3e13018eae0c::t_5c7725042f084c 1-128
+replay/internal/lifecycle/official_record.go
+  s_3d3e13018eae0c::t_5c7725042f084c 10,17-18,23-32,81-84,86-88,92-93
+replay/internal/corpus/antigravity_auth_adoption_test.go
+  s_3d3e13018eae0c::t_5c7725042f084c 1-114
+replay/internal/corpus/antigravity_auth.go
+  s_3d3e13018eae0c::t_5c7725042f084c 1-130
+replay/internal/corpus/material_plan_test.go
+  s_3d3e13018eae0c::t_5c7725042f084c 22,36
+replay/internal/command/command.go
+  s_3d3e13018eae0c::t_5c7725042f084c 163
+replay/internal/lifecycle/official_settlement_test.go
+  s_3d3e13018eae0c::t_5c7725042f084c 4,10,15,155,172-215
+  s_3d3e13018eae0c::t_ac8ffb1ea8c2a2 216-217
+replay/internal/lifecycle/source.go
+  s_3d3e13018eae0c::t_5c7725042f084c 48,81-83,109-114,168-170
+replay/internal/record/antigravity_auth.go
+  s_3d3e13018eae0c::t_5c7725042f084c 1-214
+replay/internal/lifecycle/prepare.go
+  s_3d3e13018eae0c::t_5c7725042f084c 307-315
+replay/internal/record/record.go
+  s_3d3e13018eae0c::t_5c7725042f084c 51-70,72-77,82-87,94,114-116
+replay/internal/lifecycle/package_lifecycle_test.go
+  s_3d3e13018eae0c::t_5c7725042f084c 94-229
+replay/internal/lifecycle/source_auth_test.go
+  s_3d3e13018eae0c::t_5c7725042f084c 1-110
+replay/internal/corpus/antigravity_credentials_test.go
+  s_3d3e13018eae0c::t_5c7725042f084c 1-202
+replay/internal/record/prepare.go
+  s_3d3e13018eae0c::t_5c7725042f084c 16,20-22,61-63,86-88
+replay/internal/official/record.go
+  s_3d3e13018eae0c::t_5c7725042f084c 20,190-209,324
+replay/internal/corpus/material_plan.go
+  s_3d3e13018eae0c::t_5c7725042f084c 32
+replay/internal/corpus/official_capture.go
+  s_3d3e13018eae0c::t_5c7725042f084c 124,148
+replay/internal/corpus/antigravity_auth_test.go
+  s_3d3e13018eae0c::t_5c7725042f084c 1-131
+replay/internal/official/record_auth_test.go
+  s_3d3e13018eae0c::t_5c7725042f084c 1-58
+replay/internal/corpus/credentials.go
+  s_3d3e13018eae0c::t_5c7725042f084c 29-39,94-95,97,100,166-171
+  s_3d3e13018eae0c::t_6990ba0c8ae1d1 172
+replay/internal/integration/lifecycle/native_preparation_test.go
+  s_3d3e13018eae0c::t_5c7725042f084c 19,38-41
+replay/internal/lifecycle/mock_preparation.go
+  s_3d3e13018eae0c::t_5c7725042f084c 36,57-58
+  s_3d3e13018eae0c::t_8d576074f508a6 59
+replay/internal/lifecycle/official_origin.go
+  s_3d3e13018eae0c::t_5c7725042f084c 49-62
+replay/internal/record/prepare_test.go
+  s_3d3e13018eae0c::t_5c7725042f084c 26
+replay/internal/lifecycle/execution_overlay.go
+  s_3d3e13018eae0c::t_5c7725042f084c 1-80
+replay/internal/application/application.go
+  s_3d3e13018eae0c::t_5c7725042f084c 60,111
+replay/internal/lifecycle/artifact.go
+  s_3d3e13018eae0c::t_5c7725042f084c 68-70
+replay/internal/lifecycle/record_transaction.go
+  s_3d3e13018eae0c::t_5c7725042f084c 64-70,199-200,383-384,440-468,477-483,510-523,559,570-572,629,643-645,648-653
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "a939578df632973b7c5dc2758983b77444615dfa",
+  "prompts": {},
+  "sessions": {
+    "s_3d3e13018eae0c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cd8-1723-7ea3-9e25-6b00dee3adfa",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_5c7725042f084c": 39
+  }
+}

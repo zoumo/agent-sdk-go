@@ -51,7 +51,7 @@ func TestSessionStatusFollowsRootNotifications(t *testing.T) {
 	awaitSignal(t, start.entered, "native turn start")
 	assert.Equal(t, agent.StateIdle, session.Status().State)
 	assert.Equal(t, []agent.BackgroundWork{}, session.Status().Background)
-	require.Equal(t, agent.ErrorUnsupported, agent.CodeOf(session.CancelBackground(ctx, nil)))
+	require.NotImplements(t, (*agent.BackgroundCanceler)(nil), session)
 	start.releaseOnce()
 	idle := nextEvent(t, ctx, stream)
 	require.Equal(t, agent.StateIdle, payloadOf[agent.StateUpdatePayload](t, idle).State)

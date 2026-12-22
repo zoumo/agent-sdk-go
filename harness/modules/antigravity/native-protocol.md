@@ -84,7 +84,7 @@ Core 报告适配器可处理音频的能力。Open 和 Resume 后，只有 `ini
 
 ACP v1 的工具更新与助手文字可在同一个 Prompt 内交错。统一适配器按接收顺序投影这些更新。工具开始、工具结果和文字均不结算前台。最后一个活动 `session/prompt` 由其响应结算后，统一适配器才报告 `idle`。`Interrupt` 继续经 `session/cancel` 发送，写出回执不结算 Prompt。
 
-现有 ACP v1 接口未报告独立后台工作及其控制能力。统一状态查询和状态事件均给出 `background: []`。桌面应用轨迹和宿主进程观察不参与后台发现。定向取消返回 `unsupported`，不发送 ACP 请求或通知。[统一状态与中断合同](../agent/design.md#生命周期与状态)
+现有 ACP v1 接口未报告独立后台工作及其控制能力。统一状态查询和状态事件均给出 `background: []`。桌面应用轨迹和宿主进程观察不参与后台发现。统一 Session 不实现 `BackgroundCanceler`，不发送 ACP 请求或通知。[统一状态与中断合同](../agent/design.md#生命周期与状态)
 
 ## 扩展字段与原始帧
 

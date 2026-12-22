@@ -278,10 +278,6 @@ func (*exampleSession) Status() agent.SessionStatus {
 	return agent.SessionStatus{State: agent.StateIdle, Background: []agent.BackgroundWork{}}
 }
 
-func (*exampleSession) CancelBackground(context.Context, *agent.BackgroundCancel) error {
-	return &agent.Error{Code: agent.ErrorUnsupported, Message: "background cancellation is unavailable"}
-}
-
 func (s *exampleSession) Interrupt(
 	context.Context,
 	agent.InterruptOptions,

@@ -158,10 +158,6 @@ func (s *session) foregroundStateLocked() agent.SessionState {
 	return s.state
 }
 
-func (*session) CancelBackground(context.Context, *agent.BackgroundCancel) error {
-	return sessionstatus.UnsupportedCancel()
-}
-
 func (s *session) Close(ctx context.Context) error {
 	_, err := s.stream.Close(ctx)
 	if s.process != nil {

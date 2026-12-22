@@ -26,7 +26,7 @@ func ScanCaptureCredentials(root string) (string, error) {
 // environment is already represented by a descriptor and must not be copied
 // into material as a private native.env file.
 func ScanCaptureCredentialsWithEnvironment(root string, env map[string]string) (string, error) {
-	return scanCaptureCredentials(root, env, nil, nil)
+	return scanCaptureCredentials(root, env, nil, nil, nil)
 }
 
 // ScanPiCaptureCredentials also checks saved session history for credentials
@@ -80,7 +80,13 @@ func ScanPiCaptureCredentials(root, config string, env map[string]string) (strin
 	} else if !os.IsNotExist(err) {
 		return "unavailable", err
 	}
-	scan, err := scanCaptureCredentials(root, env, secrets, modelAliases)
+	var plan tool.Object
+	if len(modelAliases) > 0 {
+		if err := tool.ReadJSON(filepath.Join(root, "plan.json"), &plan); err != nil && !os.IsNotExist(err) {
+			return "unavailable", err
+		}
+	}
+	scan, err := scanCaptureCredentials(root, env, secrets, modelAliases, plan)
 	if err != nil {
 		return scan, err
 	}
@@ -92,7 +98,7 @@ func ScanPiCaptureCredentials(root, config string, env map[string]string) (strin
 		if err != nil || !entry.Type().IsRegular() {
 			return err
 		}
-		return checkCredentialValues(path, root, secrets, modelAliases)
+		return checkCredentialValues(path, root, secrets, modelAliases, plan)
 	})
 	if errors.Is(err, errCaptureCredentials) {
 		return "quarantined", err
@@ -103,7 +109,7 @@ func ScanPiCaptureCredentials(root, config string, env map[string]string) (strin
 	return "pass", nil
 }
 
-func scanCaptureCredentials(root string, env map[string]string, secrets, modelAliases []string) (string, error) {
+func scanCaptureCredentials(root string, env map[string]string, secrets, modelAliases []string, plan tool.Object) (string, error) {
 	for key, value := range env {
 		if value != "" && (strings.Contains(key, "TOKEN") || strings.Contains(key, "KEY")) {
 			secrets = append(secrets, value)
@@ -164,7 +170,7 @@ func scanCaptureCredentials(root string, env map[string]string, secrets, modelAl
 			return "unavailable", err
 		}
 		for _, path := range paths {
-			if err := checkCredentialValues(path, root, secrets, modelAliases); errors.Is(err, errCaptureCredentials) {
+			if err := checkCredentialValues(path, root, secrets, modelAliases, plan); errors.Is(err, errCaptureCredentials) {
 				return "quarantined", err
 			} else if err != nil {
 				return "unavailable", err
@@ -176,7 +182,7 @@ func scanCaptureCredentials(root string, env map[string]string, secrets, modelAl
 
 var errCaptureCredentials = errors.New("capture contains selected credentials; private evidence quarantined")
 
-func checkCredentialValues(path, root string, secrets, modelAliases []string) error {
+func checkCredentialValues(path, root string, secrets, modelAliases []string, plan tool.Object) error {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return err
@@ -191,7 +197,10 @@ func checkCredentialValues(path, root string, secrets, modelAliases []string) er
 		return err
 	}
 	for _, alias := range modelAliases {
-		if count := bytes.Count(data, []byte(alias)); count > 0 && count != piModelAliasMetadata(filepath.ToSlash(rel), data, alias) {
+		path := filepath.ToSlash(rel)
+		count := bytes.Count(data, []byte(alias))
+		sections, valid := piPlannedModelSections(path, data, alias, plan)
+		if !valid || (count > 0 && count != piModelAliasMetadata(path, data, alias)+sections) {
 			return errCaptureCredentials
 		}
 	}

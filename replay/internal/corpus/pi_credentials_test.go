@@ -3,6 +3,7 @@ package corpus
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -60,6 +61,65 @@ func TestPiCaptureCredentialModelAlias(t *testing.T) {
 			} else {
 				require.ErrorIs(t, err, errCaptureCredentials)
 				require.Equal(t, "quarantined", scan)
+			}
+		})
+	}
+}
+
+func TestPiCaptureCredentialPlannedModelSection(t *testing.T) {
+	const plan = `{"provider":"pi","caseId":"SDK-CASE-044","driverProfile":"ordinary-resume","piAdmission":true,"cliVersion":"1.10.0","model":"example/group/test"}`
+	const section = `"<model>\nYou are powered by the model group/test (provider: example).\n</model>"`
+	const message = `{"role":"system","content":"","sections":{"model":` + section + `}}`
+	const frame = `{"direction":"s2c","wire":{"type":"message_start","message":` + message + `}}`
+	const ended = `{"direction":"s2c","wire":{"type":"agent_end","messages":[` + message + `]}}`
+	const history = `{"type":"message","message":` + message + `}`
+	const rawPath = "raw/raw.jsonl"
+	const historyPath = "history/runtime/config/sessions/admission/session.jsonl"
+	for _, tc := range []struct {
+		name, file, data, plan string
+		env                    map[string]string
+		pass                   bool
+	}{
+		{name: "native main", file: rawPath, data: frame, plan: plan, pass: true},
+		{name: "native probe", file: "remote-probe/raw/raw.jsonl", data: ended, plan: plan, pass: true},
+		{name: "saved session", file: historyPath, data: history, plan: plan, pass: true},
+		{name: "no plan", file: rawPath, data: frame},
+		{name: "non-admission plan", file: rawPath, data: frame, plan: strings.ReplaceAll(plan, "true", "false")},
+		{name: "different case", file: rawPath, data: frame, plan: strings.ReplaceAll(plan, "044", "045")},
+		{name: "different provider", file: rawPath, data: frame, plan: strings.ReplaceAll(plan, "example/", "other/")},
+		{name: "different model", file: rawPath, data: frame, plan: strings.ReplaceAll(plan, "group/test", "group/other")},
+		{name: "extra prefix", file: rawPath, data: strings.Replace(frame, "<model>", "extra <model>", 1), plan: plan},
+		{name: "extra suffix", file: rawPath, data: strings.Replace(frame, "</model>", "</model> extra", 1), plan: plan},
+		{name: "client source", file: rawPath, data: strings.Replace(frame, "s2c", "c2s", 1), plan: plan},
+		{name: "unrelated event", file: rawPath, data: strings.Replace(frame, "message_start", "unknown", 1), plan: plan},
+		{name: "user role", file: rawPath, data: strings.Replace(frame, "system", "user", 1), plan: plan},
+		{name: "content present", file: rawPath, data: strings.Replace(frame, `"content":""`, `"content":"extra"`, 1), plan: plan},
+		{name: "wrong section", file: rawPath, data: strings.Replace(frame, `"model":`, `"context":`, 1), plan: plan},
+		{name: "extra plain occurrence", file: rawPath, data: frame + "\n" + `{"text":"example"}`, plan: plan},
+		{name: "extra escaped occurrence", file: rawPath, data: frame + "\n" + `{"text":"ex\u0061mple"}`, plan: plan},
+		{name: "escaped section cannot mask plain occurrence", file: rawPath, data: strings.Replace(frame, "example", `ex\u0061mple`, 1) + "\n" + `{"text":"example"}`, plan: plan},
+		{name: "duplicate role", file: rawPath, data: strings.Replace(frame, `"role":"system"`, `"role":"user","role":"system"`, 1), plan: plan},
+		{name: "case-insensitive role", file: rawPath, data: strings.Replace(frame, `"role":`, `"Role":`, 1), plan: plan},
+		{name: "seed history", file: "history/seed/config/sessions/admission/session.jsonl", data: history, plan: plan},
+		{name: "report", file: "report.json", data: frame, plan: plan},
+		{name: "same value from environment credential", file: rawPath, data: frame, plan: plan, env: map[string]string{"SERVICE_KEY": "example"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root, config := t.TempDir(), t.TempDir()
+			require.NoError(t, os.WriteFile(filepath.Join(config, "models.json"), []byte(`{"providers":{"example":{"apiKey":"example"}}}`), 0o600))
+			if tc.plan != "" {
+				require.NoError(t, os.WriteFile(filepath.Join(root, "plan.json"), []byte(tc.plan), 0o600))
+			}
+			file := filepath.Join(root, tc.file)
+			require.NoError(t, os.MkdirAll(filepath.Dir(file), 0o700))
+			require.NoError(t, os.WriteFile(file, []byte(tc.data), 0o600))
+			status, err := ScanPiCaptureCredentials(root, config, tc.env)
+			if tc.pass {
+				require.NoError(t, err)
+				require.Equal(t, "pass", status)
+			} else {
+				require.ErrorIs(t, err, errCaptureCredentials)
+				require.Equal(t, "quarantined", status)
 			}
 		})
 	}

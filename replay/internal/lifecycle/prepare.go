@@ -304,8 +304,12 @@ func prepare(o PrepareOptions, beforePublish func(stage, target string) error) (
 	}
 	baselineEnv := baseEnvironment(agentType, baseline)
 	privateEnv := map[string]string{}
-	if err := native.CopyNativeConfig(agentType, filepath.Join(baseline, "config"), filepath.Join(BaselineRoot(publishedDir), "config"), filepath.Join(root, "private-config"), privateEnv); err != nil {
-		return nil, err
+	if !corpus.LoopbackModelFailure(spec.plan) {
+		if err := native.CopyNativeConfig(agentType, filepath.Join(baseline, "config"), filepath.Join(BaselineRoot(publishedDir), "config"), filepath.Join(root, "private-config"), privateEnv); err != nil {
+			return nil, err
+		}
+	} else if o.HistorySeed != "" {
+		return nil, errors.New("loopback failure requires a new isolated session")
 	}
 	files, err := catalog.PlanFiles(spec.plan)
 	if err != nil {

@@ -58,6 +58,9 @@ type recordPolicy struct {
 
 func (p recordPolicy) Prepare(ctx context.Context, run lifecycle.RecordContext, trackProbe lifecycle.RecordProbeTracker) (tool.Object, error) {
 	plan := run.Plan()
+	if corpus.LoopbackModelFailure(plan) && (!run.IsOfficialCapture() || p.remote != nil || run.Connection() != "main") {
+		return nil, errors.New("loopback failure requires the official local main connection")
+	}
 	if !run.IsOfficialCapture() {
 		return plan, nil
 	}
@@ -82,6 +85,15 @@ func captureNative(ctx context.Context, run lifecycle.RecordContext, command str
 	execution := run.Execution()
 	plan := run.Plan()
 	var mcp *claudeMCPFixture
+	var model *modelFailureFixture
+	if corpus.LoopbackModelFailure(plan) {
+		execution.RuntimeEnv = loopbackEnvironment(execution)
+		model, err = startModelFailureFixture(execution, tool.Str(plan["provider"]))
+		if err != nil {
+			return err
+		}
+		defer func() { err = errors.Join(err, model.close()) }()
+	}
 	if run.IsOfficialCapture() && remote == nil {
 		if transport := corpus.ClaudeAdmissionMCP(plan); transport != "" {
 			mcp, err = startClaudeMCPFixture(ctx, run.OverlayRoot(), transport)
@@ -151,6 +163,9 @@ func captureNative(ctx context.Context, run lifecycle.RecordContext, command str
 		MaxFrameBytes:       execution.Limits.MaxFrameBytes,
 		CleanupTimeout:      2 * time.Second,
 	}, streams)
+	if captureErr == nil && model != nil {
+		captureErr = model.verify()
+	}
 	if captureErr != nil || mcp == nil {
 		return captureErr
 	}

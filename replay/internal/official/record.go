@@ -55,6 +55,9 @@ func Record(ctx context.Context, o RecordOptions) (runErr error) {
 	if err := catalog.CheckVerifierPlan(plan, bound); err != nil {
 		return err
 	}
+	if corpus.LoopbackModelFailure(plan) && (o.URL != "" || o.TokenFile != "") {
+		return errors.New("loopback failure requires a local native executable")
+	}
 	if o.URL != "" || o.TokenFile != "" {
 		if o.Command != "" || len(o.NativeArgs) > 0 {
 			return errors.New("remote target excludes local executable and arguments")

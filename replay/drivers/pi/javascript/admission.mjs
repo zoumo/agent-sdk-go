@@ -12,7 +12,7 @@ import { Client, piSDK, verifiedExtension } from './extension.mjs';
 import { fixtureReply } from './mcp-fixture.mjs';
 
 const oldCases = new Set(['005', '006', '031']);
-const newCases = new Set(['043', '044', '045', '046', '047']);
+const newCases = new Set(['043', '044', '045', '046', '047', '065']);
 const mcpTool = 'mcp__fixture__replay_token';
 const steer = { streamingBehavior: 'steer' };
 const text = content => typeof content === 'string' ? content :
@@ -131,6 +131,25 @@ async function runTurn(client, prompt) {
     const { start } = await client.prompt(prompt, 'started', steer);
     const terminal = await client.settled(start);
     return { reply: terminal.reply, events: client.wires.slice(start, terminal.index + 1) };
+}
+
+async function failedTurn(client, prompt, sessionId) {
+    const { start } = await client.prompt(prompt, 'started', steer);
+    const { frame, index } = await client.wait(wire => wire.type === 'agent_settled', start);
+    const events = client.wires.slice(start, index);
+    const stages = events.filter(wire => ['agent_start', 'turn_start', 'message_end', 'turn_end', 'agent_end',
+        'tool_execution_start', 'tool_execution_end'].includes(wire.type) &&
+        !(wire.type === 'message_end' && wire.message?.role === 'system'));
+    ensure(frame.aborted === false && isDeepStrictEqual(stages.map(wire => wire.type),
+        ['agent_start', 'turn_start', 'message_end', 'message_end', 'turn_end', 'agent_end']),
+    'Pi did not settle one uninterrupted failed main turn');
+    const user = stages[2].message;
+    ensure(user?.role === 'user' && text(user.content) === prompt, 'Pi failed turn has different input');
+    for (const message of [stages[3].message, stages[4].message, stages[5].messages?.at(-1)]) {
+        ensure(message?.role === 'assistant' && message.stopReason === 'error' &&
+            message.model === 'group/free-worker' && message.provider === 'fixture065' && message.errorMessage?.includes('fixture065_model_rejected'), 'Pi terminal lacks the native model error');
+    }
+    return { reply: '', failure: { sessionId, marker: 'fixture065_model_rejected', stopReason: 'error' } };
 }
 
 function assertFiles(turn, workspace, replay, content) {
@@ -263,6 +282,12 @@ export async function probeAdmission(plan, runtime, code, sdk) {
         const main = await connection(runtime.peer, async client => {
             const { data: state } = await client.command('get_state');
             ensure(state?.sessionId, 'Pi did not report a native session ID');
+            if (code === '065') {
+                ensure(state.model?.id === 'group/free-worker' && state.model.provider === 'fixture065' &&
+                    plan.model === 'group/free-worker' && plan.prompts[0] === 'Reply only TEST065.',
+                    'Pi failure plan differs from the loopback model or prompt');
+                return { state, turns: [await failedTurn(client, plan.prompts[0], state.sessionId)] };
+            }
             await checkLaunchEffort(client, state, plan.model, effort);
             if (transport) {
                 const { data } = await client.command('get_commands');
@@ -315,6 +340,7 @@ export async function probeAdmission(plan, runtime, code, sdk) {
                 facts.additionalSystemPrompt = { open: turns[0].reply.trim(), resume: turns[1].reply.trim(), sessionId: main.state.sessionId };
             }
         }
+        if (code === '065') facts.executionFailure = turns[0].failure;
         if (transport) facts.mcp = assertMCP(turns[0], plan.prompts[0], fixture, transport);
         captured(plan, runtime, code, phases);
         if (code === '031') facts.sessionClose = { interactionClosed: true, processClosed: true };

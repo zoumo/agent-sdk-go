@@ -15,11 +15,11 @@ import (
 func checkExecutionFailure(t *testing.T) {
 	native := []string{
 		`{"type":"system","subtype":"init","session_id":"s","cwd":"/work"}`,
-		`{"type":"system","subtype":"session_state_changed","session_id":"s","state":"running"}`,
+		`{"type":"system","subtype":"session_state_changed","session_id":"s","state":"running","uuid":"start"}`,
 		`{"type":"assistant","uuid":"a","session_id":"s","user_message_uuid":"input","message":{"role":"assistant","content":[{"type":"tool_use","name":"Read","id":"read","input":{"file_path":"/work/sample.txt"}}]}}`,
 		`{"type":"user","uuid":"u","session_id":"s","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"read","content":"turquoise"}]}}`,
 		`{"type":"result","uuid":"r","session_id":"s","user_message_uuid":"input","user_message_uuids":["input"],"is_error":true,"subtype":"error_max_turns","terminal_reason":"max_turns"}`,
-		`{"type":"system","subtype":"session_state_changed","session_id":"s","state":"idle"}`,
+		`{"type":"system","subtype":"session_state_changed","session_id":"s","state":"idle","uuid":"end"}`,
 	}
 	fixture := func() (*claudeBehaviorTrace, []failureDelivery) {
 		trace := &claudeBehaviorTrace{inputs: make([]claudeBehaviorFrame, 1)}
@@ -27,14 +27,19 @@ func checkExecutionFailure(t *testing.T) {
 		trace.inputs[0].Wire.Message.Role = "user"
 		rows := []failureDelivery{{Connection: "main", Kind: "submission", SessionID: "s", Sent: true, Submission: "input"}}
 		for i, raw := range native {
-			frame := claudeBehaviorFrame{Ordinal: i + 1, Direction: "s2c"}
+			frame := claudeBehaviorFrame{Ordinal: 2 * (i + 1), Direction: "s2c"}
 			require.NoError(t, json.Unmarshal([]byte(raw), &frame.Wire))
 			trace.main = append(trace.main, frame)
 			meta := map[string]any{"type": frame.Wire.Type, "uuid": frame.Wire.UUID, "userMessageUuid": "input"}
+			if frame.Wire.Subtype == "session_state_changed" {
+				meta["source"] = map[string]any{"sessionId": "s"}
+				meta["subtype"] = frame.Wire.Subtype
+				meta["nativeState"] = frame.Wire.State
+			}
 			event := &agent.Event{EventID: strconv.Itoa(i), SessionID: "s", Native: &agent.NativeEvent{AgentType: "claude", Raw: json.RawMessage(raw)}, Meta: map[string]any{"claude": meta}}
 			switch i {
 			case 1:
-				event.Payload = agent.StateUpdatePayload{State: agent.StateRunning}
+				event.Payload = agent.StateUpdatePayload{PreviousState: agent.StateUnknown, State: agent.StateRunning}
 			case 2:
 				event.Payload = agent.ToolCallPayload{ToolCallID: "read", ToolName: "Read", RawInput: map[string]any{"file_path": "/work/sample.txt"}}
 			case 3:
@@ -50,11 +55,66 @@ func checkExecutionFailure(t *testing.T) {
 		}
 		return trace, rows
 	}
+	for state, index := range map[string]int{"running": 1, "idle": 5} {
+		for _, mutation := range []string{"missing raw", "missing delivery", "duplicate raw", "raw session", "raw child", "raw UUID", "delivery child", "delivery parent", "delivery source", "delivery UUID", "projection UUID", "wrong state", "wrong ordinal"} {
+			t.Run(state+"/"+mutation, func(t *testing.T) {
+				trace, rows := fixture()
+				frame := &trace.main[index]
+				event := rows[index+1].Event
+				meta := event.Meta["claude"].(map[string]any)
+				switch mutation {
+				case "missing raw":
+					trace.main = slices.Delete(trace.main, index, index+1)
+				case "missing delivery":
+					rows = slices.Delete(rows, index+1, index+2)
+				case "duplicate raw":
+					duplicate := *frame
+					duplicate.Ordinal++
+					trace.main = slices.Insert(trace.main, index+1, duplicate)
+				case "raw session":
+					frame.Wire.SessionID = "other"
+				case "raw child":
+					frame.Wire.AgentID = new("child")
+				case "raw UUID":
+					frame.Wire.UUID = "other"
+				case "delivery child", "delivery parent":
+					key := "agent_id"
+					if mutation == "delivery parent" {
+						key = "parent_tool_use_id"
+					}
+					event.Native.Raw = json.RawMessage(strings.Replace(string(event.Native.Raw), `"state":`, `"`+key+`":"child","state":`, 1))
+				case "delivery source":
+					meta["source"].(map[string]any)["agentId"] = "child"
+				case "delivery UUID":
+					event.Native.Raw = json.RawMessage(strings.Replace(string(event.Native.Raw), frame.Wire.UUID, "foreign", 1))
+					meta["uuid"] = "foreign"
+				case "projection UUID":
+					meta["uuid"] = "foreign"
+				case "wrong state":
+					frame.Wire.State = "running"
+					if state == "running" {
+						frame.Wire.State = "idle"
+					}
+				case "wrong ordinal":
+					frame.Ordinal = 1
+				}
+				require.False(t, trace.matchesFailure(rows))
+			})
+		}
+	}
+	t.Run("reversed boundaries", func(t *testing.T) {
+		trace, rows := fixture()
+		trace.main[1].Wire, trace.main[5].Wire = trace.main[5].Wire, trace.main[1].Wire
+		require.False(t, trace.matchesFailure(rows))
+		trace, rows = fixture()
+		rows[2], rows[6] = rows[6], rows[2]
+		require.False(t, trace.matchesFailure(rows))
+	})
 	t.Run("split Read", func(t *testing.T) {
 		trace, rows := fixture()
 		thinking := `{"type":"assistant","uuid":"thinking","session_id":"s","user_message_uuid":"input","message":{"id":"msg","role":"assistant","content":[{"type":"thinking","thinking":"read"}]}}`
 		var first claudeBehaviorFrame
-		first.Ordinal = 3
+		first.Ordinal = 5
 		first.Direction = "s2c"
 		require.NoError(t, json.Unmarshal([]byte(thinking), &first.Wire))
 		call := &trace.main[2].Wire

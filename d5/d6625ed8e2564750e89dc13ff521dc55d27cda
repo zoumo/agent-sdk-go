@@ -1,0 +1,19 @@
+verification/eventstream/manifest.toml
+  s_64a74722326f20::t_99b710fcd9b913 2,57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "d5d6625ed8e2564750e89dc13ff521dc55d27cda",
+  "prompts": {},
+  "sessions": {
+    "s_64a74722326f20": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29a07-1487-7861-8490-941371cdb375",
+        "model": "codex/gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -604,7 +604,7 @@ func (t nativeTrace) configuration(o *observations, s replay.BehaviorSelection, 
 	claude := s.Provider == "claude"
 	switch s.Case {
 	case "config.select-thinking-mode":
-		if exactClaudeArg(plan.Args, "--max-thinking-tokens", "1024") {
+		if exactLaunchArg(plan.Args, "--max-thinking-tokens", "1024") {
 			for _, r := range t {
 				if r.Wire["subtype"] == "thinking_tokens" {
 					o.frames("native-mode", r)

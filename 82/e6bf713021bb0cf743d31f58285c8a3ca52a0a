@@ -1,0 +1,27 @@
+agent/antigravity/core.go
+  s_3d3e13018eae0c::t_d7bb22e496663d 222,241,258
+agent/antigravity/events.go
+  s_3d3e13018eae0c::t_f6851f2f597404 6,104-105,192-232,239,242-245,255-256
+agent/antigravity/execution_start_test.go
+  s_3d3e13018eae0c::t_9739e23095d50f 5,52,70-73,89-95,100-134
+agent/antigravity/session.go
+  s_3d3e13018eae0c::t_3958756f737157 46,204,213-215
+harness/modules/agent/events.md
+  s_3d3e13018eae0c::t_74218d9e8fb75a 120
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "82e6bf713021bb0cf743d31f58285c8a3ca52a0a",
+  "prompts": {},
+  "sessions": {
+    "s_3d3e13018eae0c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cd8-1723-7ea3-9e25-6b00dee3adfa",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

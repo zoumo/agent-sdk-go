@@ -1,0 +1,39 @@
+tests/simulation/behavior.go
+  s_8bf7a984566284::t_a640a652bfaff5 45
+tests/simulation/behavior_claude.go
+  s_791dbf2e208e8c::t_585ad6fff90e1b 24-29,102-103,294-296,298,300-326
+tests/simulation/behavior_events_test.go
+  s_791dbf2e208e8c::t_bee0b0366ba54f 16-17
+tests/simulation/behavior_failure.go
+  s_791dbf2e208e8c::t_788a5ae15135cc 1-172
+tests/simulation/behavior_failure_test.go
+  s_791dbf2e208e8c::t_e5413a0b1549f7 1-129
+tests/simulation/commitments.json
+  s_8bf7a984566284::t_e5f4931922645c 52-53
+tests/simulation/driver/request.go
+  s_791dbf2e208e8c::t_7f1ca1f76c6755 13-14,97-98
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "37b966efaf7dbb6879625300d231d6b602e5c47e",
+  "prompts": {},
+  "sessions": {
+    "s_791dbf2e208e8c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cde-b182-7750-adf0-f6f8e6dbc511",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_8bf7a984566284": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27dfb-822b-7511-a5c9-7eca6ed69d46",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

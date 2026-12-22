@@ -1,0 +1,8 @@
+{
+  "id": "sessionrecovery",
+  "rules": ["SingleOwner", "LeaseClean", "IdentityBound", "ReplayBound", "ControlGate", "NoImplicitInput", "GenerationIsolation", "ReleaseOnce", "ArchiveGate"],
+  "witnesses": ["witnessOwnerConflict", "witnessArchive", "witnessReplay", "witnessControl", "witnessGeneration", "witnessRelease"],
+  "mutations": ["M1", "M2", "M3", "M4", "M5", "M6"],
+  "replay_tests": ["TestResumeWithReplayFinalMetadataFailure", "TestResumeWithReplayRejectsChangedSourceAndReleasesAttachment", "TestCoreLeaseReleaseOnce", "TestFormalInputCodexReconnect", "TestDecodedNotificationCannotCrossReopen", "TestResumeRequireUnarchived"],
+  "uncovered_assumptions": ["network partitions and transport ordering", "native service persistence and atomicity", "process exit and reclamation", "scheduler fairness and liveness", "real Agent behavior and new recordings"]
+}

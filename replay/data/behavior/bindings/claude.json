@@ -714,6 +714,12 @@
       }
     },
     "SDK-CASE-063": {},
-    "SDK-CASE-064": {}
+    "SDK-CASE-064": {},
+    "SDK-CASE-065": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "读取 sample.txt 后达到单轮上限，观察 error_max_turns。"
+      }
+    }
   }
 }

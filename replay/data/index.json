@@ -3835,6 +3835,42 @@
       "requirement": "optional",
       "storyId": "SDK-US-001",
       "verification": "passed"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-065",
+      "provider": "codex",
+      "requirement": "required",
+      "storyId": "SDK-US-007",
+      "verification": "unverified",
+      "verificationReason": "缺少独立主轮执行失败的已采用材料。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-065",
+      "provider": "claude",
+      "requirement": "required",
+      "storyId": "SDK-US-007",
+      "verification": "unverified",
+      "verificationReason": "缺少独立主轮执行失败的已采用材料。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-065",
+      "provider": "pi",
+      "requirement": "required",
+      "storyId": "SDK-US-007",
+      "verification": "unverified",
+      "verificationReason": "缺少独立主轮执行失败的已采用材料。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-065",
+      "provider": "antigravity",
+      "requirement": "required",
+      "storyId": "SDK-US-007",
+      "verification": "unverified",
+      "verificationReason": "缺少独立主轮执行失败的已采用材料。"
     }
   ],
   "version": 1

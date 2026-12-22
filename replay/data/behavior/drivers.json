@@ -2013,5 +2013,30 @@
       ]
     },
     "driverProfile": "structured-input"
+  },
+  "SDK-CASE-065": {
+    "storyId": "SDK-US-007",
+    "required": true,
+    "execution": {
+      "mode": "planned",
+      "reason": "尚无独立主轮执行失败的录制路径。"
+    },
+    "setup": {
+      "files": {
+        "sample.txt": "turquoise\n"
+      }
+    },
+    "inputs": {
+      "input-1": "Use Read exactly once on sample.txt in the working directory and then reply with the color written in that file. Do nothing else."
+    },
+    "expect": {
+      "requests": [],
+      "missingEvidence": "untriggered",
+      "scope": "独立主轮执行失败的原生错误和终态。",
+      "outOfScope": [
+        "中断、断连与子任务失败"
+      ]
+    },
+    "driverProfile": "execution-failure"
   }
 }

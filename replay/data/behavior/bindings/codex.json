@@ -749,6 +749,12 @@
       "progressBarrier": null
     },
     "SDK-CASE-063": {},
-    "SDK-CASE-064": {}
+    "SDK-CASE-064": {},
+    "SDK-CASE-065": {
+      "execution": {
+        "mode": "planned",
+        "reason": "codex 尚无独立主轮执行失败的录制路径。"
+      }
+    }
   }
 }

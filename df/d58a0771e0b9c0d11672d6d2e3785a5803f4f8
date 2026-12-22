@@ -1,0 +1,19 @@
+tests/simulation/behavior_failure.go
+  s_d0e2851eed6c63::t_75621ee9db9f3e 21-23,69-71,98-110,114-118,174-178
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "dfd58a0771e0b9c0d11672d6d2e3785a5803f4f8",
+  "prompts": {},
+  "sessions": {
+    "s_d0e2851eed6c63": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29d00-ebda-7883-9293-26b1525adbe3",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

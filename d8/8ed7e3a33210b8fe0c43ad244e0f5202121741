@@ -1,0 +1,31 @@
+replay/internal/protocol/replay/claude_resume.go
+  s_7bfc49f38f2e3e::t_a51cd418b2932a 204
+replay/internal/protocol/replay/claude_resume_test.go
+  s_7bfc49f38f2e3e::t_a51cd418b2932a 93
+replay/drivers/claude/typescript/src/admission.ts
+  s_7bfc49f38f2e3e::t_f3cd065c89c004 67-71
+replay/internal/mock/inprocess.go
+  s_7bfc49f38f2e3e::t_a51cd418b2932a 110,148
+  s_7bfc49f38f2e3e::t_2c212e8ec6671d 158-173,175
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "d88ed7e3a33210b8fe0c43ad244e0f5202121741",
+  "prompts": {},
+  "sessions": {
+    "s_7bfc49f38f2e3e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29ce2-7385-7133-97cd-d5cc694229a0",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_2c212e8ec6671d": 11,
+    "t_a51cd418b2932a": 11,
+    "t_f3cd065c89c004": 11
+  }
+}

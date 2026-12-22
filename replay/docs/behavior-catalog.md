@@ -2,8 +2,8 @@
 
 <!-- 由 agent-replay catalog 生成。 -->
 
-- 合同版本 `1.0.0`，目录 SHA-256 `0ff407711cf5bb3e3e25effba211010b45b9d48f16f79ca055130daac0ec1e0b`
-- [发布准入清单](../data/behavior/admission-v2.json) `2.0.0`，SHA-256 `223419a9292263f9d7d77ab9d2d7d19be7a5e8a3c687d2b124c7b95699d42662`
+- 合同版本 `1.0.0`，目录 SHA-256 `5f5f882c3e9a6a8e33c2426062ca79267a6facb5d9a7aa2431016b86818fbfcb`
+- [发布准入清单](../data/behavior/admission-v2.json) `2.0.0`，SHA-256 `5ba55776e60ca387fbc0d42de73ec345acc86312ec528f2250f3591b0480ceef`
 
 查阅 [provider 覆盖视图和仿真报告](../README.md#查找行为与材料)。
 
@@ -91,6 +91,7 @@
 | 行为 | 语义键 | 变体 | 层级 | 断言 |
 | --- | --- | --- | --- | --- |
 | 在执行进度后中断并读取确认及终态 | `session.interrupt-after-progress` | 默认 | 准入 | [断言](#case-session.interrupt-after-progress) |
+| 观察主轮执行错误与失败终态 | `session.execution-failure` | 默认 | 准入 | [断言](#case-session.execution-failure) |
 | 关闭会话并释放会话自有资源 | `session.close-and-release` | 默认 | 准入 | [断言](#case-session.close-and-release) |
 | 停止 Core 并释放 Core 自有资源 | `session.stop-core` | 默认 | 准入 | [断言](#case-session.stop-core) |
 | 关闭远端连接并保持远端服务可用 | `session.disconnect-remote` | 默认 | 能力 | [断言](#case-session.disconnect-remote) |
@@ -160,6 +161,7 @@
 | `config.select-model-at-open` | antigravity、claude、codex、pi | [断言](#case-config.select-model-at-open) |
 | `config.select-effort-at-open` | antigravity、claude、codex、pi | [断言](#case-config.select-effort-at-open) |
 | `session.interrupt-after-progress` | antigravity、claude、codex、pi | [断言](#case-session.interrupt-after-progress) |
+| `session.execution-failure` | antigravity、claude、codex、pi | [断言](#case-session.execution-failure) |
 | `session.close-and-release` | antigravity、claude、codex、pi | [断言](#case-session.close-and-release) |
 | `session.stop-core` | antigravity、claude、codex、pi | [断言](#case-session.stop-core) |
 | `session.resume-with-context` | antigravity、claude、codex、pi | [断言](#case-session.resume-with-context) |
@@ -945,9 +947,27 @@
 1. 提交任务，等待进度后发送中断。
 2. 观察原生确认与执行终态，再关闭。
 
-- `execution-failure`。真实失败执行交付原生错误及所属会话的失败终态，中断、正常结束和异常断连不能代替。
 - `interrupt`。原生中断确认与终态均匹配该次执行。正常完成先到时单独报告该竞争结果。
 - `progress`。同一执行先报告进度，再发送中断。
+
+<a id="case-session.execution-failure"></a>
+
+### `session.execution-failure`
+
+观察主轮执行错误与失败终态。历史来源 `SDK-CASE-065`。
+
+**前置条件**
+
+准备可触发原生执行失败的独立主轮。
+
+**公开入口**
+
+`agent.Session.StartOrSteer`、`agent.Session.Events`
+
+1. 提交一次输入，等待主轮失败。
+2. 核对原生错误、所属会话和执行终态。
+
+- `execution-failure`。真实失败执行交付原生错误及所属会话的失败终态，中断、正常结束和异常断连不能代替。
 
 <a id="case-session.close-and-release"></a>
 

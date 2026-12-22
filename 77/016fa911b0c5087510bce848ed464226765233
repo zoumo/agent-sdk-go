@@ -1,0 +1,114 @@
+replay/internal/lifecycle/official_origin.go
+  s_7bfc49f38f2e3e::t_8dc3682e77f2fa 49-62
+replay/internal/lifecycle/execution_overlay.go
+  s_7bfc49f38f2e3e::t_502fb5a8d15edc 7,65
+  s_7bfc49f38f2e3e::t_6fab7ed21cff44 35,37,39
+  s_7bfc49f38f2e3e::t_98d2dc5877142e 10-13,28-34,36,38,40-48,50-64,66-79
+  s_7bfc49f38f2e3e::t_c9191d37bf51dd 49
+replay/internal/lifecycle/package_lifecycle_test.go
+  s_7bfc49f38f2e3e::t_df4c40fa549854 207-208
+  s_7bfc49f38f2e3e::t_9b032b501e0867 192-193
+  s_7bfc49f38f2e3e::t_fee5c4a771cc01 116,127,130,155-156,165-169,179-184,186-191,194-206,209-228
+  s_7bfc49f38f2e3e::t_d9f4867f450239 170-178,185
+  s_581be5b48e1657::t_d2d9e28201b68b 229
+replay/internal/lifecycle/official_record.go
+  s_7bfc49f38f2e3e::t_e8c43242f3982c 23-29
+  s_7bfc49f38f2e3e::t_c9191d37bf51dd 30
+  s_7bfc49f38f2e3e::t_1e63c53d230e02 10,86-88,93
+  s_7bfc49f38f2e3e::t_1a4eb12a0de530 32,81-84
+  s_7bfc49f38f2e3e::t_55ac78686353ab 17-18
+  s_7bfc49f38f2e3e::t_0bddef12a7b73d 31
+replay/internal/official/record_auth_test.go
+  s_7bfc49f38f2e3e::t_b63b4edb93640c 1-58
+replay/internal/corpus/antigravity_credentials_test.go
+  s_7bfc49f38f2e3e::t_21e5e10d5745d7 121,126
+  s_7bfc49f38f2e3e::t_9d59159e6168ab 114-115,119-120,124-125,129-130,140,145,190
+  s_7bfc49f38f2e3e::t_a722b0b5bb7506 100-113,116-118,122-123,127-128,131-139,141-144,146-180,182-189,191-202
+  s_7bfc49f38f2e3e::t_4d1ee2995bfaeb 181
+replay/internal/record/antigravity_auth_test.go
+  s_7bfc49f38f2e3e::t_d3d40100123af1 116-125
+  s_7bfc49f38f2e3e::t_6f8772dd44e225 210-219
+replay/internal/lifecycle/official_settlement_test.go
+  s_7bfc49f38f2e3e::t_55ac78686353ab 155
+  s_7bfc49f38f2e3e::t_039bda265925f7 202
+  s_7bfc49f38f2e3e::t_fa7dca1f6aabcf 205-209
+  s_7bfc49f38f2e3e::t_4e21fdc688b17a 4,10
+  s_7bfc49f38f2e3e::t_d0f9a97731fe84 15,172-201,203-204,210-215
+  s_581be5b48e1657::t_6e9b0366e91ee3 216-217
+replay/internal/record/record.go
+  s_7bfc49f38f2e3e::t_8bb599ee767a34 51-70,72-77,94
+replay/internal/lifecycle/record_transaction.go
+  s_7bfc49f38f2e3e::t_1e63c53d230e02 200,384
+  s_7bfc49f38f2e3e::t_91297e8a73f293 64-70,440-468,477-483,510-523,559,570-572,629,643-645,648-653
+replay/internal/official/record.go
+  s_7bfc49f38f2e3e::t_5bec2d01036644 20,190,194-208
+  s_7bfc49f38f2e3e::t_55ac78686353ab 191-193
+  s_581be5b48e1657::t_b2dd4e83997476 209
+replay/internal/corpus/antigravity_credentials.go
+  s_7bfc49f38f2e3e::t_735ab242b14f5d 12-14,30,36-51,53-57,59-60,62,64,67,69-70,73-74,76-77,79,88,119
+replay/internal/record/prepare.go
+  s_7bfc49f38f2e3e::t_d3a438069274b1 16,86
+  s_7bfc49f38f2e3e::t_2ccb54f4f47ac1 20
+replay/internal/record/antigravity_auth.go
+  s_7bfc49f38f2e3e::t_f2d0339354f108 40-41,43-53
+replay/internal/record/prepare_test.go
+  s_7bfc49f38f2e3e::t_d3a438069274b1 26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "77016fa911b0c5087510bce848ed464226765233",
+  "prompts": {},
+  "sessions": {
+    "s_581be5b48e1657": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29d12-0feb-7d52-bf61-897cf4c8f9b8",
+        "model": "codex/gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_7bfc49f38f2e3e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29ce2-7385-7133-97cd-d5cc694229a0",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_039bda265925f7": 25,
+    "t_1a4eb12a0de530": 25,
+    "t_1e63c53d230e02": 25,
+    "t_21e5e10d5745d7": 25,
+    "t_2ccb54f4f47ac1": 25,
+    "t_4864d8b2ad7427": 25,
+    "t_4d1ee2995bfaeb": 25,
+    "t_4e21fdc688b17a": 25,
+    "t_502fb5a8d15edc": 25,
+    "t_55ac78686353ab": 25,
+    "t_5bec2d01036644": 25,
+    "t_6f8772dd44e225": 25,
+    "t_6fab7ed21cff44": 25,
+    "t_735ab242b14f5d": 25,
+    "t_8bb599ee767a34": 25,
+    "t_8dc3682e77f2fa": 25,
+    "t_91297e8a73f293": 25,
+    "t_98d2dc5877142e": 25,
+    "t_9b032b501e0867": 25,
+    "t_9d59159e6168ab": 25,
+    "t_a722b0b5bb7506": 25,
+    "t_b63b4edb93640c": 25,
+    "t_c9191d37bf51dd": 25,
+    "t_d0f9a97731fe84": 25,
+    "t_d3a438069274b1": 25,
+    "t_d3d40100123af1": 25,
+    "t_d9f4867f450239": 25,
+    "t_df4c40fa549854": 25,
+    "t_e8c43242f3982c": 25,
+    "t_f2d0339354f108": 25,
+    "t_fa7dca1f6aabcf": 25,
+    "t_fee5c4a771cc01": 25
+  }
+}

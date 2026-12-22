@@ -1,0 +1,41 @@
+client/codex/scripts/test_ci_checks.py
+  s_061dca1babe8bb::t_8d207306147a41 700-706
+tests/simulation/docs/design.md
+  s_061dca1babe8bb::t_8d207306147a41 168
+tests/simulation/coverage_waiver.go
+  s_061dca1babe8bb::t_a8182812b3ed17 82-83
+  s_061dca1babe8bb::t_8d207306147a41 46,69
+tests/simulation/coverage_test.go
+  s_061dca1babe8bb::t_3ab9541add420d 327-328
+tests/simulation/gate_test.go
+  s_061dca1babe8bb::t_3ab9541add420d 59-60,64-65
+scripts/test-sdk.sh
+  s_061dca1babe8bb::t_8d207306147a41 138-141
+tests/simulation/coverage_waiver_test.go
+  s_061dca1babe8bb::t_8d207306147a41 51,132,348,401-402
+  s_061dca1babe8bb::t_a8182812b3ed17 357
+  s_061dca1babe8bb::t_efe0253a6236f7 163-167
+  s_061dca1babe8bb::t_4f3c408f91f956 403-405
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "8ed7e72debe29a54bd1b7b384c87ab7c2d36e53f",
+  "prompts": {},
+  "sessions": {
+    "s_061dca1babe8bb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cdb-42be-7811-9b8c-029666ee4261",
+        "model": "group/coder"
+      },
+      "human_author": null
+    }
+  },
+  "trace_turns": {
+    "t_3ab9541add420d": 13,
+    "t_8d207306147a41": 12,
+    "t_a8182812b3ed17": 12,
+    "t_efe0253a6236f7": 12
+  }
+}

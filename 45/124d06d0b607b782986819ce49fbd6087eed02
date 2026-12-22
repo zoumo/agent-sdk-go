@@ -1,0 +1,16 @@
+tests/simulation/behavior_failure.go
+  h_23989114018fcb 8,11,49,56-58,110-113,147-149
+tests/simulation/behavior_failure_test.go
+  h_23989114018fcb 5,9,25,32,53,88-91
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "45124d06d0b607b782986819ce49fbd6087eed02",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

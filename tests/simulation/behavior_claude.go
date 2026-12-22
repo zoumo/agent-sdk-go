@@ -306,7 +306,7 @@ func (t *claudeBehaviorTrace) plan() (claudeBehaviorPlan, error) {
 	return plan, err
 }
 
-func exactClaudeArg(args []string, name, value string) bool {
+func exactLaunchArg(args []string, name, value string) bool {
 	pos := slices.Index(args, name)
 	return value != "" && pos >= 0 && pos+1 < len(args) && args[pos+1] == value
 }
@@ -325,7 +325,7 @@ func (t *claudeBehaviorTrace) model(key string) error {
 	}
 	first := t.results[0]
 	if key == "config.select-model-at-open" {
-		if exactClaudeArg(plan.Args, "--model", plan.Model) {
+		if exactLaunchArg(plan.Args, "--model", plan.Model) {
 			t.observe("request", "sdk/plan.json#/args")
 		}
 		if init, ok := t.observedInit(plan.Model, first.Wire.SessionID, t.inputs[0].Ordinal, first.Ordinal); ok {
@@ -348,7 +348,7 @@ func (t *claudeBehaviorTrace) model(key string) error {
 	req, present := t.control("set_model")
 	ack, accepted := t.response("s2c", req)
 	if present && accepted && ack.Ordinal < start.Ordinal && req.Wire.Request.Model == plan.Model &&
-		plan.Model != plan.InitialModel && exactClaudeArg(plan.Args, "--model", plan.InitialModel) {
+		plan.Model != plan.InitialModel && exactLaunchArg(plan.Args, "--model", plan.InitialModel) {
 		if !changed {
 			t.frame("before-input", ack)
 		} else if first.Ordinal < req.Ordinal {
@@ -381,7 +381,7 @@ func (t *claudeBehaviorTrace) effort(key string) error {
 	observed, readOK := t.response("s2c", read)
 	preflight := observed.Wire.Response.Response.Applied
 	if !ok || !readOK || read.Ordinal <= first.Ordinal || !claudeSuccess(first) ||
-		preflight.Ultracode == nil || !exactClaudeArg(plan.Args, "--effort", preflight.Effort) {
+		preflight.Ultracode == nil || !exactLaunchArg(plan.Args, "--effort", preflight.Effort) {
 		return nil
 	}
 	if key == "config.select-effort-at-open" {

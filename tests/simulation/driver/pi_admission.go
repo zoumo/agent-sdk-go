@@ -138,7 +138,7 @@ func (f piAdmissionFlow) run(workspace string) (err error) {
 	switch code {
 	case "044":
 		_, open.Config.Model, _ = strings.Cut(f.plan.Model, "/")
-		open.Config.Effort = f.plan.Scenario.Parameters.Effort
+		open.Config.Effort = piLaunchOption(f.plan.Args, "--thinking")
 	case "046":
 		open.MCPServers = []mcp.Server{{Name: "fixture", Transport: mcp.TransportStdio, Command: "/bin/false", Args: []string{"replay_token"}}}
 	case "047":
@@ -550,10 +550,14 @@ func piPeerOutput(plan piAdmissionPlan, native []string, connection string, out 
 		return nil, errors.New("pi: SDK disabled automatic extension discovery")
 	}
 	if piConfiguredLaunch(plan.CaseID) || plan.CaseID == "SDK-CASE-044" {
+		effort := plan.Scenario.Parameters.Effort
+		if plan.CaseID == "SDK-CASE-044" {
+			effort = piLaunchOption(plan.Args, "--thinking")
+		}
 		provider := piLaunchOption(native, "--provider")
 		model := piLaunchOption(native, "--model")
 		if piLaunchOption(native, "--mode") != "rpc" || provider == "" || model == "" || provider+"/"+model != plan.Model ||
-			piLaunchOption(native, "--thinking") != plan.Scenario.Parameters.Effort {
+			piLaunchOption(native, "--thinking") != effort {
 			return nil, errors.New("pi: SDK launch model or effort differs from the frozen selection")
 		}
 	}

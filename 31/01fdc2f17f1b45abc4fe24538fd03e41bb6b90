@@ -1,0 +1,50 @@
+tests/simulation/behavior_model_failure.go
+  s_061dca1babe8bb::t_762d98cced4d87 1-13,16-68,76-117,127-130,132-138,140-142,144-148,150-157,171-178,180-210,217-344
+  s_061dca1babe8bb::t_6278ed4c57d520 69-75,118-126,131,139,143,149,158-170,179,211-216
+  s_061dca1babe8bb::t_104a3f84b87cfe 14-15,345-348
+tests/simulation/behavior_events_test.go
+  s_061dca1babe8bb::t_6278ed4c57d520 17
+tests/simulation/behavior.go
+  s_061dca1babe8bb::t_762d98cced4d87 32-36
+tests/simulation/behavior_model_failure_test.go
+  s_061dca1babe8bb::t_6278ed4c57d520 1-93,96-180
+  s_061dca1babe8bb::t_0f7e1bccd3dd9b 94-95
+client/codex/tests/simulation/execution_failure.go
+  s_061dca1babe8bb::t_906cca249bce8b 1-44
+tests/simulation/driver/main.go
+  s_791dbf2e208e8c::t_dcc9f3723bf817 110
+tests/simulation/driver/pi_admission.go
+  s_061dca1babe8bb::t_6615478d322b39 101-107,113,121,146-147,171-172,181-183,564-573
+tests/simulation/driver/pi_execution_failure.go
+  s_061dca1babe8bb::t_8ca102c2b00c0f 1-85
+tests/simulation/driver/request.go
+  s_791dbf2e208e8c::t_40d90ceb1ff8b8 95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "3101fdc2f17f1b45abc4fe24538fd03e41bb6b90",
+  "prompts": {},
+  "sessions": {
+    "s_061dca1babe8bb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cdb-42be-7811-9b8c-029666ee4261",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_791dbf2e208e8c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cde-b182-7750-adf0-f6f8e6dbc511",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_6278ed4c57d520": 6,
+    "t_762d98cced4d87": 6
+  }
+}

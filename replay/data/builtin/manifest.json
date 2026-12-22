@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "d874e7810d15969ff1b848b8d576bb22c12f1d01",
+  "sourceRevision": "17536bb4ab33124010b036457b0cc898e36ab1ed",
   "scope": "local technical candidates; public release not authorized",
-  "indexSHA256": "a8ae60e10ba59be67b534d0d89400304e68def78b6078251b25a2157297760a2",
+  "indexSHA256": "15511c36cf9a9b6984369b49f857aacc5a71833a5e89876f10bacfcb71d8ebd2",
   "catalog": {
     "bindings.schema.json": "d4f87d1cf755d23380cd1726cc4b74c57090dbe551cff4204d6a5f05184bb19b",
     "bindings/antigravity-media/color-sequence.mp4": "4fbdd8565ed570bae8cab631926b05cc8f4ae2bf4390889bb43da65bb182d1ef",
@@ -14,7 +14,7 @@
     "bindings/pi.json": "5c6996bb9ceeec193ebd380bd188ab1bc8ef7dd77e804447928f516ef35773ca",
     "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
   },
-  "archiveSHA256": "1f6e810d37d293cae1409c101ee1cbeb30e96969a80eb6b4e3f3cdbddd245065",
+  "archiveSHA256": "9d84bb48aed3d2cba29f13fed905bdea0480cc239ea89f68c86a82f1d894a863",
   "coverage": [
     {
       "adoption": "admitted",
@@ -2116,15 +2116,24 @@
       "verificationReason": "未验证本用例。"
     },
     {
-      "adoption": "missing",
-      "available": false,
+      "adoption": "admitted",
+      "adoptionSHA256": "e9617ccb3c55f61482327045d06a74e8b3a428fac3c353d778b33679a36eacd9",
+      "available": true,
       "caseId": "SDK-CASE-065",
-      "missingReason": "缺少独立主轮执行失败的已采用材料。",
+      "materialSHA256": "da5621376c630dcd4fd55a5e1cac7bf5b02641e60f0184e192e8e1be508679ef",
+      "materials": "claude/SDK-US-007/SDK-CASE-065/114ee039af365532250bfdd1",
+      "officialSDK": {
+        "package": "@anthropic-ai/claude-agent-sdk",
+        "version": "0.3.293"
+      },
       "provider": "claude",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-22T10:28:07.288912Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-007",
-      "verification": "unverified",
-      "verificationReason": "缺少独立主轮执行失败的已采用材料。"
+      "verification": "passed"
     },
     {
       "adoption": "admitted",
@@ -12735,6 +12744,120 @@
         "stdinEOFAction": "close",
         "story": "SDK-US-002",
         "storyId": "SDK-US-002"
+      }
+    },
+    {
+      "provider": "claude",
+      "caseId": "SDK-CASE-065",
+      "storyId": "SDK-US-007",
+      "attempt": "114ee039af365532250bfdd1",
+      "path": "claude/SDK-US-007/SDK-CASE-065/114ee039af365532250bfdd1",
+      "files": {
+        "manifest.json": "70c8d38811513e33ffa4933ccf38f7b26dd6843f979bdd8ce84617a3e432d429",
+        "material.json": "da5621376c630dcd4fd55a5e1cac7bf5b02641e60f0184e192e8e1be508679ef",
+        "official-origin.json": "09d9ac9552c4ea3060d593808d9be950c357c1efffb7aecbba2f7977053d2686",
+        "origin/main.json": "859f1994fb683749c1b53d3687f8088df4a86b8918aa9b4b25f5364e7d93027d",
+        "plan.json": "f9bc2c0a36d0788ace934b5e8ddfb5cd2929ae1bd61765a80cc50a37c45e6939",
+        "raw/manifest.json": "0c3362d1e4e9e89c03c3c26499fe06bae28aba6b70e527d985075be6d9437ac5",
+        "raw/raw.jsonl": "f18567a5c9226fb43287c2b0936c9750c7e7c936e773d5c0c94a2a7a3ebe6fbc",
+        "raw/stderr.raw": "1e0c298ce999d3febf591df9082aa20410ce847a31b9fc696b323bd6ed191e8c",
+        "raw/transport.json": "80f60e1d951cc60d4ce6c173b47ee345d43ee29f64fb7dbfb9ea0a46083c6d75",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "978453e0d1c0b38a7c3384879b6c95ebfb69b1e160e25ecf62125943980e82dc"
+      },
+      "contracts": {
+        "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
+      },
+      "officialSDK": {
+        "package": "@anthropic-ai/claude-agent-sdk",
+        "version": "0.3.293"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-22T10:28:07.288912Z"
+      },
+      "plan": {
+        "args": [
+          "--input-format",
+          "stream-json",
+          "--output-format",
+          "stream-json",
+          "--verbose",
+          "--include-partial-messages",
+          "--permission-prompt-tool",
+          "stdio",
+          "--print",
+          "--system-prompt",
+          "Complete the supplied synthetic task in the working directory. Be concise. Working directory: \"/private/tmp/t06-failure.r91P4Rrs/fourth/runtime/routes/record/workspace\". Use paths relative to this directory.",
+          "--no-session-persistence",
+          "--await-claim",
+          "--max-turns",
+          "1",
+          "--tools=Read",
+          "--allowedTools=Read(./sample.txt)",
+          "--setting-sources",
+          "user",
+          "--disable-slash-commands",
+          "--strict-mcp-config",
+          "--model",
+          "group/free-worker"
+        ],
+        "behavior": {
+          "case": "session.execution-failure",
+          "provider": "claude",
+          "contractVersion": "1.0.0"
+        },
+        "case": {
+          "id": "SDK-CASE-065",
+          "outOfScope": [
+            "中断、断连与子任务失败"
+          ],
+          "scope": "独立主轮执行失败的原生错误和终态。",
+          "storyId": "SDK-US-007"
+        },
+        "caseId": "SDK-CASE-065",
+        "cliSHA256": "39d7ba5f84e5f1d1a726f14c97e49f5cc0ceb8a6c7b86c3144a48ecfbc0842e9",
+        "cliVersion": "2.1.341 (Claude Code)",
+        "driverProfile": "execution-failure",
+        "historyBindings": [],
+        "model": "group/free-worker",
+        "project": "/private/tmp/t06-failure.r91P4Rrs/fourth/runtime/routes/record/workspace",
+        "prompts": [
+          "Use Read exactly once on sample.txt in the working directory and then reply with the color written in that file. Do nothing else."
+        ],
+        "provider": "claude",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-065",
+            "outOfScope": [
+              "中断、断连与子任务失败"
+            ],
+            "scope": "独立主轮执行失败的原生错误和终态。",
+            "storyId": "SDK-US-007"
+          },
+          "caseId": "SDK-CASE-065",
+          "configuration": {},
+          "driverProfile": "execution-failure",
+          "files": {
+            "sample.txt": "turquoise\n"
+          },
+          "mode": "live-selected-path",
+          "parameters": {},
+          "prompts": [
+            "Use Read exactly once on sample.txt in the working directory and then reply with the color written in that file. Do nothing else."
+          ],
+          "provider": "claude",
+          "reason": "读取 sample.txt 后达到单轮上限，观察 error_max_turns。",
+          "requiredRequests": [],
+          "storyId": "SDK-US-007"
+        },
+        "sourcePlanSHA256": "978453e0d1c0b38a7c3384879b6c95ebfb69b1e160e25ecf62125943980e82dc",
+        "stdinEOFAction": "interrupt",
+        "story": "SDK-US-007",
+        "storyId": "SDK-US-007"
       }
     },
     {

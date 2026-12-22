@@ -1,0 +1,22 @@
+agent/tests/session_config_test.go
+  s_791dbf2e208e8c::t_261790f4cad6de 123-125
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "833c067154f18ac28c8fddfcbb3ceaa7e09c1c39",
+  "prompts": {},
+  "sessions": {
+    "s_791dbf2e208e8c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cde-b182-7750-adf0-f6f8e6dbc511",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_261790f4cad6de": 11
+  }
+}

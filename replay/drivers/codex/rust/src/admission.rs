@@ -1,3 +1,6 @@
+use std::fs::File;
+use std::io::{BufRead, BufReader};
+
 use anyhow::{Context, Result, bail, ensure};
 use codex_app_server_protocol::{
     JSONRPCRequest, RequestId, ServerNotification, ThreadItemPayload, TurnStatus,
@@ -76,15 +79,36 @@ pub(crate) async fn send_only(
     }
 }
 
+// Frozen ordinary-resume captures predate explicit effort on thread/resume.
+fn resume_effort(runtime: &Runtime) -> Result<Option<Value>> {
+    if !runtime.replay {
+        return Ok(Some(json!("medium")));
+    }
+    let raw = File::open(runtime.raw.join("raw.jsonl"))?;
+    for line in BufReader::new(raw).lines() {
+        let frame: Value = serde_json::from_str(&line?)?;
+        if frame["direction"] == "c2s" && frame["wire"]["method"] == "thread/resume" {
+            let config = &frame["wire"]["params"]["config"];
+            return Ok(config.get("model_reasoning_effort").cloned());
+        }
+    }
+    bail!("recording has no thread/resume")
+}
+
 pub(crate) async fn run(
     runtime: &Runtime,
     plan: &Plan,
     workspace: &std::path::Path,
     report: &mut Value,
 ) -> Result<()> {
+    let effort = if plan.case_id == "SDK-CASE-044" {
+        resume_effort(runtime)?
+    } else {
+        None
+    };
     let mut fixture = mcp::Fixture::prepare(runtime, plan).await?;
     let result = run_connection(runtime, "main", report, async |client, report| {
-        exercise(client, plan, workspace, fixture.as_ref(), report).await
+        exercise(client, plan, workspace, fixture.as_ref(), effort, report).await
     })
     .await;
     if let Some(fixture) = fixture.as_mut() {
@@ -127,6 +151,7 @@ async fn exercise(
     plan: &Plan,
     workspace: &std::path::Path,
     fixture: Option<&mcp::Fixture>,
+    effort: Option<Value>,
     report: &mut Value,
 ) -> Result<String> {
     let mut flow = Flow {
@@ -181,6 +206,9 @@ async fn exercise(
             flow.detach(&thread).await?;
             if flow.probes_terminals() {
                 flow.read_thread(&thread).await?;
+            }
+            if let Some(effort) = effort {
+                options["config"]["model_reasoning_effort"] = effort;
             }
             let resumed = flow
                 .attach(options, Some(&thread), resume_instruction, None)

@@ -144,6 +144,16 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 			args = append(args, "--thinking", tool.Str(params["effort"]))
 		}
 	}
+	// The resume probe inherits the prepared argv before adding its session ID.
+	if profile == "ordinary-resume" {
+		switch provider {
+		case "claude":
+			args = append(args, "--effort", "medium")
+		case "pi":
+			// The recording model only exposes max in its thinking level map.
+			args = append(args, "--thinking", "max")
+		}
+	}
 	plan["args"] = args
 	plan["stdinEOFAction"] = "close"
 	if provider == "claude" && profile == "interrupt" {

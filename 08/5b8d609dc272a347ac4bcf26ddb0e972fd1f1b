@@ -1,0 +1,42 @@
+replay/data/pi/SDK-US-007/SDK-CASE-065/8fbb9eef2fe6612445bef543/raw/raw.jsonl
+  s_7bfc49f38f2e3e::t_ed5b3a98fc4c1d 1-15
+replay/data/pi/SDK-US-007/SDK-CASE-065/8fbb9eef2fe6612445bef543/origin/main.json
+  s_7bfc49f38f2e3e::t_ed5b3a98fc4c1d 1-10
+replay/data/pi/SDK-US-007/SDK-CASE-065/8fbb9eef2fe6612445bef543/manifest.json
+  s_7bfc49f38f2e3e::t_ed5b3a98fc4c1d 1-50
+replay/data/pi/SDK-US-007/SDK-CASE-065/8fbb9eef2fe6612445bef543/official-origin.json
+  s_7bfc49f38f2e3e::t_ed5b3a98fc4c1d 1-12
+replay/data/pi/SDK-US-007/SDK-CASE-065/8fbb9eef2fe6612445bef543/raw/manifest.json
+  s_7bfc49f38f2e3e::t_ed5b3a98fc4c1d 1-37
+replay/data/pi/SDK-US-007/SDK-CASE-065/8fbb9eef2fe6612445bef543/plan.json
+  s_7bfc49f38f2e3e::t_ed5b3a98fc4c1d 1-77
+replay/data/pi/SDK-US-007/SDK-CASE-065/8fbb9eef2fe6612445bef543/material.json
+  s_7bfc49f38f2e3e::t_ed5b3a98fc4c1d 1-16
+replay/data/index.json
+  s_7bfc49f38f2e3e::t_ed5b3a98fc4c1d 3868-3869,3871-3877,3879-3882,3885
+replay/data/pi/SDK-US-007/SDK-CASE-065/8fbb9eef2fe6612445bef543/raw/transport.json
+  s_7bfc49f38f2e3e::t_ed5b3a98fc4c1d 1-15
+replay/data/pi/SDK-US-007/SDK-CASE-065/8fbb9eef2fe6612445bef543/report.json
+  s_7bfc49f38f2e3e::t_ed5b3a98fc4c1d 1-11
+replay/data/pi/SDK-US-007/SDK-CASE-065/8fbb9eef2fe6612445bef543/source-plan.json
+  s_7bfc49f38f2e3e::t_ed5b3a98fc4c1d 1-52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "085b8d609dc272a347ac4bcf26ddb0e972fd1f1b",
+  "prompts": {},
+  "sessions": {
+    "s_7bfc49f38f2e3e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29ce2-7385-7133-97cd-d5cc694229a0",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_ed5b3a98fc4c1d": 15
+  }
+}

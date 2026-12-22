@@ -17,6 +17,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 	"github.com/zoumo/agent-sdk-go/replay/internal/corpus"
 	"github.com/zoumo/agent-sdk-go/replay/internal/lifecycle"
+	"github.com/zoumo/agent-sdk-go/replay/internal/native"
 )
 
 type fixtureTerminal struct {
@@ -24,6 +25,32 @@ type fixtureTerminal struct {
 }
 
 func (*fixtureTerminal) Close() error { return nil }
+
+type officialLoginFailurePolicy struct {
+	cli         string
+	overlayRoot string
+}
+
+func (p *officialLoginFailurePolicy) Prepare(ctx context.Context, run lifecycle.RecordContext, track lifecycle.RecordProbeTracker) (tool.Object, error) {
+	p.overlayRoot = run.OverlayRoot()
+	plan := run.Plan()
+	execution := run.Execution()
+	execution.RuntimeEnv = antigravityOfficialLoginEnvironment(execution.RuntimeEnv)
+	options := native.Options{CLI: p.cli, RuntimeEnv: execution.RuntimeEnv, ProbeProcess: track}
+	if err := native.PrepareNative(ctx, &options, plan, run.OverlayRoot()); err != nil {
+		return nil, err
+	}
+	return plan, prepareAntigravityAuthentication(ctx, plan, execution, run.ArtifactRoot(), run.Connection(), true,
+		func() (io.ReadWriteCloser, error) { return &fixtureTerminal{}, nil })
+}
+
+func (*officialLoginFailurePolicy) Capture(context.Context, lifecycle.RecordContext) error {
+	return errors.New("unexpected capture after login failure")
+}
+
+func (*officialLoginFailurePolicy) Package(context.Context, lifecycle.RecordContext) (*corpus.Material, error) {
+	return nil, errors.New("unexpected packaging after login failure")
+}
 
 func antigravityAuthFixture(t *testing.T) (tool.Object, lifecycle.Execution, string) {
 	t.Helper()
@@ -230,4 +257,69 @@ func TestAntigravityOfficialLoginEnvironmentPreservesIsolationWithoutModelRoutin
 	require.NotContains(t, filtered, "GEMINI_API_KEY")
 	require.NotContains(t, filtered, "GOOGLE_GEMINI_BASE_URL")
 	require.Contains(t, original, "GEMINI_API_KEY")
+}
+
+func TestOfficialLoginFailureCleansScratchAndAllowsSameFixtureRetry(t *testing.T) {
+	fixtureDir := filepath.Join(t.TempDir(), "fixture")
+	_, err := lifecycle.Prepare(lifecycle.PrepareOptions{
+		FixtureDir: fixtureDir,
+		Agent:      "antigravity",
+		Case:       "session.resume-with-context",
+		Model:      "gemini-helium",
+		AuthMode:   corpus.AntigravityAuthOfficialLogin,
+	})
+	require.NoError(t, err)
+
+	bin := t.TempDir()
+	cli := filepath.Join(bin, "fixture-agy")
+	require.NoError(t, os.WriteFile(cli, []byte(`#!/bin/sh
+if [ "$#" -eq 1 ] && [ "$1" = "--version" ]; then
+  printf 'fixture-agy 1.0\n'
+  exit 0
+fi
+if [ "$#" -eq 2 ] && [ "$1" = "login" ] && [ "$2" = "--status" ]; then
+  exit 1
+fi
+if [ "$#" -eq 3 ] && [ "$1" = "acp" ] && [ "$2" = "--login" ] && [ "$3" = "--disable-telemetry" ]; then
+  mkdir -p "$HOME/.gemini/antigravity-cli" "$TMPDIR"
+  printf 'synthetic failed login\n' > "$HOME/.gemini/antigravity-cli/failed-login"
+  printf 'synthetic failed login\n' > "$TMPDIR/failed-login"
+  exit 5
+fi
+exit 26
+`), 0o700))
+
+	for range 2 {
+		official, err := lifecycle.BeginOfficial(fixtureDir, "record")
+		require.NoError(t, err)
+		plan, err := lifecycle.LoadPlan(official.Fixture)
+		require.NoError(t, err)
+		_, err = official.AuthorizeRecord(tool.DigestBytes([]byte("synthetic driver")), lifecycle.ConnectionIDs(official.Fixture.Source, plan))
+		require.NoError(t, err)
+		require.NoError(t, official.TrackProcess("driver", "not-started", 0))
+		origin, err := official.RecordOrigin()
+		require.NoError(t, err)
+		policy := &officialLoginFailurePolicy{cli: cli}
+		err = lifecycle.PrepareRecord(t.Context(), lifecycle.RecordRequest{
+			FixtureDir: fixtureDir,
+			Connection: "main",
+			Args:       []string{"--fixture-dir", fixtureDir, "--cmd", cli, "--"},
+			Target:     "synthetic-target",
+		}, policy, origin)
+		require.ErrorContains(t, err, "did not exit successfully")
+
+		marker := filepath.Join(policy.overlayRoot, "home", ".gemini", "antigravity-cli", "failed-login")
+		tmpMarker := filepath.Join(policy.overlayRoot, "tmp", "failed-login")
+		require.FileExists(t, marker)
+		require.FileExists(t, tmpMarker)
+		require.NoFileExists(t, filepath.Join(policy.overlayRoot, "capture", corpus.AntigravityAuthenticationFile))
+
+		require.NoError(t, official.Complete(tool.Object{
+			"schemaVersion": 3, "id": official.ID, "fixtureId": official.Fixture.FixtureID,
+			"mode": "record", "status": "failed", "cleanupComplete": true,
+		}))
+		require.NoFileExists(t, marker)
+		require.NoFileExists(t, tmpMarker)
+		require.DirExists(t, policy.overlayRoot)
+	}
 }

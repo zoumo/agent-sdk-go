@@ -1,6 +1,7 @@
 package lifecycle
 
 import (
+	"path/filepath"
 	"syscall"
 	"testing"
 
@@ -18,4 +19,29 @@ func TestStoppedLaunchAcceptsConfirmedExitWithoutRecheckingPID(t *testing.T) {
 
 	process["state"] = "stopped"
 	require.NoError(t, stoppedLaunch(process))
+}
+
+func TestStoppedVersionProbeRejectsUnresolvedLaunchEvidence(t *testing.T) {
+	for _, testCase := range []struct {
+		name    string
+		process tool.Object
+		valid   bool
+	}{
+		{name: "not started", process: tool.Object{"state": "not-started", "pid": 0}, valid: true},
+		{name: "stopped", process: tool.Object{"state": "stopped", "pid": 123}, valid: true},
+		{name: "stopped without identity", process: tool.Object{"state": "stopped", "pid": 0}},
+		{name: "launching", process: tool.Object{"state": "launching", "pid": 0}},
+		{name: "still running", process: tool.Object{"state": "started", "pid": syscall.Getpgrp()}},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "probe.json")
+			require.NoError(t, tool.WriteJSON(path, testCase.process))
+			err := requireStoppedVersionProbe(path)
+			if testCase.valid {
+				require.NoError(t, err)
+			} else {
+				require.Error(t, err)
+			}
+		})
+	}
 }

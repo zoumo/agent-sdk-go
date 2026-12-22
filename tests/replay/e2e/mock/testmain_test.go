@@ -1,11 +1,10 @@
 package mock
 
 import (
-	"fmt"
 	"os"
 	"testing"
 
-	"github.com/zoumo/agent-sdk-go/internal/testsupport/replaytest"
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/replaytest/conformance"
 )
 
 func TestMain(m *testing.M) {
@@ -15,11 +14,5 @@ func TestMain(m *testing.M) {
 			os.Exit(mockTestAgent())
 		}
 	}
-	cleanup, err := testutil.PrepareBinary()
-	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	}
-	code := m.Run()
-	os.Exit(cleanup(code))
+	conformance.Run(m)
 }

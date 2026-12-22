@@ -31,10 +31,56 @@ env:
   MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
 
 jobs:
+  test-build:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    env:
+      MISE_DISABLE_TOOLS: golangci-lint
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca
+        with:
+          version: '2026.5.3'
+          install_args: go
+      - name: Download Go dependencies
+        run: mise exec -- go mod download
+      - name: Build pressure-driver
+        env:
+          GOPROXY: 'off'
+          GOSUMDB: 'off'
+        run: |
+          mise exec -- go build -o "$RUNNER_TEMP/pressure" ./internal/testsupport/pressure
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: pressure-driver
+          overwrite: true
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/pressure
+      - name: Build replay-cli
+        env:
+          GOPROXY: 'off'
+          GOSUMDB: 'off'
+        run: |
+          mise exec -- bash scripts/replay/with-agent-replay.sh --build-output "$RUNNER_TEMP/agent-replay" true
+          mise exec -- bash scripts/replay/with-agent-replay.sh --race --build-output "$RUNNER_TEMP/agent-replay-race" true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: replay-cli
+          overwrite: true
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/agent-replay
+            ${{ runner.temp }}/agent-replay-race
+
   pressure:
+    needs: test-build
     uses: ./.github/workflows/sdk-pressure.yml
 
   pressure-candidate:
+    needs: test-build
     if: github.event_name == 'workflow_dispatch' && inputs.pressure_codex_output != ''
     uses: ./.github/workflows/sdk-pressure.yml
     with:
@@ -118,6 +164,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: formal-results
+          overwrite: true
           path: ${{ runner.temp }}/formal-results
           if-no-files-found: error
 
@@ -130,24 +177,36 @@ jobs:
 
   replay-normal:
     name: ubuntu-26.04 / replay / normal
+    needs: test-build
     uses: ./.github/workflows/offline-product-tests.yml
     with:
       product: replay
       mode: normal
 
   sdk-race:
-    name: ubuntu-26.04 / sdk / race
+    name: ubuntu-26.04 / sdk / race / ${{ matrix.group }}
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [component-system, integration]
     uses: ./.github/workflows/offline-product-tests.yml
     with:
       product: sdk
       mode: race
+      group: ${{ matrix.group }}
 
   replay-race:
-    name: ubuntu-26.04 / replay / race
+    name: ubuntu-26.04 / replay / race / ${{ matrix.group }}
+    needs: test-build
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [component-integration, official, core]
     uses: ./.github/workflows/offline-product-tests.yml
     with:
       product: replay
       mode: race
+      group: ${{ matrix.group }}
 
   checks:
     name: ubuntu-24.04 / checks
@@ -229,6 +288,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sdk-consumer-test-timings
+          overwrite: true
           path: .artifacts/test-timing/sdk-consumer/
           if-no-files-found: warn
           include-hidden-files: true

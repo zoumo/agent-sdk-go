@@ -25,7 +25,7 @@ import (
 )
 
 // Synthetic peers exercise the real capture kernel in a controlled process.
-// Installed CLI contracts live in internal/conformance.
+// Installed CLI contracts live in tests/replay/e2e.
 func TestRecordCLIHelper(t *testing.T) {
 	role := os.Getenv("AGENT_MOCK_RECORD_TEST_ROLE")
 	if role == "" {

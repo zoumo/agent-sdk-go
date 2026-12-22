@@ -5,6 +5,7 @@ import json
 import os
 import re
 from pathlib import Path
+import runpy
 import shutil
 import subprocess
 import sys
@@ -12,6 +13,7 @@ import tempfile
 import tomllib
 import unittest
 from textwrap import dedent
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent.parent
@@ -45,9 +47,9 @@ class WorkflowCoverage(unittest.TestCase):
         for name in ("PI_E2E_CLI", "AGENT_SDK_TEST_PI_CLI"):
             self.assertIn(f"\n  {name}: ''\n", offline)
         jobs = self.workflow_jobs()
-        self.assertCountEqual(jobs, ["pressure", "pressure-candidate", "source", "formal", "sdk-normal", "replay-normal",
+        self.assertCountEqual(jobs, ["test-build", "pressure", "pressure-candidate", "source", "formal", "sdk-normal", "replay-normal",
                                      "sdk-race", "replay-race", "checks", "race", "consumer", "release-readiness"])
-        for name in ("source", "formal", "consumer"):
+        for name in ("test-build", "source", "formal", "consumer"):
             with self.subTest(job=name):
                 self.assertIn("    runs-on: ubuntu-26.04\n", jobs[name])
                 self.assertNotIn("\n    needs:", jobs[name])
@@ -64,10 +66,48 @@ class WorkflowCoverage(unittest.TestCase):
         for job in ("checks", "race", "consumer"):
             self.assertIn(f"${{{{ needs.{job}.result }}}}", ready)
 
+    def test_pressure_group_completes_after_first_round_fails(self):
+        runner = runpy.run_path(str(REPO / "tests/pressure/run.py"))
+        with tempfile.TemporaryDirectory() as tmp:
+            driver = Path(tmp) / "pressure"
+            driver.write_text(dedent("""\
+                #!/bin/sh
+                while [ "$1" != "-report" ]; do shift; done
+                echo '{}' > "$2"
+                case "$2" in */input-1/sessions.json) exit 7 ;; esac
+            """))
+            driver.chmod(0o755)
+            argv = ["run.py", "--provider", "codex", "--group", "input-output",
+                    "--driver", str(driver), "--artifacts", tmp]
+            with patch.object(sys, "argv", argv), patch.dict(runner["main"].__globals__, validate_driver=lambda _: None):
+                self.assertEqual(runner["main"](), 1)
+            rounds = json.loads((Path(tmp) / "summary.json").read_text())["rounds"]
+            self.assertEqual([(r["scenario"], r["number"], r["passed"], r["exit_code"]) for r in rounds],
+                             [("input", 1, False, 7), ("input", 2, True, 0),
+                              ("output", 1, True, 0), ("output", 2, True, 0)])
+
+    def test_pressure_driver_requires_clean_build(self):
+        validate = runpy.run_path(str(REPO / "tests/pressure/run.py"))["validate_driver"]
+        settings = {"GOOS": "linux", "GOARCH": "amd64", "vcs.revision": "abc"}
+        for modified in (None, "true", "false"):
+            if modified is not None:
+                settings["vcs.modified"] = modified
+            info = {"Path": "github.com/zoumo/agent-sdk-go/internal/testsupport/pressure",
+                    "GoVersion": "go1.27.4",
+                    "Settings": [{"Key": key, "Value": value} for key, value in settings.items()]}
+            outputs = [json.dumps(info), "go1.27.4\nlinux\namd64", "abc"]
+            with self.subTest(modified=modified), patch.object(subprocess, "check_output", side_effect=outputs):
+                if modified == "false":
+                    validate(Path(sys.executable))
+                else:
+                    with self.assertRaises(ValueError):
+                        validate(Path(sys.executable))
+
     def test_pressure_runs_independent_linux_jobs_for_all_providers(self):
         caller = self.workflow_jobs()["pressure"]
-        self.assertEqual(caller.strip(), "uses: ./.github/workflows/sdk-pressure.yml")
+        self.assertEqual(caller.strip(), "needs: test-build\n    uses: ./.github/workflows/sdk-pressure.yml")
         candidate = self.workflow_jobs()["pressure-candidate"]
+        self.assertIn("    needs: test-build\n", candidate)
         self.assertIn("if: github.event_name == 'workflow_dispatch' && inputs.pressure_codex_output != ''", candidate)
         self.assertIn("uses: ./.github/workflows/sdk-pressure.yml", candidate)
         self.assertIn("candidate_output: ${{ inputs.pressure_codex_output }}", candidate)
@@ -76,7 +116,10 @@ class WorkflowCoverage(unittest.TestCase):
         self.assertIn("fail-fast: false\n", job)
         providers = ["codex", "claude", "antigravity", "pi"]
         scenarios = ["output", "input", "mixed10", "mixed50", "ratio"]
-        for matrix, values, only_candidate in (("provider", providers, "codex"), ("scenario", scenarios, "output")):
+        groups = runpy.run_path(str(REPO / "tests/pressure/run.py"))["GROUPS"]
+        self.assertEqual(groups, {"input-output": ("input", "output"), "mixed": ("mixed10", "mixed50", "ratio")})
+        self.assertCountEqual([scenario for group in groups.values() for scenario in group], scenarios)
+        for matrix, values, only_candidate in (("provider", providers, "codex"), ("group", list(groups), "output")):
             all_values = json.dumps(values, separators=(",", ":"))
             self.assertIn(f"""{matrix}: ${{{{ fromJSON(inputs.candidate_output != '' && '["{only_candidate}"]' || '{all_values}') }}}}""", job)
         rates = json.loads((REPO / "tests/pressure/ci-2c4g.json").read_text())
@@ -92,8 +135,19 @@ class WorkflowCoverage(unittest.TestCase):
                 self.assertEqual(profile["mixed10"][0], 10)
                 self.assertEqual(profile["mixed50"][0], 50)
                 self.assertEqual(profile["ratio"][0] * 5, profile["ratio"][1] * 2)
-        self.assertIn('args=(--ci-2c4g --scenario "$SCENARIO")', job)
-        self.assertIn("python3 tests/pressure/run.py", job)
+        for fragment in (
+            "uses: actions/download-artifact@", "name: pressure-driver", "path: ${{ runner.temp }}/pressure-driver",
+            "PRESSURE_GROUP: ${{ matrix.group }}", "PROVIDER: ${{ matrix.provider }}",
+            "CANDIDATE_OUTPUT: ${{ inputs.candidate_output }}",
+            'driver="$RUNNER_TEMP/pressure-driver/pressure"', 'chmod +x "$driver"',
+            'args=(--ci-2c4g --driver "$driver")', 'if [[ -n "$CANDIDATE_OUTPUT" ]]; then',
+            'args+=(--scenario output --candidate-output "$CANDIDATE_OUTPUT")',
+            'args+=(--group "$PRESSURE_GROUP")',
+            'python3 tests/pressure/run.py "${args[@]}" --provider "$PROVIDER" --artifacts "$RUNNER_TEMP/pressure"',
+            "name: pressure-${{ matrix.provider }}-${{ matrix.group }}${{ inputs.candidate_output != '' && '-candidate' || '' }}",
+            "if: always()",
+        ):
+            self.assertIn(fragment, job)
         self.assertNotIn("continue-on-error:", job)
 
     def test_source_job_verifies_ancestry_quality_and_build(self):
@@ -139,21 +193,58 @@ class WorkflowCoverage(unittest.TestCase):
             self.assertNotIn("python", path.read_text().lower())
         self.assertNotIn("python", (REPO / "verification/install.sh").read_text().lower())
 
+    def test_shared_build_artifacts(self):
+        job = self.workflow_jobs()["test-build"]
+        self.assertEqual(job.count("uses: actions/checkout@"), 1)
+        self.assertIn("persist-credentials: false", job)
+        self.assertIn("mise exec -- go mod download", job)
+        self.assertIn('mise exec -- go build -o "$RUNNER_TEMP/pressure" ./internal/testsupport/pressure', job)
+        for flags, binary in (("", "agent-replay"), ("--race ", "agent-replay-race")):
+            self.assertIn(f'mise exec -- bash scripts/replay/with-agent-replay.sh {flags}'
+                          f'--build-output "$RUNNER_TEMP/{binary}" true', job)
+        uploads = [step for step in job.split("\n      - ") if step.startswith("uses: actions/upload-artifact@")]
+        self.assertEqual(len(uploads), 2)
+        for upload, name, files in zip(uploads, ("pressure-driver", "replay-cli"),
+                                       (["pressure"], ["agent-replay", "agent-replay-race"])):
+            self.assertIn(f"name: {name}\n", upload)
+            self.assertIn("overwrite: true", upload)
+            self.assertIn("if-no-files-found: error", upload)
+            self.assertEqual(re.findall(r"^ +\$\{\{ runner.temp \}\}/(.+)$", upload, re.M), files)
+
     def test_product_checks_call_the_offline_workflow_independently(self):
         jobs = self.workflow_jobs()
-        for product_name, mode in product(("sdk", "replay"), ("normal", "race")):
+        groups = {"sdk": ["component-system", "integration"], "replay": ["component-integration", "official", "core"]}
+        for product_name, mode in product(groups, ("normal", "race")):
             name = f"{product_name}-{mode}"
             with self.subTest(job=name):
-                self.assertEqual(
-                    jobs[name].strip().splitlines(),
-                    [
-                        f"name: ubuntu-26.04 / {product_name} / {mode}",
-                        "    uses: ./.github/workflows/offline-product-tests.yml",
-                        "    with:",
-                        f"      product: {product_name}",
-                        f"      mode: {mode}",
-                    ],
-                )
+                expected = [f"name: ubuntu-26.04 / {product_name} / {mode}"]
+                if mode == "race":
+                    expected[0] += " / ${{ matrix.group }}"
+                if product_name == "replay":
+                    expected.append("    needs: test-build")
+                if mode == "race":
+                    expected.extend(["    strategy:", "      fail-fast: false", "      matrix:",
+                                     f"        group: [{', '.join(groups[product_name])}]"])
+                expected.extend(["    uses: ./.github/workflows/offline-product-tests.yml", "    with:",
+                                 f"      product: {product_name}", f"      mode: {mode}"])
+                if mode == "race":
+                    expected.append("      group: ${{ matrix.group }}")
+                self.assertEqual(jobs[name].strip().splitlines(), expected)
+
+    def test_same_repository_pr_job_count(self):
+        jobs = self.workflow_jobs()
+        single = set(jobs) - {"pressure-candidate", "release-readiness", "pressure", "sdk-race", "replay-race"}
+        for name in single:
+            self.assertNotIn("strategy:", jobs[name])
+        pressure = self.workflow_jobs("sdk-pressure")["baseline"]
+        providers, groups = re.findall(r"\|\| '(\[.*?\])'", pressure)
+        pressure_count = len(json.loads(providers)) * len(json.loads(groups))
+        race_count = sum(len(re.search(r"group: \[(.+)\]", jobs[name]).group(1).split(","))
+                         for name in ("sdk-race", "replay-race"))
+        package = self.workflow_jobs("replay-package")
+        self.assertEqual(list(package), ["package"])
+        self.assertNotIn("strategy:", package["package"])
+        self.assertEqual(len(single) + pressure_count + race_count + len(package), 22)
 
     def test_offline_workflow_runs_mise_and_archives_by_product_and_mode(self):
         workflow = self.workflow("offline-product-tests")
@@ -168,14 +259,36 @@ class WorkflowCoverage(unittest.TestCase):
         self.assertIn("version: '2026.5.3'", job)
         self.assertIn("install_args: go", job)
         self.assertIn("MISE_DISABLE_TOOLS: golangci-lint", workflow)
-        command = 'mise run --skip-tools "$CI_TEST_PRODUCT:test"'
-        self.assertLess(job.index("mise exec -- go mod download"), job.index(command))
-        self.assertIn(
-            "        env:\n          GOPROXY: 'off'\n          GOSUMDB: 'off'\n"
-            f"        run: {command}\n",
-            job,
-        )
-        scope = "${{ inputs.mode == 'normal' && 'checks' || 'race' }}"
+        self.assertIn("CI_TEST_GROUP: ${{ inputs.group }}", job)
+        self.assertIn("uses: actions/download-artifact@", job)
+        self.assertIn("name: replay-cli\n          path: ${{ runner.temp }}/replay-cli", job)
+        self.assertEqual(job.count("if: inputs.product == 'replay'"), 2)
+        self.assertIn('cd "$RUNNER_TEMP/replay-cli"', job)
+        self.assertIn("chmod +x agent-replay agent-replay-race", job)
+        for mode, binary in (("NORMAL", "agent-replay"), ("RACE", "agent-replay-race")):
+            self.assertIn(f'echo "AGENT_REPLAY_{mode}_BIN=$PWD/{binary}" >> "$GITHUB_ENV"', job)
+        marker = "        env:\n          GOPROXY: 'off'\n          GOSUMDB: 'off'\n        run: |\n"
+        self.assertLess(job.index("mise exec -- go mod download"), job.index(marker))
+        script = dedent(job.split(marker, 1)[1].split("\n      - ", 1)[0])
+        stub = 'mise() { echo "$@"; [[ "$3" != "$FAIL_TASK" ]]; }\n'
+        for product_name, mode, group, tasks in (
+            ("sdk", "normal", "", ["sdk:test"]),
+            ("replay", "normal", "", ["replay:test"]),
+            ("sdk", "race", "component-system", ["sdk:test:component", "sdk:test:system"]),
+            ("sdk", "race", "integration", ["sdk:test:component-integration"]),
+            ("replay", "race", "component-integration", ["replay:test:component", "replay:test:component-integration"]),
+            ("replay", "race", "official", ["replay:test:system:official"]),
+            ("replay", "race", "core", ["replay:test:system:core"]),
+        ):
+            for failure in ["", *tasks]:
+                with self.subTest(product=product_name, mode=mode, group=group, failure=failure):
+                    env = fixture_environment(CI_TEST_PRODUCT=product_name, AGENT_SDK_TEST_MODE=mode,
+                                              CI_TEST_GROUP=group, FAIL_TASK=failure)
+                    result = subprocess.run(["bash", "-eo", "pipefail", "-c", stub + script],
+                                            env=env, capture_output=True, text=True)
+                    self.assertEqual(result.stdout.splitlines(), [f"run --skip-tools {task}" for task in tasks])
+                    self.assertEqual(result.returncode, int(bool(failure)), result.stderr)
+        scope = "${{ inputs.mode == 'normal' && 'checks' || format('race-{0}', inputs.group) }}"
         self.assertIn(f"CI_TEST_ARTIFACT_SCOPE: {scope}\n", job)
         self.assertIn(f"SDK_TEST_TIMING_DIR: .artifacts/test-timing/${{{{ inputs.product }}}}-{scope}\n", job)
         self.assertIn(
@@ -185,7 +298,7 @@ class WorkflowCoverage(unittest.TestCase):
         )
         self.assertRegex(
             job, r"(?s)- name: Preserve simulation coverage and diagnostics\n"
-                 r"        if: always\(\) && inputs\.product == 'sdk'\n.*?"
+                 r"        if: always\(\) && inputs\.product == 'sdk' && inputs\.group != 'integration'\n.*?"
                  r"          name: simulation-\$\{\{ env\.CI_TEST_ARTIFACT_SCOPE \}\}-ubuntu-26\.04\n"
                  r"          path: \.artifacts/simulation/gates/",
         )
@@ -345,6 +458,9 @@ class OfflineScheduling(unittest.TestCase):
                 journal.write(json.dumps(record) + "\n")
             if args == ["env", "GOVERSION"]:
                 print("go1.26.10")
+            elif operation == "list" and args[-1] == "./tests/replay/e2e/...":
+                for suffix in ("", "/official", "/official/subpackage", "/newcomponent"):
+                    print("github.com/zoumo/agent-sdk-go/tests/replay/e2e" + suffix)
             elif operation == "build" and "-o" in args:
                 output = Path(args[args.index("-o") + 1])
                 mode = "race" if "-race" in args else "normal"
@@ -537,19 +653,26 @@ class OfflineScheduling(unittest.TestCase):
                 normal_binary = builds[0][builds[0].index("-o") + 1]
                 race_binary = builds[1][builds[1].index("-o") + 1] if mode == "race" else ""
                 smoke, = [row for row in commands if row["args"][0] == "test" and
-                          row["args"][-1] == "./tests/replay/system/build"]
+                          row["args"][-1] == "./tests/replay/system/..."]
                 self.assertNotIn("-run", smoke["args"])
                 parity, = [row for row in commands if row["args"][0] == "test" and
                            row["args"][-1] == "./tests/replay/build"]
                 self.assertNotIn("-skip", parity["args"])
                 self.assertNotIn("./tests/replay/build", smoke["args"])
-                self.assertNotIn("./tests/replay/system/build", parity["args"])
+                self.assertNotIn(smoke["args"][-1], parity["args"])
                 binaries = smoke["replay_binaries"]
                 self.assertEqual(binaries["AGENT_REPLAY_NORMAL_BIN"], normal_binary)
                 self.assertEqual(binaries["AGENT_REPLAY_RACE_BIN"] or "", race_binary)
                 self.assertEqual(binaries["AGENT_REPLAY_BIN"], race_binary or normal_binary)
                 cli, = [args for args in self.go_tests(commands) if "./replay/internal/corpus/conformance" in args]
                 self.assertEqual("-race" in cli, mode == "race")
+                listing, = [row["args"] for row in commands if row["args"][0] == "list"]
+                self.assertEqual(listing[-1], "./tests/replay/e2e/...")
+                self.assertEqual("-race" in listing, mode == "race")
+                self.assertIn("./tests/replay/e2e/official/...", cli)
+                root_package = "github.com/zoumo/agent-sdk-go/tests/replay/e2e"
+                packages = [arg for args in self.go_tests(commands) for arg in args if arg.startswith(root_package)]
+                self.assertCountEqual(packages, [root_package, root_package + "/newcomponent"])
 
     def test_standalone_simulation_and_case_select_one_suite(self):
         for lane, test, arg in (

@@ -294,11 +294,25 @@ formal jobs and `ubuntu-24.04 / race` for race jobs. Both checks run on Ubuntu
 |---|---|---|
 | Source quality and build | Ancestry, module/whitespace checks, `fmt:check`, `lint`, `validate-harness`, `quality`, `build`, TypeSpec contract & examples | |
 | SDK formal verification | Go runner tests and `verify:formal` on every SDK checks run | `formal-results` |
-| SDK normal / race | `sdk:test` in normal or race mode (includes fixed-recording gate; uploads `simulation-{checks,race}-ubuntu-26.04`) | `sdk-{checks,race}-test-timings` |
-| Replay normal / race | `replay:test` in normal or race mode | `replay-{checks,race}-test-timings` |
+| SDK normal | `sdk:test`, including `simulation-checks-ubuntu-26.04` | `sdk-checks-test-timings` |
+| SDK race | Component and system together (uploads `simulation-race-component-system-ubuntu-26.04`), component integration separately | `sdk-race-{component-system,integration}-test-timings` |
+| Replay normal | `replay:test` | `replay-checks-test-timings` |
+| Replay race | Component and component integration together, system split between `replay:test:system:official` and `replay:test:system:core` | `replay-race-{component-integration,official,core}-test-timings` |
 | SDK external consumer | Pushed head SHA on same-repo PRs, pushes, and manual runs | `sdk-consumer-test-timings` |
 | Replay package | Source + installed candidate (sealed recordings with Codex, Claude, Pi drivers) on `main`, PRs, manual runs, and 4-target tag releases | `replay-<target>-test-timings` |
 | Replay release consumer | Tagged module and `agent-replay` CLI install on `v*.*.*` tag push | `replay-consumer-test-timings` |
+
+Replay CLI tests live in `tests/replay/e2e/`. They share synthetic peers and
+fixture helpers under `internal/testsupport/replaytest/{conformance,fixturetest}`.
+
+A same-repository PR targeting main runs 21 SDK checks jobs and one Replay
+distribution job. The shared `test-build` job publishes two artifacts from one
+checkout. Replay jobs download both normal and race CLIs from the same run’s
+`replay-cli` artifact. Pressure jobs, including the optional manual candidate,
+download `pressure-driver`. Each of four providers runs two parallel groups,
+one for input and output and one for mixed10, mixed50 and ratio. Each group
+runs its scenarios sequentially with two confirmations per scenario.
+Rerunning `test-build` replaces both artifacts and reruns dependent jobs.
 
 Timing summaries appear on each Actions run summary page, and jobs attempt to
 upload timing and simulation artifacts even after failures.

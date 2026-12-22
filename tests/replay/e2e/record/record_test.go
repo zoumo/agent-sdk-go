@@ -18,7 +18,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/replaytest"
-	"github.com/zoumo/agent-sdk-go/tests/replay/e2e/fixturetest"
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/replaytest/fixturetest"
 )
 
 const recordExecutionTimeout = "30s"

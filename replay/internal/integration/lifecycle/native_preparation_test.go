@@ -16,7 +16,7 @@ func TestNativePreparationBindsActualEnvironmentAndPlan(t *testing.T) {
 	root := t.TempDir()
 	path := filepath.Join(root, "record-plan.json")
 	materialPath := filepath.Join(root, "material-plan.json")
-	plan := tool.Object{"recordingIsolation": "personal-skills-v1", "cliSHA256": "native", "args": []string{"app-server"}}
+	plan := tool.Object{"recordingIsolation": "personal-skills-v1", "authMode": corpus.AntigravityAuthOfficialLogin, "cliSHA256": "native", "args": []string{"app-server"}}
 	require.NoError(t, tool.WriteJSON(path, plan))
 	require.NoError(t, tool.WriteJSON(materialPath, plan))
 	require.NoError(t, os.MkdirAll(filepath.Join(root, "executions"), 0o700))
@@ -35,4 +35,8 @@ func TestNativePreparationBindsActualEnvironmentAndPlan(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, digest, tool.Obj(receipt["preparedPlan"])["sha256"])
 	require.Equal(t, "execution", receipt["executionId"])
+	require.Equal(t, corpus.AntigravityAuthOfficialLogin, receipt["authMode"])
+	var prepared tool.Object
+	require.NoError(t, tool.ReadJSON(filepath.Join(ExecutionDir(root, "execution"), "prepared-plan.json"), &prepared))
+	require.Equal(t, corpus.AntigravityAuthOfficialLogin, prepared["authMode"])
 }

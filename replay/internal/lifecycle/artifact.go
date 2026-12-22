@@ -65,6 +65,9 @@ func LoadPlan(fixture *Fixture) (tool.Object, error) {
 	if err := tool.ReadJSON(path, &plan); err != nil {
 		return nil, err
 	}
+	if err := corpus.ValidateAntigravityAuthMode(plan); err != nil {
+		return nil, err
+	}
 	if fixture.Source.Behavior != nil {
 		identity, err := catalog.PlanBehavior(plan)
 		if err != nil {

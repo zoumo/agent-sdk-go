@@ -45,6 +45,7 @@ type PrepareOptions struct {
 	Recording        string
 	Model            string
 	InitialModel     string
+	AuthMode         string
 	HistorySeed      string
 	ProtocolBytes    int64
 	StderrBytes      int64
@@ -77,6 +78,9 @@ func resolveSource(o PrepareOptions) (*sourceSpec, error) {
 	if o.Variant != "" && o.Case == "" {
 		return nil, errors.New("--variant requires --case")
 	}
+	if o.AuthMode != "" && o.Case == "" {
+		return nil, errors.New("authentication mode belongs to an official case recording")
+	}
 	switch {
 	case o.Case != "":
 		return resolveCase(o)
@@ -101,6 +105,12 @@ func resolveCase(o PrepareOptions) (*sourceSpec, error) {
 	plan, err := catalog.Load(data.Behavior(), catalog.Selection{Provider: agent, Case: id, Model: o.Model})
 	if err != nil {
 		return nil, err
+	}
+	if o.AuthMode != "" {
+		plan["authMode"] = o.AuthMode
+		if err := corpus.ValidateAntigravityAuthMode(plan); err != nil {
+			return nil, err
+		}
 	}
 	// A declared connection layout can precede the native provider path.
 	// Reject an unavailable binding before publishing fixture launchers.
@@ -154,6 +164,9 @@ func resolvePlan(o PrepareOptions) (*sourceSpec, error) {
 	var plan tool.Object
 	if err := json.Unmarshal(raw, &plan); err != nil {
 		return nil, err
+	}
+	if _, present := plan["authMode"]; present {
+		return nil, errors.New("authentication mode belongs to an official case recording")
 	}
 	if err := catalog.CheckConsumerPlan(plan); err != nil {
 		return nil, err

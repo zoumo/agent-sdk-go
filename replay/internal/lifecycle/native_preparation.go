@@ -11,7 +11,7 @@ import (
 func SaveNativePreparation(fixtureDir string, fixture *Fixture, execution Execution, runtimePlan tool.Object, planPath, materialPlanPath string) error {
 	dir := ExecutionDir(fixtureDir, execution.ExecutionID)
 	prepared := tool.Object{"schemaVersion": 3, "fixtureId": fixture.FixtureID, "executionId": execution.ExecutionID, "sourcePlanSHA256": fixture.Source.SHA256}
-	for _, name := range []string{"project", "_fixtureProject", "root", "home", "config", "tmp", "provider", "caseId", "storyId", "driverProfile", "model", "modelBackend", "reasoningEffort", "cliSHA256", "args", "recordingIsolation", "stdinEOFAction", "limits", "piExtension"} {
+	for _, name := range []string{"project", "_fixtureProject", "root", "home", "config", "tmp", "provider", "caseId", "storyId", "driverProfile", "model", "modelBackend", "reasoningEffort", "cliSHA256", "args", "recordingIsolation", "authMode", "stdinEOFAction", "limits", "piExtension"} {
 		if value, ok := runtimePlan[name]; ok {
 			prepared[name] = value
 		}
@@ -62,6 +62,9 @@ func SaveNativePreparation(fixtureDir string, fixture *Fixture, execution Execut
 		"cwd":              execution.Workspace,
 		"environment":      env,
 		"configuration":    configs,
+	}
+	if mode, ok := runtimePlan["authMode"]; ok {
+		receipt["authMode"] = mode
 	}
 	fixture.Tool.bindSHA256(receipt)
 	if err := tool.WriteJSON(filepath.Join(ExecutionDir(fixtureDir, execution.ExecutionID), "isolation.json"), receipt); err != nil {

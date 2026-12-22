@@ -19,6 +19,7 @@ func TestMaterialPlanFromRuntimeKeepsRecordedIdentities(t *testing.T) {
 		"caseId": "SDK-CASE-001", "provider": "codex", "project": "/material/workspace",
 		"historyProject": "/material/history", "args": []any{"exec"}, "cliSHA256": "a",
 		"historySeed": tool.Object{"sessionId": "parent"}, "sourcePlanSHA256": "b",
+		"authMode": AntigravityAuthOfficialLogin,
 	}
 	plan := MaterialPlanFromRuntime(runtime)
 	for _, key := range []string{"root", "home", "config", "raw", "tmp", "output", "_seedRoot", "_recordedWorkspace", "_replay", "_agentResults", "_executionWorkspace", "cli"} {
@@ -32,6 +33,7 @@ func TestMaterialPlanFromRuntimeKeepsRecordedIdentities(t *testing.T) {
 	require.Equal(t, runtime["sourcePlanSHA256"], plan["sourcePlanSHA256"])
 	require.Equal(t, runtime["cliSHA256"], plan["cliSHA256"])
 	require.Equal(t, runtime["args"], plan["args"])
+	require.Equal(t, runtime["authMode"], plan["authMode"])
 	// The projection is a copy; stripping keys must not mutate the runtime
 	// configuration that the current attempt still needs.
 	require.Equal(t, "/attempt/root", runtime["root"])

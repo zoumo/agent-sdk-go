@@ -1,0 +1,195 @@
+package record
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"io"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
+	"github.com/zoumo/agent-sdk-go/replay/internal/corpus"
+	"github.com/zoumo/agent-sdk-go/replay/internal/lifecycle"
+)
+
+type fixtureTerminal struct {
+	bytes.Buffer
+}
+
+func (*fixtureTerminal) Close() error { return nil }
+
+func antigravityAuthFixture(t *testing.T) (tool.Object, lifecycle.Execution, string) {
+	t.Helper()
+	root := t.TempDir()
+	root, err := filepath.EvalSymlinks(root)
+	require.NoError(t, err)
+	workspace := filepath.Join(root, "workspace")
+	home := filepath.Join(root, "home")
+	require.NoError(t, os.MkdirAll(workspace, 0o700))
+	require.NoError(t, os.MkdirAll(home, 0o700))
+	cli := filepath.Join(root, "fixture-antigravity")
+	script := `#!/bin/sh
+case "$1 $2" in
+  "login --status")
+    [ "${TEST_STATUS_BROKEN:-}" != 1 ] || exit 2
+    [ -f "$HOME/authenticated" ] && exit 0
+    exit 1
+    ;;
+  "acp --login")
+    [ "$#" -eq 3 ] && [ "$3" = "--disable-telemetry" ] || exit 20
+    [ -z "${GEMINI_API_KEY+x}" ] || exit 21
+    [ -z "${GOOGLE_GEMINI_BASE_URL+x}" ] || exit 22
+    [ "$HOME" = "$TEST_EXPECTED_HOME" ] || exit 23
+    [ "$XDG_CONFIG_HOME" = "$TEST_EXPECTED_HOME/.config" ] || exit 24
+    [ "$(pwd -P)" = "$TEST_EXPECTED_WORKSPACE" ] || exit 25
+    printf 'fixture interactive output\n' >&2
+    case "${TEST_LOGIN_MODE:-success}" in
+      success) : > "$HOME/authenticated" ;;
+      success-without-confirmation) ;;
+      fail) exit 5 ;;
+      *) exit 27 ;;
+    esac
+    exit 0
+    ;;
+esac
+exit 26
+`
+	require.NoError(t, os.WriteFile(cli, []byte(script), 0o700))
+	digest, err := tool.FileDigest(cli)
+	require.NoError(t, err)
+	plan := tool.Object{
+		"provider":      "antigravity",
+		"caseId":        "SDK-CASE-044",
+		"driverProfile": "ordinary-resume",
+		"model":         "gemini-helium",
+		"authMode":      corpus.AntigravityAuthOfficialLogin,
+		"cli":           cli,
+		"cliSHA256":     digest,
+	}
+	execution := lifecycle.Execution{
+		Home:      home,
+		Workspace: workspace,
+		RuntimeEnv: map[string]string{
+			"PATH":                    os.Getenv("PATH"),
+			"HOME":                    home,
+			"TMPDIR":                  filepath.Join(root, "tmp"),
+			"XDG_CONFIG_HOME":         filepath.Join(home, ".config"),
+			"GOOGLE_GEMINI_BASE_URL":  "http://fixture.invalid",
+			"TEST_LOGIN_MODE":         "success",
+			"TEST_EXPECTED_HOME":      home,
+			"TEST_EXPECTED_WORKSPACE": workspace,
+		},
+	}
+	execution.RuntimeEnv["GEMINI_"+"API_KEY"] = "synthetic-routing-value"
+	return plan, execution, root
+}
+
+func TestAntigravityOfficialLoginUsesExistingAuthentication(t *testing.T) {
+	plan, execution, root := antigravityAuthFixture(t)
+	require.NoError(t, os.WriteFile(filepath.Join(root, "home", "authenticated"), nil, 0o600))
+	calls := 0
+	err := prepareAntigravityAuthentication(context.Background(), plan, execution, "main", true, func() (io.ReadWriteCloser, error) {
+		calls++
+		return nil, errors.New("login must not open")
+	})
+	require.NoError(t, err)
+	require.Zero(t, calls)
+	receipt, err := os.ReadFile(filepath.Join(root, corpus.AntigravityAuthenticationFile))
+	require.NoError(t, err)
+	require.Contains(t, string(receipt), `"loginInvoked": false`)
+	require.NotContains(t, string(receipt), "loginProcess")
+}
+
+func TestAntigravityOfficialLoginRunsNativeLoginOutsideCapture(t *testing.T) {
+	plan, execution, root := antigravityAuthFixture(t)
+	terminal := &fixtureTerminal{}
+	calls := 0
+	err := prepareAntigravityAuthentication(context.Background(), plan, execution, "main", true, func() (io.ReadWriteCloser, error) {
+		calls++
+		return terminal, nil
+	})
+	require.NoError(t, err)
+	require.Equal(t, 1, calls)
+	require.Contains(t, terminal.String(), "fixture interactive output")
+	require.NoError(t, corpus.ValidateAntigravityAuthentication(root, plan))
+	receipt, err := os.ReadFile(filepath.Join(root, corpus.AntigravityAuthenticationFile))
+	require.NoError(t, err)
+	require.NotContains(t, string(receipt), "fixture interactive output")
+	require.NotContains(t, string(receipt), "synthetic-routing-value")
+	require.NotContains(t, string(receipt), "fixture.invalid")
+	require.Equal(t, []string{"acp", "--login", "--disable-telemetry"}, corpus.AntigravityLoginArgs())
+}
+
+func TestAntigravityOfficialLoginRequiresTerminalProgressAndReuse(t *testing.T) {
+	for _, testCase := range []struct {
+		name   string
+		mutate func(*testing.T, map[string]string)
+		open   antigravityTerminalOpener
+		err    string
+	}{
+		{
+			name: "terminal unavailable",
+			open: func() (io.ReadWriteCloser, error) { return nil, errors.New("fixture terminal unavailable") },
+			err:  "terminal is unavailable",
+		},
+		{
+			name:   "login fails",
+			mutate: func(_ *testing.T, env map[string]string) { env["TEST_LOGIN_MODE"] = "fail" },
+			err:    "did not exit successfully",
+		},
+		{
+			name: "status remains unauthenticated",
+			mutate: func(_ *testing.T, env map[string]string) {
+				env["TEST_LOGIN_MODE"] = "success-without-confirmation"
+			},
+			err: "did not become available",
+		},
+		{
+			name: "status process fails",
+			mutate: func(_ *testing.T, env map[string]string) {
+				env["TEST_STATUS_BROKEN"] = "1"
+			},
+			err: "unsupported exit code",
+		},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			plan, execution, root := antigravityAuthFixture(t)
+			if testCase.mutate != nil {
+				testCase.mutate(t, execution.RuntimeEnv)
+			}
+			opener := testCase.open
+			if opener == nil {
+				opener = func() (io.ReadWriteCloser, error) { return &fixtureTerminal{}, nil }
+			}
+			err := prepareAntigravityAuthentication(context.Background(), plan, execution, "main", true, opener)
+			require.ErrorContains(t, err, testCase.err)
+			_, statErr := os.Stat(filepath.Join(root, corpus.AntigravityAuthenticationFile))
+			require.ErrorIs(t, statErr, os.ErrNotExist)
+		})
+	}
+}
+
+func TestAntigravityOfficialLoginIsNotRepeatedForProbe(t *testing.T) {
+	plan, execution, root := antigravityAuthFixture(t)
+	err := prepareAntigravityAuthentication(context.Background(), plan, execution, "probe", false, nil)
+	require.ErrorContains(t, err, "requires its prepared main authentication receipt")
+	_, statErr := os.Stat(filepath.Join(root, corpus.AntigravityAuthenticationFile))
+	require.ErrorIs(t, statErr, os.ErrNotExist)
+}
+
+func TestAntigravityOfficialLoginEnvironmentPreservesIsolationWithoutModelRouting(t *testing.T) {
+	original := map[string]string{
+		"HOME":                   "/isolated/home",
+		"GOOGLE_GEMINI_BASE_URL": "http://fixture.invalid",
+	}
+	original["GEMINI_"+"API_KEY"] = "synthetic-routing-value"
+	filtered := antigravityOfficialLoginEnvironment(original)
+	require.Equal(t, "/isolated/home", filtered["HOME"])
+	require.NotContains(t, filtered, "GEMINI_API_KEY")
+	require.NotContains(t, filtered, "GOOGLE_GEMINI_BASE_URL")
+	require.Contains(t, original, "GEMINI_API_KEY")
+}

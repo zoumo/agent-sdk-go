@@ -58,6 +58,12 @@ type recordPolicy struct {
 
 func (p recordPolicy) Prepare(ctx context.Context, run lifecycle.RecordContext, trackProbe lifecycle.RecordProbeTracker) (tool.Object, error) {
 	plan := run.Plan()
+	if err := corpus.ValidateAntigravityAuthMode(plan); err != nil {
+		return nil, err
+	}
+	if corpus.AntigravityOfficialLogin(plan) && (!run.IsOfficialCapture() || p.remote != nil) {
+		return nil, errors.New("official-login authentication requires a local official capture")
+	}
 	if corpus.LoopbackModelFailure(plan) && (!run.IsOfficialCapture() || p.remote != nil || run.Connection() != "main") {
 		return nil, errors.New("loopback failure requires the official local main connection")
 	}
@@ -84,6 +90,9 @@ func (p recordPolicy) Package(_ context.Context, run lifecycle.RecordContext) (*
 func captureNative(ctx context.Context, run lifecycle.RecordContext, command string, args []string, remote *capture.ConnectOptions, timeout time.Duration, streams capture.IO) (err error) {
 	execution := run.Execution()
 	plan := run.Plan()
+	if corpus.AntigravityOfficialLogin(plan) {
+		execution.RuntimeEnv = antigravityOfficialLoginEnvironment(execution.RuntimeEnv)
+	}
 	var mcp *claudeMCPFixture
 	var model *modelFailureFixture
 	if corpus.LoopbackModelFailure(plan) {

@@ -17,6 +17,9 @@ func prepareOfficialCapture(ctx context.Context, run lifecycle.RecordContext, co
 	path := filepath.Join(run.OverlayRoot(), "record-plan.json")
 	var plan tool.Object
 	if err := tool.ReadJSON(path, &plan); err == nil {
+		if err := verifyAntigravityAuthentication(plan, run.Execution()); err != nil {
+			return nil, err
+		}
 		if corpus.SelfSeededChildren(plan) && run.Connection() == "probe" {
 			if err := prepareChildObservation(run, plan); err != nil {
 				return nil, err
@@ -55,6 +58,9 @@ func prepareOfficialCapture(ctx context.Context, run lifecycle.RecordContext, co
 	plan["project"] = fixture.Routes["record"].Workspace
 	plan["root"], plan["home"], plan["config"], plan["raw"] = run.OverlayRoot(), execution.Home, execution.Config, filepath.Join(run.ArtifactRoot(), "raw")
 	plan["stdinEOFAction"] = native.StdinEOFAction(fixture.AgentType, plan, run.IsOfficialCapture() && run.Connection() == "main")
+	if corpus.AntigravityOfficialLogin(plan) {
+		execution.RuntimeEnv = antigravityOfficialLoginEnvironment(execution.RuntimeEnv)
+	}
 	if remote != nil {
 		for _, key := range []string{"cli", "cliVersion", "cliSHA256", "args"} {
 			delete(plan, key)
@@ -76,6 +82,9 @@ func prepareOfficialCapture(ctx context.Context, run lifecycle.RecordContext, co
 				return nil, err
 			}
 		}
+	}
+	if err := prepareAntigravityAuthentication(ctx, plan, execution, run.Connection(), run.Connection() == "main", openAntigravityLoginTerminal); err != nil {
+		return nil, err
 	}
 	if plan["driverProfile"] == "existing-children" && plan["historySeed"] == nil && !corpus.SelfSeededChildren(plan) {
 		if fixture.HistorySeed == "" {

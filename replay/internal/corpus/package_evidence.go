@@ -60,6 +60,9 @@ func validatePackageBusiness(root, kind, id string, envelope tool.Object) error 
 	if err := ValidatePiExtensionPlan(plan); err != nil {
 		return err
 	}
+	if err := ValidateAntigravityAuthMode(plan); err != nil {
+		return err
+	}
 	validSDK := RecordedSDKIdentity(provider, caseID, sdk)
 	if report["status"] != "passed" || report["branchStatus"] != "passed" || report["captureStatus"] != "complete" || len(tool.Array(report["gaps"])) != 0 || report["provider"] != plan["provider"] || report["caseId"] != plan["caseId"] || report["storyId"] != story || outcome["status"] != "passed" || !validSDK || !SDKOutcomeMatches(sdk, outcome) || !PiAdmissionSDKIdentity(plan, sdk) {
 		return errors.New("official SDK business evidence is absent, failed or untriggered")
@@ -218,6 +221,9 @@ func validatePackageMockReceipt(root, executionID, connectionID string, material
 	if err := tool.ReadJSON(filepath.Join(root, "material", "plan.json"), &plan); err != nil {
 		return err
 	}
+	if err := ValidateAntigravityAuthMode(plan); err != nil {
+		return err
+	}
 	frames := len(bytes.Split(bytes.TrimSuffix(data, []byte{'\n'}), []byte{'\n'}))
 	if len(data) == 0 || receipt["schemaVersion"] != float64(2) || receipt["version"] != float64(1) || receipt["recordingSHA256"] != tool.DigestBytes(data) || receipt["recording"] != "material" || receipt["provider"] != plan["provider"] || receipt["frames"] != float64(frames) || receipt["planSHA256"] != material.PlanSHA256 || receipt["status"] != "passed" || receipt["fullConsumption"] != true || receipt["clientEOF"] != true || receipt["cleanupComplete"] != true || receipt["nativeLaunched"] != false || receipt["exitCode"] != float64(0) || receipt["error"] != nil || process["schemaVersion"] != float64(1) || process["executionId"] != executionID || process["connectionId"] != connectionID || process["status"] != "passed" || process["exitCode"] != float64(0) {
 		return errors.New("mock receipt does not prove complete ordinary replay")
@@ -249,6 +255,9 @@ func validatePackageMockIsolation(root, executionID string, material Material, d
 	if prepared["schemaVersion"] != float64(3) || prepared["fixtureId"] != declaration["fixtureId"] || prepared["executionId"] != executionID || prepared["materialId"] != material.ID || prepared["command"] != "mock" || prepared["provider"] != plan["provider"] || prepared["sourcePlanSHA256"] != material.SourcePlanSHA256 || prepared["planSHA256"] != material.PlanSHA256 || prepared["manifestSHA256"] != material.ManifestSHA256 || !reflect.DeepEqual(prepared["args"], declaration["nativeArgs"]) || !reflect.DeepEqual(prepared["limits"], declaration["limits"]) {
 		return errors.New("mock prepared-plan identity differs")
 	}
+	if err := ValidateAntigravityAuthBinding(plan, prepared, isolation); err != nil {
+		return err
+	}
 	for key, isolationKey := range map[string]string{"project": "protocolCwd", "home": "home", "config": "config", "tmp": "tmp"} {
 		if prepared[key] != isolation[isolationKey] {
 			return errors.New("mock prepared-plan environment differs")
@@ -257,7 +266,7 @@ func validatePackageMockIsolation(root, executionID string, material Material, d
 	if prepared["root"] != filepath.Dir(tool.Str(isolation["workspace"])) {
 		return errors.New("mock prepared-plan overlay differs")
 	}
-	for _, name := range []string{"caseId", "storyId", "driverProfile", "model", "reasoningEffort"} {
+	for _, name := range []string{"caseId", "storyId", "driverProfile", "model", "reasoningEffort", "authMode"} {
 		if !reflect.DeepEqual(prepared[name], plan[name]) {
 			return errors.New("mock prepared-plan selection differs")
 		}
@@ -350,6 +359,12 @@ func validatePackagePreparation(root, executionID string, material Material) err
 	}
 	if isolation["schemaVersion"] != float64(3) || prepared["schemaVersion"] != float64(3) || isolation["method"] != "native-preparation" || isolation["policy"] != "personal-skills-v1" || isolation["executionId"] != executionID || prepared["executionId"] != executionID || isolation["materialId"] != material.ID || isolation["planSHA256"] != material.PlanSHA256 || isolation["sourcePlanSHA256"] != material.SourcePlanSHA256 || prepared["sourcePlanSHA256"] != material.SourcePlanSHA256 || isolation["manifestSHA256"] != material.ManifestSHA256 || isolation["fixtureId"] != material.OfficialOrigin.FixtureID || prepared["fixtureId"] != material.OfficialOrigin.FixtureID {
 		return errors.New("native preparation identity differs")
+	}
+	if err := ValidateAntigravityAuthBinding(plan, prepared, isolation); err != nil {
+		return err
+	}
+	if err := ValidateAntigravityAuthentication(root, plan); err != nil {
+		return err
 	}
 	for name, file := range map[string]string{"execution": "execution.json", "preparedPlan": "prepared-plan.json"} {
 		ref := tool.Obj(isolation[name])

@@ -2,7 +2,9 @@ package simulate
 
 import (
 	"encoding/json"
+	"slices"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -48,6 +50,32 @@ func checkExecutionFailure(t *testing.T) {
 		}
 		return trace, rows
 	}
+	t.Run("split Read", func(t *testing.T) {
+		trace, rows := fixture()
+		thinking := `{"type":"assistant","uuid":"thinking","session_id":"s","user_message_uuid":"input","message":{"id":"msg","role":"assistant","content":[{"type":"thinking","thinking":"read"}]}}`
+		var first claudeBehaviorFrame
+		first.Ordinal = 3
+		first.Direction = "s2c"
+		require.NoError(t, json.Unmarshal([]byte(thinking), &first.Wire))
+		call := &trace.main[2].Wire
+		call.Submission = ""
+		call.Message.ID = "msg"
+		trace.main = slices.Insert(trace.main, 2, first)
+		event := rows[3].Event
+		event.Native.Raw = json.RawMessage(strings.Replace(native[2], `"user_message_uuid":"input","message":{`, `"message":{"id":"msg",`, 1))
+		meta := event.Meta["claude"].(map[string]any)
+		delete(meta, "userMessageUuid")
+		rows = slices.Insert(rows, 3, failureDelivery{Connection: "main", Kind: "execution-failure", Event: &agent.Event{SessionID: "s", EventID: "thinking", Native: &agent.NativeEvent{AgentType: "claude", Raw: json.RawMessage(thinking)}}})
+		require.True(t, trace.matchesFailure(rows))
+		meta["userMessageUuid"] = "other"
+		require.False(t, trace.matchesFailure(rows))
+		delete(meta, "userMessageUuid")
+		trace.main[3].Wire.Message.ID = "other"
+		require.False(t, trace.matchesFailure(rows))
+		trace.main[3].Wire.Message.ID = "msg"
+		trace.main[2].Wire.Submission = "conflict"
+		require.False(t, trace.matchesFailure(rows))
+	})
 	trace, rows := fixture()
 	require.True(t, trace.matchesFailure(rows))
 	// The usage projection may own the raw result before the SDK error.

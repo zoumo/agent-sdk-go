@@ -121,25 +121,30 @@ func (o *observations) observeAgent(selected replay.BehaviorSelection, dir strin
 				start = event.EventID
 				session = event.SessionID
 			}
-			if v.State != agent.StateIdle || event.SessionID != session || start == "" {
+			if v.State != agent.StateIdle || event.SessionID != session || (start == "" && message == "") {
 				continue
 			}
-			if selected.Case == "session.interrupt-after-progress" && v.Error != nil && v.Error.Message != "" && (v.StopReason == "failed" || v.StopReason == "error") {
+			if selected.Case == "session.interrupt-after-progress" && start != "" && v.Error != nil && v.Error.Message != "" && (v.StopReason == "failed" || v.StopReason == "error") {
 				o.add("execution-failure", "sdk/deliveries.jsonl#eventId="+event.EventID)
 				return nil
 			}
 			if selected.Case == "session.resume-with-context" && message != "" && v.Error == nil && failed == "" {
-				o.add("execution-start", "sdk/deliveries.jsonl#eventId="+start)
+				if start != "" {
+					o.add("execution-start", "sdk/deliveries.jsonl#eventId="+start)
+				}
 				o.add("agent-message", "sdk/deliveries.jsonl#eventId="+message)
 				o.add("execution-end", "sdk/deliveries.jsonl#eventId="+event.EventID)
 				return nil
 			}
-			start, message, failed = "", "", ""
+			start, message, failed, session = "", "", "", ""
 		case agent.SessionErrorPayload:
 			if event.SessionID == session && v.Message != "" {
 				failed = event.EventID
 			}
 		case agent.AgentMessage:
+			if session == "" && selected.Provider == "antigravity" {
+				session = event.SessionID
+			}
 			if event.SessionID == session && strings.TrimSpace(behaviorText(v.Content)) == "marble-river-617" {
 				message = event.EventID
 			}

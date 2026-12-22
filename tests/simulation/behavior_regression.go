@@ -637,7 +637,7 @@ func (t nativeTrace) childTiming(o *observations, parents map[string]string, bac
 			starts[id] = r
 		case "turn/completed":
 			completed := codexObject(r.params()["turn"])
-			if completed["status"] == "completed" && r.params()["threadId"] == thread && completed["id"] == turn && turn != "" {
+			if completed["status"] == "completed" {
 				ends[id] = r
 			}
 		case "system":

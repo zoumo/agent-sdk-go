@@ -23,6 +23,7 @@ import (
 const AdmissionResumePeerEnv = "SDK_SIMULATION_CLAUDE_RESUME_PEER"
 
 type admissionResumePeer struct {
+	MCP                                         *admissionMCPPeer
 	Fixture, ExecutionID, SessionID, Completion string
 	RecordedVersion, ProbeVersion               string
 	Workspace, Config, AppendInstruction        string
@@ -206,6 +207,9 @@ func RunAdmissionResumePeer(ctx context.Context, value string, args []string, st
 	var peer admissionResumePeer
 	if err := json.Unmarshal([]byte(value), &peer); err != nil {
 		return err
+	}
+	if peer.MCP != nil {
+		return peer.MCP.run(args, stdin, stdout)
 	}
 	if !claude.SupportsSessionDataVersion(peer.RecordedVersion) {
 		return fmt.Errorf("claude: Replay resume recorded version %q is unsupported", peer.RecordedVersion)

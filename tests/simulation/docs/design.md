@@ -153,11 +153,17 @@ Cleanup uses a separate bounded context and removes every successful prepared
 fixture, including after export/projection failure, business failure and
 cancellation. Missing, corrupt or mismatched evidence fails closed.
 
-The gate expands the [admission manifest](../../../replay/data/behavior/admission-v1.1.json)
+The gate expands the [admission manifest](../../../replay/data/behavior/admission-v2.json)
 into required provider, behavior, and variant combinations. The catalog supplies
 the binding and assertions for every combination. A missing capture leaves an
 unverified row. An unmet admission assertion produces a blocker with the
 provider, behavior, variant, assertion ID, and reason.
+
+The [regression policy](../commitments.json) preserves commitments independently
+of the current bindings and available recordings. Removing a committed binding
+or assertion invalidates the matrix. Moving a committed item out of admission
+moves its checks to the regression verdict. Both verdicts use the same replay,
+cleanup and per-execution assertion checks.
 
 When a live binding has an adopted builtin material, the gate checks the
 descriptor, plan, manifest, and recording hashes against the builtin snapshot.

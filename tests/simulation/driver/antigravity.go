@@ -182,7 +182,10 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 		return mcpScenario.run(ctx, session, stream, out, root, plan.Prompts)
 	}
 	if plan.CaseID == "SDK-CASE-012" {
-		return antigravityHeldFileApprovalTurn(ctx, session, stream, out, plan.Project, plan.Prompts[0])
+		if err := antigravityHeldFileApprovalTurn(ctx, session, stream, out, plan.Project, plan.Prompts[0]); err != nil {
+			return err
+		}
+		return writeAntigravityChecks(out, "pending-event", "pending-control", "completion")
 	}
 	for index, expected := range want {
 		resume := (plan.CaseID == "SDK-CASE-001" && index == 2) ||
@@ -249,6 +252,14 @@ func observeAntigravityTurn(out io.Writer, caseID string, turn int) error {
 		case 1:
 			return writeAntigravityChecks(out, "second-result")
 		}
+	case "SDK-CASE-002", "SDK-CASE-003":
+		return writeAntigravityChecks(out, "native-content", "content-result")
+	case "SDK-CASE-004":
+		return writeAntigravityChecks(out, "blocks", "text-instruction", "attachment-results")
+	case "SDK-CASE-013", "SDK-CASE-014":
+		return writeAntigravityChecks(out, "native-question", "answer", "result")
+	case "SDK-CASE-015":
+		return writeAntigravityChecks(out, "question", "answer", "result")
 	case "SDK-CASE-008", "SDK-CASE-009":
 		return writeAntigravityChecks(out, "request", "decision", "side-effect")
 	case "SDK-CASE-030":
@@ -344,6 +355,11 @@ func antigravityTurn(
 		}
 		if err := fileApproval.observe(event.Payload); err != nil {
 			return err
+		}
+		if caseID == "SDK-CASE-044" || caseID == "SDK-CASE-030" {
+			if err := json.NewEncoder(out).Encode(event); err != nil {
+				return err
+			}
 		}
 		switch payload := event.Payload.(type) {
 		case agent.MessageChunk:

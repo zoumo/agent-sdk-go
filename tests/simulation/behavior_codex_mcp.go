@@ -26,10 +26,14 @@ func observeCodexBehavior(selected replay.BehaviorSelection, run runResult) ([]r
 		return nil, err
 	}
 	defer file.Close()
-	return readMCPAssertions(file, run.RunID)
+	var plan struct{ Prompts []string }
+	if err := readJSON(filepath.Join(run.Output, "sdk", "plan.json"), &plan); err != nil {
+		return nil, err
+	}
+	return readMCPAssertions(file, run.RunID, strings.Join(plan.Prompts, "\n"))
 }
 
-func readMCPAssertions(events io.Reader, executionID string) ([]replay.BehaviorAssertion, error) {
+func readMCPAssertions(events io.Reader, executionID, user string) ([]replay.BehaviorAssertion, error) {
 	var assertions []replay.BehaviorAssertion
 	observe := func(id, eventID string) {
 		assertions = append(assertions, replay.BehaviorAssertion{
@@ -37,7 +41,7 @@ func readMCPAssertions(events io.Reader, executionID string) ([]replay.BehaviorA
 		})
 	}
 	decoder := json.NewDecoder(events)
-	var user, call, token, sessionID, turnID string
+	var call, token, sessionID, turnID string
 	for {
 		var event agent.Event
 		if err := decoder.Decode(&event); err != nil {
@@ -51,8 +55,8 @@ func readMCPAssertions(events io.Reader, executionID string) ([]replay.BehaviorA
 		if event.EventID == "" || event.SessionID == "" || turn == "" {
 			continue
 		}
-		if message, ok := event.Payload.(agent.UserMessage); ok && sessionID == "" {
-			user, sessionID, turnID = behaviorText(message.Content), event.SessionID, turn
+		if tool, ok := event.Payload.(agent.ToolCallPayload); ok && tool.Provider == "mcp:admission_fixture" && tool.ToolName == "replay_token" && sessionID == "" {
+			sessionID, turnID = event.SessionID, turn
 		}
 		if event.SessionID != sessionID || turn != turnID {
 			continue

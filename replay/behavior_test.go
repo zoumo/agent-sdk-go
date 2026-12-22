@@ -80,7 +80,7 @@ func TestBehaviorCatalog(t *testing.T) {
 	} {
 		assert.Equal(t, keys, legacy[id], "%s", id)
 	}
-	raw, err := os.ReadFile("data/behavior/admission-v1.1.json")
+	raw, err := os.ReadFile("data/behavior/admission-v2.json")
 	require.NoError(t, err)
 	var policy struct {
 		Requirements []struct {

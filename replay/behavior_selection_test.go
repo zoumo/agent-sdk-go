@@ -25,10 +25,14 @@ func TestResolveBehaviorSelection(t *testing.T) {
 	require.Equal(t, "live-selected-path", stdio.Binding.Mode)
 	require.Equal(t, "SDK-CASE-046", stdio.Binding.MaterialID)
 	require.Equal(t, "official-sdk", stdio.Binding.BaselineMaterial.Qualification.Method)
-	require.Len(t, stdio.Assertions, 3)
 	http, err := replay.ResolveBehavior("codex", "tools.call-external-mcp", "streamable-http")
 	require.NoError(t, err)
 	require.Equal(t, "SDK-CASE-047", http.Binding.MaterialID)
+	for _, selection := range []replay.BehaviorSelection{stdio, http} {
+		for _, id := range []string{"tool-call", "tool-result", "execution-result", "native-lifecycle"} {
+			require.NotEmpty(t, selection.Assertions[id], "%s/%s", selection.Variant, id)
+		}
+	}
 	require.NotEqual(t, stdio.Binding.BaselineMaterial.RecordingSHA256, http.Binding.BaselineMaterial.RecordingSHA256)
 	for _, scenario := range []struct{ selector, variant, message string }{
 		{"tools.call-external-mcp", "", "tools.call-external-mcp[stdio], tools.call-external-mcp[streamable-http]"},
@@ -70,7 +74,7 @@ func TestBehaviorEvidenceRequiresCompleteMatchingExecution(t *testing.T) {
 	incomplete.Complete = false
 	require.ErrorContains(t, incomplete.Check(selected, revision, material), "no complete execution")
 	incomplete = current
-	incomplete.Assertions = incomplete.Assertions[:2]
+	incomplete.Assertions = incomplete.Assertions[:len(current.Assertions)-1]
 	require.ErrorContains(t, incomplete.Check(selected, revision, material), "lacks required assertions")
 	current.Assertions[0].ExecutionID = "other-execution"
 	require.ErrorContains(t, current.Check(selected, revision, material), "unrelated assertion")

@@ -18,7 +18,7 @@ func TestAntigravityImportedMaterialPreservesProtocolCwd(t *testing.T) {
 	fixture, err := replay.Prepare(replay.PrepareOptions{
 		FixtureDir: filepath.Join(root, "builtin"),
 		Agent:      "antigravity",
-		Case:       "SDK-CASE-001",
+		Case:       "conversation.follow-up",
 	})
 	require.NoError(t, err)
 	export := filepath.Join(root, "export")
@@ -43,7 +43,7 @@ func TestPortableExportBindsManifestAndHistory(t *testing.T) {
 		t.Run(mutation, func(t *testing.T) {
 			root := t.TempDir()
 			session, err := prepareSession(t.Context(), tool,
-				sourceSelection{Provider: "claude", Case: "SDK-CASE-033"},
+				builtinSelection(t, "claude", "history.discover-session-metadata"),
 				filepath.Join(root, "session"), "preserve")
 			require.NoError(t, err)
 			t.Cleanup(func() { require.NoError(t, cleanupPreparedSession(session.Dir)) })
@@ -115,4 +115,11 @@ func TestAssertionReportFallsBackToExportReport(t *testing.T) {
 			require.Equal(t, "report.json", source)
 		})
 	}
+}
+
+func builtinSelection(t *testing.T, provider, key string) sourceSelection {
+	t.Helper()
+	selected, err := replay.ResolveBehavior(provider, key, "")
+	require.NoError(t, err)
+	return sourceSelection{Provider: provider, Behavior: &selected}
 }

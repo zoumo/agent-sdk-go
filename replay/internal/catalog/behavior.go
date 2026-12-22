@@ -122,7 +122,7 @@ type BehaviorSnapshot struct {
 	Admission                      Admission  `json:"-"`
 }
 
-const AdmissionFile = "admission-v1.1.json"
+const AdmissionFile = "admission-v2.json"
 
 type admissionManifest struct {
 	SchemaVersion   int    `json:"schemaVersion"`

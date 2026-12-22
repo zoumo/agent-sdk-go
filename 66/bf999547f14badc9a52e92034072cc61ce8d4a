@@ -1,0 +1,33 @@
+replay/internal/official/behavior_codex_test.go
+  s_4e72fdb1eed21f::t_0ba024ea4d48dc 1-57
+replay/internal/official/behavior_codex.go
+  s_a00eb3377918e1::t_b87432ef2801b6 36-40,93-126
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "66bf999547f14badc9a52e92034072cc61ce8d4a",
+  "prompts": {},
+  "sessions": {
+    "s_4e72fdb1eed21f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cd9-e068-7210-940f-ae4132a03c08",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_a00eb3377918e1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29ce8-bf00-7850-8335-c0a02249d0b0",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_0ba024ea4d48dc": 3,
+    "t_31e52ec213f280": 3
+  }
+}

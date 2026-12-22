@@ -1,11 +1,13 @@
 package simulate
 
 import (
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
-	"slices"
+
 	"strings"
 
 	"github.com/zoumo/agent-sdk-go/replay"
@@ -119,7 +121,7 @@ func (t nativeTrace) terminal(after int) (nativeRecord, string) {
 				return r, answer
 			}
 		case "result":
-			if r.Wire["is_error"] == false && r.Wire["num_turns"] != float64(0) && r.Wire["session_id"] == session {
+			if r.Direction == "s2c" && session != "" && r.Wire["is_error"] == false && r.Wire["num_turns"] != float64(0) && r.Wire["session_id"] == session {
 				return r, codexString(r.Wire["result"])
 			}
 		}
@@ -137,7 +139,12 @@ func (o *observations) regression(selected replay.BehaviorSelection, run runResu
 	claude := selected.Provider == "claude"
 	input := trace.find("turn/start", 0)
 	if claude {
-		input = trace.find("user", 0)
+		for _, r := range trace {
+			if r.method() == "user" && r.Direction == "c2s" && r.Wire["parent_tool_use_id"] == nil {
+				input = r
+				break
+			}
+		}
 	}
 	terminal, answer := trace.terminal(input.Ordinal)
 	switch selected.Case {
@@ -149,21 +156,42 @@ func (o *observations) regression(selected replay.BehaviorSelection, run runResu
 		if len(blocks) < 2 || codexObject(blocks[0])["type"] != "text" || codexObject(blocks[1])["type"] != "image" {
 			break
 		}
-		image := codexObject(blocks[1])
-		if codexString(image["url"]) == "" && codexString(codexObject(image["source"])["data"]) == "" {
+		if input.Direction != "c2s" || codexString(codexObject(blocks[0])["text"]) == "" {
 			break
 		}
-		if selected.Case == "conversation.read-attachment" {
-			o.frames("native-content", input)
-			if strings.EqualFold(strings.TrimSpace(answer), "blue") {
-				o.frames("content-result", input, terminal)
+		image := codexObject(blocks[1])
+		encoded, ok := strings.CutPrefix(codexString(image["url"]), "data:image/png;base64,")
+		if claude {
+			source := codexObject(image["source"])
+			encoded = codexString(source["data"])
+			ok = source["type"] == "base64" && source["media_type"] == "image/png"
+		}
+		data, err := base64.StdEncoding.DecodeString(encoded)
+		if !ok || err != nil || len(data) == 0 {
+			break
+		}
+		mixed := selected.Case == "conversation.follow-mixed-input"
+		if mixed {
+			if len(blocks) != 3 || codexObject(blocks[2])["type"] != "text" || codexString(codexObject(blocks[2])["text"]) == "" {
+				break
 			}
-		} else if len(blocks) == 3 && codexObject(blocks[2])["type"] == "text" {
 			o.frames("blocks", input)
-			if strings.EqualFold(strings.TrimSpace(answer), "blue") {
-				o.frames("text-instruction", input, terminal)
-				o.frames("attachment-results", input, terminal)
-			}
+		} else if len(blocks) == 2 {
+			o.frames("native-content", input)
+		} else {
+			break
+		}
+		// The original blue PNG is identical across both captures.
+		if fmt.Sprintf("%x", sha256.Sum256(data)) != "1a437fcc10528d50d82eab290a588c5cc0d94255e0da66bfd842f0e82d23122b" || !strings.EqualFold(strings.TrimSpace(answer), "blue") {
+			break
+		}
+		if !mixed {
+			o.frames("content-result", input, terminal)
+			break
+		}
+		o.frames("attachment-results", input, terminal)
+		if codexObject(blocks[0])["text"] == "Reply with only the dominant color name of the supplied image. Do not use tools." && codexObject(blocks[2])["text"] == "This final text block belongs to the same mixed input." {
+			o.frames("text-instruction", input, terminal)
 		}
 	case "decision.answer-question", "decision.answer-multiple-questions":
 		trace.questions(o, selected, claude)
@@ -175,7 +203,8 @@ func (o *observations) regression(selected replay.BehaviorSelection, run runResu
 		req := trace.find("mcpServer/elicitation/request", 0)
 		reply := trace.reply(req)
 		thread := codexString(req.params()["threadId"])
-		if thread == "" || req.params()["serverName"] != "approval_fixture" || (thread == input.params()["threadId"]) != (selected.Variant == "root") {
+		meta := codexObject(req.params()["_meta"])
+		if meta["codex_approval_kind"] != "mcp_tool_call" || meta["tool_name"] != "token" || thread == "" || req.params()["serverName"] != "approval_fixture" || (thread == input.params()["threadId"]) != (selected.Variant == "root") {
 			break
 		}
 		o.frames("origin", input, req)
@@ -186,9 +215,16 @@ func (o *observations) regression(selected replay.BehaviorSelection, run runResu
 					continue
 				}
 				item := codexObject(r.params()["item"])
-				if item["type"] == "mcpToolCall" && item["server"] == "approval_fixture" && item["status"] == "completed" {
+				if item["type"] == "mcpToolCall" && item["server"] == "approval_fixture" && item["tool"] == "token" && item["status"] == "completed" {
+					var start nativeRecord
+					for _, candidate := range trace {
+						other := codexObject(candidate.params()["item"])
+						if candidate.Ordinal < r.Ordinal && candidate.method() == "item/started" && candidate.params()["threadId"] == thread && candidate.params()["turnId"] == req.params()["turnId"] && other["id"] == item["id"] && other["tool"] == "token" && other["server"] == "approval_fixture" {
+							start = candidate
+						}
+					}
 					end, _ := trace.terminal(r.Ordinal)
-					o.frames("result", req, r, end)
+					o.frames("result", req, reply, start, r, end)
 					break
 				}
 			}
@@ -211,10 +247,23 @@ func (o *observations) regression(selected replay.BehaviorSelection, run runResu
 			}
 			reply := trace.reply(req)
 			o.frames("native-request", req)
-			if reply.response()["success"] == true || codexObject(reply.response()["mcp_response"])["result"] != nil {
+			content := codexArray(reply.response()["contentItems"])
+			want := "17\n25\n"
+			if claude {
+				mcp := codexObject(reply.response()["mcp_response"])
+				if mcp["id"] != codexObject(req.params()["message"])["id"] {
+					break
+				}
+				content = codexArray(codexObject(mcp["result"])["content"])
+				want = "7\n11\n"
+			} else if reply.response()["success"] != true {
+				break
+			}
+			if len(content) == 1 && codexObject(content[0])["text"] == want {
 				o.frames("answer", req, reply)
-				if terminal.Ordinal > reply.Ordinal && answer != "" {
-					o.frames("outcome", reply, terminal)
+				numbers := strings.Fields(want)
+				if terminal.Ordinal > reply.Ordinal && strings.Contains(answer, numbers[0]) && strings.Contains(answer, numbers[1]) {
+					o.frames("outcome", req, reply, terminal)
 				}
 			}
 			break
@@ -243,7 +292,27 @@ func (o *observations) regression(selected replay.BehaviorSelection, run runResu
 				continue
 			}
 			next := trace.find(input.method(), r.Ordinal)
-			if next.Ordinal == 0 {
+			if next.Ordinal == 0 || next.Direction != "c2s" || next.Ordinal <= terminal.Ordinal || input.Ordinal == 0 || terminal.Ordinal == 0 {
+				continue
+			}
+			ack := trace.reply(r)
+			if !claude && ack.Ordinal == 0 && r.params()["threadId"] == input.params()["threadId"] && r.Ordinal > input.Ordinal && r.Ordinal < terminal.Ordinal && selected.Case == "conversation.inject-context-during-execution" {
+				for _, rejected := range trace {
+					if rejected.Direction == "s2c" && rejected.Ordinal > r.Ordinal && rejected.Ordinal < terminal.Ordinal && r.Wire["id"] != nil && rejected.Wire["id"] == r.Wire["id"] && codexString(codexObject(rejected.Wire["error"])["message"]) != "" {
+						o.frames("handling", input, r, rejected, terminal)
+						return nil
+					}
+				}
+			}
+			query, _ := json.Marshal(next.Wire)
+			if strings.Contains(string(query), code) {
+				continue
+			}
+			if claude {
+				if r.Wire["shouldQuery"] != false || next.Wire["shouldQuery"] != true || r.Wire["session_id"] != input.Wire["session_id"] || next.Wire["session_id"] != r.Wire["session_id"] {
+					continue
+				}
+			} else if ack.Ordinal == 0 || ack.Ordinal >= next.Ordinal || r.params()["threadId"] != input.params()["threadId"] || next.params()["threadId"] != r.params()["threadId"] {
 				continue
 			}
 			if selected.Case == "conversation.inject-context-while-idle" {
@@ -251,10 +320,14 @@ func (o *observations) regression(selected replay.BehaviorSelection, run runResu
 					o.frames("context-only", terminal, r, next)
 				}
 			} else if input.Ordinal < r.Ordinal && r.Ordinal < terminal.Ordinal {
-				o.frames("handling", input, r, terminal)
+				if claude {
+					o.frames("handling", input, r, terminal)
+				} else {
+					o.frames("handling", input, r, ack, terminal)
+				}
 			}
 			end, result := trace.terminal(next.Ordinal)
-			if strings.Contains(result, code) {
+			if strings.TrimSpace(result) == code {
 				o.frames("later-use", r, next, end)
 			}
 			break
@@ -303,26 +376,55 @@ func (t nativeTrace) questions(o *observations, s replay.BehaviorSelection, clau
 		return
 	}
 	o.frames(id, request)
+	if len(answers) != want || request.Direction != "s2c" || reply.Direction != "c2s" {
+		return
+	}
+	if claude && (reply.response()["behavior"] != "allow" || reply.response()["toolUseID"] != request.params()["tool_use_id"]) {
+		return
+	}
 	seen := map[string]bool{}
+	counts := map[string]int{}
 	for _, q := range questions {
-		key := codexString(codexObject(q)[field])
-		if key == "" || seen[key] || answers[key] == nil {
+		question := codexObject(q)
+		key := codexString(question[field])
+		if key == "" || seen[key] {
 			return
 		}
 		seen[key] = true
-	}
-	if len(answers) != want {
-		return
-	}
-	answer, _ := json.Marshal(answers)
-	if (s.Variant == "free-text") != strings.Contains(string(answer), "SYNTHETIC_FREE_TEXT") {
-		return
+		value := codexString(answers[key])
+		if !claude {
+			choices := codexArray(codexObject(answers[key])["answers"])
+			if len(choices) != 1 {
+				return
+			}
+			value = codexString(choices[0])
+		}
+		if value == "" {
+			return
+		}
+		if s.Variant == "free-text" {
+			if value != "SYNTHETIC_FREE_TEXT" || (!claude && question["isOther"] != true) {
+				return
+			}
+		} else {
+			options := codexArray(question["options"])
+			if len(options) == 0 || codexObject(options[0])["label"] != value {
+				return
+			}
+		}
+		counts[value]++
 	}
 	o.frames("answer", request, reply)
-	end, text := t.terminal(reply.Ordinal)
-	if text != "" {
-		o.frames("result", reply, end)
+	end, text := t.terminal(request.Ordinal)
+	if end.Ordinal <= reply.Ordinal {
+		return
 	}
+	for value, n := range counts {
+		if strings.Count(text, value) < n {
+			return
+		}
+	}
+	o.frames("result", request, reply, end)
 }
 
 func (t nativeTrace) permissions(o *observations, s replay.BehaviorSelection) {
@@ -336,7 +438,7 @@ func (t nativeTrace) permissions(o *observations, s replay.BehaviorSelection) {
 			continue
 		}
 		for _, end := range t {
-			if end.Ordinal <= reply.Ordinal || end.method() != "turn/completed" || end.params()["threadId"] != req.params()["threadId"] || codexObject(end.params()["turn"])["id"] != req.params()["turnId"] {
+			if codexObject(end.params()["turn"])["status"] != "completed" || end.Ordinal <= reply.Ordinal || end.method() != "turn/completed" || end.params()["threadId"] != req.params()["threadId"] || codexObject(end.params()["turn"])["id"] != req.params()["turnId"] {
 				continue
 			}
 			if s.Case == "decision.deny-extra-permissions" {
@@ -368,31 +470,95 @@ func (t nativeTrace) elicitation(o *observations, s replay.BehaviorSelection, cl
 		if p["mode"] != s.Variant || schema["type"] != "object" || p["message"] != "SYNTHETIC form "+action {
 			continue
 		}
+		if req.Direction != "s2c" {
+			continue
+		}
 		o.frames("request", req)
+		if (!claude && p["serverName"] != "elicitation_fixture") || (claude && p["mcp_server_name"] != "elicitation_fixture") {
+			continue
+		}
+		fields := codexObject(schema["properties"])
+		required := codexArray(schema["required"])
+		if len(fields) != 1 || len(required) != 1 || required[0] != "value" || len(codexObject(fields["value"])) != 1 || codexObject(fields["value"])["type"] != "string" {
+			return
+		}
 		reply := t.reply(req)
 		decision := reply.response()
 		if decision["action"] != action {
 			return
 		}
 		if action == "accept" {
-			if codexObject(decision["content"])["value"] != "SYNTHETIC_FORM" {
+			if len(codexObject(decision["content"])) != 1 || codexObject(decision["content"])["value"] != "SYNTHETIC_FORM" {
 				return
 			}
 		} else if decision["content"] != nil {
 			return
 		}
 		o.frames("decision", req, reply)
-		for _, r := range t {
-			if r.Ordinal <= reply.Ordinal || r.Direction != "s2c" || (r.method() != "item/completed" && r.method() != "user") {
+		t.elicitationResult(o, req, reply, claude)
+		return
+	}
+}
+
+// The fixture handles three decisions during one tool call. Require the
+// individual resolution before accepting the matching tool's final receipt.
+func (t nativeTrace) elicitationResult(o *observations, req, reply nativeRecord, claude bool) {
+	var start, resolved nativeRecord
+	var id string
+	session := codexString(req.params()["threadId"])
+	for _, r := range t {
+		if r.Direction != "s2c" {
+			continue
+		}
+		var content []any
+		if claude {
+			if r.Wire["parent_tool_use_id"] != nil {
 				continue
 			}
-			raw, _ := json.Marshal(r.Wire)
-			if strings.Contains(string(raw), "SYNTHETIC_ELICITATION_SEQUENCE_DONE") {
-				end, _ := t.terminal(r.Ordinal)
-				o.frames("result", reply, r, end)
-				return
+			if r.Wire["subtype"] == "init" {
+				session = codexString(r.Wire["session_id"])
+			}
+			if session == "" || r.Wire["session_id"] != session {
+				continue
+			}
+			if r.method() == "system" && r.Wire["subtype"] == "session_state_changed" && r.Wire["state"] == "running" && r.Ordinal == reply.Ordinal+1 {
+				resolved = r
+			}
+			for _, block := range codexArray(codexObject(r.Wire["message"])["content"]) {
+				b := codexObject(block)
+				if r.Ordinal < req.Ordinal && r.method() == "assistant" && b["type"] == "tool_use" && b["name"] == "mcp__elicitation_fixture__roundtrip" {
+					id = codexString(b["id"])
+					start = r
+				}
+				if r.method() == "user" && b["type"] == "tool_result" && b["tool_use_id"] == id && b["is_error"] != true {
+					content = codexArray(b["content"])
+				}
+			}
+		} else {
+			p := r.params()
+			if session == "" || p["threadId"] != session {
+				continue
+			}
+			if r.method() == "serverRequest/resolved" && p["requestId"] == req.Wire["id"] && r.Ordinal > reply.Ordinal {
+				resolved = r
+			}
+			item := codexObject(p["item"])
+			if p["turnId"] != req.params()["turnId"] || item["type"] != "mcpToolCall" || item["server"] != "elicitation_fixture" || item["tool"] != "roundtrip" {
+				continue
+			}
+			if r.method() == "item/started" && r.Ordinal < req.Ordinal {
+				id = codexString(item["id"])
+				start = r
+			}
+			if r.method() == "item/completed" && item["id"] == id && item["status"] == "completed" && item["error"] == nil {
+				content = codexArray(codexObject(item["result"])["content"])
 			}
 		}
+		if id == "" || resolved.Ordinal == 0 || r.Ordinal <= resolved.Ordinal || len(content) != 1 || codexObject(content[0])["text"] != "SYNTHETIC_ELICITATION_SEQUENCE_DONE" {
+			continue
+		}
+		end, _ := t.terminal(r.Ordinal)
+		o.frames("result", start, req, reply, resolved, r, end)
 		return
 	}
 }
@@ -410,7 +576,14 @@ func (t nativeTrace) heldApproval(o *observations, claude bool) {
 	if pending.Ordinal == 0 || answer.Ordinal == 0 {
 		return
 	}
-	if event.Ordinal < answer.Ordinal {
+	if claude {
+		if event.Wire["subtype"] != "status" || event.Wire["permissionMode"] != update.params()["mode"] || event.Wire["session_id"] != t.find("user", 0).Wire["session_id"] && event.Wire["session_id"] != t.find("result", 0).Wire["session_id"] {
+			return
+		}
+	} else if update.params()["threadId"] != pending.params()["threadId"] || event.params()["threadId"] != pending.params()["threadId"] || event.params()["threadName"] != update.params()["name"] {
+		return
+	}
+	if event.Ordinal > update.Ordinal && event.Ordinal < answer.Ordinal {
 		o.frames("pending-event", pending, event, answer)
 	}
 	if ack.Ordinal < answer.Ordinal {
@@ -431,7 +604,7 @@ func (t nativeTrace) configuration(o *observations, s replay.BehaviorSelection, 
 	claude := s.Provider == "claude"
 	switch s.Case {
 	case "config.select-thinking-mode":
-		if slices.Contains(plan.Args, "--max-thinking-tokens") && slices.Contains(plan.Args, "1024") {
+		if exactClaudeArg(plan.Args, "--max-thinking-tokens", "1024") {
 			for _, r := range t {
 				if r.Wire["subtype"] == "thinking_tokens" {
 					o.frames("native-mode", r)
@@ -468,7 +641,9 @@ func (t nativeTrace) configuration(o *observations, s replay.BehaviorSelection, 
 
 func (t nativeTrace) historyAndChildren(o *observations, s replay.BehaviorSelection, dir string, run runResult) error {
 	type deliveryRecord struct {
-		Observation struct {
+		Raw          string
+		Kind, Origin string
+		Observation  struct {
 			Reason, ThreadID, ParentThreadID string
 			Source                           struct {
 				AgentID string `json:"agent_id"`
@@ -505,6 +680,24 @@ func (t nativeTrace) historyAndChildren(o *observations, s replay.BehaviorSelect
 			parents[child] = parent
 		}
 	}
+	outputs := map[string]bool{}
+	for _, delivery := range deliveries {
+		if delivery.Kind != "event" || delivery.Origin != "live" {
+			continue
+		}
+		var wire map[string]any
+		if err := json.Unmarshal([]byte(delivery.Raw), &wire); err != nil {
+			return err
+		}
+		v := nativeRecord{Wire: wire}
+		item := codexObject(v.params()["item"])
+		if v.method() == "item/completed" && item["type"] == "agentMessage" && strings.TrimSpace(codexString(item["text"])) != "" {
+			outputs[codexString(v.params()["threadId"])] = true
+		}
+		if wire["subtype"] == "task_notification" && wire["status"] == "completed" && codexString(wire["summary"]) != "" {
+			outputs[codexString(wire["task_id"])] = true
+		}
+	}
 	const relation = "sdk/deliveries.jsonl#parent-confirmed"
 	const delivery = "sdk/deliveries.jsonl#event"
 	const saved = "sdk/history/runtime"
@@ -526,10 +719,15 @@ func (t nativeTrace) historyAndChildren(o *observations, s replay.BehaviorSelect
 				}
 			}
 		case "delegation.observe-parallel-children":
-			t.childTiming(o, parents, false)
+			t.childTiming(o, parents, false, outputs)
 		case "delegation.observe-background-child":
-			t.childTiming(o, parents, true)
+			t.childTiming(o, parents, true, outputs)
 			return nil
+		}
+		for id := range parents {
+			if !outputs[id] {
+				return nil
+			}
 		}
 		o.add("delivery", delivery)
 	case "delegation.select-detail-delivery":
@@ -568,7 +766,21 @@ func (t nativeTrace) historyAndChildren(o *observations, s replay.BehaviorSelect
 			}
 		}
 		o.frames("root-model", root)
-		o.frames("child-model", root, child)
+		if s.Provider == "claude" {
+			o.frames("child-model", root, child)
+			break
+		}
+		if child.Ordinal == 0 {
+			break
+		}
+		for _, r := range t {
+			th := codexObject(r.params()["thread"])
+			if r.method() == "thread/started" && parents[codexString(th["id"])] == child.params()["threadId"] && codexString(th["model"]) != "" {
+				o.frames("child-model", root, child, r)
+				return nil
+			}
+		}
+		o.add("child-model", fmt.Sprintf("sdk/raw/raw.jsonl#ordinals=%d,%d; spawn model requested, child execution model unknown", root.Ordinal, child.Ordinal))
 	case "history.discover-existing-child":
 		if len(parents) > 0 {
 			if _, err := os.Stat(filepath.Join(dir, "history", "seed")); err != nil {
@@ -586,8 +798,27 @@ func (t nativeTrace) historyAndChildren(o *observations, s replay.BehaviorSelect
 		}
 		if s.Provider == "codex" {
 			list := t.find("thread/list", 0)
+			if s.Case == "history.read-saved-child" {
+				list = t.find("thread/list", t.reply(list).Ordinal)
+			}
 			read := t.find("thread/read", list.Ordinal)
-			if t.reply(list).Ordinal == 0 || t.reply(read).Ordinal == 0 {
+			id := codexString(read.params()["threadId"])
+			found := false
+			for _, entry := range codexArray(t.reply(list).response()["data"]) {
+				if codexObject(entry)["id"] == id {
+					found = true
+				}
+			}
+			if id == "" || !found || codexObject(t.reply(read).response()["thread"])["id"] != id || t.reply(list).Ordinal >= read.Ordinal {
+				break
+			}
+			if s.Case == "history.read-saved-child" {
+				full := t.find("thread/read", t.reply(read).Ordinal)
+				thread := codexObject(t.reply(full).response()["thread"])
+				if parents[id] != "" && full.params()["threadId"] == id && full.params()["includeTurns"] == true && thread["id"] == id && len(codexArray(thread["turns"])) > 0 {
+					o.frames("identity", list, t.reply(list), read, t.reply(read))
+					o.frames("content", full, t.reply(full))
+				}
 				break
 			}
 			if s.Case == "history.discover-session-metadata" {
@@ -598,9 +829,13 @@ func (t nativeTrace) historyAndChildren(o *observations, s replay.BehaviorSelect
 			if s.Case == "history.browse-saved-records" {
 				first := t.find("thread/turns/list", read.Ordinal)
 				second := t.find(first.method(), first.Ordinal)
+				cursor := codexString(t.reply(first).response()["nextCursor"])
+				if cursor == "" || first.params()["threadId"] != id || second.params()["threadId"] != id || second.params()["cursor"] != cursor || t.reply(first).Ordinal >= second.Ordinal || len(codexArray(t.reply(second).response()["data"])) == 0 {
+					break
+				}
 				o.frames("windows", first, t.reply(first), second, t.reply(second))
 				for _, r := range t {
-					if r.Ordinal >= second.Ordinal && r.method() == "thread/turns/list" && t.reply(r).response()["nextCursor"] == nil {
+					if r.Ordinal == second.Ordinal && r.method() == "thread/turns/list" && t.reply(r).response()["nextCursor"] == nil {
 						o.frames("end", r, t.reply(r))
 						break
 					}
@@ -620,59 +855,105 @@ func (t nativeTrace) historyAndChildren(o *observations, s replay.BehaviorSelect
 				o.add("content", saved+"#child")
 			}
 		case "history.browse-saved-records":
-			o.add("windows", saved+"#history-slice")
-			o.add("end", saved+"#complete")
+			var plan struct {
+				Scenario struct {
+					Parameters struct{ HistoryTarget string }
+				}
+				HistoryBindings []struct{ Role, SessionID, Source string }
+			}
+			if err := readJSON(filepath.Join(dir, "plan.json"), &plan); err != nil {
+				return err
+			}
+			if plan.Scenario.Parameters.HistoryTarget != "pagination" {
+				break
+			}
+			for _, b := range plan.HistoryBindings {
+				if b.Role == "runtime" && b.SessionID != "" && strings.HasSuffix(b.Source, ".jsonl") && filepath.IsLocal(b.Source) {
+					o.add("windows", "sdk/"+b.Source+"#history-slice(1,0),(2,1)")
+					o.add("end", "sdk/"+b.Source+"#history-slice(2,len),(1,len+1)")
+					break
+				}
+			}
 		}
 	}
 	return nil
 }
 
-func (t nativeTrace) childTiming(o *observations, parents map[string]string, background bool) {
-	starts := map[string]nativeRecord{}
-	ends := map[string]nativeRecord{}
+func (t nativeTrace) childTiming(o *observations, parents map[string]string, background bool, outputs map[string]bool) {
+	type execution struct{ session, turn string }
+	type interval struct {
+		id         string
+		start, end nativeRecord
+	}
+	starts := map[execution]nativeRecord{}
+	var intervals []interval
+	var roots []interval
 	for _, r := range t {
-		id := codexString(r.params()["threadId"])
+		if r.Direction != "s2c" {
+			continue
+		}
+		session := codexString(r.params()["threadId"])
+		turn := codexObject(r.params()["turn"])
+		id := session
+		key := execution{session, codexString(turn["id"])}
 		switch r.method() {
 		case "turn/started":
-			starts[id] = r
+			if key.turn != "" {
+				starts[key] = r
+			}
+			continue
 		case "turn/completed":
-			completed := codexObject(r.params()["turn"])
-			if completed["status"] == "completed" {
-				ends[id] = r
+			if turn["status"] != "completed" {
+				continue
 			}
 		case "system":
 			id = codexString(r.Wire["task_id"])
-			if r.Wire["subtype"] == "task_started" {
-				starts[id] = r
+			key = execution{codexString(r.Wire["session_id"]), id}
+			if parents[id] != key.session || key.session == "" {
+				continue
 			}
-			if r.Wire["subtype"] == "task_notification" && r.Wire["status"] == "completed" {
-				ends[id] = r
+			if r.Wire["subtype"] == "task_started" {
+				starts[key] = r
+			}
+			if r.Wire["subtype"] != "task_notification" || r.Wire["status"] != "completed" {
+				continue
 			}
 		case "result":
-			id = codexString(r.Wire["session_id"])
-			if r.Wire["is_error"] == false && ends[id].Ordinal == 0 {
-				ends[id] = r
+			if r.Wire["is_error"] == false && r.Wire["num_turns"] != float64(0) {
+				roots = append(roots, interval{id: codexString(r.Wire["session_id"]), end: r})
 			}
+			continue
+		default:
+			continue
+		}
+		start, ok := starts[key]
+		if !ok || start.Ordinal >= r.Ordinal {
+			continue
+		}
+		delete(starts, key)
+		pair := interval{id, start, r}
+		if parents[id] == "" {
+			roots = append(roots, pair)
+		} else {
+			intervals = append(intervals, pair)
 		}
 	}
-	for child, parent := range parents {
-		start, end := starts[child], ends[child]
-		if start.Ordinal == 0 || end.Ordinal <= start.Ordinal {
-			continue
-		}
+	for _, child := range intervals {
 		if background {
-			root := ends[parent]
-			if start.Ordinal < root.Ordinal && root.Ordinal < end.Ordinal {
-				o.frames("after-root", start, root, end)
-				o.frames("child-result", end)
-				return
+			for _, root := range roots {
+				if parents[child.id] == root.id && child.start.Ordinal < root.end.Ordinal && root.end.Ordinal < child.end.Ordinal {
+					o.frames("after-root", child.start, root.end, child.end)
+					if outputs[child.id] {
+						o.frames("child-result", child.end)
+					}
+					return
+				}
 			}
 			continue
 		}
-		for sibling, owner := range parents {
-			other := starts[sibling]
-			if owner == parent && start.Ordinal < other.Ordinal && other.Ordinal < end.Ordinal && other.Ordinal < ends[sibling].Ordinal {
-				o.frames("overlap", start, other, end, ends[sibling])
+		for _, other := range intervals {
+			if other.id != child.id && parents[child.id] == parents[other.id] && child.start.Ordinal < other.start.Ordinal && other.start.Ordinal < child.end.Ordinal {
+				o.frames("overlap", child.start, other.start, child.end, other.end)
 				return
 			}
 		}

@@ -9,6 +9,31 @@ import (
 )
 
 func TestRegressionEvidence(t *testing.T) {
+	t.Run("granted permissions survive a failed turn", func(t *testing.T) {
+		requested := map[string]any{"network": map[string]any{"enabled": true}}
+		params := map[string]any{"threadId": "root", "turnId": "target", "permissions": requested}
+		result := map[string]any{"scope": "turn", "permissions": requested}
+		turn := map[string]any{"id": "target", "status": "failed"}
+		trace := nativeTrace{
+			{1, "s2c", map[string]any{"method": "item/permissions/requestApproval", "id": 7, "params": params}},
+			{2, "c2s", map[string]any{"id": 7, "result": result}},
+			{3, "s2c", map[string]any{"method": "turn/completed", "params": map[string]any{"threadId": "root", "turn": turn}}},
+		}
+		selected := replay.BehaviorSelection{BehaviorIdentity: replay.BehaviorIdentity{BehaviorRef: replay.BehaviorRef{Case: "decision.grant-extra-permissions", Variant: "turn"}}}
+		var o observations
+		trace.permissions(&o, selected)
+		require.Len(t, o.assertions, 3)
+		require.Contains(t, o.assertions[2].Observation, "status=failed")
+		turn["id"] = "other"
+		o.assertions = nil
+		trace.permissions(&o, selected)
+		require.Len(t, o.assertions, 2)
+		result["permissions"] = map[string]any{"fileSystem": true}
+		o.assertions = nil
+		trace.permissions(&o, selected)
+		require.Len(t, o.assertions, 1)
+	})
+
 	t.Run("questions require offered values and the requesting turn", func(t *testing.T) {
 		question := map[string]any{"id": "color", "options": []any{map[string]any{"label": "Blue"}}}
 		request := map[string]any{"threadId": "root", "turnId": "one", "questions": []any{question}}

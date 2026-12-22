@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 
 	"strings"
 
@@ -429,30 +430,52 @@ func (t nativeTrace) questions(o *observations, s replay.BehaviorSelection, clau
 
 func (t nativeTrace) permissions(o *observations, s replay.BehaviorSelection) {
 	for _, req := range t {
-		if req.method() != "item/permissions/requestApproval" {
+		if req.method() != "item/permissions/requestApproval" || req.Direction != "s2c" {
 			continue
+		}
+		thread, turn := codexString(req.params()["threadId"]), codexString(req.params()["turnId"])
+		requested := map[string]any{}
+		for field, value := range codexObject(req.params()["permissions"]) {
+			if value != nil {
+				requested[field] = value
+			}
 		}
 		reply := t.reply(req)
 		granted := codexObject(reply.response()["permissions"])
-		if granted == nil {
+		if thread == "" || turn == "" || len(requested) == 0 || reply.Direction != "c2s" || granted == nil {
 			continue
 		}
-		for _, end := range t {
-			if codexObject(end.params()["turn"])["status"] != "completed" || end.Ordinal <= reply.Ordinal || end.method() != "turn/completed" || end.params()["threadId"] != req.params()["threadId"] || codexObject(end.params()["turn"])["id"] != req.params()["turnId"] {
+		assertion := "outcome"
+		if s.Case == "decision.deny-extra-permissions" {
+			if len(granted) != 0 {
 				continue
 			}
-			if s.Case == "decision.deny-extra-permissions" {
-				if len(granted) == 0 {
-					o.frames("deny", req, reply, end)
-					return
-				}
-			} else if len(granted) > 0 && reply.response()["scope"] == s.Variant {
-				o.frames("original-request", req)
-				o.frames("granted-scope", req, reply)
-				o.frames("outcome", reply, end)
+			assertion = "deny"
+		} else {
+			if reply.response()["scope"] != s.Variant {
+				continue
+			}
+			o.frames("original-request", req, reply)
+			if !reflect.DeepEqual(requested, granted) {
 				return
 			}
+			o.frames("granted-scope", req, reply)
 		}
+		for _, end := range t {
+			if end.Ordinal <= reply.Ordinal || end.Direction != "s2c" || end.method() != "turn/completed" || end.params()["threadId"] != thread {
+				continue
+			}
+			result := codexObject(end.params()["turn"])
+			if result["id"] != turn {
+				continue
+			}
+			switch result["status"] {
+			case "completed", "failed", "interrupted":
+				o.add(assertion, fmt.Sprintf("sdk/raw/raw.jsonl#status=%s&ordinals=%d,%d,%d", result["status"], req.Ordinal, reply.Ordinal, end.Ordinal))
+			}
+			return
+		}
+		return
 	}
 }
 

@@ -1,0 +1,25 @@
+replay/drivers/claude/typescript/src/admission.ts
+  s_8bf7a984566284::t_786bad16f8f894 6,98
+replay/internal/native/environment.go
+  s_8bf7a984566284::t_46faf315cb4e2e 158,468-477
+replay/internal/official/record.go
+  s_8bf7a984566284::t_f98714048e075a 132
+replay/internal/record/prepare.go
+  s_8bf7a984566284::t_6812e2aa3ca292 57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "97001697c3c671097cc41eb1f44a1ea1c7d9526a",
+  "prompts": {},
+  "sessions": {
+    "s_8bf7a984566284": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27dfb-822b-7511-a5c9-7eca6ed69d46",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

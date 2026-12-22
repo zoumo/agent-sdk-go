@@ -189,13 +189,13 @@ func TestAdmissionWaiverKeepsBaselineRealGapBlocked(t *testing.T) {
 			{ID: "execution-end", Status: "passed"},
 		}},
 	}
-	for i := 0; i < 46; i++ {
+	for i := range 46 {
 		assertions := 2
 		if i < 30 {
 			assertions = 3
 		}
 		row := coverageRow{Provider: "fixture", BehaviorRef: replay.BehaviorRef{Case: fmt.Sprintf("passed-%d", i)}, Tier: "admission", Status: "passed"}
-		for j := 0; j < assertions; j++ {
+		for range assertions {
 			row.Assertions = append(row.Assertions, coverageAssertion{ID: "assertion", Status: "passed"})
 		}
 		remained = append(remained, row)

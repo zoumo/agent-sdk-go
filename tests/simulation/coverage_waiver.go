@@ -19,8 +19,8 @@ func admissionWaiverFor(waivers []replay.BehaviorAdmissionWaiver, selection repl
 		if !validAdmissionWaiverForSelection(waiver, selection) {
 			return nil, fmt.Errorf("admission waiver for %s/%s does not match one planned assertion", waiver.Provider, waiver.BehaviorRef)
 		}
-		copy := waiver
-		matched = &copy
+		matchedWaiver := waiver
+		matched = &matchedWaiver
 	}
 	return matched, nil
 }
@@ -58,11 +58,11 @@ func applyAdmissionWaiver(row *coverageRow, waiver replay.BehaviorAdmissionWaive
 	row.ReplayVerified = false
 	row.CoverageEligible = false
 	row.MissingReason = missingReason
-	copy := waiver
+	matchedWaiver := waiver
 	assertion := &row.Assertions[0]
 	assertion.Status = "waived"
 	assertion.Reason = waiver.Reason
-	assertion.Waiver = &copy
+	assertion.Waiver = &matchedWaiver
 }
 
 func isWaivedCoverageRow(row coverageRow) bool {
@@ -86,10 +86,10 @@ func isWaivedCoverageRow(row coverageRow) bool {
 	return true
 }
 
-func (material coverageMaterial) empty() bool {
-	return material.DescriptorSHA256 == "" && material.ID == "" && material.Kind == "" && material.Action == "" &&
-		material.Provider == "" && material.CaseID == "" && material.Provenance == "" && material.PlanSHA256 == "" &&
-		material.ManifestSHA256 == "" && material.RecordingSHA256 == "" && len(material.Connections) == 0
+func (m coverageMaterial) empty() bool {
+	return m.DescriptorSHA256 == "" && m.ID == "" && m.Kind == "" && m.Action == "" &&
+		m.Provider == "" && m.CaseID == "" && m.Provenance == "" && m.PlanSHA256 == "" &&
+		m.ManifestSHA256 == "" && m.RecordingSHA256 == "" && len(m.Connections) == 0
 }
 
 func hasExpectedCoverageWaiver(row coverageRow, slot coverageSlot) bool {

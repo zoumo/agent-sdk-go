@@ -1,4 +1,4 @@
-package conformance
+package mock
 
 import (
 	"bufio"
@@ -14,13 +14,14 @@ import (
 	"golang.org/x/sys/unix"
 
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/replaytest"
+	"github.com/zoumo/agent-sdk-go/tests/replay/e2e/internal/conformance"
 )
 
 func TestMockProgressWritesLastByteAfterSplice(t *testing.T) {
 	root := t.TempDir()
-	_, _, env := IsolatedCommands(t, root, "codex")
+	_, _, env := conformance.IsolatedCommands(t, root, "codex")
 	raw := `{"ordinal":1,"direction":"s2c","epoch":1,"channel":"protocol","wire":{}}` + "\n"
-	fixture := PrepareFixture(t, env, "--recording", syntheticReplayMaterial(t, "codex", raw))
+	fixture := conformance.PrepareFixture(t, env, "--recording", conformance.SyntheticReplayMaterial(t, "codex", raw))
 	reader, writer := testutil.ProgressPipe(t)
 	fd := writer.Fd()
 	capacity, err := unix.FcntlInt(fd, unix.F_SETPIPE_SZ, os.Getpagesize())

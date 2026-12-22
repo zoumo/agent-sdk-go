@@ -15,25 +15,25 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const remoteReply = `{ "id":1, "result":{"synthetic":true,"large":9007199254740993,"exponent":1e+09} }`
+const RemoteReply = `{ "id":1, "result":{"synthetic":true,"large":9007199254740993,"exponent":1e+09} }`
 
-type controlledRemote struct {
-	server       *httptest.Server
+type ControlledRemote struct {
+	Server       *httptest.Server
 	Token        string
-	tokenFile    string
-	requests     chan string
-	disconnected chan struct{}
+	TokenFile    string
+	Requests     chan string
+	Disconnected chan struct{}
 }
 
-func NewControlledRemote(t *testing.T) *controlledRemote {
+func NewControlledRemote(t *testing.T) *ControlledRemote {
 	t.Helper()
-	r := &controlledRemote{
+	r := &ControlledRemote{
 		Token:     "synthetic-private-websocket-bearer-" + filepath.Base(t.TempDir()),
-		tokenFile: filepath.Join(t.TempDir(), "private-bearer"),
-		requests:  make(chan string, 32), disconnected: make(chan struct{}, 32),
+		TokenFile: filepath.Join(t.TempDir(), "private-bearer"),
+		Requests:  make(chan string, 32), Disconnected: make(chan struct{}, 32),
 	}
-	require.NoError(t, os.WriteFile(r.tokenFile, []byte(r.Token+"\n"), 0o600))
-	r.server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+	require.NoError(t, os.WriteFile(r.TokenFile, []byte(r.Token+"\n"), 0o600))
+	r.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		if req.URL.Path == "/health" {
 			w.WriteHeader(http.StatusNoContent)
 			return
@@ -46,7 +46,7 @@ func NewControlledRemote(t *testing.T) *controlledRemote {
 		if err != nil {
 			return
 		}
-		defer func() { _ = conn.CloseNow(); r.disconnected <- struct{}{} }()
+		defer func() { _ = conn.CloseNow(); r.Disconnected <- struct{}{} }()
 		ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
 		defer cancel()
 		for {
@@ -54,11 +54,11 @@ func NewControlledRemote(t *testing.T) *controlledRemote {
 			if err != nil {
 				return
 			}
-			r.requests <- string(data)
+			r.Requests <- string(data)
 			if kind != websocket.MessageText {
 				return
 			}
-			payload, replyKind := remoteReply, websocket.MessageText
+			payload, replyKind := RemoteReply, websocket.MessageText
 			switch req.URL.Path {
 			case "/binary":
 				replyKind = websocket.MessageBinary
@@ -83,19 +83,19 @@ func NewControlledRemote(t *testing.T) *controlledRemote {
 			}
 		}
 	}))
-	t.Cleanup(r.server.Close)
+	t.Cleanup(r.Server.Close)
 	return r
 }
 
-func (r *controlledRemote) Args(path string) []string {
-	return []string{"--url", "ws" + strings.TrimPrefix(r.server.URL, "http") + path, "--token-file", r.tokenFile}
+func (r *ControlledRemote) Args(path string) []string {
+	return []string{"--url", "ws" + strings.TrimPrefix(r.Server.URL, "http") + path, "--token-file", r.TokenFile}
 }
 
-func (r *controlledRemote) AssertAlive(t *testing.T) {
+func (r *ControlledRemote) AssertAlive(t *testing.T) {
 	t.Helper()
-	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, r.server.URL+"/health", http.NoBody)
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, r.Server.URL+"/health", http.NoBody)
 	require.NoError(t, err)
-	response, err := r.server.Client().Do(req)
+	response, err := r.Server.Client().Do(req)
 	require.NoError(t, err)
 	defer response.Body.Close()
 	require.Equal(t, http.StatusNoContent, response.StatusCode)

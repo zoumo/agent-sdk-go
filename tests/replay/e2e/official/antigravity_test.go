@@ -8,12 +8,11 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/zoumo/agent-sdk-go/tests/replay/e2e"
+	"github.com/zoumo/agent-sdk-go/tests/replay/e2e/internal/conformance"
 )
 
 func TestAntigravityOfficialRecordContinuation(t *testing.T) {
-	driver, err := filepath.Abs(filepath.Join("..", "..", "..", "..", "replay", "drivers", "antigravity", "javascript", "cli.mjs"))
-	require.NoError(t, err)
+	driver := conformance.ReplayPath(t, "drivers/antigravity/javascript/cli.mjs")
 	for _, mode := range []string{"model-rejected", "success"} {
 		t.Run(mode, func(t *testing.T) {
 			agent, drivers, env := conformance.IsolatedCommands(t, t.TempDir(), "antigravity")
@@ -31,7 +30,7 @@ func TestAntigravityOfficialRecordContinuation(t *testing.T) {
 			require.Len(t, executions, 1)
 			indexed := conformance.Obj(executions[0])
 			t.Logf("execution status=%v connections=%v", indexed["status"], indexed["connections"])
-			result := conformance.OfficialRunResult(t, fixture)
+			result := officialRunResult(t, fixture)
 			require.NoFileExists(t, filepath.Join(fixture, "official.json"))
 			require.Equal(t, true, result["cleanupComplete"])
 			require.Equal(t, indexed["id"], result["executionId"])
@@ -81,8 +80,7 @@ func TestAntigravityOfficialRecordContinuation(t *testing.T) {
 func TestAntigravityOfficialReplay(t *testing.T) {
 	_, err := exec.LookPath("node")
 	require.NoError(t, err, "the official Antigravity driver requires Node.js")
-	driver, err := filepath.Abs(filepath.Join("..", "..", "..", "..", "replay", "drivers", "antigravity", "javascript", "cli.mjs"))
-	require.NoError(t, err)
+	driver := conformance.ReplayPath(t, "drivers/antigravity/javascript/cli.mjs")
 
 	for _, caseID := range []string{
 		"SDK-CASE-001", "SDK-CASE-005", "SDK-CASE-007", "SDK-CASE-010", "SDK-CASE-011",

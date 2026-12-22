@@ -14,11 +14,9 @@ import (
 	"path/filepath"
 	"strings"
 	"syscall"
-	"testing"
 	"time"
 
 	"github.com/coder/websocket"
-	"github.com/stretchr/testify/require"
 )
 
 // This driver deliberately uses only installed process contracts. It models the
@@ -289,17 +287,6 @@ func driverAction(output, binary string, args ...string) int {
 	return -1
 }
 
-func OfficialRunResult(t *testing.T, fixtureDir string) Object {
-	t.Helper()
-	paths, err := filepath.Glob(filepath.Join(fixtureDir, "packages", "*", "record", "*", "result.json"))
-	require.NoError(t, err)
-	failures, err := filepath.Glob(filepath.Join(fixtureDir, "failures", "official-record", "*", "result.json"))
-	require.NoError(t, err)
-	paths = OwnOfficialEvidence(t, fixtureDir, append(paths, failures...))
-	require.Len(t, paths, 1)
-	return ReadJSON(t, paths[0])
-}
-
 func waitDriverCancellation() {
 	ch := make(chan os.Signal, 1)
 	signal.Notify(ch, syscall.SIGTERM, os.Interrupt)
@@ -328,13 +315,13 @@ func controlledNativeService(endpoint, tokenFile string) int {
 		if err != nil {
 			return
 		}
-		defer conn.CloseNow()
+		defer func() { _ = conn.CloseNow() }()
 		for {
 			kind, _, err := conn.Read(r.Context())
 			if err != nil {
 				return
 			}
-			if err := conn.Write(r.Context(), kind, []byte(remoteReply)); err != nil {
+			if err := conn.Write(r.Context(), kind, []byte(RemoteReply)); err != nil {
 				return
 			}
 		}
@@ -346,7 +333,9 @@ func controlledNativeService(endpoint, tokenFile string) int {
 	defer signal.Stop(ch)
 	<-ch
 	_ = server.Close()
-	<-done
+	if err := <-done; !errors.Is(err, http.ErrServerClosed) {
+		return 2
+	}
 	return 0
 }
 

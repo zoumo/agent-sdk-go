@@ -1,13 +1,19 @@
-package conformance
+package cli
 
 import (
+	"bytes"
+	"context"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/zoumo/agent-sdk-go/tests/replay/e2e/internal/conformance"
 )
 
 func TestPublicCommands(t *testing.T) {
@@ -271,9 +277,27 @@ func prepareSyntheticMock(t *testing.T, binary, source string) string {
 	root := t.TempDir()
 	material := filepath.Join(root, "material")
 	require.NoError(t, os.MkdirAll(filepath.Join(material, "raw"), 0o700))
-	raw := ReadFile(t, source)
+	raw := conformance.ReadFile(t, source)
 	require.NoError(t, os.WriteFile(filepath.Join(material, "raw", "raw.jsonl"), raw, 0o600))
-	WriteJSON(t, filepath.Join(material, "plan.json"), Object{"provider": "codex", "caseId": "synthetic-protocol", "driverProfile": "continuation", "project": filepath.Join(root, "project"), "scenario": Object{"files": Object{}}})
-	WriteJSON(t, filepath.Join(material, "manifest.json"), Object{"provenance": "synthetic", "planSHA256": DigestFile(t, filepath.Join(material, "plan.json")), "files": Object{"raw.jsonl": digestBytes(raw)}})
-	return PrepareFixture(t, nil, "--recording", material)
+	conformance.WriteJSON(t, filepath.Join(material, "plan.json"), conformance.Object{"provider": "codex", "caseId": "synthetic-protocol", "driverProfile": "continuation", "project": filepath.Join(root, "project"), "scenario": conformance.Object{"files": conformance.Object{}}})
+	conformance.WriteJSON(t, filepath.Join(material, "manifest.json"), conformance.Object{"provenance": "synthetic", "planSHA256": conformance.DigestFile(t, filepath.Join(material, "plan.json")), "files": conformance.Object{"raw.jsonl": conformance.DigestBytes(raw)}})
+	return conformance.PrepareFixture(t, nil, "--recording", material)
+}
+
+func runCLI(t *testing.T, binary string, input io.Reader, args ...string) ([]byte, string, int) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), 45*time.Second)
+	t.Cleanup(cancel)
+	cmd := exec.CommandContext(ctx, binary, args...)
+	cmd.Stdin = input
+	cmd.WaitDelay = 5 * time.Second
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
+	err := cmd.Run()
+	if err == nil {
+		return stdout.Bytes(), stderr.String(), 0
+	}
+	var exit *exec.ExitError
+	require.ErrorAs(t, err, &exit)
+	return stdout.Bytes(), stderr.String(), exit.ExitCode()
 }

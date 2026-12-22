@@ -1,4 +1,4 @@
-package conformance
+package admission
 
 import (
 	"encoding/json"
@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/replaytest"
+	"github.com/zoumo/agent-sdk-go/tests/replay/e2e/internal/conformance"
 )
 
 // These synthetic peers use the real record, verify, qualification and adoption
@@ -25,7 +26,7 @@ func TestFinalContractsQualifiedChildHistorySeed(t *testing.T) {
 func checkQualifiedChildHistorySeed(t *testing.T, provider string) {
 	python, err := exec.LookPath("python3")
 	require.NoError(t, err)
-	_, drivers, env := IsolatedCommands(t, t.TempDir(), provider)
+	_, drivers, env := conformance.IsolatedCommands(t, t.TempDir(), provider)
 	agent := filepath.Join(t.TempDir(), "synthetic-history-agent")
 	require.NoError(t, os.WriteFile(agent, []byte("#!"+python+"\n"+`
 import json, os, pathlib, sys, re
@@ -118,87 +119,87 @@ out = pathlib.Path(runtime['output'])
 	if provider == "claude" {
 		nativeArgs = []string{"--input-format", "stream-json", "--output-format", "stream-json", "--permission-prompt-tool", "stdio"}
 	}
-	producer := PrepareFixture(t, env, "--agent", provider, "--case", "SDK-CASE-034", "--model", "synthetic-contract-only")
-	MustRun(t, env, t.TempDir(), "", append([]string{"official", "record", "--fixture-dir", producer, "--cmd", agent, "--"}, nativeArgs...)...)
-	material := LatestCapture(t, producer)
-	packageRoot := filepath.Join(producer, "packages", Str(material["id"]))
+	producer := conformance.PrepareFixture(t, env, "--agent", provider, "--case", "SDK-CASE-034", "--model", "synthetic-contract-only")
+	conformance.MustRun(t, env, t.TempDir(), "", append([]string{"official", "record", "--fixture-dir", producer, "--cmd", agent, "--"}, nativeArgs...)...)
+	material := conformance.LatestCapture(t, producer)
+	packageRoot := filepath.Join(producer, "packages", conformance.Str(material["id"]))
 	core := filepath.Join(packageRoot, "material")
-	require.Equal(t, "captured", ReadJSON(t, filepath.Join(core, "report.json"))["status"])
-	before := OfficialInventory(t, core)
-	plan := ReadJSON(t, filepath.Join(core, "plan.json"))
-	payload, err := json.Marshal(Object{"id": 1, "method": "conformance", "params": Object{"cwd": plan["project"]}})
+	require.Equal(t, "captured", conformance.ReadJSON(t, filepath.Join(core, "report.json"))["status"])
+	before := conformance.OfficialInventory(t, core)
+	plan := conformance.ReadJSON(t, filepath.Join(core, "plan.json"))
+	payload, err := json.Marshal(conformance.Object{"id": 1, "method": "conformance", "params": conformance.Object{"cwd": plan["project"]}})
 	require.NoError(t, err)
-	ordinary, notice := runAgentResult(t, env, producer, string(payload)+"\n", "mock", append([]string{"--"}, nativeArgs...)...)
+	ordinary, notice := conformance.RunAgentResult(t, env, producer, string(payload)+"\n", "mock", append([]string{"--"}, nativeArgs...)...)
 	require.Zero(t, ordinary.Code, ordinary.Stderr)
-	ordinaryID := Str(notice["executionId"])
+	ordinaryID := conformance.Str(notice["executionId"])
 	ordinaryRoot := filepath.Join(packageRoot, "executions", ordinaryID)
-	ordinaryAggregate := ReadJSON(t, filepath.Join(ordinaryRoot, "result.json"))
+	ordinaryAggregate := conformance.ReadJSON(t, filepath.Join(ordinaryRoot, "result.json"))
 	for _, name := range []string{"isolation.json", "prepared-plan.json"} {
-		require.Contains(t, Obj(ordinaryAggregate["files"]), "executions/"+ordinaryID+"/"+name)
+		require.Contains(t, conformance.Obj(ordinaryAggregate["files"]), "executions/"+ordinaryID+"/"+name)
 	}
 	require.NoDirExists(t, filepath.Join(packageRoot, "verify"))
-	AssertFileHashes(t, packageRoot, Obj(ordinaryAggregate["files"]))
-	corpus := NewSyntheticCorpus(t)
-	MustRun(t, env, t.TempDir(), "", "official", "verify", "--fixture-dir", producer, "--index", corpus.Index, "--scenarios", corpus.Scenarios, "--archive", corpus.Archive)
-	verifyRoot, verification := LatestOfficialVerification(t, producer)
+	conformance.AssertFileHashes(t, packageRoot, conformance.Obj(ordinaryAggregate["files"]))
+	corpus := conformance.NewSyntheticCorpus(t)
+	conformance.MustRun(t, env, t.TempDir(), "", "official", "verify", "--fixture-dir", producer, "--index", corpus.Index, "--scenarios", corpus.Scenarios, "--archive", corpus.Archive)
+	verifyRoot, verification := conformance.LatestOfficialVerification(t, producer)
 	require.NoFileExists(t, filepath.Join(verifyRoot, "mock-isolation.json"))
-	mockID := Str(Obj(Array(verification["executions"])[0])["executionId"])
+	mockID := conformance.Str(conformance.Obj(conformance.Array(verification["executions"])[0])["executionId"])
 	require.NotEqual(t, ordinaryID, mockID, "verification must bind only its own actual execution")
 	mockRoot := filepath.Join(packageRoot, "executions", mockID)
-	aggregate := ReadJSON(t, filepath.Join(mockRoot, "result.json"))
+	aggregate := conformance.ReadJSON(t, filepath.Join(mockRoot, "result.json"))
 	for _, name := range []string{"isolation.json", "prepared-plan.json"} {
-		require.Contains(t, Obj(aggregate["files"]), "executions/"+mockID+"/"+name)
+		require.Contains(t, conformance.Obj(aggregate["files"]), "executions/"+mockID+"/"+name)
 		// The same allocation writer creates both shapes; their identities and
 		// observed overlay values are specific to each execution.
-		require.Len(t, ReadJSON(t, filepath.Join(mockRoot, name)), len(ReadJSON(t, filepath.Join(ordinaryRoot, name))))
-		original := ReadFile(t, filepath.Join(mockRoot, name))
+		require.Len(t, conformance.ReadJSON(t, filepath.Join(mockRoot, name)), len(conformance.ReadJSON(t, filepath.Join(ordinaryRoot, name))))
+		original := conformance.ReadFile(t, filepath.Join(mockRoot, name))
 		require.NoError(t, os.WriteFile(filepath.Join(mockRoot, name), []byte("{}\n"), 0o600))
-		rejected := RunTool(t, env, t.TempDir(), "", "prepare", "--recording", packageRoot, "--fixture-dir", filepath.Join(t.TempDir(), "tampered-mock"))
+		rejected := conformance.RunTool(t, env, t.TempDir(), "", "prepare", "--recording", packageRoot, "--fixture-dir", filepath.Join(t.TempDir(), "tampered-mock"))
 		require.Equal(t, 1, rejected.Code)
 		require.NoError(t, os.WriteFile(filepath.Join(mockRoot, name), original, 0o600))
 	}
-	AssertFileHashes(t, packageRoot, Obj(aggregate["files"]))
-	require.Equal(t, before, OfficialInventory(t, core))
+	conformance.AssertFileHashes(t, packageRoot, conformance.Obj(aggregate["files"]))
+	require.Equal(t, before, conformance.OfficialInventory(t, core))
 	var attempt string
-	for _, value := range Array(ReadJSON(t, corpus.Index)["cases"]) {
-		entry := Obj(value)
+	for _, value := range conformance.Array(conformance.ReadJSON(t, corpus.Index)["cases"]) {
+		entry := conformance.Obj(value)
 		if entry["provider"] == provider && entry["caseId"] == "SDK-CASE-034" {
 			require.Equal(t, "admitted", entry["adoption"])
-			attempt = filepath.Join(filepath.Dir(corpus.Index), Str(entry["materials"]))
+			attempt = filepath.Join(filepath.Dir(corpus.Index), conformance.Str(entry["materials"]))
 		}
 	}
 	require.NotEmpty(t, attempt)
-	seedBefore := OfficialInventory(t, attempt)
+	seedBefore := conformance.OfficialInventory(t, attempt)
 	archivedSeed := filepath.Join(corpus.Archive, filepath.Base(attempt))
-	seedFixture := PrepareFixture(t, env, "--agent", provider, "--case", "SDK-CASE-035", "--history-seed", archivedSeed)
-	sourceBytes := ReadFile(t, filepath.Join(seedFixture, "source", "plan.json"))
+	seedFixture := conformance.PrepareFixture(t, env, "--agent", provider, "--case", "SDK-CASE-035", "--history-seed", archivedSeed)
+	sourceBytes := conformance.ReadFile(t, filepath.Join(seedFixture, "source", "plan.json"))
 	require.NotContains(t, string(sourceBytes), "historySeed")
-	require.Equal(t, seedBefore, OfficialInventory(t, attempt))
-	seedPlan := ReadJSON(t, filepath.Join(attempt, "plan.json"))
-	for _, value := range Array(seedPlan["historyBindings"]) {
-		binding := Obj(value)
+	require.Equal(t, seedBefore, conformance.OfficialInventory(t, attempt))
+	seedPlan := conformance.ReadJSON(t, filepath.Join(attempt, "plan.json"))
+	for _, value := range conformance.Array(seedPlan["historyBindings"]) {
+		binding := conformance.Obj(value)
 		if provider == "codex" {
 			for _, location := range []string{"baseline", filepath.Join("templates", "record")} {
-				require.Equal(t, ReadFile(t, filepath.Join(attempt, Str(binding["source"]))), ReadFile(t, filepath.Join(seedFixture, "runtime", location, Str(binding["nativeTarget"]))))
+				require.Equal(t, conformance.ReadFile(t, filepath.Join(attempt, conformance.Str(binding["source"]))), conformance.ReadFile(t, filepath.Join(seedFixture, "runtime", location, conformance.Str(binding["nativeTarget"]))))
 			}
 		}
 	}
 
-	require.Equal(t, "captured", ReadJSON(t, filepath.Join(attempt, "report.json"))["status"])
+	require.Equal(t, "captured", conformance.ReadJSON(t, filepath.Join(attempt, "report.json"))["status"])
 	// Standalone exported core has no selected business facts, even though its
 	// native history, source plan and capture inventory are complete.
-	rejected := RunTool(t, env, t.TempDir(), "", "prepare", "--agent", provider, "--case", "SDK-CASE-035", "--history-seed", core, "--fixture-dir", filepath.Join(t.TempDir(), "rejected"))
+	rejected := conformance.RunTool(t, env, t.TempDir(), "", "prepare", "--agent", provider, "--case", "SDK-CASE-035", "--history-seed", core, "--fixture-dir", filepath.Join(t.TempDir(), "rejected"))
 	require.Equal(t, 1, rejected.Code)
 	require.Contains(t, rejected.Stderr, "qualified complete package")
-	rejected = RunTool(t, env, t.TempDir(), "", "prepare", "--agent", provider, "--case", "SDK-CASE-035", "--history-seed", attempt, "--fixture-dir", filepath.Join(t.TempDir(), "published-core"))
+	rejected = conformance.RunTool(t, env, t.TempDir(), "", "prepare", "--agent", provider, "--case", "SDK-CASE-035", "--history-seed", attempt, "--fixture-dir", filepath.Join(t.TempDir(), "published-core"))
 	require.Equal(t, 1, rejected.Code)
 	require.Contains(t, rejected.Stderr, "qualified complete package")
 	reviewPath := filepath.Join(archivedSeed, "review.json")
-	oldReview := ReadFile(t, reviewPath)
-	review := ReadJSON(t, reviewPath)
-	Obj(review["record"])["path"] = "record/unrelated/result.json"
-	WriteJSON(t, reviewPath, review)
-	rejected = RunTool(t, env, t.TempDir(), "", "prepare", "--agent", provider, "--case", "SDK-CASE-035", "--history-seed", archivedSeed, "--fixture-dir", filepath.Join(t.TempDir(), "wrong-selection"))
+	oldReview := conformance.ReadFile(t, reviewPath)
+	review := conformance.ReadJSON(t, reviewPath)
+	conformance.Obj(review["record"])["path"] = "record/unrelated/result.json"
+	conformance.WriteJSON(t, reviewPath, review)
+	rejected = conformance.RunTool(t, env, t.TempDir(), "", "prepare", "--agent", provider, "--case", "SDK-CASE-035", "--history-seed", archivedSeed, "--fixture-dir", filepath.Join(t.TempDir(), "wrong-selection"))
 	require.Equal(t, 1, rejected.Code)
 	require.NoError(t, os.WriteFile(reviewPath, oldReview, 0o600))
 	// Delete every external source. Both source closure and route history remain
@@ -206,26 +207,26 @@ out = pathlib.Path(runtime['output'])
 	require.NoError(t, os.RemoveAll(producer))
 	require.NoError(t, os.RemoveAll(attempt))
 	require.NoError(t, os.RemoveAll(corpus.Archive))
-	MustRun(t, env, t.TempDir(), "", append([]string{"official", "record", "--fixture-dir", seedFixture, "--cmd", agent, "--"}, nativeArgs...)...)
-	require.Equal(t, sourceBytes, ReadFile(t, filepath.Join(seedFixture, "source", "plan.json")))
+	conformance.MustRun(t, env, t.TempDir(), "", append([]string{"official", "record", "--fixture-dir", seedFixture, "--cmd", agent, "--"}, nativeArgs...)...)
+	require.Equal(t, sourceBytes, conformance.ReadFile(t, filepath.Join(seedFixture, "source", "plan.json")))
 	recordRoots, err := filepath.Glob(filepath.Join(seedFixture, "packages", "*", "record", "*", "parent-seed-validated.json"))
 	require.NoError(t, err)
 	require.Len(t, recordRoots, 1)
-	parent := ReadJSON(t, recordRoots[0])
+	parent := conformance.ReadJSON(t, recordRoots[0])
 	require.Equal(t, provider, parent["provider"])
-	for _, binding := range Array(parent["bindings"]) {
-		require.True(t, strings.HasPrefix(Str(Obj(binding)["source"]), "history/seed/"))
+	for _, binding := range conformance.Array(parent["bindings"]) {
+		require.True(t, strings.HasPrefix(conformance.Str(conformance.Obj(binding)["source"]), "history/seed/"))
 	}
-	seededCore := FixtureMaterialRoot(t, seedFixture, LatestCapture(t, seedFixture))
-	seededPlan := ReadJSON(t, filepath.Join(seededCore, "plan.json"))
-	require.Equal(t, "parent", Obj(seededPlan["historySeed"])["sessionId"])
-	require.Equal(t, DigestFile(t, filepath.Join(seedFixture, "source", "plan.json")), seededPlan["sourcePlanSHA256"])
+	seededCore := conformance.FixtureMaterialRoot(t, seedFixture, conformance.LatestCapture(t, seedFixture))
+	seededPlan := conformance.ReadJSON(t, filepath.Join(seededCore, "plan.json"))
+	require.Equal(t, "parent", conformance.Obj(seededPlan["historySeed"])["sessionId"])
+	require.Equal(t, conformance.DigestFile(t, filepath.Join(seedFixture, "source", "plan.json")), seededPlan["sourcePlanSHA256"])
 
-	require.Equal(t, []any{"child"}, Obj(seededPlan["historySeed"])["agentIds"])
-	MustRun(t, env, t.TempDir(), "", "official", "verify", "--fixture-dir", seedFixture)
+	require.Equal(t, []any{"child"}, conformance.Obj(seededPlan["historySeed"])["agentIds"])
+	conformance.MustRun(t, env, t.TempDir(), "", "official", "verify", "--fixture-dir", seedFixture)
 
 	if target := os.Getenv("TESTIFY_FINAL_CONTRACT_INVENTORY"); target != "" {
 		target += "-" + provider
-		require.NoError(t, WriteJSONFile(target, Object{"seedPackage": seedBefore, "ordinaryMockExecution": ordinaryAggregate, "officialMockExecution": aggregate, "seededCore": OfficialInventory(t, seededCore)}))
+		require.NoError(t, conformance.WriteJSONFile(target, conformance.Object{"seedPackage": seedBefore, "ordinaryMockExecution": ordinaryAggregate, "officialMockExecution": aggregate, "seededCore": conformance.OfficialInventory(t, seededCore)}))
 	}
 }

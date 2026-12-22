@@ -1,4 +1,4 @@
-package conformance
+package admission
 
 import (
 	"encoding/json"
@@ -12,6 +12,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/replaytest"
+	"github.com/zoumo/agent-sdk-go/tests/replay/e2e/internal/conformance"
 )
 
 // Explicit synthetic legacy inputs preserve rollout names and Claude's sidecar
@@ -28,13 +29,13 @@ func checkLegacyChildHistorySeed(t *testing.T, provider string) {
 	repository, err := testutil.RepositoryRoot()
 	require.NoError(t, err)
 	original := syntheticLegacyChildHistory(t, provider)
-	require.NotContains(t, ReadJSON(t, filepath.Join(original, "plan.json")), "historyBindings")
-	inventory := OfficialInventory(t, original)
+	require.NotContains(t, conformance.ReadJSON(t, filepath.Join(original, "plan.json")), "historyBindings")
+	inventory := conformance.OfficialInventory(t, original)
 	external := filepath.Join(t.TempDir(), "legacy-source")
 	require.NoError(t, tool.CopyTree(original, external))
-	require.Equal(t, inventory, OfficialInventory(t, external))
-	priorHash := DigestFile(t, filepath.Join(external, "plan.json"))
-	agent, drivers, env := IsolatedCommands(t, t.TempDir(), provider)
+	require.Equal(t, inventory, conformance.OfficialInventory(t, external))
+	priorHash := conformance.DigestFile(t, filepath.Join(external, "plan.json"))
+	agent, drivers, env := conformance.IsolatedCommands(t, t.TempDir(), provider)
 	require.NoError(t, os.WriteFile(agent, []byte("#!"+python+"\n"+`
 import json, os, pathlib, re, sys
 if sys.argv[1:] == ['--version']:
@@ -86,41 +87,41 @@ out = pathlib.Path(runtime['output'])
 (out / 'result.json').write_text(json.dumps({'status':'passed','sdk':report['officialSDK']}))
 `, filepath.Join(repository, "tests", "replay", "driver_contracts"))
 	installPythonDriver(t, drivers, provider, python, driverCode)
-	fixture := PrepareFixture(t, env, "--agent", provider, "--case", "SDK-CASE-035", "--history-seed", external)
-	require.Equal(t, inventory, OfficialInventory(t, filepath.Join(fixture, "source", "history-seed", "source")))
+	fixture := conformance.PrepareFixture(t, env, "--agent", provider, "--case", "SDK-CASE-035", "--history-seed", external)
+	require.Equal(t, inventory, conformance.OfficialInventory(t, filepath.Join(fixture, "source", "history-seed", "source")))
 	require.NoError(t, os.RemoveAll(external))
 	nativeArgs := []string{"app-server", "--listen", "stdio://"}
 	if provider == "claude" {
 		nativeArgs = []string{"--input-format", "stream-json", "--output-format", "stream-json", "--permission-prompt-tool", "stdio"}
 	}
-	MustRun(t, env, t.TempDir(), "", append([]string{"official", "record", "--fixture-dir", fixture, "--cmd", agent, "--"}, nativeArgs...)...)
-	core := FixtureMaterialRoot(t, fixture, LatestCapture(t, fixture))
-	plan := ReadJSON(t, filepath.Join(core, "plan.json"))
-	seed := Obj(plan["historySeed"])
+	conformance.MustRun(t, env, t.TempDir(), "", append([]string{"official", "record", "--fixture-dir", fixture, "--cmd", agent, "--"}, nativeArgs...)...)
+	core := conformance.FixtureMaterialRoot(t, fixture, conformance.LatestCapture(t, fixture))
+	plan := conformance.ReadJSON(t, filepath.Join(core, "plan.json"))
+	seed := conformance.Obj(plan["historySeed"])
 	for _, key := range []string{"files", "sourceFiles", "projectFiles", "sourceRoot"} {
 		require.NotContains(t, seed, key)
 	}
-	require.Equal(t, 3, int(ReadJSON(t, filepath.Join(core, "manifest.json"))["materialFormatVersion"].(float64)))
-	require.Equal(t, "history/seed/source/plan.json", Obj(seed["materialPlan"])["path"])
-	require.Equal(t, priorHash, Obj(seed["materialPlan"])["sha256"])
-	require.Equal(t, DigestFile(t, filepath.Join(fixture, "source", "plan.json")), plan["sourcePlanSHA256"])
+	require.Equal(t, 3, int(conformance.ReadJSON(t, filepath.Join(core, "manifest.json"))["materialFormatVersion"].(float64)))
+	require.Equal(t, "history/seed/source/plan.json", conformance.Obj(seed["materialPlan"])["path"])
+	require.Equal(t, priorHash, conformance.Obj(seed["materialPlan"])["sha256"])
+	require.Equal(t, conformance.DigestFile(t, filepath.Join(fixture, "source", "plan.json")), plan["sourcePlanSHA256"])
 	require.NotEqual(t, priorHash, plan["sourcePlanSHA256"])
-	require.Equal(t, inventory, OfficialInventory(t, filepath.Join(core, "history", "seed", "source")))
-	saved := Obj(ReadJSON(t, filepath.Join(original, "manifest.json"))["savedFiles"])
-	require.Len(t, Array(plan["historyBindings"]), len(saved))
-	for _, value := range Array(plan["historyBindings"]) {
-		binding := Obj(value)
-		target := Str(binding["nativeTarget"])
+	require.Equal(t, inventory, conformance.OfficialInventory(t, filepath.Join(core, "history", "seed", "source")))
+	saved := conformance.Obj(conformance.ReadJSON(t, filepath.Join(original, "manifest.json"))["savedFiles"])
+	require.Len(t, conformance.Array(plan["historyBindings"]), len(saved))
+	for _, value := range conformance.Array(plan["historyBindings"]) {
+		binding := conformance.Obj(value)
+		target := conformance.Str(binding["nativeTarget"])
 		require.Equal(t, "seed", binding["role"])
 		require.Equal(t, "history/seed/source/"+target, binding["source"])
 		require.Equal(t, saved[target], binding["sha256"])
 	}
-	before := OfficialInventory(t, core)
-	MustRun(t, env, t.TempDir(), "", "official", "verify", "--fixture-dir", fixture)
-	require.Equal(t, before, OfficialInventory(t, core))
-	require.Equal(t, inventory, OfficialInventory(t, original))
+	before := conformance.OfficialInventory(t, core)
+	conformance.MustRun(t, env, t.TempDir(), "", "official", "verify", "--fixture-dir", fixture)
+	require.Equal(t, before, conformance.OfficialInventory(t, core))
+	require.Equal(t, inventory, conformance.OfficialInventory(t, original))
 	if target := os.Getenv("TESTIFY_LEGACY_SEED_INVENTORY"); target != "" {
-		require.NoError(t, WriteJSONFile(target+"-"+provider+".json", Object{"source": inventory, "core": before, "plan": plan}))
+		require.NoError(t, conformance.WriteJSONFile(target+"-"+provider+".json", conformance.Object{"source": inventory, "core": before, "plan": plan}))
 	}
 }
 
@@ -129,48 +130,48 @@ func syntheticLegacyChildHistory(t *testing.T, provider string) string {
 	root := t.TempDir()
 	const project = "/synthetic/legacy/project"
 	const parent, child = "legacy-parent", "legacy-child"
-	plan := Object{
+	plan := conformance.Object{
 		"provider": provider, "driverProfile": "history", "project": project,
 		"model": "synthetic-model", "recordingIsolation": "personal-skills-v1",
-		"scenario": Object{
-			"parameters": Object{"historyTarget": "child-messages"},
-			"files":      Object{"fixture.txt": "synthetic legacy seed\n"},
+		"scenario": conformance.Object{
+			"parameters": conformance.Object{"historyTarget": "child-messages"},
+			"files":      conformance.Object{"fixture.txt": "synthetic legacy seed\n"},
 		},
 	}
-	WriteJSON(t, filepath.Join(root, "plan.json"), plan)
-	receipts := []Object{{"list_subagents": Object{"sessionId": parent, "agentIds": []string{child}}}}
-	history := map[string]Object{
+	conformance.WriteJSON(t, filepath.Join(root, "plan.json"), plan)
+	receipts := []conformance.Object{{"list_subagents": conformance.Object{"sessionId": parent, "agentIds": []string{child}}}}
+	history := map[string]conformance.Object{
 		"config/projects/-synthetic-legacy-project/" + parent + ".jsonl":                                   {"cwd": project, "sessionId": parent},
 		"config/projects/-synthetic-legacy-project/" + parent + "/subagents/agent-" + child + ".jsonl":     {"cwd": project, "sessionId": parent, "agentId": child},
 		"config/projects/-synthetic-legacy-project/" + parent + "/subagents/agent-" + child + ".meta.json": {"agentType": "fixture_reader"},
 	}
 	if provider == "codex" {
-		receipts = []Object{{"history-query": Object{
+		receipts = []conformance.Object{{"history-query": conformance.Object{
 			"method":   "thread/list",
-			"params":   Object{"parentThreadId": parent},
-			"response": Object{"data": []Object{{"id": child, "parentThreadId": parent}}},
+			"params":   conformance.Object{"parentThreadId": parent},
+			"response": conformance.Object{"data": []conformance.Object{{"id": child, "parentThreadId": parent}}},
 		}}}
-		history = map[string]Object{
-			"config/sessions/2026/11/01/rollout-" + parent + ".jsonl": {"type": "session_meta", "payload": Object{"id": parent, "cwd": project}},
-			"config/sessions/2026/11/01/rollout-" + child + ".jsonl":  {"type": "session_meta", "payload": Object{"id": child, "cwd": project, "parentThreadId": parent}},
+		history = map[string]conformance.Object{
+			"config/sessions/2026/11/01/rollout-" + parent + ".jsonl": {"type": "session_meta", "payload": conformance.Object{"id": parent, "cwd": project}},
+			"config/sessions/2026/11/01/rollout-" + child + ".jsonl":  {"type": "session_meta", "payload": conformance.Object{"id": child, "cwd": project, "parentThreadId": parent}},
 		}
 	}
-	saved := Object{}
+	saved := conformance.Object{}
 	for name, row := range history {
 		path := filepath.Join(root, filepath.FromSlash(name))
 		require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o700))
 		data, err := json.Marshal(row)
 		require.NoError(t, err)
 		require.NoError(t, os.WriteFile(path, append(data, '\n'), 0o600))
-		saved[name] = DigestFile(t, path)
+		saved[name] = conformance.DigestFile(t, path)
 	}
-	WriteJSON(t, filepath.Join(root, "report.json"), Object{"status": "passed", "provenance": "synthetic", "receipts": receipts})
+	conformance.WriteJSON(t, filepath.Join(root, "report.json"), conformance.Object{"status": "passed", "provenance": "synthetic", "receipts": receipts})
 	require.NoError(t, os.MkdirAll(filepath.Join(root, "raw"), 0o700))
 	require.NoError(t, os.WriteFile(filepath.Join(root, "raw", "raw.jsonl"), []byte("{}\n"), 0o600))
-	WriteJSON(t, filepath.Join(root, "manifest.json"), Object{
+	conformance.WriteJSON(t, filepath.Join(root, "manifest.json"), conformance.Object{
 		"provenance": "capture", "status": "passed", "captureStatus": "complete",
-		"planSHA256": DigestFile(t, filepath.Join(root, "plan.json")), "savedFiles": saved,
-		"files": Object{"raw.jsonl": DigestFile(t, filepath.Join(root, "raw", "raw.jsonl"))},
+		"planSHA256": conformance.DigestFile(t, filepath.Join(root, "plan.json")), "savedFiles": saved,
+		"files": conformance.Object{"raw.jsonl": conformance.DigestFile(t, filepath.Join(root, "raw", "raw.jsonl"))},
 	})
 	return root
 }

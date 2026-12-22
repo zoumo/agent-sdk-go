@@ -1,4 +1,4 @@
-package conformance
+package mock
 
 import (
 	"bufio"
@@ -20,76 +20,77 @@ import (
 	"golang.org/x/sys/unix"
 
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/replaytest"
+	"github.com/zoumo/agent-sdk-go/tests/replay/e2e/internal/conformance"
 )
 
 func TestMockUnverifiedConsumerCurrent(t *testing.T) {
 	root := t.TempDir()
-	agent, _, env := IsolatedCommands(t, root, "codex")
-	producer := PrepareFixture(t, env, "--plan", WriteConsumerPlan(t, root, "mock-unverified"))
-	RecordConsumer(t, env, producer, agent, requestOne)
-	original := FixtureMaterialRoot(t, producer, LatestCapture(t, producer))
-	fixtureDir := PrepareFixture(t, env, "--recording", original)
+	agent, _, env := conformance.IsolatedCommands(t, root, "codex")
+	producer := conformance.PrepareFixture(t, env, "--plan", conformance.WriteConsumerPlan(t, root, "mock-unverified"))
+	conformance.RecordConsumer(t, env, producer, agent, conformance.RequestOne)
+	original := conformance.FixtureMaterialRoot(t, producer, conformance.LatestCapture(t, producer))
+	fixtureDir := conformance.PrepareFixture(t, env, "--recording", original)
 	require.NoError(t, os.RemoveAll(producer))
-	material := Obj(Array(materialIndex(t, fixtureDir)["materials"])[0])
+	material := conformance.Obj(conformance.Array(conformance.MaterialIndex(t, fixtureDir)["materials"])[0])
 	require.Equal(t, "consumer", material["provenance"])
-	materialRoot := FixtureMaterialRoot(t, fixtureDir, material)
+	materialRoot := conformance.FixtureMaterialRoot(t, fixtureDir, material)
 	require.NoFileExists(t, filepath.Join(materialRoot, "verification.json"))
-	before := ReadAllFiles(t, materialRoot)
-	current := ReadFile(t, filepath.Join(fixtureDir, "current.json"))
-	descriptor := ReadFile(t, filepath.Join(fixtureDir, "fixture.json"))
+	before := conformance.ReadAllFiles(t, materialRoot)
+	current := conformance.ReadFile(t, filepath.Join(fixtureDir, "current.json"))
+	descriptor := conformance.ReadFile(t, filepath.Join(fixtureDir, "fixture.json"))
 	// The material has no official verifier; this must not become a mock gate.
-	rejected := RunTool(t, env, t.TempDir(), "", "official", "verify", "--fixture-dir", fixtureDir)
+	rejected := conformance.RunTool(t, env, t.TempDir(), "", "official", "verify", "--fixture-dir", fixtureDir)
 	require.Equal(t, 1, rejected.Code, rejected.Stderr)
 	require.Contains(t, rejected.Stderr, "no applicable official verifier")
-	require.Empty(t, Array(FixtureIndex(t, fixtureDir)["executions"]))
+	require.Empty(t, conformance.Array(conformance.FixtureIndex(t, fixtureDir)["executions"]))
 	var previousWorkspace, previousReceipt string
 	var previousReceiptBytes []byte
 	for range 2 {
-		result := RunPreparedMock(t, env, fixtureDir, "", requestOne)
+		result := conformance.RunPreparedMock(t, env, fixtureDir, "", conformance.RequestOne)
 		require.JSONEq(t, `{"id":1,"result":{"synthetic":true}}`, result.Stdout)
-		execution := LatestExecution(t, fixtureDir, "mock")
-		require.Equal(t, material["id"], Obj(execution["artifact"])["id"])
-		workspace := executionOverlayPath(t, fixtureDir, execution, "workspace")
+		execution := conformance.LatestExecution(t, fixtureDir, "mock")
+		require.Equal(t, material["id"], conformance.Obj(execution["artifact"])["id"])
+		workspace := conformance.ExecutionOverlayPath(t, fixtureDir, execution, "workspace")
 		require.NotEqual(t, previousWorkspace, workspace)
 		require.NoFileExists(t, filepath.Join(workspace, "previous-execution"))
 		require.NoError(t, os.WriteFile(filepath.Join(workspace, "previous-execution"), []byte("isolated"), 0o600))
 		previousWorkspace = workspace
-		connection := Obj(Array(execution["connections"])[0])
-		receiptPath := ResolveFixtureReference(t, executionPackageRoot(t, fixtureDir, execution), Str(connection["receipt"]))
-		receipt := ReadJSON(t, receiptPath)
+		connection := conformance.Obj(conformance.Array(execution["connections"])[0])
+		receiptPath := conformance.ResolveFixtureReference(t, conformance.ExecutionPackageRoot(t, fixtureDir, execution), conformance.Str(connection["receipt"]))
+		receipt := conformance.ReadJSON(t, receiptPath)
 		require.Equal(t, "passed", receipt["status"])
 		require.EqualValues(t, 1, receipt["version"])
 		require.Equal(t, "Go native mock", receipt["peer"])
 		require.Equal(t, "codex", receipt["provider"])
-		require.Equal(t, DigestFile(t, filepath.Join(materialRoot, "raw", "raw.jsonl")), receipt["recordingSHA256"])
+		require.Equal(t, conformance.DigestFile(t, filepath.Join(materialRoot, "raw", "raw.jsonl")), receipt["recordingSHA256"])
 		require.EqualValues(t, 2, receipt["frames"])
 		info, err := os.Stat(receiptPath)
 		require.NoError(t, err)
 		require.Equal(t, os.FileMode(0o600), info.Mode().Perm())
 		if previousReceipt != "" {
 			require.NotEqual(t, previousReceipt, receiptPath)
-			require.Equal(t, previousReceiptBytes, ReadFile(t, previousReceipt))
+			require.Equal(t, previousReceiptBytes, conformance.ReadFile(t, previousReceipt))
 		}
 		previousReceipt = receiptPath
-		previousReceiptBytes = ReadFile(t, previousReceipt)
+		previousReceiptBytes = conformance.ReadFile(t, previousReceipt)
 		require.Equal(t, true, receipt["fullConsumption"])
 		require.Equal(t, true, receipt["clientEOF"])
 		require.Equal(t, true, receipt["cleanupComplete"])
 		require.Equal(t, false, receipt["nativeLaunched"])
-		process := ReadJSON(t, ResolveFixtureReference(t, executionPackageRoot(t, fixtureDir, execution), Str(connection["processReceipt"])))
+		process := conformance.ReadJSON(t, conformance.ResolveFixtureReference(t, conformance.ExecutionPackageRoot(t, fixtureDir, execution), conformance.Str(connection["processReceipt"])))
 		require.Equal(t, "passed", process["status"])
 		require.Zero(t, process["exitCode"])
 	}
-	require.Equal(t, before, ReadAllFiles(t, materialRoot))
-	require.Equal(t, current, ReadFile(t, filepath.Join(fixtureDir, "current.json")))
-	require.Equal(t, descriptor, ReadFile(t, filepath.Join(fixtureDir, "fixture.json")))
+	require.Equal(t, before, conformance.ReadAllFiles(t, materialRoot))
+	require.Equal(t, current, conformance.ReadFile(t, filepath.Join(fixtureDir, "current.json")))
+	require.Equal(t, descriptor, conformance.ReadFile(t, filepath.Join(fixtureDir, "fixture.json")))
 }
 
 func TestMockRejectsRemovedInputsBeforeExecution(t *testing.T) {
 	root := t.TempDir()
-	_, _, env := IsolatedCommands(t, root, "codex")
-	fixtureDir := PrepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-001")
-	before := ReadAllFiles(t, fixtureDir)
+	_, _, env := conformance.IsolatedCommands(t, root, "codex")
+	fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-001")
+	before := conformance.ReadAllFiles(t, fixtureDir)
 	for _, args := range [][]string{
 		{"--case", "SDK-CASE-001"},
 		{"--recording", "/absent/material"},
@@ -120,24 +121,24 @@ func TestMockRejectsRemovedInputsBeforeExecution(t *testing.T) {
 	} {
 		t.Run(strings.Join(args, " "), func(t *testing.T) {
 			argv := append([]string{"agent", "mock", "--fixture-dir", fixtureDir}, args...)
-			result := RunTool(t, env, t.TempDir(), requestOne, argv...)
+			result := conformance.RunTool(t, env, t.TempDir(), conformance.RequestOne, argv...)
 			require.Equal(t, 1, result.Code, result.Stderr)
 			require.Empty(t, result.Stdout)
-			require.True(t, bytes.Equal(before, ReadAllFiles(t, fixtureDir)), "rejected input changed fixture files")
+			require.True(t, bytes.Equal(before, conformance.ReadAllFiles(t, fixtureDir)), "rejected input changed fixture files")
 			require.NoFileExists(t, filepath.Join(root, "report.json"))
 		})
 	}
-	result := RunTool(t, env, t.TempDir(), "", "agent", "mock")
+	result := conformance.RunTool(t, env, t.TempDir(), "", "agent", "mock")
 	require.Equal(t, 1, result.Code, result.Stderr)
 	require.Contains(t, result.Stderr, "mock requires --fixture-dir")
 }
 
 func TestMockLauncherRejectsMetaCommandsAndNonStdioTransport(t *testing.T) {
 	root := t.TempDir()
-	_, _, env := IsolatedCommands(t, root, "codex")
-	fixtureDir := PrepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-001")
+	_, _, env := conformance.IsolatedCommands(t, root, "codex")
+	fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-001")
 	launcher := fixtureLauncher(fixtureDir, "main")
-	before := ReadAllFiles(t, fixtureDir)
+	before := conformance.ReadAllFiles(t, fixtureDir)
 	for _, args := range [][]string{{"--version"}, {"-v"}, {"--help"}, {"help"}, {"app-server", "--help"}, {"app-server", "--listen", "http://localhost:1"}} {
 		t.Run(strings.Join(args, " "), func(t *testing.T) {
 			cmd := exec.CommandContext(t.Context(), launcher, args...)
@@ -149,42 +150,24 @@ func TestMockLauncherRejectsMetaCommandsAndNonStdioTransport(t *testing.T) {
 			require.Equal(t, 1, cmd.ProcessState.ExitCode(), stderr.String())
 			require.Empty(t, stdout.String())
 			require.NotContains(t, stderr.String(), "http://localhost:1")
-			require.Equal(t, before, ReadAllFiles(t, fixtureDir), "launcher rejected input changed fixture files")
+			require.Equal(t, before, conformance.ReadAllFiles(t, fixtureDir), "launcher rejected input changed fixture files")
 		})
 	}
-	inputs := builtinInputs(t, "codex", "SDK-CASE-001")
+	inputs := conformance.BuiltinInputs(t, "codex", "SDK-CASE-001")
 	cmd := exec.CommandContext(t.Context(), launcher, "app-server", "--listen", "stdio://", "--fixture-dir", "/absent/fixture", "--connection", "probe", "--case", "other")
 	cmd.Env = env
 	cmd.Dir = t.TempDir()
 	cmd.Stdin = strings.NewReader(inputs["main"])
 	data, err := cmd.CombinedOutput()
 	require.NoError(t, err, "%s", data)
-	execution := LatestExecution(t, fixtureDir, "mock")
+	execution := conformance.LatestExecution(t, fixtureDir, "mock")
 	require.NotContains(t, execution, "nativeArgs")
 
 	// Old launchers pass native arguments without a delimiter.
-	legacy := RunTool(t, env, root, inputs["main"], "agent", "mock", "--fixture-dir", fixtureDir, "app-server", "--listen", "stdio://")
+	legacy := conformance.RunTool(t, env, root, inputs["main"], "agent", "mock", "--fixture-dir", fixtureDir, "app-server", "--listen", "stdio://")
 	require.Zero(t, legacy.Code, legacy.Stderr)
-	execution = LatestExecution(t, fixtureDir, "mock")
-	require.Equal(t, []string{"app-server", "--listen", "stdio://"}, StringsOf(execution["nativeArgs"]))
-}
-
-// syntheticReplayMaterial builds private synthetic input for the public CLI.
-// It never changes the catalog, builtin snapshot or original recording bytes.
-func syntheticReplayMaterial(t *testing.T, provider, raw string) string {
-	t.Helper()
-	root := t.TempDir()
-	planPath := WriteConsumerPlan(t, root, "synthetic-replay")
-	plan := ReadJSON(t, planPath)
-	plan["agentType"] = provider
-	WriteJSON(t, filepath.Join(root, "plan.json"), plan)
-	require.NoError(t, os.MkdirAll(filepath.Join(root, "raw"), 0o700))
-	require.NoError(t, os.WriteFile(filepath.Join(root, "raw", "raw.jsonl"), []byte(raw), 0o600))
-	WriteJSON(t, filepath.Join(root, "manifest.json"), Object{
-		"provenance": "consumer", "planSHA256": DigestFile(t, filepath.Join(root, "plan.json")),
-		"files": Object{"raw.jsonl": digestBytes([]byte(raw))},
-	})
-	return root
+	execution = conformance.LatestExecution(t, fixtureDir, "mock")
+	require.Equal(t, []string{"app-server", "--listen", "stdio://"}, conformance.StringsOf(execution["nativeArgs"]))
 }
 
 func TestMockTimeoutPolicyAndSourceBytes(t *testing.T) {
@@ -206,16 +189,16 @@ func TestMockTimeoutPolicyAndSourceBytes(t *testing.T) {
 			}
 			t.Run(provider+"/"+tc.name, func(t *testing.T) {
 				root := t.TempDir()
-				_, _, env := IsolatedCommands(t, root, provider)
+				_, _, env := conformance.IsolatedCommands(t, root, provider)
 				raw := fmt.Sprintf(`{"version":1,"provenance":"synthetic","timeoutMs":%d,"frames":[{"ordinal":1,"direction":"s2c","epoch":1,"channel":"protocol","delayMs":%d,"wire":%s}]}`, tc.timeoutMS, tc.delayMS, tc.wire)
-				material := syntheticReplayMaterial(t, provider, raw)
-				fixtureDir := PrepareFixture(t, env, "--recording", material)
+				material := conformance.SyntheticReplayMaterial(t, provider, raw)
+				fixtureDir := conformance.PrepareFixture(t, env, "--recording", material)
 				args := append([]string{"agent", "mock", "--fixture-dir", fixtureDir}, tc.args...)
-				result := RunTool(t, env, root, "", args...)
+				result := conformance.RunTool(t, env, root, "", args...)
 				require.Equal(t, tc.code, result.Code, result.Stderr)
-				execution := LatestExecution(t, fixtureDir, "mock")
-				receipt := ReadJSON(t, ResolveFixtureReference(t, executionPackageRoot(t, fixtureDir, execution), Str(Obj(Array(execution["connections"])[0])["receipt"])))
-				require.Equal(t, digestBytes([]byte(raw)), receipt["recordingSHA256"])
+				execution := conformance.LatestExecution(t, fixtureDir, "mock")
+				receipt := conformance.ReadJSON(t, conformance.ResolveFixtureReference(t, conformance.ExecutionPackageRoot(t, fixtureDir, execution), conformance.Str(conformance.Obj(conformance.Array(execution["connections"])[0])["receipt"])))
+				require.Equal(t, conformance.DigestBytes([]byte(raw)), receipt["recordingSHA256"])
 				if tc.code == 0 {
 					require.Equal(t, tc.wire+"\n", result.Stdout)
 					require.Equal(t, "passed", receipt["status"])
@@ -236,9 +219,9 @@ func TestMockProgressReceiptWaitsForEOF(t *testing.T) {
 	for _, ending := range []string{"EOF", "extra", "timeout"} {
 		t.Run(ending, func(t *testing.T) {
 			root := t.TempDir()
-			_, _, env := IsolatedCommands(t, root, "codex")
+			_, _, env := conformance.IsolatedCommands(t, root, "codex")
 			raw := `{"ordinal":1,"direction":"s2c","epoch":1,"channel":"protocol","wire":{}}` + "\n"
-			fixtureDir := PrepareFixture(t, env, "--recording", syntheticReplayMaterial(t, "codex", raw))
+			fixtureDir := conformance.PrepareFixture(t, env, "--recording", conformance.SyntheticReplayMaterial(t, "codex", raw))
 			progress, notification := testutil.ProgressPipe(t)
 			// Prime and drain the pipe before taking the flag snapshot. Darwin
 			// records the first write in the flags returned by F_GETFL.
@@ -280,10 +263,10 @@ func TestMockProgressReceiptWaitsForEOF(t *testing.T) {
 			line, err := bufio.NewReader(output).ReadString('\n')
 			require.NoError(t, err)
 			require.Equal(t, "{}\n", line)
-			execution := LatestExecution(t, fixtureDir, "mock")
-			receiptPath := ResolveFixtureReference(t, executionPackageRoot(t, fixtureDir, execution), Str(Obj(Array(execution["connections"])[0])["receipt"]))
+			execution := conformance.LatestExecution(t, fixtureDir, "mock")
+			receiptPath := conformance.ResolveFixtureReference(t, conformance.ExecutionPackageRoot(t, fixtureDir, execution), conformance.Str(conformance.Obj(conformance.Array(execution["connections"])[0])["receipt"]))
 			// Publication may reserve the path, but must not claim success yet.
-			require.Empty(t, ReadFile(t, receiptPath))
+			require.Empty(t, conformance.ReadFile(t, receiptPath))
 			switch ending {
 			case "EOF":
 				require.NoError(t, input.Close())
@@ -297,7 +280,7 @@ func TestMockProgressReceiptWaitsForEOF(t *testing.T) {
 			require.NoError(t, flagErr)
 			assert.Equal(t, flags, finalFlags, "parent's progress flags after Replay exits")
 			require.NoError(t, notification.Close())
-			receipt := ReadJSON(t, receiptPath)
+			receipt := conformance.ReadJSON(t, receiptPath)
 			require.Equal(t, true, receipt["fullConsumption"])
 			code := 0
 			if ending == "EOF" {
@@ -324,12 +307,12 @@ func TestMockProgressReceiptWaitsForEOF(t *testing.T) {
 
 func TestMockProgressBackpressureHonorsTimeout(t *testing.T) {
 	root := t.TempDir()
-	_, _, env := IsolatedCommands(t, root, "codex")
+	_, _, env := conformance.IsolatedCommands(t, root, "codex")
 	raw := `{"ordinal":1,"direction":"s2c","epoch":1,"channel":"protocol","wire":{}}` + "\n" +
 		`{"ordinal":2,"direction":"c2s","epoch":1,"channel":"protocol","wire":{}}` + "\n"
-	fixtureDir := PrepareFixture(t, env, "--recording", syntheticReplayMaterial(t, "codex", raw))
+	fixtureDir := conformance.PrepareFixture(t, env, "--recording", conformance.SyntheticReplayMaterial(t, "codex", raw))
 	currentPath := filepath.Join(fixtureDir, "current.json")
-	current := ReadFile(t, currentPath)
+	current := conformance.ReadFile(t, currentPath)
 
 	progress, notification := testutil.ProgressPipe(t)
 	fd := int(notification.Fd())
@@ -396,10 +379,132 @@ func TestMockProgressBackpressureHonorsTimeout(t *testing.T) {
 	require.NoError(t, err, "no writer should hold the progress pipe open")
 	require.Equal(t, make([]byte, filled), data, "the full pipe received no marker")
 
-	execution := LatestExecution(t, fixtureDir, "mock")
-	receipt := ReadJSON(t, ResolveFixtureReference(t, executionPackageRoot(t, fixtureDir, execution), Str(Obj(Array(execution["connections"])[0])["receipt"])))
+	execution := conformance.LatestExecution(t, fixtureDir, "mock")
+	receipt := conformance.ReadJSON(t, conformance.ResolveFixtureReference(t, conformance.ExecutionPackageRoot(t, fixtureDir, execution), conformance.Str(conformance.Obj(conformance.Array(execution["connections"])[0])["receipt"])))
 	require.Equal(t, "failed", receipt["status"])
 	require.Equal(t, "timeout", receipt["failureClass"])
 	require.Equal(t, true, receipt["fullConsumption"])
-	require.Equal(t, current, ReadFile(t, currentPath))
+	require.Equal(t, current, conformance.ReadFile(t, currentPath))
+}
+
+func fixtureLauncher(fixture, connection string) string {
+	return filepath.Join(conformance.FixtureRuntimeRoot(fixture), "launchers", "peer-"+connection)
+}
+
+func TestMockJoinInputConformance(t *testing.T) {
+	inputs := conformance.BuiltinInputs(t, "codex", "SDK-CASE-032")
+	root := t.TempDir()
+	_, _, env := conformance.IsolatedCommands(t, root, "codex")
+
+	t.Run("timeout nanoseconds", func(t *testing.T) {
+		fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-032")
+		main := conformance.RunTool(t, env, t.TempDir(), inputs["main"],
+			"agent", "mock", "--fixture-dir", fixtureDir, "--timeout", "1.000",
+			"--", "app-server", "--listen", "stdio://",
+		)
+		require.Zero(t, main.Code, main.Stderr)
+
+		probe := conformance.RunTool(t, env, t.TempDir(), inputs["probe"],
+			"agent", "mock", "--fixture-dir", fixtureDir, "--connection", "probe", "--timeout", "1.000001",
+			"--", "app-server", "--listen", "stdio://",
+		)
+		require.NotZero(t, probe.Code)
+		require.Contains(t, probe.Stderr, "timeout differs")
+		execution := conformance.LatestExecution(t, fixtureDir, "mock")
+		require.Equal(t, "pending", conformance.ConnectionStatus(t, fixtureDir, execution, "probe"))
+	})
+
+	t.Run("progress descriptor", func(t *testing.T) {
+		fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-032")
+		notification, err := os.CreateTemp(t.TempDir(), "progress")
+		require.NoError(t, err)
+		defer notification.Close()
+		main := conformance.RunToolWithFiles(t, env, t.TempDir(), inputs["main"], []*os.File{notification},
+			"agent", "mock", "--fixture-dir", fixtureDir, "--progress-fd", "3",
+			"--", "app-server", "--listen", "stdio://",
+		)
+		require.Zero(t, main.Code, main.Stderr)
+
+		probe := conformance.RunTool(t, env, t.TempDir(), inputs["probe"],
+			"agent", "mock", "--fixture-dir", fixtureDir, "--connection", "probe",
+			"--", "app-server", "--listen", "stdio://",
+		)
+		require.NotZero(t, probe.Code)
+		require.Contains(t, probe.Stderr, "progress descriptor differs")
+		execution := conformance.LatestExecution(t, fixtureDir, "mock")
+		require.Equal(t, "pending", conformance.ConnectionStatus(t, fixtureDir, execution, "probe"))
+	})
+}
+
+func TestStrictReplayFailureRetainsEvidence(t *testing.T) {
+	t.Run("strict replay failure", func(t *testing.T) {
+		root := t.TempDir()
+		agent, _, env := conformance.IsolatedCommands(t, root, "codex")
+		plan := conformance.WriteConsumerPlan(t, root, "strict-replay-failure")
+		fixtureDir := conformance.PrepareFixture(t, env, "--plan", plan)
+		conformance.RecordConsumer(t, env, fixtureDir, agent, conformance.RequestOne)
+
+		mock := conformance.RunTool(t, env, t.TempDir(), `{"id":99,"method":"wrong"}`+"\n",
+			"agent", "mock", "--fixture-dir", fixtureDir, "--", "app-server", "--listen", "stdio://",
+		)
+		require.NotZero(t, mock.Code)
+		execution := conformance.LatestExecution(t, fixtureDir, "mock")
+		connection := conformance.Obj(conformance.Array(execution["connections"])[0])
+		receipt := conformance.ResolveFixtureReference(t, conformance.ExecutionPackageRoot(t, fixtureDir, execution), conformance.Str(connection["receipt"]))
+		processReceipt := conformance.ResolveFixtureReference(t, conformance.ExecutionPackageRoot(t, fixtureDir, execution), conformance.Str(connection["processReceipt"]))
+		require.FileExists(t, receipt)
+		require.FileExists(t, processReceipt)
+		require.Equal(t, "failed", conformance.ConnectionStatus(t, fixtureDir, execution, "main"))
+		require.Equal(t, "failed", conformance.ReadJSON(t, receipt)["status"])
+	})
+}
+
+func TestPreparedMockRejectsIgnoredInputsBeforeClaim(t *testing.T) {
+	root := t.TempDir()
+	_, _, env := conformance.IsolatedCommands(t, root, "codex")
+	for _, test := range []struct {
+		name string
+		args []string
+		want string
+	}{
+		{
+			name: "agent",
+			args: []string{"--agent", "claude"},
+			want: "unsupported native startup argument",
+		},
+		{
+			name: "report",
+			args: []string{"--report", filepath.Join(t.TempDir(), "prepared-report.json")},
+			want: "unsupported native startup argument",
+		},
+		{
+			name: "json",
+			args: []string{"--json"},
+			want: "unsupported native startup argument",
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			plan := conformance.WriteConsumerPlan(t, root, "reject-"+test.name)
+			fixtureDir := conformance.PrepareFixture(t, env, "--plan", plan)
+			args := append([]string{"agent", "mock", "--fixture-dir", fixtureDir}, test.args...)
+			args = append(args, "--", "app-server", "--listen", "stdio://")
+			result := conformance.RunTool(t, env, t.TempDir(), conformance.RequestOne, args...)
+			require.NotZero(t, result.Code)
+			require.Contains(t, result.Stderr, test.want)
+			require.Empty(t, conformance.Array(conformance.FixtureIndex(t, fixtureDir)["executions"]))
+		})
+	}
+}
+
+func TestMockRequiresFixtureBeforeLegacyReport(t *testing.T) {
+	root := t.TempDir()
+	_, _, env := conformance.IsolatedCommands(t, root, "codex")
+	reportPath := filepath.Join(t.TempDir(), "managed-version-report.json")
+	result := conformance.RunTool(t, env, t.TempDir(), "",
+		"agent", "mock", "--agent", "codex", "--case", "SDK-CASE-001", "--report", reportPath,
+		"--", "--version",
+	)
+	require.NotZero(t, result.Code)
+	require.Contains(t, result.Stderr, "mock requires --fixture-dir")
+	require.NoFileExists(t, reportPath)
 }

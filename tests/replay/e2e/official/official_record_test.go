@@ -8,7 +8,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/zoumo/agent-sdk-go/tests/replay/e2e"
+	"github.com/zoumo/agent-sdk-go/tests/replay/e2e/internal/conformance"
 )
 
 func TestOfficialRecordInstalledChain(t *testing.T) {
@@ -37,7 +37,7 @@ func TestOfficialRecordInstalledChain(t *testing.T) {
 			args = append(args, "--cmd", agent, "--", "app-server", "--listen", "stdio://")
 			var command conformance.CommandResult
 			if mode == "cancel-during" {
-				command = conformance.CancelOfficialDuringProtocol(t, env, fixtureDir, args...)
+				command = cancelOfficialDuringProtocol(t, env, fixtureDir, args...)
 			} else {
 				command = conformance.RunTool(t, env, t.TempDir(), "", args...)
 			}
@@ -52,7 +52,7 @@ func TestOfficialRecordInstalledChain(t *testing.T) {
 				require.Equal(t, sourceBytes, conformance.ReadFile(t, sourcePath))
 				return
 			}
-			result := conformance.OfficialRunResult(t, fixtureDir)
+			result := officialRunResult(t, fixtureDir)
 			if mode == "local" || mode == "busy" {
 				require.Zero(t, command.Code, command.Stderr)
 				require.Equal(t, "passed", result["status"])
@@ -127,7 +127,7 @@ func TestOfficialRecordExistingRemote(t *testing.T) {
 			}
 			command := conformance.RunTool(t, env, t.TempDir(), "", args...)
 			require.Zero(t, command.Code, command.Stderr)
-			result := conformance.OfficialRunResult(t, fixtureDir)
+			result := officialRunResult(t, fixtureDir)
 			require.Equal(t, "passed", result["status"])
 			material := conformance.LatestCapture(t, fixtureDir)
 			connections := conformance.StringsOf(material["connections"])

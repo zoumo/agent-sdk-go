@@ -1,4 +1,4 @@
-package conformance
+package admission
 
 import (
 	"os"
@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/zoumo/agent-sdk-go/tests/replay/e2e/internal/conformance"
 )
 
 func TestSelfSeededChildrenOwnHistoryAndReplayWithoutExternalSeed(t *testing.T) {
@@ -14,7 +16,7 @@ func TestSelfSeededChildrenOwnHistoryAndReplayWithoutExternalSeed(t *testing.T) 
 		t.Run(provider, func(t *testing.T) {
 			python, err := exec.LookPath("python3")
 			require.NoError(t, err)
-			_, drivers, env := IsolatedCommands(t, t.TempDir(), provider)
+			_, drivers, env := conformance.IsolatedCommands(t, t.TempDir(), provider)
 			agent := filepath.Join(t.TempDir(), "synthetic-self-seeding-agent")
 			require.NoError(t, os.WriteFile(agent, []byte("#!"+python+"\n"+`
 import json, os, pathlib, re, sys
@@ -67,32 +69,32 @@ out = pathlib.Path(runtime['output'])
 (out / ('replay-report.json' if runtime['replay'] else 'report.json')).write_text(json.dumps(report))
 (out / 'result.json').write_text(json.dumps({'status': 'passed', 'sdk': report['officialSDK']}))
 `)
-			fixture := PrepareFixture(t, env, "--agent", provider, "--case", "SDK-CASE-035", "--model", "synthetic-only")
-			source := ReadFile(t, filepath.Join(fixture, "source", "plan.json"))
-			baseline := OfficialInventory(t, filepath.Join(fixture, "runtime", "baseline"))
+			fixture := conformance.PrepareFixture(t, env, "--agent", provider, "--case", "SDK-CASE-035", "--model", "synthetic-only")
+			source := conformance.ReadFile(t, filepath.Join(fixture, "source", "plan.json"))
+			baseline := conformance.OfficialInventory(t, filepath.Join(fixture, "runtime", "baseline"))
 			require.NoDirExists(t, filepath.Join(fixture, "source", "history-seed"))
 			args := []string{"app-server", "--listen", "stdio://"}
 			if provider == "claude" {
 				args = []string{"--input-format", "stream-json", "--output-format", "stream-json", "--permission-prompt-tool", "stdio"}
 			}
-			MustRun(t, env, t.TempDir(), "", append([]string{"official", "record", "--fixture-dir", fixture, "--cmd", agent, "--"}, args...)...)
-			material := LatestCapture(t, fixture)
-			core := FixtureMaterialRoot(t, fixture, material)
-			plan := ReadJSON(t, filepath.Join(core, "plan.json"))
+			conformance.MustRun(t, env, t.TempDir(), "", append([]string{"official", "record", "--fixture-dir", fixture, "--cmd", agent, "--"}, args...)...)
+			material := conformance.LatestCapture(t, fixture)
+			core := conformance.FixtureMaterialRoot(t, fixture, material)
+			plan := conformance.ReadJSON(t, filepath.Join(core, "plan.json"))
 			require.NotContains(t, plan, "historySeed")
 			require.Equal(t, []any{"main", "probe"}, material["connections"])
-			require.Equal(t, source, ReadFile(t, filepath.Join(fixture, "source", "plan.json")))
-			require.Equal(t, baseline, OfficialInventory(t, filepath.Join(fixture, "runtime", "baseline")))
-			require.Equal(t, ReadJSON(t, filepath.Join(core, "existing-children", "setup.json")), plan["existingChildrenSetup"])
-			corpus := NewSyntheticCorpus(t)
-			MustRun(t, env, t.TempDir(), "", "official", "verify", "--fixture-dir", fixture, "--index", corpus.Index, "--scenarios", corpus.Scenarios, "--archive", corpus.Archive)
+			require.Equal(t, source, conformance.ReadFile(t, filepath.Join(fixture, "source", "plan.json")))
+			require.Equal(t, baseline, conformance.OfficialInventory(t, filepath.Join(fixture, "runtime", "baseline")))
+			require.Equal(t, conformance.ReadJSON(t, filepath.Join(core, "existing-children", "setup.json")), plan["existingChildrenSetup"])
+			corpus := conformance.NewSyntheticCorpus(t)
+			conformance.MustRun(t, env, t.TempDir(), "", "official", "verify", "--fixture-dir", fixture, "--index", corpus.Index, "--scenarios", corpus.Scenarios, "--archive", corpus.Archive)
 			exported := filepath.Join(t.TempDir(), "exported")
-			MustRun(t, env, t.TempDir(), "", "export", "--fixture-dir", fixture, "--output", exported)
+			conformance.MustRun(t, env, t.TempDir(), "", "export", "--fixture-dir", fixture, "--output", exported)
 			require.NoError(t, os.RemoveAll(fixture))
 			require.NoError(t, os.RemoveAll(corpus.Archive))
-			imported := PrepareFixture(t, env, "--recording", exported)
+			imported := conformance.PrepareFixture(t, env, "--recording", exported)
 			require.NoError(t, os.RemoveAll(exported))
-			MustRun(t, env, t.TempDir(), "", "official", "verify", "--fixture-dir", imported)
+			conformance.MustRun(t, env, t.TempDir(), "", "official", "verify", "--fixture-dir", imported)
 		})
 	}
 }

@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/zoumo/agent-sdk-go/tests/replay/e2e"
+	"github.com/zoumo/agent-sdk-go/tests/replay/e2e/internal/conformance"
 )
 
 func TestOfficialVerifyInstalledChain(t *testing.T) {
@@ -56,7 +56,7 @@ func TestOfficialVerifyInstalledChain(t *testing.T) {
 			}
 			var command conformance.CommandResult
 			if mode == "cancel-during" {
-				command = conformance.CancelOfficialDuringProtocol(t, env, fixtureDir, args...)
+				command = cancelOfficialDuringProtocol(t, env, fixtureDir, args...)
 			} else {
 				command = conformance.RunTool(t, env, t.TempDir(), "", args...)
 			}

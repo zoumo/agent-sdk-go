@@ -1,4 +1,4 @@
-package conformance
+package mock
 
 import (
 	"bufio"
@@ -15,16 +15,17 @@ import (
 	"golang.org/x/sys/unix"
 
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/replaytest"
+	"github.com/zoumo/agent-sdk-go/tests/replay/e2e/internal/conformance"
 )
 
 func TestMockProgressEntryPoints(t *testing.T) {
 	for _, mode := range []string{"embedded", "renamed executable"} {
 		t.Run(mode, func(t *testing.T) {
 			root := t.TempDir()
-			_, _, env := IsolatedCommands(t, root, "codex")
+			_, _, env := conformance.IsolatedCommands(t, root, "codex")
 			raw := `{"ordinal":1,"direction":"s2c","epoch":1,"channel":"protocol","wire":{}}` + "\n" +
 				`{"ordinal":2,"direction":"c2s","epoch":1,"channel":"protocol","wire":{}}` + "\n"
-			fixture := PrepareFixture(t, env, "--recording", syntheticReplayMaterial(t, "codex", raw))
+			fixture := conformance.PrepareFixture(t, env, "--recording", conformance.SyntheticReplayMaterial(t, "codex", raw))
 			args := []string{"agent", "mock", "--fixture-dir", fixture, "--progress-fd", "3", "--timeout", "4"}
 			bin, err := os.Executable()
 			require.NoError(t, err)
@@ -32,7 +33,7 @@ func TestMockProgressEntryPoints(t *testing.T) {
 				args = append([]string{"conformance-embedded-replay"}, args...)
 			} else {
 				bin = filepath.Join(root, "agent-replay")
-				require.NoError(t, os.WriteFile(bin, ReadFile(t, os.Getenv("AGENT_REPLAY_BIN")), 0o700))
+				require.NoError(t, os.WriteFile(bin, conformance.ReadFile(t, os.Getenv("AGENT_REPLAY_BIN")), 0o700))
 			}
 			reader, writer := testutil.ProgressPipe(t)
 			// Prime the pipe before the embedded host snapshots its flags on Darwin.
@@ -86,9 +87,9 @@ func TestMockProgressDescriptorFailures(t *testing.T) {
 	for _, mode := range []string{"blocking pipe", "closed reader"} {
 		t.Run(mode, func(t *testing.T) {
 			root := t.TempDir()
-			_, _, env := IsolatedCommands(t, root, "codex")
+			_, _, env := conformance.IsolatedCommands(t, root, "codex")
 			raw := `{"ordinal":1,"direction":"s2c","epoch":1,"channel":"protocol","wire":{}}` + "\n"
-			fixture := PrepareFixture(t, env, "--recording", syntheticReplayMaterial(t, "codex", raw))
+			fixture := conformance.PrepareFixture(t, env, "--recording", conformance.SyntheticReplayMaterial(t, "codex", raw))
 			var writer *os.File
 			wantError, wantOutput := "--progress-fd anonymous pipe write end must have O_NONBLOCK set by the caller", ""
 			if mode == "blocking pipe" {
@@ -123,8 +124,8 @@ func TestMockProgressDescriptorFailures(t *testing.T) {
 			after, err := unix.FcntlInt(fd, unix.F_GETFL, 0)
 			require.NoError(t, err)
 			require.Equal(t, flags&unix.O_NONBLOCK, after&unix.O_NONBLOCK)
-			execution := LatestExecution(t, fixture, "mock")
-			receipt := ReadJSON(t, ResolveFixtureReference(t, executionPackageRoot(t, fixture, execution), Str(Obj(Array(execution["connections"])[0])["receipt"])))
+			execution := conformance.LatestExecution(t, fixture, "mock")
+			receipt := conformance.ReadJSON(t, conformance.ResolveFixtureReference(t, conformance.ExecutionPackageRoot(t, fixture, execution), conformance.Str(conformance.Obj(conformance.Array(execution["connections"])[0])["receipt"])))
 			require.Equal(t, "transport", receipt["failureClass"])
 		})
 	}

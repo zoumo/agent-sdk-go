@@ -6,13 +6,11 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
-	"syscall"
 	"testing"
 	"time"
 
@@ -22,11 +20,18 @@ import (
 	"github.com/zoumo/agent-sdk-go/tests/replay/e2e/fixturetest"
 )
 
+func ReplayPath(t *testing.T, relative string) string {
+	t.Helper()
+	root, err := testutil.RepositoryRoot()
+	require.NoError(t, err)
+	return filepath.Join(root, "replay", relative)
+}
+
 type Object = map[string]any
 
 const (
-	requestOne = `{"id":1,"method":"ping"}` + "\n"
-	requestTwo = `{"id":2,"method":"ping"}` + "\n"
+	RequestOne = `{"id":1,"method":"ping"}` + "\n"
+	RequestTwo = `{"id":2,"method":"ping"}` + "\n"
 )
 
 type CommandResult struct {
@@ -35,29 +40,11 @@ type CommandResult struct {
 	Code   int
 }
 
-func runCLI(t *testing.T, binary string, input io.Reader, args ...string) ([]byte, string, int) {
-	t.Helper()
-	ctx, cancel := context.WithTimeout(t.Context(), 45*time.Second)
-	t.Cleanup(cancel)
-	cmd := exec.CommandContext(ctx, binary, args...)
-	cmd.Stdin = input
-	cmd.WaitDelay = 5 * time.Second
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &stdout, &stderr
-	err := cmd.Run()
-	if err == nil {
-		return stdout.Bytes(), stderr.String(), 0
-	}
-	var exit *exec.ExitError
-	require.ErrorAs(t, err, &exit)
-	return stdout.Bytes(), stderr.String(), exit.ExitCode()
-}
-
 func RunTool(t *testing.T, env []string, dir, input string, args ...string) CommandResult {
-	return runToolWithFiles(t, env, dir, input, nil, args...)
+	return RunToolWithFiles(t, env, dir, input, nil, args...)
 }
 
-func runToolWithFiles(t *testing.T, env []string, dir, input string, extraFiles []*os.File, args ...string) CommandResult {
+func RunToolWithFiles(t *testing.T, env []string, dir, input string, extraFiles []*os.File, args ...string) CommandResult {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 45*time.Second)
 	t.Cleanup(cancel)
@@ -116,31 +103,24 @@ func InstallDriver(t *testing.T, dir, provider, mode string) {
 	WriteExecutable(t, filepath.Join(dir, "agent-sdk-testify-"+provider), os.Executable, "conformance-driver", mode)
 }
 
-func installPythonDriver(t *testing.T, dir, provider, python, source string) {
-	t.Helper()
-	// The shell restores the race guard inside Replay's isolated driver environment.
-	// Embed the Python source so the driver hash also covers the program.
-	writeLauncher(t, filepath.Join(dir, "agent-sdk-testify-"+provider), python, "-P", "-c", source)
-}
-
 func WriteExecutable(t *testing.T, path string, executable func() (string, error), args ...string) {
 	t.Helper()
 	self, err := executable()
 	require.NoError(t, err)
-	writeLauncher(t, path, self, args...)
+	WriteLauncher(t, path, self, args...)
 }
 
-func writeLauncher(t *testing.T, path, executable string, args ...string) {
+func WriteLauncher(t *testing.T, path, executable string, args ...string) {
 	t.Helper()
-	words := []string{shellQuote(executable)}
+	words := []string{ShellQuote(executable)}
 	for _, arg := range args {
-		words = append(words, shellQuote(arg))
+		words = append(words, ShellQuote(arg))
 	}
 	script := "#!/bin/sh\n" + testutil.RaceShellExport() + "exec " + strings.Join(words, " ") + " \"$@\"\n"
 	require.NoError(t, os.WriteFile(path, []byte(script), 0o700))
 }
 
-func shellQuote(value string) string {
+func ShellQuote(value string) string {
 	return "'" + strings.ReplaceAll(value, "'", "'\"'\"'") + "'"
 }
 
@@ -192,14 +172,14 @@ func ReadFile(t *testing.T, path string) []byte {
 	return data
 }
 
-func digestBytes(data []byte) string {
+func DigestBytes(data []byte) string {
 	sum := sha256.Sum256(data)
 	return hex.EncodeToString(sum[:])
 }
 
 func DigestFile(t *testing.T, path string) string {
 	t.Helper()
-	return digestBytes(ReadFile(t, path))
+	return DigestBytes(ReadFile(t, path))
 }
 
 func Obj(value any) Object {
@@ -264,65 +244,57 @@ func ResolveFixtureReference(t *testing.T, fixture, reference string) string {
 	return filepath.Join(fixture, filepath.FromSlash(reference))
 }
 
-func fixtureRuntimeRoot(fixture string) string {
+func FixtureRuntimeRoot(fixture string) string {
 	return filepath.Join(fixture, "runtime")
 }
 
 func FixtureRouteRoot(fixture, action string) string {
-	return filepath.Join(fixtureRuntimeRoot(fixture), "routes", action)
-}
-
-func fixtureRouteWorkspace(fixture, action string) string {
-	return filepath.Join(FixtureRouteRoot(fixture, action), "workspace")
-}
-
-func fixtureLauncher(fixture, connection string) string {
-	return filepath.Join(fixtureRuntimeRoot(fixture), "launchers", "peer-"+connection)
+	return filepath.Join(FixtureRuntimeRoot(fixture), "routes", action)
 }
 
 func FixtureMaterialRoot(t *testing.T, fixture string, material Object) string {
 	t.Helper()
 	id := Str(material["id"])
-	return fixtureMaterialRootByID(t, fixture, id)
+	return FixtureMaterialRootByID(t, fixture, id)
 }
 
-func fixtureMaterialRootByID(t *testing.T, fixture, id string) string {
+func FixtureMaterialRootByID(t *testing.T, fixture, id string) string {
 	t.Helper()
 	require.NotEmpty(t, id)
 	return filepath.Join(fixture, "packages", id, "material")
 }
 
-func executionPackageRoot(t *testing.T, fixture string, execution Object) string {
+func ExecutionPackageRoot(t *testing.T, fixture string, execution Object) string {
 	t.Helper()
 	id := Str(Obj(execution["artifact"])["id"])
 	require.NotEmpty(t, id)
 	return filepath.Join(fixture, "packages", id)
 }
 
-func resultPackageRoot(t *testing.T, fixture string, result Object) string {
+func ResultPackageRoot(t *testing.T, fixture string, result Object) string {
 	t.Helper()
 	id := Str(result["materialId"])
 	require.NotEmpty(t, id)
 	return filepath.Join(fixture, "packages", id)
 }
 
-func executionOverlayRoot(t *testing.T, fixture string, execution Object) string {
+func ExecutionOverlayRoot(t *testing.T, fixture string, execution Object) string {
 	t.Helper()
 	id := Str(execution["executionId"])
 	require.NotEmpty(t, id)
-	return filepath.Join(fixtureRuntimeRoot(fixture), "executions", id)
+	return filepath.Join(FixtureRuntimeRoot(fixture), "executions", id)
 }
 
-func executionOverlayPath(t *testing.T, fixture string, execution Object, name string) string {
+func ExecutionOverlayPath(t *testing.T, fixture string, execution Object, name string) string {
 	t.Helper()
-	return filepath.Join(executionOverlayRoot(t, fixture, execution), name)
+	return filepath.Join(ExecutionOverlayRoot(t, fixture, execution), name)
 }
 
-func executionArtifactRoot(t *testing.T, fixture string, execution Object) string {
+func ExecutionArtifactRoot(t *testing.T, fixture string, execution Object) string {
 	t.Helper()
 	require.NotEmpty(t, Str(execution["executionId"]))
 	require.NotEmpty(t, Str(execution["command"]))
-	packageRoot := executionPackageRoot(t, fixture, execution)
+	packageRoot := ExecutionPackageRoot(t, fixture, execution)
 	core := filepath.Join(packageRoot, "material")
 	capture := filepath.Join(packageRoot, "executions", Str(execution["executionId"]), "capture")
 	// A failed publication can retain a sealed core; otherwise the writer's
@@ -334,7 +306,7 @@ func executionArtifactRoot(t *testing.T, fixture string, execution Object) strin
 	return capture
 }
 
-func connectionStatus(t *testing.T, fixture string, execution Object, id string) any {
+func ConnectionStatus(t *testing.T, fixture string, execution Object, id string) any {
 	t.Helper()
 	for _, value := range Array(FixtureIndex(t, fixture)["executions"]) {
 		row := Obj(value)
@@ -366,9 +338,9 @@ func LatestExecution(t *testing.T, fixture, command string) Object {
 	return nil
 }
 
-func artifactByID(t *testing.T, fixture, id string) Object {
+func ArtifactByID(t *testing.T, fixture, id string) Object {
 	t.Helper()
-	index := materialIndex(t, fixture)
+	index := MaterialIndex(t, fixture)
 	for _, value := range Array(index["materials"]) {
 		artifact := Obj(value)
 		if Str(artifact["id"]) == id {
@@ -383,7 +355,7 @@ func LatestCapture(t *testing.T, fixture string) Object {
 	t.Helper()
 	id := CurrentMaterialID(t, fixture)
 	require.NotEmpty(t, id)
-	return artifactByID(t, fixture, id)
+	return ArtifactByID(t, fixture, id)
 }
 
 func PrepareFixture(t *testing.T, env []string, args ...string) string {
@@ -463,10 +435,10 @@ func RunPreparedMock(t *testing.T, env []string, fixture, connection, request st
 }
 
 // builtinInputs reads the raw bytes imported by the installed prepare CLI.
-func builtinInputs(t *testing.T, provider, caseID string) map[string]string {
+func BuiltinInputs(t *testing.T, provider, caseID string) map[string]string {
 	t.Helper()
 	fixture := PrepareFixture(t, os.Environ(), "--agent", provider, "--case", caseID)
-	material := FixtureMaterialRoot(t, fixture, Obj(Array(materialIndex(t, fixture)["materials"])[0]))
+	material := FixtureMaterialRoot(t, fixture, Obj(Array(MaterialIndex(t, fixture)["materials"])[0]))
 	inputs := map[string]string{}
 	for _, phase := range []struct{ id, path string }{{"main", "raw/raw.jsonl"}, {"probe", "remote-probe/raw/raw.jsonl"}} {
 		data, err := os.ReadFile(filepath.Join(material, phase.path))
@@ -532,17 +504,7 @@ func AssertFileHashes(t *testing.T, root string, hashes Object) {
 	}
 }
 
-func requireDistinct(t *testing.T, values ...string) {
-	t.Helper()
-	seen := map[string]bool{}
-	for _, value := range values {
-		require.NotEmpty(t, value)
-		require.False(t, seen[value], "duplicate path %s", value)
-		seen[value] = true
-	}
-}
-
-func materialIndex(t *testing.T, fixture string) Object {
+func MaterialIndex(t *testing.T, fixture string) Object {
 	t.Helper()
 	return ReadJSON(t, filepath.Join(fixture, "packages", "index.json"))
 }
@@ -552,61 +514,14 @@ func CurrentMaterialID(t *testing.T, fixture string) string {
 	return Str(ReadJSON(t, filepath.Join(fixture, "current.json"))["materialId"])
 }
 
-func publicAction(action string) []string {
-	if action == "verify" {
-		return []string{"official", action}
-	}
-	return []string{"agent", action}
-}
-
-func latestVerificationRoot(t *testing.T, fixture string) string {
+func LatestVerificationRoot(t *testing.T, fixture string) string {
 	t.Helper()
 	root, _ := LatestOfficialVerification(t, fixture)
 	return root
 }
 
-// Cancellation is triggered at the observed protocol boundary. The existing
-// process watchdog remains 45s; native startup cost cannot cancel the wrong phase.
-func CancelOfficialDuringProtocol(t *testing.T, env []string, fixture string, args ...string) CommandResult {
-	t.Helper()
-	ctx, cancel := context.WithTimeout(t.Context(), 45*time.Second)
-	defer cancel()
-	cmd := exec.CommandContext(ctx, os.Getenv("AGENT_REPLAY_BIN"), args...)
-	cmd.Env, cmd.Dir = env, t.TempDir()
-	cmd.WaitDelay = 5 * time.Second
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &stdout, &stderr
-	require.NoError(t, cmd.Start())
-	t.Cleanup(func() { _ = cmd.Process.Kill() })
-	done := make(chan error, 1)
-	go func() { done <- cmd.Wait() }()
-	ready := false
-	for !ready {
-		var active Object
-		if ReadJSONFile(filepath.Join(fixture, "official.json"), &active) == nil {
-			var checkpoint Object
-			ready = ReadJSONFile(filepath.Join(fixture, filepath.FromSlash(Str(active["staging"])), "checkpoint.json"), &checkpoint) == nil
-		}
-		if ready {
-			break
-		}
-		select {
-		case err := <-done:
-			require.NoError(t, err, stderr.String())
-			t.Fatal("driver exited before protocol cancellation boundary")
-		case <-ctx.Done():
-			t.Fatal("protocol cancellation boundary was not reached")
-		case <-time.After(10 * time.Millisecond):
-		}
-	}
-	require.NoError(t, cmd.Process.Signal(syscall.SIGTERM))
-	err := <-done
-	require.Error(t, err, stderr.String())
-	return CommandResult{Stdout: stdout.String(), Stderr: stderr.String(), Code: cmd.ProcessState.ExitCode()}
-}
-
 // Runtime may contain private configuration; it is not durable evidence.
-func readFixtureEvidence(t *testing.T, fixture string) []byte {
+func ReadFixtureEvidence(t *testing.T, fixture string) []byte {
 	t.Helper()
 	var contents []byte
 	for _, name := range []string{"fixture.json", "current.json", "source", "packages", "executions"} {
@@ -634,4 +549,53 @@ func OwnOfficialEvidence(t *testing.T, fixture string, paths []string) []string 
 	own, err := fixturetest.OwnOfficialEvidence(fixture, paths)
 	require.NoError(t, err)
 	return own
+}
+
+// Each caller owns a separate result channel. Tests resolve the actual execution
+// from that channel, never from the newest execution directory.
+func RunAgentResult(t *testing.T, env []string, fixtureDir, input, action string, extra ...string) (CommandResult, Object) {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "result.jsonl")
+	file, err := os.Create(path)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = file.Close() })
+	args := []string{"agent", action, "--fixture-dir", fixtureDir, "--result-fd", "3"}
+	args = append(args, extra...)
+	result := RunToolWithFiles(t, env, t.TempDir(), input, []*os.File{file}, args...)
+	require.NoError(t, file.Close())
+	lines := strings.Split(strings.TrimSpace(string(ReadFile(t, path))), "\n")
+	require.Len(t, lines, 2, result.Stderr)
+	var started, completed Object
+	require.NoError(t, json.Unmarshal([]byte(lines[0]), &started))
+	require.NoError(t, json.Unmarshal([]byte(lines[1]), &completed))
+	require.Equal(t, "running", started["status"])
+	require.Equal(t, started["executionId"], completed["executionId"])
+	require.Equal(t, started["connectionId"], completed["connectionId"])
+	packageRoot := filepath.Join(fixtureDir, "packages", Str(completed["materialId"]))
+	require.Equal(t, started["materialId"], completed["materialId"])
+	require.Equal(t, started["executionSHA256"], completed["executionSHA256"])
+	resultPath := ResolveFixtureReference(t, packageRoot, Str(completed["result"]))
+	executionPath := ResolveFixtureReference(t, packageRoot, Str(completed["execution"]))
+	require.Equal(t, completed, ReadJSON(t, resultPath))
+	require.Equal(t, DigestFile(t, executionPath), completed["executionSHA256"])
+	require.Equal(t, completed["executionId"], ReadJSON(t, executionPath)["executionId"])
+	return result, completed
+}
+
+// syntheticReplayMaterial builds private synthetic input for the public CLI.
+// It never changes the catalog, builtin snapshot or original recording bytes.
+func SyntheticReplayMaterial(t *testing.T, provider, raw string) string {
+	t.Helper()
+	root := t.TempDir()
+	planPath := WriteConsumerPlan(t, root, "synthetic-replay")
+	plan := ReadJSON(t, planPath)
+	plan["agentType"] = provider
+	WriteJSON(t, filepath.Join(root, "plan.json"), plan)
+	require.NoError(t, os.MkdirAll(filepath.Join(root, "raw"), 0o700))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "raw", "raw.jsonl"), []byte(raw), 0o600))
+	WriteJSON(t, filepath.Join(root, "manifest.json"), Object{
+		"provenance": "consumer", "planSHA256": DigestFile(t, filepath.Join(root, "plan.json")),
+		"files": Object{"raw.jsonl": DigestBytes([]byte(raw))},
+	})
+	return root
 }

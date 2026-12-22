@@ -18,9 +18,9 @@ type failureDelivery struct {
 }
 
 type failureTurn struct {
-	session, submission, cwd, path              string
-	call, readID, readResult, result            string
-	running, called, completed, projected, idle bool
+	session, submission, cwd, path                         string
+	message, binding, call, readID, readResult, result     string
+	running, called, completed, projected, idle, inherited bool
 }
 
 func (t *claudeBehaviorTrace) executionFailure() error {
@@ -66,7 +66,9 @@ func (t *claudeBehaviorTrace) matchesFailure(rows []failureDelivery) bool {
 			return false
 		}
 	}
-	return turn.idle && turn.result == recorded.result && turn.call == recorded.call && turn.readID == recorded.readID && turn.readResult == recorded.readResult
+	return turn.idle && turn.result == recorded.result &&
+		turn.message == recorded.message && turn.binding == recorded.binding &&
+		turn.call == recorded.call && turn.readID == recorded.readID && turn.readResult == recorded.readResult
 }
 
 func (f *failureTurn) native(frame claudeBehaviorFrame) bool {
@@ -93,10 +95,27 @@ func (f *failureTurn) native(frame claudeBehaviorFrame) bool {
 		f.result = w.UUID
 		return true
 	}
+	// Claude may put the submission on a thinking frame and emit Read
+	// on the next frame of the same assistant message.
+	if w.Type == "assistant" {
+		if w.Submission != "" && w.Submission != f.submission {
+			return false
+		}
+		if f.binding != "" && w.Message.ID != f.message {
+			return false
+		}
+		if w.Submission == f.submission && f.binding == "" {
+			f.message, f.binding = w.Message.ID, w.UUID
+		}
+	}
 	for _, block := range w.Message.Content.Blocks {
 		if call := block.ToolUse; call != nil {
 			var input claudeBehaviorInput
-			if w.Type != "assistant" || w.Submission != f.submission || f.readID != "" || call.ID == "" || call.Name != "Read" || f.cwd == "" ||
+			f.inherited = w.Submission == ""
+			if f.inherited && (f.message == "" || w.Message.ID != f.message || w.UUID == f.binding) {
+				return false
+			}
+			if w.Type != "assistant" || f.readID != "" || call.ID == "" || call.Name != "Read" || f.cwd == "" ||
 				json.Unmarshal(call.Input, &input) != nil || !f.validPath(input.FilePath) {
 				return false
 			}
@@ -152,7 +171,11 @@ func (f *failureTurn) observe(event agent.Event) bool {
 	case agent.ToolCallPayload:
 		input, err := json.Marshal(p.RawInput)
 		var args claudeBehaviorInput
-		if !f.running || f.called || f.readID == "" || meta["type"] != "assistant" || meta["userMessageUuid"] != f.submission || meta["uuid"] != f.call ||
+		submission := meta["userMessageUuid"]
+		if submission != f.submission && !(f.inherited && submission == nil) {
+			return false
+		}
+		if !f.running || f.called || f.readID == "" || meta["type"] != "assistant" || meta["uuid"] != f.call ||
 			p.ToolName != "Read" || p.ToolCallID != f.readID || err != nil || json.Unmarshal(input, &args) != nil || args.FilePath != f.path {
 			return false
 		}

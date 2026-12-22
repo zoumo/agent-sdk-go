@@ -2,7 +2,9 @@ package simulate
 
 import (
 	"encoding/json"
+	"slices"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -48,8 +50,47 @@ func checkExecutionFailure(t *testing.T) {
 		}
 		return trace, rows
 	}
+	t.Run("split Read", func(t *testing.T) {
+		trace, rows := fixture()
+		thinking := `{"type":"assistant","uuid":"thinking","session_id":"s","user_message_uuid":"input","message":{"id":"msg","role":"assistant","content":[{"type":"thinking","thinking":"read"}]}}`
+		var first claudeBehaviorFrame
+		first.Ordinal = 3
+		first.Direction = "s2c"
+		require.NoError(t, json.Unmarshal([]byte(thinking), &first.Wire))
+		call := &trace.main[2].Wire
+		call.Submission = ""
+		call.Message.ID = "msg"
+		trace.main = slices.Insert(trace.main, 2, first)
+		event := rows[3].Event
+		event.Native.Raw = json.RawMessage(strings.Replace(native[2], `"user_message_uuid":"input","message":{`, `"message":{"id":"msg",`, 1))
+		meta := event.Meta["claude"].(map[string]any)
+		delete(meta, "userMessageUuid")
+		rows = slices.Insert(rows, 3, failureDelivery{Connection: "main", Kind: "execution-failure", Event: &agent.Event{SessionID: "s", EventID: "thinking", Native: &agent.NativeEvent{AgentType: "claude", Raw: json.RawMessage(thinking)}}})
+		require.True(t, trace.matchesFailure(rows))
+		meta["userMessageUuid"] = "other"
+		require.False(t, trace.matchesFailure(rows))
+		delete(meta, "userMessageUuid")
+		trace.main[3].Wire.Message.ID = "other"
+		require.False(t, trace.matchesFailure(rows))
+		trace.main[3].Wire.Message.ID = "msg"
+		trace.main[2].Wire.Submission = "conflict"
+		require.False(t, trace.matchesFailure(rows))
+	})
 	trace, rows := fixture()
 	require.True(t, trace.matchesFailure(rows))
+	// The usage projection may own the raw result before the SDK error.
+	projection := *rows[5].Event
+	projection.EventID = "usage"
+	projection.Payload = agent.UsageUpdatePayload{}
+	rows[5].Event.Native = nil
+	split := append([]failureDelivery{}, rows[:5]...)
+	split = append(split, failureDelivery{Connection: "main", Kind: "execution-failure", Event: &projection})
+	split = append(split, rows[5:]...)
+	trace.inputs[0].Wire.UUID = "recorded"
+	trace.main[2].Wire.Submission = "recorded"
+	trace.main[4].Wire.Submission = "recorded"
+	trace.main[4].Wire.Submissions = []string{"recorded"}
+	require.True(t, trace.matchesFailure(split))
 	for _, name := range []string{"unsent", "submission", "session", "child", "tool", "result", "wrong turn", "list", "canceled", "startup", "transport", "no error", "wrong projection", "report only", "retry", "no idle", "cancel idle", "no content", "no progress", "no raw"} {
 		t.Run(name, func(t *testing.T) {
 			trace, rows := fixture()
@@ -86,7 +127,7 @@ func checkExecutionFailure(t *testing.T) {
 				retry.Wire.Subtype = "success"
 				trace.main = append(trace.main, retry)
 			case "cancel idle":
-				rows[6].Event.Payload = agent.StateUpdatePayload{PreviousState: agent.StateRunning, State: agent.StateIdle, StopReason: "cancelled"}
+				rows[6].Event.Payload = agent.StateUpdatePayload{PreviousState: agent.StateRunning, State: agent.StateIdle, StopReason: "canceled"}
 			case "no content":
 				trace.main[3].Wire.Message.Content.Blocks[0].ToolResult.Content = nil
 			case "no idle":
@@ -131,5 +172,27 @@ func checkInterrupt(t *testing.T) {
 		trace := claudeBehaviorTrace{main: frames, inputs: frames[:1], results: frames[4:5], delivered: map[string]bool{"progress": true, "idle": true}}
 		trace.interrupt()
 		require.Equal(t, reason == "aborted_tools" || reason == "aborted_streaming", len(trace.assertions) == 2, reason)
+		if reason == "aborted_tools" {
+			for _, mutation := range []string{"api", "queued", "idle", "duplicate", "success"} {
+				changed := trace
+				changed.assertions = nil
+				changed.main = append([]claudeBehaviorFrame(nil), frames...)
+				changed.results = changed.main[4:5]
+				switch mutation {
+				case "api":
+					changed.results[0].Wire.APIError = new(500)
+				case "queued":
+					changed.results[0].Wire.Queued = 1
+				case "idle":
+					changed.main[5].Wire.SessionID = "other"
+				case "duplicate":
+					changed.main = append(changed.main, frames[2])
+				case "success":
+					changed.results[0].Wire.IsError = new(false)
+				}
+				changed.interrupt()
+				require.Len(t, changed.assertions, 1, mutation)
+			}
+		}
 	}
 }

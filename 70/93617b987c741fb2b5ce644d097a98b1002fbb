@@ -1,0 +1,23 @@
+replay/data/builtin/manifest.json
+  s_7bfc49f38f2e3e::t_e391e1a22f620b 3,5,17,2119-2121,2123-2128,2130-2133,2136,12749-12860
+  s_7bfc49f38f2e3e::t_01577f61c0dc34 12861-12862
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "7093617b987c741fb2b5ce644d097a98b1002fbb",
+  "prompts": {},
+  "sessions": {
+    "s_7bfc49f38f2e3e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29ce2-7385-7133-97cd-d5cc694229a0",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_e391e1a22f620b": 11
+  }
+}

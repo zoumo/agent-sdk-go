@@ -20,20 +20,12 @@ func TestAdmissionMatrixMatchesSharedPolicy(t *testing.T) {
 	slots, err := acceptanceSlots(catalog)
 	require.NoError(t, err)
 	report := newCoverageReport(toolIdentity{}, options{}, catalog, slots, nil)
-	require.Equal(t, 21, report.Matrix.AdmissionCases)
-	require.Equal(t, 84, report.Matrix.AdmissionSlots)
+	require.Positive(t, report.Matrix.AdmissionCases)
+	require.Equal(t, len(catalog.Admission.Items), report.Matrix.AdmissionSlots)
 	require.Greater(t, report.Matrix.AdmissionAssertions, report.Matrix.AdmissionSlots)
 	require.Positive(t, report.Matrix.CapabilitySlots)
 	require.Equal(t, catalog.Admission.Version, report.AdmissionVersion)
 	require.Equal(t, catalog.Admission.SHA256, report.AdmissionSHA256)
-	cancel := replay.BehaviorRef{Case: "decision.cancel-command"}
-	deny := replay.BehaviorRef{Case: "decision.deny-command"}
-	require.Contains(t, catalog.Admission.Items, replay.BehaviorAdmissionItem{Provider: "codex", BehaviorRef: cancel})
-	require.NotContains(t, catalog.Admission.Items, replay.BehaviorAdmissionItem{Provider: "codex", BehaviorRef: deny})
-	for _, provider := range []string{"claude", "pi", "antigravity"} {
-		require.Contains(t, catalog.Admission.Items, replay.BehaviorAdmissionItem{Provider: provider, BehaviorRef: deny})
-		require.NotContains(t, catalog.Admission.Items, replay.BehaviorAdmissionItem{Provider: provider, BehaviorRef: cancel})
-	}
 	for i, item := range catalog.Admission.Items {
 		require.Equal(t, item.Provider, slots[i].Provider)
 		require.Equal(t, item.BehaviorRef, slots[i].BehaviorRef)
@@ -43,10 +35,6 @@ func TestAdmissionMatrixMatchesSharedPolicy(t *testing.T) {
 	_, err = acceptanceSlots(catalog)
 	require.ErrorContains(t, err, "duplicate admission item")
 
-	// Legacy callers still see the original catalog and its historical IDs.
-	legacy, err := replay.CaseCatalog()
-	require.NoError(t, err)
-	require.Len(t, legacy, 64)
 }
 
 func TestCoverageSeparatesAdmissionAndCapabilityResults(t *testing.T) {
@@ -320,17 +308,17 @@ func TestGatePreparedSessionsAreConcurrentAndAlwaysCleaned(t *testing.T) {
 	require.NoError(t, reportErr)
 	require.Equal(t, scopeFullMatrix, report.Scope)
 	require.NoDirExists(t, runtimeRoot)
-	switch report.Admission.Status {
-	case "blocked":
+	switch {
+	case report.Admission.Status == "blocked" || report.Regression.Status == "blocked":
 		require.Error(t, err, string(log))
-		require.NotEmpty(t, report.Admission.Blockers)
-	case "passed":
+		require.Positive(t, len(report.Admission.Blockers)+len(report.Regression.Blockers))
+	case report.Admission.Status == "passed" && report.Regression.Status == "passed":
 		require.NoError(t, err, string(log))
 		require.Empty(t, report.Admission.Blockers)
 	default:
 		t.Fatalf("unexpected full-matrix verdict %q", report.Admission.Status)
 	}
-	require.Equal(t, 84, report.Matrix.AdmissionSlots)
+	require.Equal(t, len(catalog.Admission.Items), report.Matrix.AdmissionSlots)
 	require.Len(t, report.Cases, report.Matrix.Slots)
 	require.Len(t, report.Admission.Blockers, report.Matrix.AdmissionAssertions-report.Admission.AssertionsPassed)
 	blockers := map[[4]string]bool{}
@@ -492,4 +480,56 @@ func TestGateRejectsExternalSelectionOutsideMatrixWithoutPreparing(t *testing.T)
 	require.Error(t, err, string(b))
 	require.Contains(t, string(b), "absent from the acceptance matrix")
 	require.NoDirExists(t, filepath.Join(output, "codex-sdk-synthetic-codex"))
+}
+
+func TestCommittedBehaviorSurvivesAdmissionChanges(t *testing.T) {
+	snapshot, err := replay.BehaviorCatalog()
+	require.NoError(t, err)
+	item := replay.BehaviorAdmissionItem{Provider: "codex", BehaviorRef: replay.BehaviorRef{Case: "config.switch-model-between-turns"}}
+	snapshot.Admission.Items = slices.DeleteFunc(slices.Clone(snapshot.Admission.Items), func(entry replay.BehaviorAdmissionItem) bool { return entry == item })
+	slots, err := acceptanceSlots(snapshot)
+	require.NoError(t, err)
+	index := slices.IndexFunc(slots, func(slot coverageSlot) bool {
+		return slot.Provider == item.Provider && slot.BehaviorRef == item.BehaviorRef
+	})
+	require.GreaterOrEqual(t, index, 0)
+	slot := slots[index]
+	require.Equal(t, behaviorCommitment, slot.Commitment)
+	require.Equal(t, "capability", slot.Tier)
+	for _, mode := range []string{"planned", "unsupported", "live-selected-path"} {
+		slot.Binding.Mode = mode
+		row := evaluateSlot(t.Context(), toolIdentity{}, options{}, slot, replay.BuiltinCaseEvidence{}, nil, nil, reportContract{})
+
+		report := coverage{reportContract: reportContract{Scope: scopeFullMatrix}, Matrix: coverageMatrix{RegressionSlots: 1, RegressionAssertions: len(slot.Assertions)}, Cases: []coverageRow{row}}
+		summarizeCoverage(&report)
+		require.Equal(t, "blocked", report.Regression.Status)
+		require.Len(t, report.Regression.Blockers, len(slot.Assertions))
+	}
+	snapshot.Admission.Items = append(snapshot.Admission.Items, item)
+	slots, err = acceptanceSlots(snapshot)
+	require.NoError(t, err)
+	require.Equal(t, "admission", slots[len(snapshot.Admission.Items)-1].Tier)
+	slots[len(snapshot.Admission.Items)-1].Assertions = map[string]string{"wrong-id": "unexpected"}
+	for i := range slots {
+		slots[i].Commitment = ""
+	}
+	require.ErrorContains(t, markCommitments(slots), "lost committed assertion")
+}
+
+func TestReplayRegressionRequiresCurrentSDKExecution(t *testing.T) {
+	report := coverage{
+		reportContract: reportContract{Scope: scopeFullMatrix},
+		Matrix:         coverageMatrix{RegressionSlots: 1},
+		Cases:          []coverageRow{{Tier: "capability", Commitment: replayCommitment, Status: "unverified", MissingReason: "missing material"}},
+	}
+	summarizeCoverage(&report)
+	require.Equal(t, "blocked", report.Regression.Status)
+	require.Len(t, report.Regression.Blockers, 1)
+	require.Equal(t, "missing material", report.Regression.Blockers[0].Reason)
+	report.Cases[0].ReplayVerified = true
+	report.Cases[0].MissingReason = ""
+	summarizeCoverage(&report)
+	require.Equal(t, "passed", report.Regression.Status)
+	require.Zero(t, report.CapabilityCounts["supported"])
+	require.Equal(t, 1, report.CapabilityCounts["unverified"])
 }

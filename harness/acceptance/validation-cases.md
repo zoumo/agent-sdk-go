@@ -22,7 +22,9 @@ sources:
 
 四个 provider 各自提供有效的路径、支持状态、原因和原生连接。provider 的补充检查验证原生差异。缺少公开路径或证据时按实际状态记录。四个 provider 使用同一组业务断言。
 
-发布准入使用 `replay/data/behavior/admission-v1.1.json`，每个 provider 有 21 个执行项。Codex 的命令审批执行项是 `decision.cancel-command`。原生列表须明确提供取消，答案关联原请求，命令不执行，原轮中断，同一会话的新轮成功结束。Claude、Pi 和 Antigravity 继续执行 `decision.deny-command`。首版清单 `admission-v1.json` 保留历史准入身份。
+生效的版本化准入清单逐项指定 provider、行为和变体。调整清单即可改变 Required 范围。独立的回归清单固定已承诺的 provider、行为、变体和断言 ID。承诺项移出准入后仍须通过同等验证。缺少绑定、删除断言、降级支持或缺证都会阻止发布。支持声明与当次验证结论分别记录。
+
+文本任务须观察到完整的 agent.message，允许只交付最终消息。user.message 暂列 Optional，须有原生回显。Steer 须在执行进度之后完整写入第二条输入。受控 MCP 的 stdio 与 Streamable HTTP 分别验证真实调用。工具生命周期按会话、原生 toolCallId 和工具身份关联调用及原生终态。业务成功、完整输入输出、耗时和退出码独立于生命周期验收。异常断连时保留缺失终态。
 
 录制切片 027、031、045 各拆为两个独立行为，046 和 047 对应一个行为的两个必选传输变体。每个切片的通过结论必须来自对应的独立断言。一次完整执行可以提供多个结论，前提是每个行为仍可独立执行，且所有结论都关联到本次执行中各自的证据。
 
@@ -200,9 +202,9 @@ User story 表达完整使用目标，使用 `SDK-US-NNN`；验证 case 表达�
 每个 case 的 `category` 取八类之一，可以是 `prompt`、`config`、`tools`、`approval`、`elicitation`、`subagent`、`history` 或 `lifecycle`。
 用目录内的 `index.json` 找到对应的 story 文件，再按 case ID 查找。
 
-固定录制门禁对每个 provider 运行同一套 18 项准入检查。准入 case 须有通过官方验证并采用的精确材料。当前 Go SDK 还须通过公共接口的业务断言、严格回放、完整消费和清理检查。准入项处于 `planned`、`unsupported`、未验证或失败状态时，门禁失败。缺失 provider binding 属于目录错误。
+固定录制门禁按生效清单展开各 provider 的准入检查。准入 case 须有通过官方验证并采用的精确材料。当前 Go SDK 还须通过公共接口的业务断言、严格回放、完整消费和清理检查。准入项处于 `planned`、`unsupported`、未验证或失败状态时，门禁失败。缺失 provider binding 属于目录错误。
 
-固定录制报告逐项列出准入阻塞。能力 case 的结果用于说明各 provider 的覆盖范围。只有 `live-selected-path` 的能力通过上述材料和回放检查后，报告才将它列为 `supported`。其余结果分别记录为 `planned`、`unsupported`、`unverified` 或 `failed`。
+固定录制报告逐项列出准入阻塞。已承诺的可选能力逐断言报告回归阻塞。只有 `live-selected-path` 的能力通过上述材料和回放检查后，报告才将它列为 `supported`。其余结果分别记录为 `planned`、`unsupported`、`unverified` 或 `failed`。
 
 绑定的 `live-selected-path` 表示已有公开或原生执行路径。官方录制流程的实现状态见 `implementation`。已验证的能力需要精确材料、官方验证、采用及 SDK 业务断言。原生能力还受实际 CLI/SDK 版本影响。录制冻结版本、配置、原生数据及流程结果；回放只能断言捕获材料实际支持的行为。
 

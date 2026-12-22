@@ -61,6 +61,8 @@ func TestSimulationGate(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "passed", report.Admission.Status)
 	require.Empty(t, report.Admission.Blockers)
+	require.Equal(t, "passed", report.Regression.Status)
+	require.Empty(t, report.Regression.Blockers)
 }
 
 func TestSimulationCase(t *testing.T) {

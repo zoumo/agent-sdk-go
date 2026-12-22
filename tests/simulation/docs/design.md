@@ -159,6 +159,12 @@ the binding and assertions for every combination. A missing capture leaves an
 unverified row. An unmet admission assertion produces a blocker with the
 provider, behavior, variant, assertion ID, and reason.
 
+The [regression policy](../commitments.json) preserves commitments independently
+of the current bindings and available recordings. Removing a committed binding
+or assertion invalidates the matrix. Moving a committed item out of admission
+moves its checks to the regression verdict. Both verdicts use the same replay,
+cleanup and per-execution assertion checks.
+
 When a live binding has an adopted builtin material, the gate checks the
 descriptor, plan, manifest, and recording hashes against the builtin snapshot.
 A pass requires SDK business success, full replay consumption, client EOF, and

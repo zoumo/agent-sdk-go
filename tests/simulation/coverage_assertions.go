@@ -91,8 +91,14 @@ func qualifyBuiltinReplay(row *coverageRow, result summary, slot coverageSlot,
 	// assertion separately, so absence of one check leaves its siblings visible.
 	complete := true
 	for _, run := range result.Runs {
-		if !run.Replay.passed(run.RunID) || !businessPassed(run.Business) ||
-			run.Behavior == nil || run.Behavior.ExecutionID != run.RunID || run.BehaviorReadError != "" {
+		if !run.Replay.passed(run.RunID) || !businessPassed(run.Business) {
+			row.CoverageNote = "incomplete SDK business or strict replay evidence"
+			return
+		}
+	}
+	row.ReplayVerified = true
+	for _, run := range result.Runs {
+		if run.Behavior == nil || run.Behavior.ExecutionID != run.RunID || run.BehaviorReadError != "" {
 			row.CoverageNote = "missing complete SDK business, replay, or assertion evidence"
 			return
 		}

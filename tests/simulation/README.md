@@ -75,8 +75,18 @@ Use that archive to inspect the actual assertions and Replay executions.
 
 Check `scope`, `sdkRevision`, `contractVersion`, `admissionVersion`, and
 `admissionSHA256` before using a report. The full-matrix report can qualify a
-release when `admission.status` is `passed` and all of those values match the
+release when both `admission.status` and `regression.status` are `passed` and all of those values match the
 intended run. The release obligations come from the [admission manifest](../../replay/data/behavior/admission-v1.1.json).
+
+The [commitment list](commitments.json) preserves provider, behavior, variant
+and assertion IDs across changes to admission. Review additions to support
+commitments alongside the catalog. A committed item outside admission counts
+toward `matrix.regressionSlots`. Inspect `regression.blockers` for missing
+evidence, binding downgrades and failed assertions. The full matrix enforces
+both verdicts in normal and race CI. Entries under `providers` require all
+catalog assertions. Entries under `replayProviders` preserve strict replay and
+SDK business checks for fixtures with incomplete assertion coverage. Their
+`replayVerified` value alone cannot establish `supported`.
 
 - **`coverage.json`** lists each provider, behavior, and variant. The `caseId`
   identifies the original fixture. Each entry in `assertions` names the required

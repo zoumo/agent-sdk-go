@@ -144,9 +144,6 @@ func readCodexFacts(path string) (codexFacts, error) {
 // Match request, receipt, and notification identities on the wire that the SDK
 // just consumed. The caller requires a successful SDK run and complete replay.
 func readCodexBehaviorAssertions(selected replay.BehaviorSelection, run runResult) ([]replay.BehaviorAssertion, error) {
-	if !selected.Admission {
-		return nil, nil
-	}
 	facts, err := readCodexFacts(filepath.Join(run.Output, "sdk", "raw", "raw.jsonl"))
 	if err != nil {
 		return nil, err

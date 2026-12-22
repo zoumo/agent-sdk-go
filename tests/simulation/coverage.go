@@ -17,7 +17,8 @@ import (
 
 type coverageSlot struct {
 	replay.BehaviorSelection
-	Tier string
+	Tier       string
+	Commitment string
 }
 
 func acceptanceSlots(snapshot *replay.BehaviorCatalogSnapshot) ([]coverageSlot, error) {
@@ -51,7 +52,7 @@ func acceptanceSlots(snapshot *replay.BehaviorCatalogSnapshot) ([]coverageSlot, 
 			}
 		}
 	}
-	return slots, nil
+	return slots, markCommitments(slots)
 }
 
 type coverageSource struct {
@@ -91,6 +92,8 @@ type coverageRow struct {
 	Provider         string                   `json:"provider"`
 	CaseID           string                   `json:"caseId"`
 	Tier             string                   `json:"tier"`
+	Commitment       string                   `json:"commitment,omitempty"`
+	ReplayVerified   bool                     `json:"replayVerified"`
 	Binding          string                   `json:"binding"`
 	BindingReason    string                   `json:"bindingReason,omitempty"`
 	Status           string                   `json:"status"`
@@ -128,6 +131,7 @@ type coverage struct {
 	Tool             toolIdentity       `json:"tool"`
 	SDK              sdkBuildIdentity   `json:"sdk"`
 	Selection        *coverageSelection `json:"selection,omitempty"`
+	Regression       admissionCoverage  `json:"regression"`
 	Admission        admissionCoverage  `json:"admission"`
 	CapabilityCounts map[string]int     `json:"capabilityCounts"`
 	Cases            []coverageRow      `json:"cases"`
@@ -136,12 +140,14 @@ type coverage struct {
 }
 
 type coverageMatrix struct {
-	Cases               int `json:"cases"`
-	Slots               int `json:"slots"`
-	AdmissionCases      int `json:"admissionCases"`
-	AdmissionSlots      int `json:"admissionSlots"`
-	AdmissionAssertions int `json:"admissionAssertions"`
-	CapabilitySlots     int `json:"capabilitySlots"`
+	Cases                int `json:"cases"`
+	Slots                int `json:"slots"`
+	AdmissionCases       int `json:"admissionCases"`
+	AdmissionSlots       int `json:"admissionSlots"`
+	AdmissionAssertions  int `json:"admissionAssertions"`
+	RegressionSlots      int `json:"regressionSlots"`
+	RegressionAssertions int `json:"regressionAssertions"`
+	CapabilitySlots      int `json:"capabilitySlots"`
 }
 
 type admissionCoverage struct {
@@ -199,11 +205,15 @@ func gate(ctx context.Context, tool toolIdentity, o options, snapshot *replay.Be
 	summarizeCoverage(&report)
 	if report.Scope == scopeFullMatrix && !report.SDK.Matches(report.SDKRevision) {
 		report.Admission.Status = "unverified"
+		report.Regression.Status = "unverified"
 	}
 	var gateErr error
 	if report.Admission.Status != "passed" {
 		gateErr = fmt.Errorf("admission %s: %d/%d execution items passed; %d blockers in coverage.json",
 			report.Admission.Status, report.Admission.Passed, report.Matrix.AdmissionSlots, len(report.Admission.Blockers))
+	}
+	if report.Regression.Status != "passed" {
+		gateErr = errors.Join(gateErr, fmt.Errorf("regression %s: %d/%d committed optional items passed; %d blockers in coverage.json", report.Regression.Status, report.Regression.Passed, report.Matrix.RegressionSlots, len(report.Regression.Blockers)))
 	}
 	return errors.Join(gateErr, writeJSON(filepath.Join(o.Output, "coverage.json"), report))
 }
@@ -215,6 +225,11 @@ func newCoverageReport(tool toolIdentity, o options, snapshot *replay.BehaviorCa
 		if slot.Tier == "admission" {
 			admissionCases[slot.Case] = true
 			matrix.AdmissionAssertions += len(slot.Assertions)
+		} else if slot.Commitment == behaviorCommitment {
+			matrix.RegressionSlots++
+			matrix.RegressionAssertions += len(slot.Assertions)
+		} else if slot.Commitment == replayCommitment {
+			matrix.RegressionSlots++
 		}
 	}
 	matrix.AdmissionCases = len(admissionCases)
@@ -271,7 +286,7 @@ func evaluateSlot(ctx context.Context, tool toolIdentity, o options, slot covera
 	proof replay.BuiltinCaseEvidence, evidenceErr error, external *externalSelection, contract reportContract,
 ) (row coverageRow) {
 	row = coverageRow{
-		BehaviorRef: slot.BehaviorRef, Provider: slot.Provider, CaseID: slot.LegacyCase, Tier: slot.Tier,
+		BehaviorRef: slot.BehaviorRef, Provider: slot.Provider, CaseID: slot.LegacyCase, Tier: slot.Tier, Commitment: slot.Commitment,
 		Binding: slot.Binding.Mode, BindingReason: slot.Binding.Reason, OfficialMaterial: slot.Binding.BaselineMaterial,
 		Verification: "unknown", Adoption: "unknown", MaterialStatus: materialStatusNotEvaluated, SimulationStatus: "unverified",
 	}
@@ -462,9 +477,8 @@ func uniqueStrings(values []string) []string {
 
 func summarizeCoverage(report *coverage) {
 	report.Admission = admissionCoverage{Status: "unverified", Blockers: []admissionBlocker{}}
-	report.CapabilityCounts = map[string]int{
-		"supported": 0, "planned": 0, "unsupported": 0, "unverified": 0, "failed": 0,
-	}
+	report.Regression = admissionCoverage{Status: "unverified", Blockers: []admissionBlocker{}}
+	report.CapabilityCounts = map[string]int{"supported": 0, "planned": 0, "unsupported": 0, "unverified": 0, "failed": 0}
 	report.Counts = map[string]int{}
 	report.MaterialCounts = map[string]int{}
 	for _, row := range report.Cases {
@@ -472,28 +486,50 @@ func summarizeCoverage(report *coverage) {
 		report.MaterialCounts[row.MaterialStatus]++
 		if row.Tier == "capability" {
 			report.CapabilityCounts[row.Status]++
+			switch row.Commitment {
+			case replayCommitment:
+				if row.ReplayVerified {
+					report.Regression.Passed++
+				} else {
+					report.Regression.Blockers = append(report.Regression.Blockers, admissionBlocker{BehaviorRef: row.BehaviorRef, Provider: row.Provider, CaseID: row.CaseID, Status: row.Status, Reason: row.blockerReason()})
+				}
+			case behaviorCommitment:
+				report.Regression.record(row, "supported")
+			}
 			continue
 		}
-		if row.Status == "passed" {
-			report.Admission.Passed++
-		}
-		for _, assertion := range row.Assertions {
-			if assertion.Status == "passed" {
-				report.Admission.AssertionsPassed++
-				continue
-			}
-			report.Admission.Blockers = append(report.Admission.Blockers, admissionBlocker{
-				BehaviorRef: row.BehaviorRef, Provider: row.Provider, CaseID: row.CaseID,
-				Assertion: assertion.ID, Status: assertion.Status, Reason: assertion.Reason,
-			})
-		}
+		report.Admission.record(row, "passed")
 	}
 	if report.Scope == scopeFullMatrix {
-		report.Admission.Status = "blocked"
-		if report.Matrix.AdmissionSlots > 0 && report.Admission.Passed == report.Matrix.AdmissionSlots &&
-			report.Admission.AssertionsPassed == report.Matrix.AdmissionAssertions && len(report.Admission.Blockers) == 0 {
-			report.Admission.Status = "passed"
+		if report.Matrix.AdmissionSlots > 0 {
+			report.Admission.settle(report.Matrix.AdmissionSlots, report.Matrix.AdmissionAssertions)
+		} else {
+			report.Admission.Status = "blocked"
 		}
+		report.Regression.settle(report.Matrix.RegressionSlots, report.Matrix.RegressionAssertions)
+	}
+}
+
+func (result *admissionCoverage) record(row coverageRow, success string) {
+	if row.Status == success {
+		result.Passed++
+	}
+	for _, assertion := range row.Assertions {
+		if assertion.Status == "passed" {
+			result.AssertionsPassed++
+			continue
+		}
+		result.Blockers = append(result.Blockers, admissionBlocker{
+			BehaviorRef: row.BehaviorRef, Provider: row.Provider, CaseID: row.CaseID,
+			Assertion: assertion.ID, Status: assertion.Status, Reason: assertion.Reason,
+		})
+	}
+}
+
+func (result *admissionCoverage) settle(slots, assertions int) {
+	result.Status = "blocked"
+	if result.Passed == slots && result.AssertionsPassed == assertions && len(result.Blockers) == 0 {
+		result.Status = "passed"
 	}
 }
 

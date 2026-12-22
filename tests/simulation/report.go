@@ -3,7 +3,7 @@ package simulate
 import (
 	"debug/buildinfo"
 	"os"
-	"slices"
+	"strings"
 
 	"github.com/zoumo/agent-sdk-go/internal/simulationreport"
 	"github.com/zoumo/agent-sdk-go/replay"
@@ -59,6 +59,7 @@ func readCoverageReport(path string, expected reportContract, slots []coverageSl
 		report.reportContract != expected || report.Tool.ModuleRevision != expected.SDKRevision ||
 		!report.SDK.Matches(expected.SDKRevision) || !hasExpectedCoverageRows(report, slots) {
 		report.Admission.Status = "unverified"
+		report.Regression.Status = "unverified"
 		return report, nil
 	}
 	summarizeCoverage(&report)
@@ -70,21 +71,26 @@ func hasExpectedCoverageRows(report coverage, slots []coverageSlot) bool {
 		return false
 	}
 	expected := make(map[replay.BehaviorAdmissionItem]coverageSlot, len(slots))
-	var admissionSlots, admissionAssertions int
+	var admissionSlots, admissionAssertions, regressionSlots, regressionAssertions int
 	for _, slot := range slots {
 		expected[replay.BehaviorAdmissionItem{Provider: slot.Provider, BehaviorRef: slot.BehaviorRef}] = slot
 		if slot.Tier == "admission" {
 			admissionSlots++
 			admissionAssertions += len(slot.Assertions)
+		} else if slot.Commitment == behaviorCommitment {
+			regressionSlots++
+			regressionAssertions += len(slot.Assertions)
+		} else if slot.Commitment == replayCommitment {
+			regressionSlots++
 		}
 	}
-	if report.Matrix.AdmissionSlots != admissionSlots || report.Matrix.AdmissionAssertions != admissionAssertions {
+	if report.Matrix.RegressionSlots != regressionSlots || report.Matrix.RegressionAssertions != regressionAssertions || report.Matrix.AdmissionSlots != admissionSlots || report.Matrix.AdmissionAssertions != admissionAssertions {
 		return false
 	}
 	for _, row := range report.Cases {
 		key := replay.BehaviorAdmissionItem{Provider: row.Provider, BehaviorRef: row.BehaviorRef}
 		slot, ok := expected[key]
-		if !ok || row.CaseID != slot.LegacyCase || row.Tier != slot.Tier || !hasExpectedCoverageAssertions(row, slot) {
+		if !ok || row.CaseID != slot.LegacyCase || row.Tier != slot.Tier || row.Commitment != slot.Commitment || row.Binding != slot.Binding.Mode || !hasExpectedCoverageAssertions(row, slot) {
 			return false
 		}
 		delete(expected, key)
@@ -93,6 +99,9 @@ func hasExpectedCoverageRows(report coverage, slots []coverageSlot) bool {
 }
 
 func hasExpectedCoverageAssertions(row coverageRow, slot coverageSlot) bool {
+	if row.ReplayVerified && (row.Artifact == "" || len(row.RunIDs) == 0 || row.SimulationStatus != "passed" || row.MaterialStatus != materialStatusAvailable || row.Verification != "passed" || row.Adoption != "admitted" || row.Binding != "live-selected-path" || row.CleanupError != "" || row.ProtocolError != "" || row.BridgeError != "") {
+		return false
+	}
 	required := requiredCoverageAssertions(slot)
 	if len(row.Assertions) != len(required) {
 		return false
@@ -101,17 +110,21 @@ func hasExpectedCoverageAssertions(row coverageRow, slot coverageSlot) bool {
 		if assertion.ID != required[i].ID || assertion.Expected != required[i].Expected || assertion.Status == "" {
 			return false
 		}
+		if row.CoverageEligible && (!row.ReplayVerified || assertion.Status != "passed") {
+			return false
+		}
 		if assertion.Status == "passed" {
-			if len(assertion.Observations) == 0 {
+			if len(assertion.Observations) == 0 || len(assertion.Observations) != len(row.RunIDs) {
 				return false
 			}
-			for _, observation := range assertion.Observations {
-				if observation.ID != assertion.ID || observation.Observation == "" ||
-					!slices.Contains(row.RunIDs, observation.ExecutionID) {
+			for index, observation := range assertion.Observations {
+				if observation.ID != assertion.ID || strings.TrimSpace(observation.Observation) == "" ||
+					observation.ExecutionID == "" || observation.ExecutionID != row.RunIDs[index] {
 					return false
 				}
 			}
 		}
 	}
-	return row.Status != "passed" || (row.CoverageEligible && row.Artifact != "" && len(row.RunIDs) > 0)
+	return row.Status == coverageStatus(row) && ((row.Status != "passed" && row.Status != "supported") ||
+		(row.Artifact != "" && len(row.RunIDs) > 0))
 }

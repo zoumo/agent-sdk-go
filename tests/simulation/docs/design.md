@@ -159,6 +159,41 @@ the binding and assertions for every combination. A missing capture leaves an
 unverified row. An unmet admission assertion produces a blocker with the
 provider, behavior, variant, assertion ID, and reason.
 
+## Versioned admission waivers
+
+A manifest waiver is an exceptional release-policy decision for one exact
+provider, behavior, variant, and assertion. It does not remove the Required
+entry or act as execution evidence. The gate copies the manifest entry into the
+matching admission slot and can represent a waiver only for a full-matrix,
+single-assertion planned binding with no candidate material. Evidence lookup
+failures take precedence over this branch. External recordings, single-case
+runs, capability items, changed bindings, and any material with verification,
+adoption, or content hashes follow the strict path.
+
+The row and its sole assertion become `waived`, and the assertion retains the
+versioned policy metadata. The original facts remain explicit: simulation and
+source verification are `unverified`, official adoption is `missing`, material
+status is `not-evaluated`, and replay qualification is false. A waived row has
+no artifact, run, session, material, source selection, error, or observation.
+The admission summary counts empirically passed and separately waived execution
+items and assertions. Waived values never enter the passed counts.
+
+Admission policy is satisfied only when passed plus waived covers the complete
+non-empty item and assertion totals and no blockers remain. A waiver-only
+admission matrix can therefore satisfy admission policy while its empirical
+pass count remains zero. This result says the policy accepted a known exception,
+not that the native behavior worked. Regression is evaluated independently and
+never consumes admission waivers.
+
+The coverage reader recomputes aggregates from the rows and current policy. It
+accepts a waived row only when every policy field exactly matches the supplied
+slot and the row still has all of the empty or unverified facts above. Missing
+rows, duplicate rows, stale schema versions, removed or changed waivers,
+unauthorized waived markers, fabricated observations, material or replay
+qualification, and any failure field make the report ineligible. Archived
+reports remain readable with their historical facts and do not qualify a new
+release.
+
 The [regression policy](../commitments.json) preserves commitments independently
 of the current bindings and available recordings. Removing a committed binding
 or assertion invalidates the matrix. Moving a committed item out of admission

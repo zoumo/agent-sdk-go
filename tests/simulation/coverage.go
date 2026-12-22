@@ -190,7 +190,11 @@ func gate(ctx context.Context, tool toolIdentity, o options, snapshot *replay.Be
 		wg.Go(func() {
 			for i := range jobs {
 				slot := slots[i]
-				proof, evidenceErr := replay.BuiltinBehaviorEvidence(slot.Provider, slot.BehaviorRef)
+				var proof replay.BehaviorSourceEvidence
+				var evidenceErr error
+				if external == nil || external.slot.BehaviorIdentity == slot.BehaviorIdentity {
+					proof, evidenceErr = replay.BuiltinBehaviorEvidence(slot.Provider, slot.BehaviorRef)
+				}
 				report.Cases[i] = evaluateSlot(ctx, tool, o, slot, proof, evidenceErr, external, report.reportContract)
 			}
 		})

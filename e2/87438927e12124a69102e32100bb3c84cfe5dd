@@ -1,0 +1,247 @@
+tests/replay/system/library/prepare_export_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 23
+replay/internal/builtin/generate.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 53,63,67,74
+  s_b39a6acceb5853::t_aaf5b9f80b5bbd 138
+tests/replay/e2e/lifecycle/package_lifecycle_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 18
+tests/replay/componentintegration/library/mock_inprocess_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 26,54,89,154,183,261,339,351,368,383,398,425,500,516,536,555,572,620,673,718,754
+tests/replay/e2e/mock/prepared_mock_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 92,95,139,156,395,400,418,504
+tests/replay/e2e/record/agent_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 32,36
+replay/internal/catalog/behavior_claude_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 42-43,52,74
+replay/internal/application/application_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 69
+replay/internal/catalog/behavior_selection_test.go
+  s_bb8826f9f3b520::t_065122e502a903 20,31-32,36,38,42,44-45,49,51,72-76,82,90,94,97
+  s_bb8826f9f3b520::t_5146cd865a84ba 67
+replay/behavior_selection_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 26,31,38
+  s_bb8826f9f3b520::t_cc1b5d4dea3eb7 39
+replay/internal/lifecycle/official_settlement_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 119
+tests/replay/build/test_story_evidence.py
+  s_bb8826f9f3b520::t_9eda3119fe11e0 18-45,59,62,64
+  s_bb8826f9f3b520::t_065122e502a903 52-57
+replay/docs/behavior-catalog.md
+  s_bb8826f9f3b520::t_2c352d61489925 5
+tests/replay/e2e/lifecycle/pi_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 23
+replay/internal/corpus/conformance/fixture_test.go
+  s_bb8826f9f3b520::t_cc1b5d4dea3eb7 28,30
+  s_bb8826f9f3b520::t_5146cd865a84ba 29
+tests/replay/componentintegration/library/startmock_join_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 19,122,284,357,375
+replay/internal/catalogview/view.go
+  s_bb8826f9f3b520::t_065122e502a903 112-113
+replay/internal/integration/lifecycle/builtin_material_test.go
+  s_bb8826f9f3b520::t_cc1b5d4dea3eb7 21-22
+  s_bb8826f9f3b520::t_e86638994a61e4 18,20,42
+replay/internal/corpus/conformance/verify_test.go
+  s_bb8826f9f3b520::t_065122e502a903 458,464,468,495,591,593
+  s_bb8826f9f3b520::t_5146cd865a84ba 146,398,500,558
+replay/internal/catalog/behavior_antigravity_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 33
+replay/library.go
+  s_bb8826f9f3b520::t_cc1b5d4dea3eb7 101-104
+tests/replay/e2e/mock/runtime_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 19
+tests/replay/e2e/admission/legacy_admission_contract_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 80,106,120
+replay/internal/catalog/behavior_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 89,93,116,137
+replay/README.md
+  s_bb8826f9f3b520::t_065122e502a903 77
+  s_bb8826f9f3b520::t_d33726c5fecd79 9,53,79
+tests/replay/build/library_parity_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 36,41
+replay/internal/lifecycle/source.go
+  s_bb8826f9f3b520::t_cc1b5d4dea3eb7 108,110
+  s_bb8826f9f3b520::t_5146cd865a84ba 69,75,100,127
+  s_bb8826f9f3b520::t_d70038baf6f8f9 107
+replay/internal/corpus/corpus_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 34
+  s_bb8826f9f3b520::t_065122e502a903 238-240,242,244
+  s_bb8826f9f3b520::t_cc1b5d4dea3eb7 33,35
+tests/replay/e2e/mock/builtin_test.go
+  s_bb8826f9f3b520::t_cc1b5d4dea3eb7 21
+  s_bb8826f9f3b520::t_5146cd865a84ba 88
+  s_bb8826f9f3b520::t_82e2350421cc04 20,23-26,35,67,80
+tests/replay/e2e/official/official_record_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 28,113,115
+replay/internal/catalog/behavior_selection.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 53,59,64,109
+replay/internal/corpus/run.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 27-28,30
+tests/replay/e2e/admission/verify_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 17,57,94,152,159
+tests/replay/system/library/simple_mock_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 21
+replay/internal/catalog/behavior.go
+  s_bb8826f9f3b520::t_cc1b5d4dea3eb7 218
+  s_bb8826f9f3b520::t_5146cd865a84ba 18-22,65,90,199,221,223,226,238,240,244,273,275,280,448-449,452,455,457,489-499
+tests/replay/componentintegration/library/library_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 23,37,48,64,110,145,187,270,276,289,296
+scripts/replay/check-consumer.sh
+  s_bb8826f9f3b520::t_5146cd865a84ba 47
+replay/internal/corpus/corpus.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 26,250,259,267
+scripts/replay/check-story-evidence.py
+  s_bb8826f9f3b520::t_065122e502a903 90
+  s_bb8826f9f3b520::t_9eda3119fe11e0 64-67,69-73,75,77,86,96,105,107,109,130
+  s_bb8826f9f3b520::t_86ab410df177c0 74
+replay/drivers/README.md
+  s_bb8826f9f3b520::t_5146cd865a84ba 101,142,168,191
+  s_00ce92b1545c44::t_c47e192102f69a 225-226,232
+tests/replay/build/library_process_report_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 23,68,162
+tests/replay/e2e/lifecycle/export_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 87,125,188,199,235
+replay/examples/execution-report/main_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 19
+tests/replay/release/testdata/consumer/main.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 32
+replay/internal/integration/lifecycle/record_transaction_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 79,94
+tests/replay/e2e/official/official_package_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 24,57,157,213
+replay/internal/corpus/conformance/binary_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 29
+tests/replay/componentintegration/library/execution_report_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 438,493,524
+scripts/replay/distribution.md
+  s_bb8826f9f3b520::t_5146cd865a84ba 9
+internal/testsupport/replaytest/conformance/support.go
+  s_bb8826f9f3b520::t_cc1b5d4dea3eb7 489,491
+  s_bb8826f9f3b520::t_5146cd865a84ba 468,490
+replay/internal/integration/lifecycle/mock_report_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 33
+replay/internal/lifecycle/prepare_publication_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 24,85,133
+  s_b39a6acceb5853::t_9e7579957e901d 140
+replay/behavior_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 51,54,63
+  s_bb8826f9f3b520::t_cc1b5d4dea3eb7 55-56
+tests/replay/e2e/admission/final_contract_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 122,143,174,191,194,202
+tests/replay/e2e/cli/command_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 122,176,203
+replay/internal/lifecycle/descriptor.go
+  s_bb8826f9f3b520::t_cc1b5d4dea3eb7 460,462
+  s_bb8826f9f3b520::t_5146cd865a84ba 461
+replay/internal/official/verify.go
+  s_bb8826f9f3b520::t_cc1b5d4dea3eb7 22-26
+  s_bb8826f9f3b520::t_5146cd865a84ba 37-38,40
+replay/data/builtin/manifest.json
+  s_bb8826f9f3b520::t_55f819dac3d2c5 3,15,4252-4253,4358-4359,4470-4471,4585-4586,4701-4702,4803-4804,4907-4908,5011-5012,5116-5117,5221-5222,5327-5328,5432-5433,5536-5537,5649-5650,5765-5766,5881-5882,5984-5985,6090-6091,6196-6197,6300-6301,6407-6408,6509-6510,6609-6610,6717-6718,6826-6827,6937-6938,7046-7047,7155-7156,7262-7263,7369-7370,7486-7487,7601-7602,7716-7717,7834-7835,7950-7951,8066-8067,8183-8184,8301-8302,8422-8423,8542-8543,8662-8663,8782-8783,8902-8903,9021-9022,9147-9148,9270-9271,9396-9397,9526-9527,9664-9665,9797-9798,9939-9940,10055-10056,10176-10177,10295-10296,10412-10413,10530-10531,10652-10653,10773-10774,10915-10916,11028-11029,11142-11143,11268-11269,11420-11421,11601-11602,11726-11727,11844-11845,11962-11963,12081-12082,12213-12214,12344-12345,12475-12476,12596-12597,12716-12717,12825-12826,12933-12934,13041-13042,13150-13151,13258-13259,13367-13368,13482-13483,13597-13598,13710-13711,13828-13829,13946-13947,14061-14062,14180-14181,14324-14325,14467-14468,14609-14610,14752-14753,14881-14882,14989-14990,15104-15105,15217-15218,15326-15327,15438-15439,15550-15551,15679-15680,15785-15786,15907-15908,16022-16023,16140-16141,16278-16279,16441-16442,16559-16560,16669-16670,16779-16780,16885-16886,17001-17002,17125-17126,17236-17237,17356-17357,17474-17475,17597-17598,17721-17722,17844-17845,17955-17956,18068-18069,18180-18181,18297-18298,18417-18418,18549-18550,18681-18682,18812-18813,18943-18944,19081-19082,19216-19217,19328-19329,19445-19446,19560-19561,19673-19674,19791-19792,19900-19901,20015-20016,20126-20127,20239-20240,20369-20370,20499-20500,20626-20627,20752-20753,20880-20881,21019-21020
+tests/replay/e2e/mock/fixture_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 215
+replay/internal/catalogview/view_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 79,126
+tests/replay/e2e/admission/self_seeded_children_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 72,90
+tests/replay/e2e/admission/legacy_seed_contract_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 90
+tests/replay/build/builtin_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 78
+tests/replay/system/library/mock_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 26
+tests/replay/e2e/official/antigravity_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 21,86-87,99
+replay/internal/catalog/behavior_plan.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 26,33,116,119
+  s_bb8826f9f3b520::t_cc1b5d4dea3eb7 27
+tests/replay/componentintegration/library/portability_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 16
+tests/replay/e2e/record/capture_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 19,129,156
+replay/internal/command/command.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 107,134,157
+  s_00ce92b1545c44::t_a46990761868ea 249
+tests/replay/e2e/lifecycle/prepare_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 84,177,206,228
+  s_bb8826f9f3b520::t_cc1b5d4dea3eb7 178-181
+replay/internal/integration/lifecycle/prepare_contracts_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 31,52
+replay/catalog.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 5
+replay/internal/official/verify_admission.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 64
+replay/internal/lifecycle/behavior.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 34
+tests/replay/e2e/lifecycle/lifecycle_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 165,190,231,237,281,284,374
+replay/internal/record/prepare_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 51
+tests/replay/system/library/portability_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 21
+tests/replay/e2e/official/official_verify_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 20,143,152,178,192,216,224,248,284,357,393,399,417
+tests/replay/e2e/record/record_test.go
+  s_bb8826f9f3b520::t_5146cd865a84ba 177,503,552
+  s_b39a6acceb5853::t_05ffe18b3c7fff 553
+harness/modules/replay/design.md
+  s_00ce92b1545c44::t_5835db2038b6bd 27
+replay/behavior.go
+  s_00ce92b1545c44::t_2d6b9c92b9a14d 55
+replay/docs/using-mock.md
+  s_00ce92b1545c44::t_11e5885ccc066a 28
+replay/internal/builtin/builtin_test.go
+  s_a00eb3377918e1::t_f061ce05540f4e 18,21-30
+replay/internal/integration/lifecycle/mock_transaction_test.go
+  s_b39a6acceb5853::t_b2b296fa7fc5f8 126,195,251,309,366,389,416,437,471
+tests/replay/release/check_installed.py
+  s_00ce92b1545c44::t_7e754935ea7397 57,59,62-63,80-81,83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "e287438927e12124a69102e32100bb3c84cfe5dd",
+  "prompts": {},
+  "sessions": {
+    "s_00ce92b1545c44": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29be1-0d40-7aa2-aba1-2fcbe3672b0b",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_a00eb3377918e1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29ce8-bf00-7850-8335-c0a02249d0b0",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_b39a6acceb5853": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cda-fe1c-7810-abcb-597bc8de6f26",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_bb8826f9f3b520": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29ceb-6e18-7e41-b468-b14ee7351d96",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_065122e502a903": 1,
+    "t_2c352d61489925": 1,
+    "t_5146cd865a84ba": 1,
+    "t_55f819dac3d2c5": 1,
+    "t_9eda3119fe11e0": 1,
+    "t_cc1b5d4dea3eb7": 1,
+    "t_ea6b15106e85e6": 1
+  }
+}

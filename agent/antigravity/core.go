@@ -198,7 +198,9 @@ func (c *Core) openNative(
 	ctx context.Context, client *native.Client, options native.SessionOptions, resumeID *string,
 	preset agent.PermissionPreset, disableNativeEvents bool,
 ) (*session, error) {
-	initialized, err := c.initialize(antigravitycontrol.WithSessionObservation(ctx, !disableNativeEvents), client)
+	// Observe the ordered attachment reply even when public native events
+	// are disabled so startup updates cannot be attributed to a live prompt.
+	initialized, err := c.initialize(antigravitycontrol.WithSessionObservation(ctx, true), client)
 	if err != nil {
 		return nil, err
 	}

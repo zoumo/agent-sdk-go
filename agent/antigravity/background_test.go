@@ -27,6 +27,8 @@ func TestBackgroundAsyncToolWaitsForPromptResponse(t *testing.T) {
 		"sessionUpdate": "tool_call", "toolCallId": "cmd-1", "name": "run_command",
 		"kind": "execute", "title": "Run command", "status": "in_progress",
 	})
+	nextNativeEvent(t, ctx, stream, agent.NativeEventExpanded)
+	assertRunning(t, ctx, stream, agent.StateUnknown)
 	call := nextEvent(t, ctx, stream, agent.EventAgentToolCall)
 	assert.Equal(t, "cmd-1", call.Payload.(agent.ToolCallPayload).ToolCallID)
 	p.update(t, map[string]any{

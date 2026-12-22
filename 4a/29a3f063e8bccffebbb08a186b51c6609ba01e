@@ -1,0 +1,65 @@
+replay/internal/catalogview/view_test.go
+  s_4e72fdb1eed21f::t_3218fd56f303f4 242-296,300-412
+  s_4e72fdb1eed21f::t_8014f33c143670 297-299
+replay/internal/catalog/behavior_test.go
+  s_4e72fdb1eed21f::t_14a08a99c88338 192,194,204-208,210-212,219-225,254,262,305-308,325,336-348,368
+  s_4e72fdb1eed21f::t_b0fc02af16f30c 268,270-281
+  s_4e72fdb1eed21f::t_1ddb59ca20f28a 267,269
+  s_4e72fdb1eed21f::t_e3734ba682ddae 209
+replay/internal/catalogview/coverage.go
+  s_4e72fdb1eed21f::t_e8691e0c117222 247,257,262,274
+  s_4e72fdb1eed21f::t_f51cd58f3d8339 299,304-317,344-387
+  s_4e72fdb1eed21f::t_5a71ee0b8dc550 388
+replay/README.md
+  s_4e72fdb1eed21f::t_0615f70a4bf4db 68,70
+replay/internal/catalogview/view.go
+  s_4e72fdb1eed21f::t_e8691e0c117222 192
+replay/data/behavior/admission-v2.json
+  s_4e72fdb1eed21f::t_38ee531ae2713c 3,65-71,73-74
+  s_4e72fdb1eed21f::t_e3734ba682ddae 72
+replay/behavior_test.go
+  s_4e72fdb1eed21f::t_ba8af74ff37f74 122-126
+  s_4e72fdb1eed21f::t_f334247cbf71c6 111,127
+replay/docs/behavior-catalog.md
+  s_4e72fdb1eed21f::t_00bfea5bbe79c4 174
+  s_4e72fdb1eed21f::t_61aef07c76b0c7 6,179
+replay/internal/catalog/behavior.go
+  s_4e72fdb1eed21f::t_38ee531ae2713c 477-478,485-492
+  s_4e72fdb1eed21f::t_1ddb59ca20f28a 495
+  s_4e72fdb1eed21f::t_7ed881f7959ea8 493-494
+  s_4e72fdb1eed21f::t_e3d350dad2662f 496-497
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "4a29a3f063e8bccffebbb08a186b51c6609ba01e",
+  "prompts": {},
+  "sessions": {
+    "s_4e72fdb1eed21f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cd9-e068-7210-940f-ae4132a03c08",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_00bfea5bbe79c4": 15,
+    "t_0615f70a4bf4db": 15,
+    "t_14a08a99c88338": 15,
+    "t_1ddb59ca20f28a": 15,
+    "t_3218fd56f303f4": 15,
+    "t_38ee531ae2713c": 15,
+    "t_61aef07c76b0c7": 15,
+    "t_7ed881f7959ea8": 15,
+    "t_8014f33c143670": 15,
+    "t_9e22c5c9e615ac": 15,
+    "t_b0fc02af16f30c": 15,
+    "t_ba8af74ff37f74": 15,
+    "t_e3734ba682ddae": 15,
+    "t_e8691e0c117222": 15,
+    "t_f334247cbf71c6": 15,
+    "t_f51cd58f3d8339": 15
+  }
+}

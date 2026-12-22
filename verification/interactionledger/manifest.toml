@@ -1,5 +1,5 @@
 id = "interactionledger"
-commit = "dbabcf0982f433f3aa3a366249ef316c14d9565b"
+commit = "19b9dc003d33e8d7323c5cb9584961a0213fb90f"
 directories = ["agent/internal/interactionledger", "agent/codex", "agent/claude", "agent/internal/eventenvelope"]
 files = [
   "agent/interaction.go", "agent/payloads.go", "agent/internal/eventstream/eventstream.go", "internal/uuidv4/uuid.go",
@@ -85,7 +85,7 @@ existing = { test = "TestClaudeNotSentWithCanceledNativeRequestConsumesAuthority
 replay = { test = "TestFormalInteractionLedgerClaudeIsolation", pattern = 'native cancel revoked a different request: peer received=0 closures=2 .*Reason:native_cancel' }
 
 [sources]
-"agent/internal/eventstream/eventstream.go" = "aac4f2ad3f817d0283af85b27f8b9e7445f1bf8f1abe62e75f0032d3bfe2112b"
+"agent/internal/eventstream/eventstream.go" = "1073a3027699493213e2d3032f548ea78c16e80d3f578fb5abbf2ff2353ac31b"
 "internal/uuidv4/uuid.go" = "8603e5c1a78a7000e8a5f14379c56794c202e62b7906b6fb7ec3366454d9a50e"
 "agent/claude/blocks.go" = "b1d60bc9f4e205b895471751418c7f929e7a94119139ff3534d18eb9ac7a263f"
 "agent/claude/config.go" = "53c2d498151403d771797c9829ca5dc80d6eefc85cf71b1f5e70a739ebed8ab0"

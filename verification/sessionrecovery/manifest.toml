@@ -1,5 +1,5 @@
 id = "sessionrecovery"
-commit = "f3c5ab6665885b15dd3e7c07345e5acbf68ef259"
+commit = "19b9dc003d33e8d7323c5cb9584961a0213fb90f"
 directories = []
 files = ["agent/codex/archive.go", "agent/codex/history.go", "agent/codex/session_recovery.go", "agent/codex/checkpoint.go", "agent/codex/core.go", "agent/codex/session.go", "agent/internal/corelease/corelease.go", "agent/internal/eventstream/replay.go", "client/codex/session_observation.go"]
 module = "SessionRecovery"
@@ -19,7 +19,7 @@ tests = ["TestResumeWithReplayFinalMetadataFailure", "TestResumeWithReplayReject
 "agent/codex/core.go" = "2c5d2b3821cb1ecc73a143f4ff485b80422aee2097fd0fb8cac8c1aaa35c19e4"
 "agent/codex/session.go" = "0848ee0d87a9ff88c281bacdbc6cd8c820f5a149f74eed33534d1d84b54043b0"
 "agent/internal/corelease/corelease.go" = "361cd0ac5e72df7bf124b5b82a92d80f7c5d8d6bfd85e1c24f87d3b31bf20f96"
-"agent/internal/eventstream/replay.go" = "f150c9faac451b5a7789c9aa1314867a9dd93fadb36f2888d550078e31692833"
+"agent/internal/eventstream/replay.go" = "aed1d1f489f432f5e07d28e918b5d0e070fa76fe47159c111a47466616a808b6"
 "client/codex/session_observation.go" = "f9b9496fa8869eb9f820f298764beef594ec831e48c970df7e727aa4d75a2ff5"
 
 [[mutations]]

@@ -1,0 +1,32 @@
+replay/internal/lifecycle/official_record.go
+  s_3d3e13018eae0c::t_65207ef5a4a728 131-133,137-156
+  s_3d3e13018eae0c::t_16f45b53dacd6f 157-158
+replay/internal/native/environment_test.go
+  s_3d3e13018eae0c::t_65207ef5a4a728 235-276
+replay/internal/native/environment.go
+  s_3d3e13018eae0c::t_65207ef5a4a728 65
+replay/internal/record/antigravity_auth_test.go
+  s_3d3e13018eae0c::t_65207ef5a4a728 20,29-54,261-325
+replay/internal/lifecycle/process_test.go
+  s_3d3e13018eae0c::t_65207ef5a4a728 4,23-46
+  s_3d3e13018eae0c::t_684517318abc6c 47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "b7547347a153aeed1b7b5b5ac3d3b339f8637b85",
+  "prompts": {},
+  "sessions": {
+    "s_3d3e13018eae0c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cd8-1723-7ea3-9e25-6b00dee3adfa",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_65207ef5a4a728": 40
+  }
+}

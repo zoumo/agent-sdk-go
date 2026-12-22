@@ -188,7 +188,8 @@ interface ReplayEventStream {
 
 /** 实时流或回放流可选的附加能力，不改变取流返回类型。 */
 interface EventStreamDiscard {
-  /** 幂等丢弃未交付事件，后续 next 不再返回事件。不关闭 Session。 */
+  /** 幂等丢弃未交付事件。返回后新发起的 next 不再返回事件，
+   * 并发读取可能已经取出事件。不关闭 Session。 */
   discard(): void;
 }
 

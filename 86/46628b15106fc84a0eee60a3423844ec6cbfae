@@ -1,0 +1,33 @@
+replay/internal/corpus/sdk_identity.go
+  s_d0e2851eed6c63::t_38e90228d335fd 61
+replay/internal/corpus/sdk_identity_test.go
+  s_d0e2851eed6c63::t_70d08d54602cb1 21-22
+replay/internal/official/behavior_claude.go
+  s_d0e2851eed6c63::t_8540762475d099 107-110,129-154
+replay/internal/official/behavior_test.go
+  s_7e4c45c623f853::t_929822aac4314f 53-91
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "8646628b15106fc84a0eee60a3423844ec6cbfae",
+  "prompts": {},
+  "sessions": {
+    "s_7e4c45c623f853": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cf6-dfdb-7ea1-9f25-2c712f198521",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_d0e2851eed6c63": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29d00-ebda-7883-9293-26b1525adbe3",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

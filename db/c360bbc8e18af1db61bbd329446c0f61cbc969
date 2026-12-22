@@ -1,0 +1,31 @@
+replay/internal/native/environment.go
+  s_3d3e13018eae0c::t_85283d4f9798d3 242-245
+replay/internal/corpus/material_plan.go
+  s_3d3e13018eae0c::t_85283d4f9798d3 32
+replay/drivers/antigravity/javascript/resume.test.mjs
+  s_3d3e13018eae0c::t_85283d4f9798d3 1-117
+replay/internal/native/environment_test.go
+  s_3d3e13018eae0c::t_85283d4f9798d3 4,14,206-231
+  s_3d3e13018eae0c::t_3ebaad270be85a 232-234
+replay/drivers/antigravity/javascript/cli.mjs
+  s_3d3e13018eae0c::t_85283d4f9798d3 33-34,68-70,333-340
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "dbc360bbc8e18af1db61bbd329446c0f61cbc969",
+  "prompts": {},
+  "sessions": {
+    "s_3d3e13018eae0c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cd8-1723-7ea3-9e25-6b00dee3adfa",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_85283d4f9798d3": 23
+  }
+}

@@ -151,3 +151,79 @@ func TestExecutionStartRejectsProgressAfterInterrupt(t *testing.T) {
 	idle := nextEvent(t, ctx, stream, agent.EventSessionStateUpdate)
 	assert.Equal(t, agent.StateIdle, idle.Payload.(agent.StateUpdatePayload).State)
 }
+
+func TestFinalMessageRequiresAttributableChunkStart(t *testing.T) {
+	const (
+		childFrame = `{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"synthetic-session","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"child task"},"_meta":{"parentToolCallId":"child-call"}}}}`
+		oldFrame   = `{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"synthetic-session","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"other turn"},"turnId":"prior"}}}`
+		mainFrame  = `{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"synthetic-session","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"main answer"}}}}`
+	)
+	for _, tc := range []struct {
+		name         string
+		unattributed string
+		main         string
+		mainFirst    bool
+	}{
+		{name: "child-only", unattributed: childFrame},
+		{name: "old-turn-only", unattributed: oldFrame},
+		{name: "child-then-main", unattributed: childFrame, main: mainFrame},
+		{name: "old-turn-then-main", unattributed: oldFrame, main: mainFrame},
+		{name: "main-then-child", unattributed: childFrame, main: mainFrame, mainFirst: true},
+		{name: "main-then-old-turn", unattributed: oldFrame, main: mainFrame, mainFirst: true},
+	} {
+		for _, mode := range []struct {
+			name     string
+			disabled bool
+		}{{"native", false}, {"business-only", true}} {
+			t.Run(tc.name+"/"+mode.name, func(t *testing.T) {
+				s, p, stream, ctx := openAttributionTestSession(t, mode.disabled)
+				_, err := s.StartOrSteer(ctx, textInput("continue"))
+				require.NoError(t, err)
+				request := p.next(t, ctx, "session/prompt")
+
+				if tc.mainFirst {
+					p.raw(t, tc.main)
+					if !mode.disabled {
+						nextNativeEvent(t, ctx, stream, agent.NativeEventExpanded)
+					}
+					assertRunning(t, ctx, stream, agent.StateUnknown)
+					nextEvent(t, ctx, stream, agent.EventAgentMessageChunk)
+				}
+				p.raw(t, tc.unattributed)
+				nextEvent(t, ctx, stream, agent.EventAgentMessageChunk)
+				if tc.main != "" && !tc.mainFirst {
+					p.raw(t, tc.main)
+					if !mode.disabled {
+						nextNativeEvent(t, ctx, stream, agent.NativeEventExpanded)
+					}
+					assertRunning(t, ctx, stream, agent.StateUnknown)
+					nextEvent(t, ctx, stream, agent.EventAgentMessageChunk)
+				}
+				p.reply(t, request, map[string]any{"stopReason": "end_turn"})
+				idle := nextEvent(t, ctx, stream, agent.EventSessionStateUpdate)
+				assert.Equal(t, agent.StateIdle, idle.Payload.(agent.StateUpdatePayload).State)
+			})
+		}
+	}
+}
+
+func openAttributionTestSession(
+	t *testing.T, disabled bool,
+) (agent.Session, *peer, agent.EventStream, context.Context) {
+	t.Helper()
+	core, launches, ctx := newNegotiatingProvider(t, false, adapter.Config{}, nil)
+	_, err := core.Start(ctx)
+	require.NoError(t, err)
+	s, err := core.Open(ctx, agent.OpenOptions{Cwd: t.TempDir(), DisableNativeEvents: disabled})
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, s.Close(context.Background())) })
+	p := nextLaunch(t, ctx, launches).peer
+	p.next(t, ctx, "initialize")
+	p.next(t, ctx, "session/new")
+	stream, err := s.Events()
+	require.NoError(t, err)
+	if !disabled {
+		nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
+	}
+	return s, p, stream, ctx
+}

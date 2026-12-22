@@ -104,11 +104,12 @@ func (b *projectedBlock) UnmarshalJSON(data []byte) error {
 // ACP chunk message IDs are optional and do not identify prompts. Only the
 // trailing segment can be confirmed by end_turn. Metadata does not split it.
 type messagePreview struct {
-	kind    string
-	id      string
-	prompt  *antigravitycontrol.PromptWriteState
-	content []agent.ContentBlock
-	invalid bool
+	kind         string
+	id           string
+	prompt       *antigravitycontrol.PromptWriteState
+	content      []agent.ContentBlock
+	attributable bool
+	invalid      bool
 }
 
 func (s *session) messagePrompt() *antigravitycontrol.PromptWriteState {
@@ -224,8 +225,14 @@ func (s *session) previewForChunk(kind string, raw json.RawMessage) (*messagePre
 	if kind == "agent_message_chunk" {
 		prompt = s.messagePrompt()
 	}
+	attributable := kind == "agent_message_chunk" && mainProgressFrame(raw, s.ID())
 	if s.preview.kind != kind || s.preview.prompt != prompt {
-		s.preview = messagePreview{kind: kind, id: rand.Text(), prompt: prompt}
+		s.preview = messagePreview{kind: kind, id: rand.Text(), prompt: prompt, attributable: attributable}
+	} else if !attributable {
+		// An unattributed chunk makes the whole segment unavailable as a
+		// complete main response, including later chunks with the same ID.
+		s.preview.attributable = false
+		s.preview.content = nil
 	}
 	return &s.preview, false
 }
@@ -241,7 +248,7 @@ func (s *session) projectUpdate(update *native.SessionUpdate, raw json.RawMessag
 		if err := block.UnmarshalJSON(update.Content); err == nil {
 			startsExecution = !replayed && (block.Text == nil || block.Text.Text != "")
 			item = preview.id
-			if preview.prompt != nil && !preview.invalid {
+			if preview.prompt != nil && preview.attributable && !preview.invalid {
 				preview.content = append(preview.content, eventenvelope.CopyContentBlock(block.ContentBlock))
 			}
 			message := agent.MessagePayload{MessageID: item, Content: []agent.ContentBlock{block.ContentBlock}}
@@ -401,7 +408,7 @@ func (s *session) projectPrompt(completion *native.PromptCompletion, raw json.Ra
 	var payloads []agent.Payload
 	preview := s.preview
 	s.preview = messagePreview{}
-	if preview.prompt == prompt && len(preview.content) > 0 && !prompt.Ambiguous() &&
+	if preview.prompt == prompt && preview.attributable && len(preview.content) > 0 && !prompt.Ambiguous() &&
 		raw != nil && completion.Err == nil && completion.Response.Sent && completion.Response.StopReason == "end_turn" {
 		message := agent.AgentMessage{MessageID: preview.id, Content: preview.content}
 		event, err := s.envelope.Event(rand.Text(), message, time.Time{}, nil)

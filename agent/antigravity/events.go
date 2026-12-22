@@ -3,6 +3,7 @@ package antigravity
 import (
 	"bytes"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/json"
 	jsonv2 "encoding/json/v2"
 	"errors"
@@ -100,8 +101,8 @@ func (b *projectedBlock) UnmarshalJSON(data []byte) error {
 	return b.ContentBlock.UnmarshalJSON(data)
 }
 
-// ACP has no message ID. Only the trailing message segment can be
-// confirmed by end_turn. Metadata updates do not split the segment.
+// ACP chunk message IDs are optional and do not identify prompts. Only the
+// trailing segment can be confirmed by end_turn. Metadata does not split it.
 type messagePreview struct {
 	kind    string
 	id      string
@@ -188,25 +189,60 @@ func mainProgressFrame(raw json.RawMessage, sessionID string) bool {
 	return len(meta) == 0 || json.Unmarshal(meta, &fields) == nil && len(fields) == 0
 }
 
+// Agy can reuse messageId across prompts. Match the complete identified
+// frame, including routing fields, within the attachment that saw it replayed.
+type resumeChunkKey = [sha256.Size]byte
+
+func (s *session) rememberResumeChunk(update *native.SessionUpdate, raw json.RawMessage) {
+	if update == nil || update.SessionID != s.ID() ||
+		(update.Kind != "agent_message_chunk" && update.Kind != "agent_thought_chunk") {
+		return
+	}
+	var identity struct {
+		MessageID string `json:"messageId"`
+	}
+	if jsonv2.Unmarshal(update.Payload, &identity) != nil || strings.TrimSpace(identity.MessageID) == "" {
+		return
+	}
+	key := sha256.Sum256(raw)
+	if s.resumeChunks == nil {
+		s.resumeChunks = make(map[resumeChunkKey]string)
+	}
+	if _, exists := s.resumeChunks[key]; !exists {
+		s.resumeChunks[key] = s.preview.id
+	}
+}
+
+func (s *session) previewForChunk(kind string, raw json.RawMessage) (*messagePreview, bool) {
+	if len(s.resumeChunks) != 0 {
+		if id, ok := s.resumeChunks[sha256.Sum256(raw)]; ok {
+			// Deliver the historical chunk without changing the active preview.
+			return &messagePreview{id: id}, true
+		}
+	}
+	var prompt *antigravitycontrol.PromptWriteState
+	if kind == "agent_message_chunk" {
+		prompt = s.messagePrompt()
+	}
+	if s.preview.kind != kind || s.preview.prompt != prompt {
+		s.preview = messagePreview{kind: kind, id: rand.Text(), prompt: prompt}
+	}
+	return &s.preview, false
+}
+
 func (s *session) projectUpdate(update *native.SessionUpdate, raw json.RawMessage) error {
 	var payload agent.Payload
 	var item string
 	var partial, startsExecution bool
 	switch update.Kind {
 	case "agent_message_chunk", "agent_thought_chunk":
-		var prompt *antigravitycontrol.PromptWriteState
-		if update.Kind == "agent_message_chunk" {
-			prompt = s.messagePrompt()
-		}
-		if s.preview.kind != update.Kind || s.preview.prompt != prompt {
-			s.preview = messagePreview{kind: update.Kind, id: rand.Text(), prompt: prompt}
-		}
+		preview, replayed := s.previewForChunk(update.Kind, raw)
 		var block projectedBlock
 		if err := block.UnmarshalJSON(update.Content); err == nil {
-			startsExecution = block.Text == nil || block.Text.Text != ""
-			item = s.preview.id
-			if prompt != nil && !s.preview.invalid {
-				s.preview.content = append(s.preview.content, eventenvelope.CopyContentBlock(block.ContentBlock))
+			startsExecution = !replayed && (block.Text == nil || block.Text.Text != "")
+			item = preview.id
+			if preview.prompt != nil && !preview.invalid {
+				preview.content = append(preview.content, eventenvelope.CopyContentBlock(block.ContentBlock))
 			}
 			message := agent.MessagePayload{MessageID: item, Content: []agent.ContentBlock{block.ContentBlock}}
 			if update.Kind == "agent_message_chunk" {
@@ -216,8 +252,8 @@ func (s *session) projectUpdate(update *native.SessionUpdate, raw json.RawMessag
 			}
 		} else {
 			// A missing block invalidates the whole segment, including later chunks.
-			s.preview.invalid = true
-			s.preview.content = nil
+			preview.invalid = true
+			preview.content = nil
 		}
 	case "tool_call", "tool_call_update":
 		s.preview = messagePreview{}

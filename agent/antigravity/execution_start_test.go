@@ -2,6 +2,7 @@ package antigravity_test
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -48,7 +49,7 @@ func TestExecutionStartUsesFirstMainProgressAfterResume(t *testing.T) {
 			request := p.next(t, ctx, "session/prompt")
 			stream, err := s.Events()
 			require.NoError(t, err)
-			nextEvent(t, ctx, stream, agent.EventAgentMessageChunk)
+			saved := nextEvent(t, ctx, stream, agent.EventAgentMessageChunk).Payload.(agent.MessageChunk)
 			if !tc.disabled {
 				nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
 			}
@@ -66,6 +67,10 @@ func TestExecutionStartUsesFirstMainProgressAfterResume(t *testing.T) {
 
 			textHistoryUpdate(t, p, "agent_thought_chunk", "")
 			nextEvent(t, ctx, stream, agent.EventAgentThinkingChunk)
+
+			p.raw(t, history)
+			late := nextEvent(t, ctx, stream, agent.EventAgentMessageChunk).Payload.(agent.MessageChunk)
+			assert.Equal(t, saved, late)
 			p.raw(t, thinking)
 			if !tc.disabled {
 				source := nextNativeEvent(t, ctx, stream, agent.NativeEventExpanded)
@@ -81,8 +86,50 @@ func TestExecutionStartUsesFirstMainProgressAfterResume(t *testing.T) {
 			p.reply(t, request, map[string]any{"stopReason": "end_turn"})
 			idle := nextEvent(t, ctx, stream, agent.EventSessionStateUpdate)
 			assert.Equal(t, agent.StateIdle, idle.Payload.(agent.StateUpdatePayload).State)
+
+			for _, live := range []string{
+				strings.Replace(history, `"messageId":"saved"`, `"messageId":"current"`, 1),
+				strings.Replace(history, `"text":"history"`, `"text":"new response"`, 1),
+			} {
+				assertDistinctProgressAfterResume(t, ctx, s, p, stream, tc.disabled, saved, history, live)
+			}
 		})
 	}
+}
+
+func assertDistinctProgressAfterResume(
+	t *testing.T, ctx context.Context, s agent.Session, p *peer, stream agent.EventStream,
+	disableNative bool, saved agent.MessageChunk, history, live string,
+) {
+	t.Helper()
+	_, err := s.StartOrSteer(ctx, textInput("continue again"))
+	require.NoError(t, err)
+	request := p.next(t, ctx, "session/prompt")
+
+	p.raw(t, live)
+	if !disableNative {
+		source := nextNativeEvent(t, ctx, stream, agent.NativeEventExpanded)
+		assert.JSONEq(t, live, string(source.Native.Raw))
+	}
+	assertRunning(t, ctx, stream, agent.StateIdle)
+	first := nextEvent(t, ctx, stream, agent.EventAgentMessageChunk).Payload.(agent.MessageChunk)
+	assert.NotEqual(t, saved.MessageID, first.MessageID)
+
+	p.raw(t, history)
+	assert.Equal(t, saved, nextEvent(t, ctx, stream, agent.EventAgentMessageChunk).Payload)
+	p.raw(t, live)
+	assert.Equal(t, first, nextEvent(t, ctx, stream, agent.EventAgentMessageChunk).Payload)
+
+	p.reply(t, request, map[string]any{"stopReason": "end_turn"})
+	if !disableNative {
+		nextNativeEvent(t, ctx, stream, agent.NativeEventExpanded)
+	}
+	message := nextEvent(t, ctx, stream, agent.EventAgentMessage).Payload.(agent.AgentMessage)
+	assert.Equal(t, first.MessageID, message.MessageID)
+	assert.Equal(t, append(first.Content, first.Content...), message.Content)
+	idle := nextEvent(t, ctx, stream, agent.EventSessionStateUpdate).Payload.(agent.StateUpdatePayload)
+	assert.Equal(t, agent.StateRunning, idle.PreviousState)
+	assert.Equal(t, agent.StateIdle, idle.State)
 }
 
 func TestExecutionStartRejectsProgressAfterInterrupt(t *testing.T) {

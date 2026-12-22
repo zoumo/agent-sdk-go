@@ -3865,13 +3865,24 @@
       "verification": "passed"
     },
     {
-      "adoption": "missing",
+      "adoption": "admitted",
+      "adoptionSHA256": "6106ef0f851620a16fec701b2db40c268ff2e397f23cc93b554ac3b34c54127b",
       "caseId": "SDK-CASE-065",
+      "materialSHA256": "caded91a7ef6ba921fb371962651d3cc04587f868ec0cdeea87820741e0ddf46",
+      "materials": "pi/SDK-US-007/SDK-CASE-065/8fbb9eef2fe6612445bef543",
+      "officialSDK": {
+        "client": "native-stdio",
+        "package": "@earendil-works/pi-coding-agent",
+        "version": "1.10.0"
+      },
       "provider": "pi",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-22T14:42:31.885231Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-007",
-      "verification": "unverified",
-      "verificationReason": "缺少独立主轮执行失败的已采用材料。"
+      "verification": "passed"
     },
     {
       "adoption": "missing",

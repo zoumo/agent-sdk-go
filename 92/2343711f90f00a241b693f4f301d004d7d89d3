@@ -1,0 +1,103 @@
+tests/pressure/README.md
+  s_e81dd52570d2ad::t_f7bc57c115d5c0 15
+tests/replay/e2e/official/helpers_test.go
+  s_e81dd52570d2ad::t_99c8f8a63505a2 15
+tests/replay/e2e/admission/testmain_test.go
+  s_e81dd52570d2ad::t_99c8f8a63505a2 6
+replay/internal/integration/protocol/record_test.go
+  s_e81dd52570d2ad::t_99c8f8a63505a2 28
+tests/replay/e2e/official/official_package_test.go
+  s_e81dd52570d2ad::t_99c8f8a63505a2 17
+tests/replay/e2e/record/agent_test.go
+  s_e81dd52570d2ad::t_99c8f8a63505a2 19
+tests/replay/e2e/cli/command_test.go
+  s_e81dd52570d2ad::t_99c8f8a63505a2 16
+tests/replay/e2e/record/testmain_test.go
+  s_e81dd52570d2ad::t_99c8f8a63505a2 7
+tests/replay/e2e/lifecycle/package_lifecycle_test.go
+  s_e81dd52570d2ad::t_99c8f8a63505a2 10
+tests/replay/e2e/lifecycle/pi_test.go
+  s_e81dd52570d2ad::t_99c8f8a63505a2 16
+tests/replay/e2e/official/testmain_test.go
+  s_e81dd52570d2ad::t_99c8f8a63505a2 6
+tests/pressure/run.py
+  s_e81dd52570d2ad::t_f7bc57c115d5c0 79-80,90
+tests/replay/e2e/admission/legacy_admission_contract_test.go
+  s_e81dd52570d2ad::t_99c8f8a63505a2 12
+tests/replay/e2e/admission/verify_test.go
+  s_e81dd52570d2ad::t_99c8f8a63505a2 11
+tests/replay/e2e/record/capture_test.go
+  s_e81dd52570d2ad::t_99c8f8a63505a2 11
+tests/replay/e2e/cli/testmain_test.go
+  s_e81dd52570d2ad::t_99c8f8a63505a2 6
+tests/replay/e2e/mock/prepared_mock_test.go
+  s_e81dd52570d2ad::t_99c8f8a63505a2 23
+internal/testsupport/replaytest/conformance/support.go
+  s_e81dd52570d2ad::t_99c8f8a63505a2 1-601
+tests/replay/e2e/admission/final_contract_test.go
+  s_e81dd52570d2ad::t_99c8f8a63505a2 15
+tests/replay/e2e/lifecycle/export_test.go
+  s_e81dd52570d2ad::t_99c8f8a63505a2 11
+tests/replay/e2e/mock/runtime_test.go
+  s_e81dd52570d2ad::t_99c8f8a63505a2 15
+tests/replay/e2e/official/antigravity_test.go
+  s_e81dd52570d2ad::t_99c8f8a63505a2 11
+tests/replay/e2e/lifecycle/prepare_test.go
+  s_e81dd52570d2ad::t_99c8f8a63505a2 11
+tests/replay/e2e/official/official_record_test.go
+  s_e81dd52570d2ad::t_99c8f8a63505a2 11
+client/codex/scripts/test_ci_checks.py
+  s_e81dd52570d2ad::t_5f573f2bdd0d42 16,69-105,656,669-675
+docs/testing.md
+  s_e81dd52570d2ad::t_99c8f8a63505a2 305-307
+tests/replay/e2e/lifecycle/legacy_material_test.go
+  s_e81dd52570d2ad::t_99c8f8a63505a2 10
+tests/replay/e2e/admission/self_seeded_children_test.go
+  s_e81dd52570d2ad::t_99c8f8a63505a2 11
+tests/replay/e2e/mock/mock_progress_linux_test.go
+  s_e81dd52570d2ad::t_99c8f8a63505a2 17
+tests/replay/e2e/mock/testmain_test.go
+  s_e81dd52570d2ad::t_99c8f8a63505a2 7
+replay/internal/corpus/conformance/verify_test.go
+  s_e81dd52570d2ad::t_99c8f8a63505a2 21
+tests/replay/e2e/lifecycle/lifecycle_test.go
+  s_e81dd52570d2ad::t_99c8f8a63505a2 13
+tests/replay/e2e/admission/package_seed_contract_test.go
+  s_e81dd52570d2ad::t_99c8f8a63505a2 12
+tests/replay/e2e/lifecycle/testmain_test.go
+  s_e81dd52570d2ad::t_99c8f8a63505a2 6
+tests/replay/e2e/mock/mock_progress_test.go
+  s_e81dd52570d2ad::t_99c8f8a63505a2 18
+tests/replay/e2e/mock/mock_test.go
+  s_e81dd52570d2ad::t_99c8f8a63505a2 21
+tests/replay/e2e/admission/legacy_seed_contract_test.go
+  s_e81dd52570d2ad::t_99c8f8a63505a2 15
+tests/replay/e2e/official/official_verify_test.go
+  s_e81dd52570d2ad::t_99c8f8a63505a2 12
+tests/replay/e2e/record/remote_test.go
+  s_e81dd52570d2ad::t_99c8f8a63505a2 19
+tests/replay/e2e/record/record_test.go
+  s_e81dd52570d2ad::t_99c8f8a63505a2 21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "922343711f90f00a241b693f4f301d004d7d89d3",
+  "prompts": {},
+  "sessions": {
+    "s_e81dd52570d2ad": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29bf7-8f9f-7ae1-85a6-b6985902b6cc",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_5f573f2bdd0d42": 1,
+    "t_99c8f8a63505a2": 1,
+    "t_b58dfa3232c874": 1,
+    "t_f7bc57c115d5c0": 1
+  }
+}

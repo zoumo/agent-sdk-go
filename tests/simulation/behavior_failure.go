@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/client/claude/types"
 )
 
 type failureDelivery struct {
@@ -44,11 +46,14 @@ func (t *claudeBehaviorTrace) matchesFailure(rows []failureDelivery) bool {
 	}
 	// Capture and replay use different client-generated submission IDs.
 	recorded := failureTurn{session: receipt.SessionID, submission: t.inputs[0].Wire.UUID}
-	if recorded.submission == "" {
+	if recorded.submission == "" || !claudeUser(t.inputs[0], receipt.SessionID) {
 		return false
 	}
 	for _, frame := range t.main {
 		if frame.Direction == "c2s" && frame.Wire.Request.Subtype == "interrupt" {
+			return false
+		}
+		if frame.Direction == "s2c" && frame.Wire.Type == "assistant" && frame.Ordinal <= t.inputs[0].Ordinal {
 			return false
 		}
 		if frame.Direction == "s2c" && !recorded.native(frame) {
@@ -102,6 +107,10 @@ func (f *failureTurn) native(frame claudeBehaviorFrame) bool {
 			if w.Type != "user" || f.readID == "" || result.ToolUseID != f.readID || f.readResult != "" || result.IsError {
 				return false
 			}
+			var content types.Content
+			if json.Unmarshal(result.Content, &content) != nil || !strings.Contains(claudeContent(content), "turquoise") {
+				return false
+			}
 			f.readResult = w.UUID
 		}
 	}
@@ -134,6 +143,9 @@ func (f *failureTurn) observe(event agent.Event) bool {
 		if p.State == agent.StateRunning && !f.running && f.readID == "" {
 			f.running = true
 			return true
+		}
+		if p.StopReason != "" && p.StopReason != "failed" && p.StopReason != "error" {
+			return false
 		}
 		f.idle = p.State == agent.StateIdle && p.PreviousState == agent.StateRunning && f.projected
 		return f.idle

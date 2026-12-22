@@ -2,10 +2,11 @@ package simulate
 
 import (
 	"encoding/json"
-	"fmt"
+	"strconv"
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
 	"github.com/zoumo/agent-sdk-go/agent"
 )
 
@@ -21,13 +22,14 @@ func checkExecutionFailure(t *testing.T) {
 	fixture := func() (*claudeBehaviorTrace, []failureDelivery) {
 		trace := &claudeBehaviorTrace{inputs: make([]claudeBehaviorFrame, 1)}
 		trace.inputs[0].Wire.UUID = "input"
+		trace.inputs[0].Wire.Message.Role = "user"
 		rows := []failureDelivery{{Connection: "main", Kind: "submission", SessionID: "s", Sent: true, Submission: "input"}}
 		for i, raw := range native {
 			frame := claudeBehaviorFrame{Ordinal: i + 1, Direction: "s2c"}
 			require.NoError(t, json.Unmarshal([]byte(raw), &frame.Wire))
 			trace.main = append(trace.main, frame)
 			meta := map[string]any{"type": frame.Wire.Type, "uuid": frame.Wire.UUID, "userMessageUuid": "input"}
-			event := &agent.Event{EventID: fmt.Sprint(i), SessionID: "s", Native: &agent.NativeEvent{AgentType: "claude", Raw: json.RawMessage(raw)}, Meta: map[string]any{"claude": meta}}
+			event := &agent.Event{EventID: strconv.Itoa(i), SessionID: "s", Native: &agent.NativeEvent{AgentType: "claude", Raw: json.RawMessage(raw)}, Meta: map[string]any{"claude": meta}}
 			switch i {
 			case 1:
 				event.Payload = agent.StateUpdatePayload{State: agent.StateRunning}
@@ -48,7 +50,7 @@ func checkExecutionFailure(t *testing.T) {
 	}
 	trace, rows := fixture()
 	require.True(t, trace.matchesFailure(rows))
-	for _, name := range []string{"unsent", "submission", "session", "child", "tool", "result", "wrong turn", "list", "canceled", "startup", "transport", "no error", "wrong projection", "report only", "retry", "no idle", "no progress", "no raw"} {
+	for _, name := range []string{"unsent", "submission", "session", "child", "tool", "result", "wrong turn", "list", "canceled", "startup", "transport", "no error", "wrong projection", "report only", "retry", "no idle", "cancel idle", "no content", "no progress", "no raw"} {
 		t.Run(name, func(t *testing.T) {
 			trace, rows := fixture()
 			result := &trace.main[4].Wire
@@ -83,6 +85,10 @@ func checkExecutionFailure(t *testing.T) {
 				retry := trace.main[4]
 				retry.Wire.Subtype = "success"
 				trace.main = append(trace.main, retry)
+			case "cancel idle":
+				rows[6].Event.Payload = agent.StateUpdatePayload{PreviousState: agent.StateRunning, State: agent.StateIdle, StopReason: "cancelled"}
+			case "no content":
+				trace.main[3].Wire.Message.Content.Blocks[0].ToolResult.Content = nil
 			case "no idle":
 				rows = rows[:6]
 			case "no progress":

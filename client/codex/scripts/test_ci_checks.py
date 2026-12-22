@@ -13,6 +13,7 @@ import tempfile
 import tomllib
 import unittest
 from textwrap import dedent
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent.parent
@@ -64,6 +65,43 @@ class WorkflowCoverage(unittest.TestCase):
         self.assertIn('head_sha="$GITHUB_SHA"', ready)
         for job in ("checks", "race", "consumer"):
             self.assertIn(f"${{{{ needs.{job}.result }}}}", ready)
+
+    def test_pressure_group_completes_after_first_round_fails(self):
+        runner = runpy.run_path(str(REPO / "tests/pressure/run.py"))
+        with tempfile.TemporaryDirectory() as tmp:
+            driver = Path(tmp) / "pressure"
+            driver.write_text(dedent("""\
+                #!/bin/sh
+                while [ "$1" != "-report" ]; do shift; done
+                echo '{}' > "$2"
+                case "$2" in */input-1/sessions.json) exit 7 ;; esac
+            """))
+            driver.chmod(0o755)
+            argv = ["run.py", "--provider", "codex", "--group", "input-output",
+                    "--driver", str(driver), "--artifacts", tmp]
+            with patch.object(sys, "argv", argv), patch.dict(runner["main"].__globals__, validate_driver=lambda _: None):
+                self.assertEqual(runner["main"](), 1)
+            rounds = json.loads((Path(tmp) / "summary.json").read_text())["rounds"]
+            self.assertEqual([(r["scenario"], r["number"], r["passed"], r["exit_code"]) for r in rounds],
+                             [("input", 1, False, 7), ("input", 2, True, 0),
+                              ("output", 1, True, 0), ("output", 2, True, 0)])
+
+    def test_pressure_driver_requires_clean_build(self):
+        validate = runpy.run_path(str(REPO / "tests/pressure/run.py"))["validate_driver"]
+        settings = {"GOOS": "linux", "GOARCH": "amd64", "vcs.revision": "abc"}
+        for modified in (None, "true", "false"):
+            if modified is not None:
+                settings["vcs.modified"] = modified
+            info = {"Path": "github.com/zoumo/agent-sdk-go/internal/testsupport/pressure",
+                    "GoVersion": "go1.27.4",
+                    "Settings": [{"Key": key, "Value": value} for key, value in settings.items()]}
+            outputs = [json.dumps(info), "go1.27.4\nlinux\namd64", "abc"]
+            with self.subTest(modified=modified), patch.object(subprocess, "check_output", side_effect=outputs):
+                if modified == "false":
+                    validate(Path(sys.executable))
+                else:
+                    with self.assertRaises(ValueError):
+                        validate(Path(sys.executable))
 
     def test_pressure_runs_independent_linux_jobs_for_all_providers(self):
         caller = self.workflow_jobs()["pressure"]
@@ -614,10 +652,8 @@ class OfflineScheduling(unittest.TestCase):
                 self.assertEqual(["-race" in args for args in builds], [False] + ([True] if mode == "race" else []))
                 normal_binary = builds[0][builds[0].index("-o") + 1]
                 race_binary = builds[1][builds[1].index("-o") + 1] if mode == "race" else ""
-                split_system = (REPO / "tests/replay/e2e/official").is_dir()
-                smoke_target = "./tests/replay/system/..." if split_system else "./tests/replay/system/build"
                 smoke, = [row for row in commands if row["args"][0] == "test" and
-                          row["args"][-1] == smoke_target]
+                          row["args"][-1] == "./tests/replay/system/..."]
                 self.assertNotIn("-run", smoke["args"])
                 parity, = [row for row in commands if row["args"][0] == "test" and
                            row["args"][-1] == "./tests/replay/build"]
@@ -630,14 +666,13 @@ class OfflineScheduling(unittest.TestCase):
                 self.assertEqual(binaries["AGENT_REPLAY_BIN"], race_binary or normal_binary)
                 cli, = [args for args in self.go_tests(commands) if "./replay/internal/corpus/conformance" in args]
                 self.assertEqual("-race" in cli, mode == "race")
-                if split_system:
-                    listing, = [row["args"] for row in commands if row["args"][0] == "list"]
-                    self.assertEqual(listing[-1], "./tests/replay/e2e/...")
-                    self.assertEqual("-race" in listing, mode == "race")
-                    self.assertIn("./tests/replay/e2e/official/...", cli)
-                    root_package = "github.com/zoumo/agent-sdk-go/tests/replay/e2e"
-                    packages = [arg for args in self.go_tests(commands) for arg in args if arg.startswith(root_package)]
-                    self.assertCountEqual(packages, [root_package, root_package + "/newcomponent"])
+                listing, = [row["args"] for row in commands if row["args"][0] == "list"]
+                self.assertEqual(listing[-1], "./tests/replay/e2e/...")
+                self.assertEqual("-race" in listing, mode == "race")
+                self.assertIn("./tests/replay/e2e/official/...", cli)
+                root_package = "github.com/zoumo/agent-sdk-go/tests/replay/e2e"
+                packages = [arg for args in self.go_tests(commands) for arg in args if arg.startswith(root_package)]
+                self.assertCountEqual(packages, [root_package, root_package + "/newcomponent"])
 
     def test_standalone_simulation_and_case_select_one_suite(self):
         for lane, test, arg in (

@@ -302,6 +302,9 @@ formal jobs and `ubuntu-24.04 / race` for race jobs. Both checks run on Ubuntu
 | Replay package | Source + installed candidate (sealed recordings with Codex, Claude, Pi drivers) on `main`, PRs, manual runs, and 4-target tag releases | `replay-<target>-test-timings` |
 | Replay release consumer | Tagged module and `agent-replay` CLI install on `v*.*.*` tag push | `replay-consumer-test-timings` |
 
+Replay CLI tests live in `tests/replay/e2e/`. They share synthetic peers and
+fixture helpers under `internal/testsupport/replaytest/{conformance,fixturetest}`.
+
 A same-repository PR targeting main runs 21 SDK checks jobs and one Replay
 distribution job. The shared `test-build` job publishes two artifacts from one
 checkout. Replay jobs download both normal and race CLIs from the same run’s

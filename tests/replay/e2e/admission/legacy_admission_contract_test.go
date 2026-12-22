@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/zoumo/agent-sdk-go/tests/replay/e2e/internal/conformance"
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/replaytest/conformance"
 )
 
 // The legacy capture is synthetic. Its immutable business/capture facts remain

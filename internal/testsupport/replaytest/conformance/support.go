@@ -17,7 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/replaytest"
-	"github.com/zoumo/agent-sdk-go/tests/replay/e2e/fixturetest"
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/replaytest/fixturetest"
 )
 
 func ReplayPath(t *testing.T, relative string) string {

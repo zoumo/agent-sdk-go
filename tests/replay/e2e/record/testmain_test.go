@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/zoumo/agent-sdk-go/tests/replay/e2e/internal/conformance"
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/replaytest/conformance"
 )
 
 func TestMain(m *testing.M) {

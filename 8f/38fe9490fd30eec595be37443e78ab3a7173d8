@@ -1,0 +1,34 @@
+harness/log.md
+  s_3d3e13018eae0c::t_6c8c618bce683f 6
+agent/antigravity/events.go
+  s_3d3e13018eae0c::t_133fbf182fe3ae 103-119,121-124,130-136,139-141,149-152,155,158,287-297
+agent/antigravity/session.go
+  s_3d3e13018eae0c::t_c618c822dbaf62 44
+agent/antigravity/session_test.go
+  s_3d3e13018eae0c::t_d20de37c057561 322-323,329-330,1586-1637
+agent/internal/eventenvelope/interaction.go
+  s_3d3e13018eae0c::t_d8cab5b318484b 18,56-57
+harness/modules/agent/events.md
+  s_3d3e13018eae0c::t_041ebd6a4a29dc 112-115,157-158
+harness/modules/agent/provider-matrix.md
+  s_3d3e13018eae0c::t_f357573da6c83d 147-156
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "8f38fe9490fd30eec595be37443e78ab3a7173d8",
+  "prompts": {},
+  "sessions": {
+    "s_3d3e13018eae0c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cd8-1723-7ea3-9e25-6b00dee3adfa",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_6c8c618bce683f": 3
+  }
+}

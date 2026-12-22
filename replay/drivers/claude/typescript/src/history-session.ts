@@ -77,6 +77,7 @@ export async function runHistoryPeer(run: HistoryRun, id: Connection, config: Se
     const session = spare ? spare.claim({ prompt: input(), options: { cwd: config.maxTurnsClaimCwd! } })
         : sdk.query({ prompt: input(), options });
     const timer = config.prompts.length === 0 ? setTimeout(() => abortController.abort(), 10_000) : undefined;
+    let idleTimer: NodeJS.Timeout | undefined;
     let exit;
     let processEvidence: JsonObject;
     try {
@@ -100,16 +101,20 @@ export async function runHistoryPeer(run: HistoryRun, id: Connection, config: Se
                 if (results.length < config.prompts.length) {
                     flow.push({ step: 'result', input: results.length });
                     results.push(event);
+                    if (spare) {
+                        idleTimer = setTimeout(() => peer.abort(), 5000);
+                    }
                     if (results.length < config.prompts.length) {
                         gates[results.length].resolve();
                     }
-                } else if (!settled || !config.waitAfterResult || event.session_id !== results[0].session_id) {
+                } else if (spare || !settled || !config.waitAfterResult || event.session_id !== results[0].session_id) {
                     throw new Error('unexpected extra native root result');
                 }
             }
             const observed = await config.observe?.(event);
             if (results.length === config.prompts.length
                 && (observed || (!config.waitAfterResult && config.prompts.length > 0))) {
+                clearTimeout(idleTimer);
                 settled = true;
                 clearTimeout(timer);
                 gates.at(-1)!.resolve();
@@ -121,6 +126,11 @@ export async function runHistoryPeer(run: HistoryRun, id: Connection, config: Se
         }
         throw error;
     } finally {
+        clearTimeout(idleTimer);
+        if (spare && !settled) {
+            peer.abort();
+            await peer.settled();
+        }
         clearTimeout(timer);
         for (const gate of gates) {
             gate.resolve();

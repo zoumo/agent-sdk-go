@@ -172,7 +172,7 @@ func (f *failureTurn) observe(event agent.Event) bool {
 		input, err := json.Marshal(p.RawInput)
 		var args claudeBehaviorInput
 		submission := meta["userMessageUuid"]
-		if submission != f.submission && !(f.inherited && submission == nil) {
+		if submission != f.submission && (!f.inherited || submission != nil) {
 			return false
 		}
 		if !f.running || f.called || f.readID == "" || meta["type"] != "assistant" || meta["uuid"] != f.call ||

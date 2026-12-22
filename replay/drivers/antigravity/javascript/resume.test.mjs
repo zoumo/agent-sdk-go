@@ -42,9 +42,10 @@ function exercise(t, options) {
     mkdirSync(workspace);
     const selectedCase = options.caseId ?? caseId;
     const selectedProfile = options.profile ?? 'ordinary-resume';
+    const selectedModel = options.model ?? model;
     const officialLogin = options.authMode === 'official-login';
     const cwd = replay ? '/replay/workspace' : workspace;
-    const modelOption = { id: 'model', currentValue: model };
+    const modelOption = { id: 'model', currentValue: selectedModel };
     const setup = [
         ['initialize', { protocolVersion: 1, clientCapabilities: { elicitation: { form: {} } } },
             { protocolVersion: 1, authMethods: [{ id: officialLogin ? 'oauth-personal' : 'gemini-api-key' }] }],
@@ -52,7 +53,7 @@ function exercise(t, options) {
     ];
     const configure = [
         ['session/set_mode', { sessionId, modeId: 'default' }, {}],
-        ['session/set_config_option', { sessionId, configId: 'model', value: model },
+        ['session/set_config_option', { sessionId, configId: 'model', value: selectedModel },
             { configOptions: [modelOption] }],
     ];
     const turn = (i, text) => ['session/prompt', { sessionId, prompt: [{ type: 'text', text: prompts[i] }] },
@@ -73,7 +74,7 @@ function exercise(t, options) {
         JSON.stringify({ steps, mainExited: join(root, 'main-exited'), resume })] });
     const put = (name, value) => writeFileSync(join(root, name), JSON.stringify(value));
     put('case.json', {
-        provider: 'antigravity', caseId: selectedCase, storyId: 'SDK-US-001', driverProfile: selectedProfile, prompts, model,
+        provider: 'antigravity', caseId: selectedCase, storyId: 'SDK-US-001', driverProfile: selectedProfile, prompts, model: selectedModel,
         scenario: { caseId: selectedCase, mode: 'live-selected-path' }, ...(declared && { reasoningEffort: 'medium' }),
         ...(Object.hasOwn(options, 'authMode') && { authMode: options.authMode }),
     });
@@ -101,18 +102,22 @@ test('044 record and new strict replay set and read back resume effort before pr
 });
 
 test('044 official-login record and strict replay skip authentication on both connections', t => {
+    const heliumReadback = [
+        { id: 'model', currentValue: 'gemini-helium' },
+        { id: 'thought_level', currentValue: 'medium' },
+    ];
     for (const replay of [false, true]) {
-        const report = exercise(t, { replay, declared: replay, expectedEffort: true, readback: effortReadback,
-            continued: true, authMode: 'official-login' });
+        const report = exercise(t, { replay, declared: replay, expectedEffort: true, readback: heliumReadback,
+            continued: true, authMode: 'official-login', model: 'gemini-helium' });
         assert.equal(report.status, 'passed');
         assert.equal(report.resumedSessionId, sessionId);
-        assert.deepEqual(report.resumedConfiguration, { sessionId, model, effort: 'medium' });
+        assert.deepEqual(report.resumedConfiguration, { sessionId, model: 'gemini-helium', effort: 'medium' });
         assert.equal(report.turns.length, 2);
     }
 });
 
-test('044 historical strict replay retains API-key authentication and the original requests', t => {
-    const report = exercise(t, { replay: true, continued: true });
+test('044 historical strict replay retains API-key authentication for another model', t => {
+    const report = exercise(t, { replay: true, continued: true, model: 'legacy-model' });
     assert.equal(report.status, 'passed');
     assert.equal(report.resumedSessionId, sessionId);
     assert.equal(report.resumedConfiguration, undefined);
@@ -132,7 +137,7 @@ test('044 mismatched effort or model readback prevents the resumed prompt', t =>
     }
 });
 
-test('official-login is restricted to 044 and unknown authentication modes are rejected', t => {
+test('official-login rejects other cases, other models and unknown authentication modes', t => {
     assert.throws(() => exercise(t, { replay: false, authMode: 'interactive' }), error => {
         assert.match(String(error.stderr), /unsupported Antigravity authMode/);
         return true;
@@ -142,4 +147,10 @@ test('official-login is restricted to 044 and unknown authentication modes are r
         assert.match(String(error.stderr), /official login is only supported for SDK-CASE-044/);
         return true;
     });
+    for (const replay of [false, true]) {
+        assert.throws(() => exercise(t, { replay, authMode: 'official-login', model: 'legacy-model' }), error => {
+            assert.match(String(error.stderr), /official login requires model gemini-helium/);
+            return true;
+        });
+    }
 });

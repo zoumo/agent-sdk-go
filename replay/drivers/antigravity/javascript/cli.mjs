@@ -32,6 +32,7 @@ const profiles = {
 
 const resumeEffort = 'medium';
 const officialLoginAuthMode = 'official-login';
+const officialLoginModel = 'gemini-helium';
 
 const probePromptCounts = {
     continuation: 3,
@@ -52,6 +53,7 @@ function validateAuthMode(request, plan) {
     if (!Object.hasOwn(plan, 'authMode')) return;
     check(plan.authMode === officialLoginAuthMode, 'unsupported Antigravity authMode');
     check(request.case === 'SDK-CASE-044', 'Antigravity official login is only supported for SDK-CASE-044');
+    check(plan.model === officialLoginModel, 'Antigravity official login requires model gemini-helium');
 }
 
 function validate(request, plan, runtime) {

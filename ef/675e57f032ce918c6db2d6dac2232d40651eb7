@@ -1,0 +1,28 @@
+.github/workflows/sdk-pressure.yml
+  s_252acc65e2e48d::t_3402609a887d04 16,23,34-38,43,59-61,63-65,72
+tests/pressure/run.py
+  s_252acc65e2e48d::t_3402609a887d04 16-20,48,68-71,73-82,87-90,110-117
+  s_252acc65e2e48d::t_003d499a4e1c2d 59-63,72
+tests/pressure/README.md
+  s_252acc65e2e48d::t_3402609a887d04 13,15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "ef675e57f032ce918c6db2d6dac2232d40651eb7",
+  "prompts": {},
+  "sessions": {
+    "s_252acc65e2e48d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29bc9-6e28-7a23-915a-bc40158103e7",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_003d499a4e1c2d": 1,
+    "t_3402609a887d04": 1
+  }
+}

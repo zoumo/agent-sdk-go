@@ -103,11 +103,49 @@ type AdmissionItem struct {
 	BehaviorRef
 }
 
+// AdmissionWaiver records a versioned exception to one assertion that cannot
+// currently produce its required evidence. It does not change the Required
+// items or imply that the exempted assertion passed.
+type AdmissionWaiver struct {
+	Provider string `json:"provider"`
+	BehaviorRef
+	Assertion    string `json:"assertion"`
+	AgentVersion string `json:"agentVersion"`
+	Reason       string `json:"reason"`
+	Evidence     string `json:"evidence"`
+	RevokeWhen   string `json:"revokeWhen"`
+}
+
+// UnmarshalJSON rejects unknown fields in a waiver so a misspelled scope
+// cannot silently fall back to a default variant. The surrounding admission
+// document may still grow unrelated extension fields.
+func (w *AdmissionWaiver) UnmarshalJSON(raw []byte) error {
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &fields); err != nil {
+		return err
+	}
+	for name := range fields {
+		switch name {
+		case "provider", "case", "variant", "assertion", "agentVersion", "reason", "evidence", "revokeWhen":
+		default:
+			return fmt.Errorf("admission waiver has unknown field %q", name)
+		}
+	}
+	type admissionWaiver AdmissionWaiver
+	var decoded admissionWaiver
+	if err := json.Unmarshal(raw, &decoded); err != nil {
+		return err
+	}
+	*w = AdmissionWaiver(decoded)
+	return nil
+}
+
 type Admission struct {
 	Version         string
 	ContractVersion string
 	SHA256          string
 	Items           []AdmissionItem
+	Waivers         []AdmissionWaiver
 }
 
 type BehaviorSnapshot struct {
@@ -132,6 +170,7 @@ type admissionManifest struct {
 		Providers []string      `json:"providers"`
 		Items     []BehaviorRef `json:"items"`
 	} `json:"requirements"`
+	Waivers []AdmissionWaiver `json:"waivers,omitempty"`
 }
 
 type driverDefinition struct {
@@ -170,6 +209,9 @@ func ReadBehaviors(source fs.FS, providers []string, materials []BehaviorMateria
 	}
 	snapshot.Admission, err = readAdmission(source, snapshot.ContractVersion, executions, providers)
 	if err != nil {
+		return nil, err
+	}
+	if err := snapshot.validateAdmissionWaivers(); err != nil {
 		return nil, err
 	}
 	return &snapshot, nil
@@ -378,7 +420,10 @@ func readAdmission(
 	if manifest.SchemaVersion != 1 || !versionPattern.MatchString(manifest.Version) || manifest.ContractVersion != version {
 		return Admission{}, errors.New("invalid admission version or incompatible behavior contract")
 	}
-	result := Admission{Version: manifest.Version, ContractVersion: manifest.ContractVersion, SHA256: digest}
+	result := Admission{
+		Version: manifest.Version, ContractVersion: manifest.ContractVersion, SHA256: digest,
+		Waivers: slices.Clone(manifest.Waivers),
+	}
 	seen := map[AdmissionItem]bool{}
 	for _, group := range manifest.Requirements {
 		if len(group.Providers) == 0 || len(group.Items) == 0 {
@@ -402,6 +447,43 @@ func readAdmission(
 		}
 	}
 	return result, nil
+}
+
+func (s *BehaviorSnapshot) validateAdmissionWaivers() error {
+	seen := map[AdmissionItem]string{}
+	for _, waiver := range s.Admission.Waivers {
+		key := AdmissionItem{
+			Provider:    waiver.Provider,
+			BehaviorRef: BehaviorRef{Case: waiver.Case, Variant: waiver.Variant},
+		}
+		if strings.TrimSpace(waiver.Case) == "" || strings.TrimSpace(waiver.Assertion) == "" ||
+			!versionPattern.MatchString(waiver.AgentVersion) || !nonemptyString(waiver.Reason) ||
+			!nonemptyString(waiver.Evidence) || !nonemptyString(waiver.RevokeWhen) {
+			return fmt.Errorf("admission waiver %s/%s/%s has incomplete or invalid metadata", waiver.Provider, waiver.BehaviorRef, waiver.Assertion)
+		}
+		if previous, duplicate := seen[key]; duplicate {
+			return fmt.Errorf("admission waiver %s/%s duplicates assertion %q with %q", waiver.Provider, waiver.BehaviorRef, previous, waiver.Assertion)
+		}
+		selection, err := s.Resolve(waiver.Provider, waiver.Case, waiver.Variant)
+		if err != nil {
+			return fmt.Errorf("admission waiver %s/%s/%s: %w", waiver.Provider, waiver.BehaviorRef, waiver.Assertion, err)
+		}
+		if !selection.Admission || !slices.Contains(s.Admission.Items, key) {
+			return fmt.Errorf("admission waiver %s/%s/%s does not target a Required execution", waiver.Provider, waiver.BehaviorRef, waiver.Assertion)
+		}
+		if _, exists := selection.Assertions[waiver.Assertion]; !exists {
+			return fmt.Errorf("admission waiver %s/%s references unknown assertion %q", waiver.Provider, waiver.BehaviorRef, waiver.Assertion)
+		}
+		if len(selection.Assertions) != 1 || selection.Binding.Mode != "planned" || selection.Binding.BaselineMaterial != nil {
+			return fmt.Errorf("admission waiver %s/%s/%s only applies to a single-assertion planned execution without candidate material", waiver.Provider, waiver.BehaviorRef, waiver.Assertion)
+		}
+		seen[key] = waiver.Assertion
+	}
+	return nil
+}
+
+func nonemptyString(value string) bool {
+	return strings.TrimSpace(value) != ""
 }
 
 func readDrivers(source fs.FS, providers []string) (map[string]driverDefinition, map[string]map[string]json.RawMessage, error) {

@@ -1,8 +1,11 @@
 package catalog
 
 import (
+	"bytes"
 	"encoding/json"
 	"io/fs"
+	"maps"
+	"slices"
 	"testing"
 	"testing/fstest"
 
@@ -182,6 +185,143 @@ func TestManifestAloneChangesAdmission(t *testing.T) {
 		require.NotEqual(t, old.AdmissionSHA256, current.AdmissionSHA256)
 		require.True(t, current.MatchesRecordedBehavior(old.BehaviorIdentity))
 	}
+}
+
+func TestAdmissionWaiversAreSeparateAndStrict(t *testing.T) {
+	files := behaviorWaiverFiles(t)
+	snapshot, err := ReadBehaviors(files, behaviorTestProviders, nil)
+	require.NoError(t, err)
+	require.Len(t, snapshot.Admission.Waivers, 1)
+	assert.Equal(t, AdmissionWaiver{
+		Provider:     "antigravity",
+		BehaviorRef:  BehaviorRef{Case: "session.execution-failure"},
+		Assertion:    "execution-failure",
+		AgentVersion: "1.6.1",
+		Reason:       "agy ACP 将已启动主轮的上游模型错误作为普通文本返回，最终响应为 end_turn，SDK 未收到结构化错误。",
+		Evidence:     "agy 1.6.1 ACP，SDK b463cf9b。主轮 read_file 完成后上游 HTTP 400，原生 end_turn、SDK idle 且 Error=nil，同连接 ListSessions 成功。成功对照可复述相同警告。",
+		RevokeWhen:   "升级或变更 ACP 路径时重验。可交付同一主轮的原生明确失败、SDK 错误和结束时移除此条，恢复严格实证验收。",
+	}, snapshot.Admission.Waivers[0])
+	resolved, err := snapshot.Resolve("antigravity", "session.execution-failure", "")
+	require.NoError(t, err)
+	assert.True(t, resolved.Admission)
+	assert.Len(t, resolved.Assertions, 1)
+	assert.Equal(t, "planned", resolved.Binding.Mode)
+	assert.Equal(t, "SDK-CASE-065", resolved.Binding.MaterialID)
+
+	tests := []struct {
+		name string
+		edit func(*admissionManifest)
+		want string
+	}{
+		{"empty reason", func(m *admissionManifest) { m.Waivers[0].Reason = "" }, "incomplete or invalid metadata"},
+		{"empty evidence", func(m *admissionManifest) { m.Waivers[0].Evidence = " " }, "incomplete or invalid metadata"},
+		{"empty revocation", func(m *admissionManifest) { m.Waivers[0].RevokeWhen = "\n" }, "incomplete or invalid metadata"},
+		{"invalid agent version", func(m *admissionManifest) { m.Waivers[0].AgentVersion = "1.6" }, "incomplete or invalid metadata"},
+		{"duplicate target", func(m *admissionManifest) { m.Waivers = append(m.Waivers, m.Waivers[0]) }, "duplicates assertion"},
+		{"unknown provider", func(m *admissionManifest) { m.Waivers[0].Provider = "unknown" }, "has no binding for provider"},
+		{"unknown case", func(m *admissionManifest) { m.Waivers[0].Case = "session.unknown" }, "unknown behavior"},
+		{"unknown variant", func(m *admissionManifest) { m.Waivers[0].Variant = "unknown" }, "unknown variant"},
+		{"wildcard case", func(m *admissionManifest) { m.Waivers[0].Case = "*" }, "unknown behavior"},
+		{"unknown assertion", func(m *admissionManifest) { m.Waivers[0].Assertion = "unknown" }, "unknown assertion"},
+		{"not required", func(m *admissionManifest) { m.Waivers[0].Case = "decision.deny-command" }, "does not target a Required execution"},
+		{"multiple assertions", func(m *admissionManifest) {
+			m.Waivers[0].Case = "session.interrupt-after-progress"
+			m.Waivers[0].Assertion = "interrupt"
+		}, "only applies to a single-assertion planned execution"},
+		{"live binding", func(m *admissionManifest) {
+			m.Waivers[0].Provider = "codex"
+		}, "only applies to a single-assertion planned execution"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			files := behaviorWaiverFiles(t)
+			var manifest admissionManifest
+			require.NoError(t, json.Unmarshal(files[AdmissionFile].Data, &manifest))
+			tt.edit(&manifest)
+			files[AdmissionFile].Data = mustJSON(t, manifest)
+			_, err := ReadBehaviors(files, behaviorTestProviders, nil)
+			require.ErrorContains(t, err, tt.want)
+		})
+	}
+	t.Run("unknown waiver field", func(t *testing.T) {
+		files := behaviorWaiverFiles(t)
+		misspelled := "vari" + "ent"
+		files[AdmissionFile].Data = bytes.ReplaceAll(files[AdmissionFile].Data, []byte(`"variant": ""`), []byte(`"`+misspelled+`": ""`))
+		_, err := ReadBehaviors(files, behaviorTestProviders, nil)
+		require.ErrorContains(t, err, `has unknown field "`+misspelled+`"`)
+	})
+}
+
+func TestAdmissionSchemaCoversCurrentManifest(t *testing.T) {
+	schemaRaw, err := fs.ReadFile(data.Behavior(), "admission-v2.schema.json")
+	require.NoError(t, err)
+	manifestRaw, err := fs.ReadFile(data.Behavior(), AdmissionFile)
+	require.NoError(t, err)
+	var schema struct {
+		Properties map[string]json.RawMessage `json:"properties"`
+		Defs       struct {
+			Waiver struct {
+				Required             []string                   `json:"required"`
+				Properties           map[string]json.RawMessage `json:"properties"`
+				AdditionalProperties bool                       `json:"additionalProperties"`
+			} `json:"waiver"`
+		} `json:"$defs"`
+	}
+	require.NoError(t, json.Unmarshal(schemaRaw, &schema))
+	var manifest map[string]json.RawMessage
+	require.NoError(t, json.Unmarshal(manifestRaw, &manifest))
+	assert.ElementsMatch(t, slices.Sorted(maps.Keys(manifest)), slices.Sorted(maps.Keys(schema.Properties)))
+	assert.False(t, schema.Defs.Waiver.AdditionalProperties)
+	assert.ElementsMatch(t, schema.Defs.Waiver.Required, slices.Sorted(maps.Keys(schema.Defs.Waiver.Properties)))
+	var waivers []map[string]json.RawMessage
+	require.NoError(t, json.Unmarshal(manifest["waivers"], &waivers))
+	require.Len(t, waivers, 1)
+	assert.ElementsMatch(t, slices.Sorted(maps.Keys(waivers[0])), slices.Sorted(maps.Keys(schema.Defs.Waiver.Properties)))
+}
+
+func TestAdmissionWaiverRejectsRequiredRemovalAndCandidateMaterial(t *testing.T) {
+	files := behaviorWaiverFiles(t)
+	var manifest admissionManifest
+	require.NoError(t, json.Unmarshal(files[AdmissionFile].Data, &manifest))
+	removed := false
+	for i := range manifest.Requirements[0].Items {
+		if manifest.Requirements[0].Items[i].Case == "session.execution-failure" {
+			manifest.Requirements[0].Items = append(manifest.Requirements[0].Items[:i], manifest.Requirements[0].Items[i+1:]...)
+			removed = true
+			break
+		}
+	}
+	require.True(t, removed)
+	files[AdmissionFile].Data = mustJSON(t, manifest)
+	_, err := ReadBehaviors(files, behaviorTestProviders, nil)
+	require.ErrorContains(t, err, "does not target a Required execution")
+
+	files = behaviorWaiverFiles(t)
+	material := BehaviorMaterial{
+		Provider: "antigravity", MaterialID: "SDK-CASE-065", Path: "antigravity/SDK-US-065/SDK-CASE-065/attempt",
+		DescriptorSHA256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+		PlanSHA256:       "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+		ManifestSHA256:   "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+		RecordingSHA256:  "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+	}
+	_, err = ReadBehaviors(files, behaviorTestProviders, []BehaviorMaterial{material})
+	require.ErrorContains(t, err, "only applies to a single-assertion planned execution without candidate material")
+}
+
+func behaviorWaiverFiles(t *testing.T) fstest.MapFS {
+	t.Helper()
+	files := behaviorFiles(t)
+	raw, err := fs.ReadFile(data.Behavior(), AdmissionFile)
+	require.NoError(t, err)
+	files[AdmissionFile].Data = raw
+	return files
+}
+
+func mustJSON(t *testing.T, value any) []byte {
+	t.Helper()
+	raw, err := json.Marshal(value)
+	require.NoError(t, err)
+	return raw
 }
 
 func TestExecutionFailureRequiresIndependentMaterial(t *testing.T) {

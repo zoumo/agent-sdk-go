@@ -163,6 +163,8 @@ func (s *Stream) Close(context.Context) (bool, error) {
 func (s *Stream) discard() {
 	s.mu.Lock()
 	s.discarded = true
+	// Close the queue before replay publishers can observe discarded.
+	_ = s.events.Abort(nil)
 	if s.replay != nil && !s.replay.completed {
 		s.replay.fail(&agent.Error{
 			Code:    agent.ErrorClosed,
@@ -171,7 +173,6 @@ func (s *Stream) discard() {
 		})
 	}
 	s.mu.Unlock()
-	_ = s.events.Abort(nil)
 }
 
 func (s *Stream) ObservationEnded(cause error) {

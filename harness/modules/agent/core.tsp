@@ -172,6 +172,7 @@ interface Session<Stream = EventStream> {
   wait(): void | OperationError;
 }
 
+/** 支持可选 EventStreamDiscard 能力的流可主动丢弃未读事件。 */
 interface EventStream {
   /** 由一名消费者顺序等待。自动恢复期间没有事件时继续等待。
    * 返回 void 表示正常排空。异常排空后重复读取返回
@@ -179,9 +180,16 @@ interface EventStream {
   next(): Event | void | OperationError;
 }
 
+/** 支持可选 EventStreamDiscard 能力的流也会释放暂存的实时事件。 */
 interface ReplayEventStream {
   /** 顺序交付历史、一个完成标记和实时事件。完成标记前的读取取消会终止回放。 */
   next(): ReplayEvent | void | OperationError;
+}
+
+/** 实时流或回放流可选的附加能力，不改变取流返回类型。 */
+interface EventStreamDiscard {
+  /** 幂等丢弃未交付事件，后续 next 不再返回事件。不关闭 Session。 */
+  discard(): void;
 }
 
 /** 能力快照按 7 个域组织。true 表示已声明支持；省略和 false 均表示不可用。

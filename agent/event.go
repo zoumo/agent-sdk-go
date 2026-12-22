@@ -152,7 +152,9 @@ type EventStream interface {
 
 // DiscardableEventStream is an optional EventStream capability for callers
 // that abandon consumption. Discard releases all events that have not been
-// returned by Next and is safe to call repeatedly.
+// returned by Next, including events staged during replay. Discard is
+// idempotent. After it returns, Next delivers no more events. It does not
+// close the Session.
 type DiscardableEventStream interface {
 	EventStream
 

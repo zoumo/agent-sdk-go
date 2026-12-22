@@ -2,8 +2,10 @@ package eventstream
 
 import (
 	"context"
+	"sync"
 	"testing"
 	"testing/synctest"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -82,4 +84,47 @@ func TestClaimedDiscardReleasesBacklog(t *testing.T) {
 		_, err = stream.Close(context.Background())
 		require.NoError(t, err)
 	})
+}
+
+func TestDiscardPendingReplayRejectsPublication(t *testing.T) {
+	recorded := 0
+	stream := New(Hooks{PreparePublication: func([]agent.Event) func() {
+		return func() { recorded++ }
+	}})
+	stream.EnableReplay(agent.HistorySource{}, func(context.Context, func(agent.Event) error) (agent.Event, error) {
+		t.Error("discarded replay must not start")
+		return agent.Event{}, nil
+	})
+	reader, err := stream.Claim()
+	require.NoError(t, err)
+	request := agent.Event{
+		EventID: "00000000-0000-4000-8000-000000000003", SessionID: "saved", Time: time.Unix(1, 0).UTC(),
+		Payload: agent.InteractionRequestedPayload{
+			Interaction: "request",
+			Request: agent.InteractionRequest{
+				Kind: agent.InteractionPermission, ToolCallID: "tool",
+				Options: []agent.PermissionOption{{OptionID: "allow", Name: "Allow", Kind: agent.PermissionAllow, Scope: agent.PermissionScopeOnce}},
+			},
+		},
+	}
+	batch := []agent.Event{request}
+	require.NoError(t, stream.Publish(batch))
+	require.Len(t, stream.replay.live, 1)
+	require.Equal(t, 1, recorded)
+
+	reader.(agent.DiscardableEventStream).Discard()
+	assert.Nil(t, stream.replay.live)
+	assert.Equal(t, queue.Stats{Closed: true}, stream.events.Stats())
+	assert.ErrorIs(t, stream.Publish(batch), queue.ErrClosed)
+	accepted, err := stream.TryPublishInteractionBatch(batch, new(sync.Mutex), func(agent.InteractionRef) {
+		t.Error("discarded stream must not admit interactions")
+	})
+	assert.False(t, accepted)
+	assert.ErrorIs(t, err, queue.ErrClosed)
+	assert.Equal(t, 1, recorded)
+	_, first := reader.Next(t.Context())
+	require.Error(t, first)
+	assert.Equal(t, agent.ErrorClosed, agent.CodeOf(first))
+	_, second := reader.Next(t.Context())
+	assert.ErrorIs(t, second, first)
 }

@@ -23,28 +23,58 @@ import (
 
 type fixtureTerminal struct {
 	mu     sync.Mutex
-	buffer bytes.Buffer
+	output bytes.Buffer
 }
 
-func (t *fixtureTerminal) Read(p []byte) (int, error) {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	return t.buffer.Read(p)
-}
+func (*fixtureTerminal) Read([]byte) (int, error) { return 0, io.EOF }
 
 func (t *fixtureTerminal) Write(p []byte) (int, error) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	return t.buffer.Write(p)
+	return t.output.Write(p)
 }
 
 func (t *fixtureTerminal) String() string {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	return t.buffer.String()
+	return t.output.String()
 }
 
 func (*fixtureTerminal) Close() error { return nil }
+
+func TestFixtureTerminalSeparatesInputFromOutput(t *testing.T) {
+	for _, testCase := range []struct {
+		name string
+		run  func(*testing.T, *fixtureTerminal)
+	}{
+		{
+			name: "read before write",
+			run: func(t *testing.T, terminal *fixtureTerminal) {
+				input, err := io.ReadAll(terminal)
+				require.NoError(t, err)
+				require.Empty(t, input)
+				_, err = terminal.Write([]byte("fixture output"))
+				require.NoError(t, err)
+			},
+		},
+		{
+			name: "write before read",
+			run: func(t *testing.T, terminal *fixtureTerminal) {
+				_, err := terminal.Write([]byte("fixture output"))
+				require.NoError(t, err)
+				input, err := io.ReadAll(terminal)
+				require.NoError(t, err)
+				require.Empty(t, input)
+			},
+		},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			terminal := &fixtureTerminal{}
+			testCase.run(t, terminal)
+			require.Equal(t, "fixture output", terminal.String())
+		})
+	}
+}
 
 type officialLoginFailurePolicy struct {
 	cli         string

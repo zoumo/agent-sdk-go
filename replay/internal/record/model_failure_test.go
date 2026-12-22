@@ -19,7 +19,7 @@ func TestLoopbackModelFailure(t *testing.T) {
 	for _, provider := range []string{"codex", "pi"} {
 		t.Run(provider, func(t *testing.T) {
 			execution := lifecycle.Execution{Config: t.TempDir()}
-			fixture, err := startModelFailureFixture(execution, provider)
+			fixture, err := startModelFailureFixture(t.Context(), execution, provider)
 			require.NoError(t, err)
 			t.Cleanup(func() {
 				require.NoError(t, fixture.close())
@@ -27,7 +27,7 @@ func TestLoopbackModelFailure(t *testing.T) {
 			})
 			config, err := os.ReadFile(fixture.config)
 			require.NoError(t, err)
-			endpoint := regexp.MustCompile(`http://127[.]0[.]0[.]1:[0-9]+/v1`).FindString(string(config))
+			endpoint := regexp.MustCompile(`http://127\.0\.0\.1:\d+/v1`).FindString(string(config))
 			require.NotEmpty(t, endpoint)
 			path, key := "/responses", "input"
 			if provider == "pi" {
@@ -38,7 +38,10 @@ func TestLoopbackModelFailure(t *testing.T) {
 			client := &http.Client{Transport: &http.Transport{}}
 			t.Cleanup(client.CloseIdleConnections)
 			post := func(path string) string {
-				resp, err := client.Post(endpoint+path, "application/json", strings.NewReader(body))
+				req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, endpoint+path, strings.NewReader(body))
+				require.NoError(t, err)
+				req.Header.Set("Content-Type", "application/json")
+				resp, err := client.Do(req)
 				require.NoError(t, err)
 				defer resp.Body.Close()
 				require.Equal(t, http.StatusBadRequest, resp.StatusCode)

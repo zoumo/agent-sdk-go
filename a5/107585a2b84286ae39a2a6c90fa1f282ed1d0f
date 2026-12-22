@@ -1,0 +1,19 @@
+agent/claude/session_internal_test.go
+  s_581be5b48e1657::t_94c9bc4aa7182d 461
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "a5107585a2b84286ae39a2a6c90fa1f282ed1d0f",
+  "prompts": {},
+  "sessions": {
+    "s_581be5b48e1657": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29d12-0feb-7d52-bf61-897cf4c8f9b8",
+        "model": "codex/gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

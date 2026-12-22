@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"testing"
 
@@ -21,7 +22,26 @@ import (
 )
 
 type fixtureTerminal struct {
-	bytes.Buffer
+	mu     sync.Mutex
+	buffer bytes.Buffer
+}
+
+func (t *fixtureTerminal) Read(p []byte) (int, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.buffer.Read(p)
+}
+
+func (t *fixtureTerminal) Write(p []byte) (int, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.buffer.Write(p)
+}
+
+func (t *fixtureTerminal) String() string {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.buffer.String()
 }
 
 func (*fixtureTerminal) Close() error { return nil }

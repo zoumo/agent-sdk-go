@@ -1,0 +1,23 @@
+replay/internal/corpus/credentials.go
+  s_061dca1babe8bb::t_0152333010c828 89-90,102,113,174,186,203
+replay/internal/corpus/pi_credentials_test.go
+  s_061dca1babe8bb::t_6238ab25fa8fa1 71,81,86-88,114-119
+replay/internal/corpus/pi_system_model.go
+  s_061dca1babe8bb::t_7c7c331fad0f87 14,17-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "ff1bb9e9a642251d93bb254dbe35181cd0cfe202",
+  "prompts": {},
+  "sessions": {
+    "s_061dca1babe8bb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cdb-42be-7811-9b8c-029666ee4261",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

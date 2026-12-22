@@ -484,20 +484,20 @@ impl Flow<'_> {
                     started = true;
                     record_receipt(self.report, json!({"turn/started": event}));
                 }
-                ServerNotification::ItemCompleted(event)
-                    if let ThreadItemPayload::UserMessage { content, .. } = &event.item.payload =>
-                {
-                    ensure!(
-                        started
-                            && !input_observed
-                            && !failed
-                            && event.thread_id == thread
-                            && event.turn_id == turn
-                            && matches!(content.as_slice(), [UserInput::Text { text, .. }] if text == prompt),
-                        "native user message differs from the started failure turn"
-                    );
-                    input_observed = true;
-                    record_receipt(self.report, json!({"failure-input": event}));
+                ServerNotification::ItemCompleted(event) => {
+                    if let ThreadItemPayload::UserMessage { content, .. } = &event.item.payload {
+                        ensure!(
+                            started
+                                && !input_observed
+                                && !failed
+                                && event.thread_id == thread
+                                && event.turn_id == turn
+                                && matches!(content.as_slice(), [UserInput::Text { text, .. }] if text == prompt),
+                            "native user message differs from the started failure turn"
+                        );
+                        input_observed = true;
+                        record_receipt(self.report, json!({"failure-input": event}));
+                    }
                 }
                 ServerNotification::Error(event) => {
                     ensure!(

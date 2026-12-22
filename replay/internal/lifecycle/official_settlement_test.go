@@ -116,7 +116,7 @@ func TestOfficialClaimBeforeNotificationCannotBecomeNoMaterial(t *testing.T) {
 
 func TestOfficialIncompleteRecordRetainsActiveNativeWriter(t *testing.T) {
 	fixture := filepath.Join(t.TempDir(), "fixture")
-	_, err := Prepare(PrepareOptions{FixtureDir: fixture, Agent: "antigravity", Case: "SDK-CASE-001", Model: "gemini-4-neon"})
+	_, err := Prepare(PrepareOptions{FixtureDir: fixture, Agent: "antigravity", Case: "conversation.follow-up", Model: "gemini-4-neon"})
 	require.NoError(t, err)
 	official, err := BeginOfficial(fixture, "record")
 	require.NoError(t, err)

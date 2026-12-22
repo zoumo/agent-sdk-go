@@ -30,9 +30,9 @@ func (s *corpusSuite) SetupTest() {
 	repository, err := testutil.RepositoryRoot()
 	s.Require().NoError(err)
 	s.c = Corpus{
-		Index:     filepath.Join(s.root, "corpus", "index.json"),
-		Scenarios: filepath.Join(repository, "replay", "data", "behavior"),
-		Archive:   filepath.Join(s.root, "archive"),
+		Index:       filepath.Join(s.root, "corpus", "index.json"),
+		BehaviorDir: filepath.Join(repository, "replay", "data", "behavior"),
+		Archive:     filepath.Join(s.root, "archive"),
 	}
 	index := s.read(repository, "replay/data/index.json")
 	for _, value := range tool.Array(index["cases"]) {
@@ -235,13 +235,13 @@ func (s *corpusSuite) TestRequirementsAreIndependentOfRoutes() {
 }
 
 func (s *corpusSuite) TestProviderRequirementOverrideMustBeBoolean() {
-	scenarios := filepath.Join(s.root, "scenarios")
-	s.Require().NoError(tool.CopyTree(s.c.Scenarios, scenarios))
-	bindings := s.read(scenarios, "bindings/claude.json")
+	behaviorDir := filepath.Join(s.root, "behavior")
+	s.Require().NoError(tool.CopyTree(s.c.BehaviorDir, behaviorDir))
+	bindings := s.read(behaviorDir, "bindings/claude.json")
 	tool.Obj(tool.Obj(bindings["cases"])["SDK-CASE-017"])["required"] = "optional"
-	s.write(scenarios, "bindings/claude.json", bindings)
+	s.write(behaviorDir, "bindings/claude.json", bindings)
 	c := s.c
-	c.Scenarios = scenarios
+	c.BehaviorDir = behaviorDir
 	_, err := c.Catalog()
 	s.ErrorContains(err, "provider requirement must be boolean")
 }

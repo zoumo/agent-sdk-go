@@ -174,7 +174,7 @@ func recordProcess(t *testing.T, provider, status, native string) *preparedRecor
 	}
 	env := []string{"PATH=" + bin, "HOME=" + home, configKey + "=" + config, "GORACE=" + os.Getenv("GORACE")}
 	fixtureDir := filepath.Join(t.TempDir(), "fixture")
-	prepare := exec.CommandContext(t.Context(), os.Getenv("AGENT_REPLAY_BIN"), "prepare", "--agent", provider, "--case", "SDK-CASE-001", "--fixture-dir", fixtureDir)
+	prepare := exec.CommandContext(t.Context(), os.Getenv("AGENT_REPLAY_BIN"), "prepare", "--agent", provider, "--case", "conversation.follow-up", "--fixture-dir", fixtureDir)
 	prepare.Dir = t.TempDir()
 	prepare.Env = env
 	data, err := prepare.CombinedOutput()
@@ -500,7 +500,7 @@ func TestRecordPreparationFailureKeepsDiagnostic(t *testing.T) {
 	config := filepath.Join(t.TempDir(), "invalid-config")
 	require.NoError(t, os.WriteFile(config, []byte("not a directory"), 0o600))
 	fixtureDir := filepath.Join(t.TempDir(), "fixture")
-	cmd := exec.CommandContext(t.Context(), os.Getenv("AGENT_REPLAY_BIN"), "prepare", "--agent", "claude", "--case", "SDK-CASE-001", "--fixture-dir", fixtureDir)
+	cmd := exec.CommandContext(t.Context(), os.Getenv("AGENT_REPLAY_BIN"), "prepare", "--agent", "claude", "--case", "conversation.follow-up", "--fixture-dir", fixtureDir)
 	cmd.Dir = t.TempDir()
 	cmd.Env = []string{"PATH=/missing", "HOME=" + t.TempDir(), "CLAUDE_CONFIG_DIR=" + config, "GORACE=" + os.Getenv("GORACE")}
 	data, err := cmd.CombinedOutput()
@@ -549,8 +549,8 @@ func TestRecordHelpAndSelectionErrors(t *testing.T) {
 		args    []string
 		message string
 	}{
-		{"provider", []string{"prepare", "--agent", "other", "--case", "SDK-CASE-001", "--fixture-dir", filepath.Join(t.TempDir(), "fixture")}, "has no binding for provider"},
-		{"missing-case", []string{"prepare", "--agent", "codex", "--case", "SDK-CASE-999", "--fixture-dir", filepath.Join(t.TempDir(), "fixture")}, "unknown behavior or legacy case"},
+		{"provider", []string{"prepare", "--agent", "other", "--case", "conversation.follow-up", "--fixture-dir", filepath.Join(t.TempDir(), "fixture")}, "has no binding for provider"},
+		{"missing-case", []string{"prepare", "--agent", "codex", "--case", "SDK-CASE-999", "--fixture-dir", filepath.Join(t.TempDir(), "fixture")}, "unknown behavior"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			cmd := exec.CommandContext(t.Context(), os.Getenv("AGENT_REPLAY_BIN"), test.args...)

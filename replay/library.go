@@ -98,13 +98,10 @@ type ActionResult struct {
 
 // PrepareOptions selects the immutable initial state for a new fixture.
 type PrepareOptions struct {
-	FixtureDir string
-	Agent      string
-	Case       string
-	Variant    string
-	// BaselineCase selects a frozen driver case for the historical matrix.
-	// Use Case to select a current behavior contract.
-	BaselineCase  string
+	FixtureDir    string
+	Agent         string
+	Case          string
+	Variant       string
 	Plan          string
 	Recording     string
 	Model         string
@@ -363,7 +360,6 @@ func Prepare(options PrepareOptions) (*Fixture, error) {
 		Agent:            options.Agent,
 		Case:             options.Case,
 		Variant:          options.Variant,
-		BaselineCase:     options.BaselineCase,
 		Plan:             options.Plan,
 		Recording:        options.Recording,
 		Model:            options.Model,

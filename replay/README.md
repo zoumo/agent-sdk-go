@@ -6,7 +6,7 @@ Replay 录制原生 Agent 协议，并用录制回放协议，供 SDK 测试使�
 
 | 任务 | 文档 |
 | --- | --- |
-| 按目标、行为、旧 ID 或 provider 查用例 | [SDK 行为目录](docs/behavior-catalog.md) |
+| 按目标、行为、材料 ID 或 provider 查用例 | [SDK 行为目录](docs/behavior-catalog.md) |
 | 安装 `agent-replay` | [安装 CLI](#安装-cli) |
 | 从内置 case 回放 | [准备内置材料](docs/using-mock.md#准备材料与-fixture) |
 | 回放已有 recording | [导入 recording](docs/using-mock.md#准备材料与-fixture) |
@@ -50,7 +50,7 @@ mise run replay:build
 
 从[生成的 SDK 行为目录](docs/behavior-catalog.md)选择用户目标、执行项或旅程。每项链接到共同断言及对应变体的断言。发布要求见目录中的[准入清单](docs/behavior-catalog.md#准入清单)。
 
-用 `agent-replay catalog` 生成同一份 Markdown。按行为名、语义键、具名变体或旧 ID 查找时传入 `--query`。要查某个 provider 的路径和官方材料，传入 `--agent`。
+用 `agent-replay catalog` 生成同一份 Markdown。按行为名、语义键、具名变体或材料 ID 查找时传入 `--query`。要查某个 provider 的路径和官方材料，传入 `--agent`。
 
 ```sh
 agent-replay catalog --query '追加系统指令'
@@ -74,9 +74,9 @@ agent-replay prepare --agent codex --case 'tools.call-external-mcp[stdio]' \
   --fixture-dir /absolute/new-fixture
 ```
 
-`official record` 和 `official verify` 使用 fixture 保存的选择。历史 ID 若有多个后继，`prepare` 会列出每个后继。通过 `prepare --recording PATH` 可以按原路径回放冻结材料。
+`official record` 和 `official verify` 使用 fixture 保存的选择。用 `catalog --query` 按材料 ID 查找对应行为，再向 `prepare --case` 传入行为键和适用的变体。通过 `prepare --recording PATH` 可以按原路径回放冻结材料。
 
-[驱动模板](data/behavior/drivers.json)与 [provider 绑定](data/behavior/bindings)生成计划。用 `replay.BuiltinBehaviorEvidence(provider, ref)` 查询具体变体的来源、采用状态和哈希。[历史索引](data/behavior/index.json)保留原材料归属。原材料的验证和采用状态见[固定索引](data/index.json)。同一历史材料可以是多个后继项的候选来源。查阅当前 SDK 的运行报告可判定相关断言是否通过。[SDK 仿真运行手册](../tests/simulation/README.md#reading-reports)
+[驱动模板](data/behavior/drivers.json)与 [provider 绑定](data/behavior/bindings)生成计划。用 `replay.BuiltinBehaviorEvidence(provider, ref)` 查询具体变体的来源、采用状态和哈希。原材料的验证和采用状态见[固定索引](data/index.json)。同一历史材料可以是多个后继项的候选来源。查阅当前 SDK 的运行报告可判定相关断言是否通过。[SDK 仿真运行手册](../tests/simulation/README.md#reading-reports)
 
 ## 参考文档
 

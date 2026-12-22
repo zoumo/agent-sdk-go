@@ -29,7 +29,7 @@ func checkReplay(tag, sum string) error {
 		return err
 	}
 	fixture, err := replay.Prepare(replay.PrepareOptions{
-		FixtureDir: filepath.Join(root, "fixture"), Agent: "codex", Case: "SDK-CASE-001",
+		FixtureDir: filepath.Join(root, "fixture"), Agent: "codex", Case: "conversation.follow-up",
 	})
 	if err != nil {
 		return err

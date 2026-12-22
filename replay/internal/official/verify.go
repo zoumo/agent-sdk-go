@@ -19,11 +19,11 @@ import (
 )
 
 type VerifyOptions struct {
-	FixtureDir string
-	Timeout    time.Duration
-	Index      string
-	Scenarios  string
-	Archive    string
+	FixtureDir  string
+	Timeout     time.Duration
+	Index       string
+	BehaviorDir string
+	Archive     string
 }
 
 // Verify owns the SDK driver, not an execution or a protocol environment.
@@ -34,10 +34,10 @@ func Verify(ctx context.Context, o VerifyOptions) (runErr error) {
 	if o.Timeout < 0 {
 		return errors.New("timeout must be nonnegative")
 	}
-	if o.Index == "" && (o.Scenarios != "" || o.Archive != "") {
-		return errors.New("scenarios and archive require index")
+	if o.Index == "" && (o.BehaviorDir != "" || o.Archive != "") {
+		return errors.New("behavior and archive require index")
 	}
-	c := corpus.Corpus{Index: o.Index, Scenarios: o.Scenarios, Archive: o.Archive}
+	c := corpus.Corpus{Index: o.Index, BehaviorDir: o.BehaviorDir, Archive: o.Archive}
 	if c.Index != "" {
 		if c.Archive == "" {
 			var err error

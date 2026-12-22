@@ -52,8 +52,7 @@ type BehaviorIdentity = catalog.BehaviorIdentity
 // BehaviorSelection describes the exact behavior and provider to execute.
 type BehaviorSelection = catalog.BehaviorSelection
 
-// ResolveBehavior accepts a behavior key, a bracket-qualified key, or an
-// unambiguous legacy ID. A separate variant may qualify a behavior key.
+// ResolveBehavior accepts a behavior key with an optional bracketed or separate variant.
 func ResolveBehavior(provider, selector, variant string) (BehaviorSelection, error) {
 	return lifecycle.ResolveBehavior(provider, selector, variant)
 }

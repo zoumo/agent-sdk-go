@@ -2,20 +2,10 @@ package replay
 
 import (
 	"fmt"
+
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
-	"github.com/zoumo/agent-sdk-go/replay/data"
 	"github.com/zoumo/agent-sdk-go/replay/internal/builtin"
-	"github.com/zoumo/agent-sdk-go/replay/internal/catalog"
-	"github.com/zoumo/agent-sdk-go/replay/internal/lifecycle"
 )
-
-// CatalogCase describes a shared case's tier and each provider's binding.
-type CatalogCase = catalog.Case
-
-// CaseCatalog returns the embedded shared cases and their effective bindings.
-func CaseCatalog() ([]CatalogCase, error) {
-	return catalog.Cases(data.Behavior(), lifecycle.AgentTypes())
-}
 
 // BehaviorSourceEvidence describes source qualification and the hashes of the
 // exact frozen material selected at build time, before current SDK replay.
@@ -48,16 +38,6 @@ func BuiltinBehaviorEvidence(provider string, ref BehaviorRef) (BehaviorSourceEv
 		return BehaviorSourceEvidence{}, fmt.Errorf("missing coverage for %s/%s", provider, ref)
 	}
 	return row, nil
-}
-
-// BuiltinCaseEvidence is the historical material view.
-type BuiltinCaseEvidence = BehaviorSourceEvidence
-
-// BuiltinEvidence returns the embedded source evidence keyed by provider/case.
-// The build verifies the recorded source and adoption. Prepare and replay
-// validate the selected material's bytes and current SDK behavior.
-func BuiltinEvidence() (map[string]BuiltinCaseEvidence, error) {
-	return builtinEvidence()
 }
 
 func builtinEvidence() (map[string]BehaviorSourceEvidence, error) {

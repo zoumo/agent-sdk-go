@@ -48,7 +48,7 @@ func TestOfficialPreparationRunsNativeProbeOncePerExecution(t *testing.T) {
 	require.NoError(t, os.WriteFile(command, []byte("#!/bin/sh\nprintf 'probe\\n' >> \"$PROBE_COUNT\"\nprintf 'synthetic-native\\n'\n"), 0o700))
 
 	fixtureDir := filepath.Join(root, "fixture")
-	_, err := lifecycle.Prepare(lifecycle.PrepareOptions{FixtureDir: fixtureDir, Agent: "codex", Case: "SDK-CASE-032"})
+	_, err := lifecycle.Prepare(lifecycle.PrepareOptions{FixtureDir: fixtureDir, Agent: "codex", Case: "session.disconnect-remote"})
 	require.NoError(t, err)
 
 	policy := &prepareOncePolicy{command: command}

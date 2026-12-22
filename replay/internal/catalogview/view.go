@@ -109,8 +109,8 @@ func findExecutions(snapshot *catalog.BehaviorSnapshot, options Options) ([]exec
 	return matches, nil
 }
 
-func matchesQuery(query, title string, ref catalog.BehaviorRef, legacy string) bool {
-	if strings.EqualFold(query, legacy) || query == strings.TrimPrefix(legacy, "SDK-CASE-") {
+func matchesQuery(query, title string, ref catalog.BehaviorRef, materialID string) bool {
+	if strings.EqualFold(query, materialID) || query == strings.TrimPrefix(materialID, "SDK-CASE-") {
 		return true
 	}
 	return strings.Contains(strings.ToLower(title), query) || strings.Contains(ref.String(), query)

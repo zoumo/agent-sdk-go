@@ -39,8 +39,8 @@ func historicalClaudePlan(t *testing.T, selected *catalog.BehaviorSelection) (to
 			"6cdf98e345dd8166df366e8b25097e87474d277d791b1def2ff02abefed0c2f6",
 		},
 	}
-	source, ok := sources[selected.LegacyCase]
-	require.True(t, ok, "missing historical capture for %s", selected.LegacyCase)
+	source, ok := sources[selected.Binding.MaterialID]
+	require.True(t, ok, "missing historical capture for %s", selected.Binding.MaterialID)
 	root := "../../data/" + source.path
 	descriptor, err := os.ReadFile(root + "/material.json")
 	require.NoError(t, err)
@@ -49,7 +49,7 @@ func historicalClaudePlan(t *testing.T, selected *catalog.BehaviorSelection) (to
 	var material catalog.BehaviorMaterial
 	require.NoError(t, json.Unmarshal(descriptor, &material))
 	material.Provider = "claude"
-	material.LegacyCase = selected.LegacyCase
+	material.MaterialID = selected.Binding.MaterialID
 	material.Path = source.path
 	material.DescriptorSHA256 = source.digest
 	material.Adoption = "admitted"
@@ -71,7 +71,7 @@ func TestClaudeBehaviorReusesIntactInstructionCapture(t *testing.T) {
 		t.Run(selector, func(t *testing.T) {
 			selected, err := snapshot.Resolve("claude", selector, "")
 			require.NoError(t, err)
-			require.Equal(t, "SDK-CASE-045", selected.LegacyCase)
+			require.Equal(t, "SDK-CASE-045", selected.Binding.MaterialID)
 			plan, hash := historicalClaudePlan(t, &selected)
 			require.NoError(t, catalog.CheckBehaviorCandidate(data.Behavior(), selected, plan, hash))
 			require.ErrorIs(t, catalog.CheckBehaviorCandidate(data.Behavior(), selected, plan, "wrong-digest"),

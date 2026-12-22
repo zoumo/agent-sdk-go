@@ -2,7 +2,7 @@
 
 <!-- 由 agent-replay catalog 生成。 -->
 
-- 合同版本 `1.0.0`，目录 SHA-256 `e31d4d1fba972da6e35e72253d423a91dac3d59710aabf1abf12fae05e62b378`
+- 合同版本 `1.0.0`，目录 SHA-256 `97f8fa12fc00ba866aa1d99c64ded97a7407d9ab9d71d22702374a0c103e81e5`
 - [发布准入清单](../data/behavior/admission-v1.1.json) `1.1.0`，SHA-256 `8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3`
 
 查阅 [provider 覆盖视图和仿真报告](../README.md#查找行为与材料)。

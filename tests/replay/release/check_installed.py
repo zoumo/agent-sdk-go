@@ -54,15 +54,13 @@ def check_cli(root, env, binary, manifest):
     assert "vcs.modified=false\n" in identity, identity
     system, arch = manifest["files"][0]["target"].split("/")
     assert f"GOOS={system}\n" in identity and f"GOARCH={arch}\n" in identity, identity
-    ambiguous = root / "ambiguous-case"
+    retired = root / "retired-case"
     rejected = subprocess.run(
-        [binary, "prepare", "--agent", "codex", "--case", "SDK-CASE-027", "--fixture-dir", ambiguous],
+        [binary, "prepare", "--agent", "codex", "--case", "SDK-CASE-027", "--fixture-dir", retired],
         cwd=root, env=env, capture_output=True, timeout=10, text=True,
     )
-    assert rejected.returncode != 0 and not ambiguous.exists(), rejected
-    assert "requires a qualified selection" in rejected.stderr, rejected.stderr
-    for choice in ("config.select-effort-at-open", "config.switch-effort-between-turns"):
-        assert choice in rejected.stderr, rejected.stderr
+    assert rejected.returncode != 0 and not retired.exists(), rejected
+    assert "unknown behavior" in rejected.stderr, rejected.stderr
     # Reuse the public lifecycle suites with the extracted binary, without rebuilding the CLI.
     go_env = dict(os.environ, AGENT_REPLAY_BIN=str(binary), AGENT_REPLAY_VERSION=version,
                   GOPROXY="off", GOSUMDB="off", GOWORK="off", GOTOOLCHAIN="local")
@@ -79,12 +77,10 @@ def check_cli(root, env, binary, manifest):
 def verify(root, env, binary, driver, row):
     with tempfile.TemporaryDirectory(dir=root) as work:
         fixture = Path(work) / "fixture"
-        # The builtin manifest enumerates frozen driver cases, including cases
-        # that now map to several independently verified behavior contracts.
-        run(work, env, binary, "prepare", "--agent", row["provider"], "--baseline-case", row["caseId"],
-            "--fixture-dir", fixture)
+        recording = ROOT / "replay/data" / row["materials"]
+        run(work, env, binary, "prepare", "--recording", recording, "--fixture-dir", fixture)
         prepared = json.loads((fixture / "fixture.json").read_text())
-        assert prepared["source"]["id"] == row["caseId"] and "behavior" not in prepared["source"], prepared
+        assert prepared["source"]["id"] == row["caseId"], prepared
         selected = json.loads((fixture / "current.json").read_text())
         assert selected["materialSHA256"] == row["materialSHA256"], selected
         run(work, env, binary, "official", "verify", "--fixture-dir", fixture, "--timeout", "60s")

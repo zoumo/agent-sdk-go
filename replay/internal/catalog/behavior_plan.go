@@ -23,14 +23,14 @@ func PlanBehavior(plan tool.Object) (*BehaviorIdentity, error) {
 	}
 	var identity struct {
 		BehaviorIdentity
-		LegacyCase      string `json:"legacyCase"`
-		AdmissionSHA256 string `json:"admissionSHA256"`
+		FrozenMaterialID string `json:"legacyCase"`
+		AdmissionSHA256  string `json:"admissionSHA256"`
 	}
 	if err := json.Unmarshal(raw, &identity); err != nil {
 		return nil, fmt.Errorf("decode frozen behavior identity: %w", err)
 	}
 	if identity.Case == "" || identity.Provider == "" ||
-		!versionPattern.MatchString(identity.ContractVersion) || (identity.LegacyCase != "" && identity.LegacyCase != plan["caseId"]) ||
+		!versionPattern.MatchString(identity.ContractVersion) || (identity.FrozenMaterialID != "" && identity.FrozenMaterialID != plan["caseId"]) ||
 		(identity.AdmissionSHA256 != "" && !digestPattern.MatchString(identity.AdmissionSHA256)) {
 		return nil, errors.New("invalid frozen behavior identity")
 	}
@@ -113,10 +113,10 @@ func CheckBehaviorCandidate(drivers fs.FS, selected BehaviorSelection, plan tool
 }
 
 // adoptedSibling permits only the phase pairs exercised by the adopted
-// full flows. Sharing a legacy case alone does not establish coverage.
+// full flows. Sharing a driver material alone does not establish coverage.
 func adoptedSibling(selected BehaviorSelection, frozen BehaviorIdentity, descriptorSHA256 string) bool {
 	material := selected.Binding.BaselineMaterial
-	if material == nil || material.Provider != selected.Provider || material.LegacyCase != selected.Binding.MaterialID ||
+	if material == nil || material.Provider != selected.Provider || material.MaterialID != selected.Binding.MaterialID ||
 		material.Verification != "passed" || material.Adoption != "admitted" ||
 		descriptorSHA256 == "" || material.DescriptorSHA256 != descriptorSHA256 {
 		return false

@@ -15,6 +15,11 @@ import (
 	"strings"
 )
 
+type Binding struct {
+	Mode   string `json:"mode"`
+	Reason string `json:"reason"`
+}
+
 // BehaviorRef names one independently executable behavior. Variant is empty
 // only for a behavior that has no named variants.
 type BehaviorRef struct {
@@ -53,12 +58,11 @@ type Behavior struct {
 type BehaviorExecution struct {
 	Variant        string                     `json:"variant,omitempty"`
 	MaterialID     string                     `json:"materialId"`
-	LegacyCase     string                     `json:"-"`
 	Preconditions  string                     `json:"preconditions"`
 	PublicPath     []string                   `json:"publicPath"`
 	Steps          []string                   `json:"steps"`
 	Assertions     map[string]string          `json:"assertions,omitempty"`
-	LegacyChecks   map[string][]string        `json:"legacyChecks,omitempty"`
+	DriverChecks   map[string][]string        `json:"driverChecks,omitempty"`
 	ProviderChecks map[string][]string        `json:"providerChecks,omitempty"`
 	Bindings       map[string]BehaviorBinding `json:"-"`
 }
@@ -83,7 +87,7 @@ type BehaviorQualification struct {
 
 type BehaviorMaterial struct {
 	Provider         string
-	LegacyCase       string
+	MaterialID       string
 	Path             string
 	DescriptorSHA256 string
 	PlanSHA256       string
@@ -192,7 +196,7 @@ func (s *BehaviorSnapshot) validate(
 
 	cases := map[string]string{}
 	executions := map[BehaviorRef]bool{}
-	legacyChecks := map[string]map[string]bool{}
+	driverChecks := map[string]map[string]bool{}
 	for i := range s.Cases {
 		behavior := &s.Cases[i]
 		domain, name, ok := strings.Cut(behavior.Key, ".")
@@ -211,15 +215,15 @@ func (s *BehaviorSnapshot) validate(
 				(run.Variant != "" && !labelPattern.MatchString(run.Variant)) {
 				return nil, fmt.Errorf("invalid or duplicate execution %s", ref)
 			}
-			run.LegacyCase = run.MaterialID
+
 			driver, exists := baseline[run.MaterialID]
 			if !exists {
-				return nil, fmt.Errorf("behavior %s references unknown legacy case %q", ref, run.MaterialID)
+				return nil, fmt.Errorf("behavior %s references unknown driver material %q", ref, run.MaterialID)
 			}
-			covered := legacyChecks[run.MaterialID]
+			covered := driverChecks[run.MaterialID]
 			if covered == nil {
 				covered = map[string]bool{}
-				legacyChecks[run.MaterialID] = covered
+				driverChecks[run.MaterialID] = covered
 			}
 			if err := validateExecution(behavior, run, driver, covered); err != nil {
 				return nil, fmt.Errorf("behavior %s: %w", ref, err)
@@ -231,13 +235,13 @@ func (s *BehaviorSnapshot) validate(
 		}
 	}
 	for id, c := range baseline {
-		covered := legacyChecks[id]
+		covered := driverChecks[id]
 		if covered == nil {
-			return nil, fmt.Errorf("legacy case %s has no behavior", id)
+			return nil, fmt.Errorf("driver material %s has no behavior", id)
 		}
 		for check := range c.Expect.Checks {
 			if !covered[check] {
-				return nil, fmt.Errorf("legacy case %s loses assertion %q", id, check)
+				return nil, fmt.Errorf("driver material %s loses assertion %q", id, check)
 			}
 		}
 	}
@@ -266,14 +270,14 @@ func validateExecution(behavior *Behavior, run *BehaviorExecution, driver driver
 			return fmt.Errorf("invalid assertion %q", id)
 		}
 	}
-	for id, targets := range run.LegacyChecks {
+	for id, targets := range run.DriverChecks {
 		if _, exists := driver.Expect.Checks[id]; !exists || len(targets) == 0 {
-			return fmt.Errorf("invalid legacy assertion reference %s/%s", run.MaterialID, id)
+			return fmt.Errorf("invalid driver assertion reference %s/%s", run.MaterialID, id)
 		}
 		seen := map[string]bool{}
 		for _, target := range targets {
 			if _, exists := assertions[target]; !exists || seen[target] {
-				return fmt.Errorf("unknown or duplicate assertion %q for legacy assertion %q", target, id)
+				return fmt.Errorf("unknown or duplicate assertion %q for driver assertion %q", target, id)
 			}
 			seen[target] = true
 		}
@@ -441,16 +445,16 @@ func indexBehaviorMaterials(
 	}
 	for _, material := range materials {
 		rows, providerExists := byProvider[material.Provider]
-		_, caseExists := baseline[material.LegacyCase]
-		_, duplicate := rows[material.LegacyCase]
+		_, caseExists := baseline[material.MaterialID]
+		_, duplicate := rows[material.MaterialID]
 		if !providerExists || !caseExists || duplicate ||
 			!fs.ValidPath(material.Path) || !strings.HasPrefix(material.Path, material.Provider+"/") ||
-			!strings.Contains(material.Path, "/"+material.LegacyCase+"/") ||
+			!strings.Contains(material.Path, "/"+material.MaterialID+"/") ||
 			!digestPattern.MatchString(material.DescriptorSHA256) || !digestPattern.MatchString(material.PlanSHA256) ||
 			!digestPattern.MatchString(material.ManifestSHA256) || !digestPattern.MatchString(material.RecordingSHA256) {
-			return nil, fmt.Errorf("invalid or duplicate baseline material %s/%s", material.Provider, material.LegacyCase)
+			return nil, fmt.Errorf("invalid or duplicate baseline material %s/%s", material.Provider, material.MaterialID)
 		}
-		rows[material.LegacyCase] = material
+		rows[material.MaterialID] = material
 	}
 	return byProvider, nil
 }
@@ -481,4 +485,15 @@ func nonemptyLines(lines []string) bool {
 		}
 	}
 	return true
+}
+
+func readCatalogJSON(source fs.FS, path string, target any) error {
+	raw, err := fs.ReadFile(source, path)
+	if err == nil {
+		err = json.Unmarshal(raw, target)
+	}
+	if err != nil {
+		return fmt.Errorf("case catalog %s: %w", path, err)
+	}
+	return nil
 }

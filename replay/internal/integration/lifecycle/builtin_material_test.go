@@ -15,9 +15,11 @@ import (
 
 func TestBuiltinMaterialPreservesOfficialCaptureOrigin(t *testing.T) {
 	for _, provider := range []string{"codex", "claude"} {
-		for _, caseID := range []string{"SDK-CASE-001", "SDK-CASE-037", "SDK-CASE-038"} {
+		for _, caseID := range []string{"conversation.follow-up", "conversation.inject-context-while-idle", "conversation.inject-context-during-execution"} {
 			t.Run(provider+"/"+caseID, func(t *testing.T) {
-				selected, _, err := builtin.Select(provider, caseID)
+				selection, err := ResolveBehavior(provider, caseID, "")
+				require.NoError(t, err)
+				selected, _, err := builtin.Select(provider, selection.Binding.MaterialID)
 				require.NoError(t, err)
 				root, err := builtin.Extract(selected)
 				require.NoError(t, err)
@@ -37,7 +39,7 @@ func TestBuiltinMaterialPreservesOfficialCaptureOrigin(t *testing.T) {
 				require.NoError(t, corpus.ValidateOfficialCapture(*material))
 				inventory, err := corpus.Inventory(material.Path, false)
 				require.NoError(t, err)
-				if caseID != "SDK-CASE-001" {
+				if caseID != "conversation.follow-up" {
 					require.NotContains(t, inventory, "result.json")
 					require.NotContains(t, inventory, "summary.json")
 				}

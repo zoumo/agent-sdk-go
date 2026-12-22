@@ -212,7 +212,7 @@ func recordConsumerRequest(t *testing.T, fixture string, env []string, request s
 
 func TestPreparedHalfOpenMockRetainsPendingConnection(t *testing.T) {
 	mainInput, _ := builtinConnectionTranscript(t, "codex", "SDK-CASE-032", "main")
-	fixture, env := preparedFixtureWithArgs(t, "prepare", "--agent", "codex", "--case", "SDK-CASE-032")
+	fixture, env := preparedFixtureWithArgs(t, "prepare", "--agent", "codex", "--case", "session.disconnect-remote")
 	main := fixtureTool(t, env, "agent", "mock", "--fixture-dir", fixture, "--connection", "main", "--", "app-server", "--listen", "stdio://")
 	main.Stdin = strings.NewReader(mainInput)
 	data, err := main.CombinedOutput()

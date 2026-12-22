@@ -21,7 +21,7 @@ import (
 func TestOfficialPackageSettlement(t *testing.T) {
 	agent, drivers, env := conformance.IsolatedCommands(t, t.TempDir(), "codex")
 	conformance.SetControlledOfficialDriver(t, drivers, "passed")
-	fixture := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-001", "--model", "synthetic-model")
+	fixture := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "conversation.follow-up", "--model", "synthetic-model")
 	recorded := conformance.RunTool(t, env, t.TempDir(), "", "official", "record", "--fixture-dir", fixture, "--cmd", agent, "--", "app-server", "--listen", "stdio://")
 	require.Zero(t, recorded.Code, recorded.Stderr)
 	require.NoFileExists(t, filepath.Join(fixture, "official.json"))
@@ -54,7 +54,7 @@ func TestOfficialPackageSettlement(t *testing.T) {
 	require.Equal(t, before, conformance.OfficialInventory(t, core))
 	require.NotEqual(t, record["executionId"], conformance.Obj(conformance.Array(verification["executions"])[0])["executionId"])
 	corpus := conformance.NewSyntheticCorpus(t)
-	conformance.MustRun(t, env, t.TempDir(), "", "official", "verify", "--fixture-dir", fixture, "--index", corpus.Index, "--scenarios", corpus.Scenarios, "--archive", corpus.Archive)
+	conformance.MustRun(t, env, t.TempDir(), "", "official", "verify", "--fixture-dir", fixture, "--index", corpus.Index, "--behavior", corpus.BehaviorDir, "--archive", corpus.Archive)
 	var admitted conformance.Object
 	index := conformance.ReadJSON(t, corpus.Index)
 	for _, value := range conformance.Array(index["cases"]) {
@@ -154,7 +154,7 @@ func TestOfficialPackageFailureOwnership(t *testing.T) {
 				driverMode = "local"
 			}
 			conformance.SetControlledOfficialDriver(t, drivers, driverMode)
-			fixture := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-001", "--model", "synthetic-model")
+			fixture := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "conversation.follow-up", "--model", "synthetic-model")
 			prior := conformance.ReadFile(t, filepath.Join(fixture, "current.json"))
 			args := []string{"official", "record", "--fixture-dir", fixture, "--cmd", agent, "--", "app-server", "--listen", "stdio://"}
 			if mode == "core-failed" {
@@ -210,7 +210,7 @@ func TestOfficialPackageFailureOwnership(t *testing.T) {
 func TestOfficialCoreSealsBeforeParentReport(t *testing.T) {
 	agent, drivers, env := conformance.IsolatedCommands(t, t.TempDir(), "codex")
 	conformance.SetControlledOfficialDriver(t, drivers, "hold-after")
-	fixture := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-001", "--model", "synthetic-model")
+	fixture := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "conversation.follow-up", "--model", "synthetic-model")
 	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, os.Getenv("AGENT_REPLAY_BIN"), "official", "record", "--fixture-dir", fixture, "--cmd", agent, "--", "app-server", "--listen", "stdio://")

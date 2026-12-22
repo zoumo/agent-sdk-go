@@ -14,7 +14,7 @@ import (
 func TestVerifyCurrentEvidenceAndAdmissionRetry(t *testing.T) {
 	root := t.TempDir()
 	agent, drivers, env := conformance.IsolatedCommands(t, root, "codex")
-	fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-001")
+	fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "conversation.follow-up")
 	conformance.InstallDriver(t, drivers, "codex", "record")
 	conformance.MustRun(t, env, t.TempDir(), "", "official", "record", "--fixture-dir", fixtureDir, "--cmd", agent, "--", "app-server", "--listen", "stdio://")
 	material := conformance.LatestCapture(t, fixtureDir)
@@ -54,7 +54,7 @@ func TestVerifyCurrentEvidenceAndAdmissionRetry(t *testing.T) {
 	// The index lock fails adoption after successful verification and archival.
 	lock := strings.TrimSuffix(corpus.Index, filepath.Ext(corpus.Index)) + ".lock"
 	require.NoError(t, os.WriteFile(lock, nil, 0o600))
-	args := []string{"official", "verify", "--fixture-dir", fixtureDir, "--index", corpus.Index, "--scenarios", corpus.Scenarios, "--archive", corpus.Archive}
+	args := []string{"official", "verify", "--fixture-dir", fixtureDir, "--index", corpus.Index, "--behavior", corpus.BehaviorDir, "--archive", corpus.Archive}
 	failed := conformance.RunTool(t, env, t.TempDir(), "", args...)
 	require.NotZero(t, failed.Code)
 	failedRoot := conformance.LatestVerificationRoot(t, fixtureDir)
@@ -91,7 +91,7 @@ func TestVerifyPrerequisitesBeforeExecution(t *testing.T) {
 		t.Run(fault, func(t *testing.T) {
 			root := t.TempDir()
 			agent, drivers, env := conformance.IsolatedCommands(t, root, "codex")
-			producer := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-001")
+			producer := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "conversation.follow-up")
 			conformance.InstallDriver(t, drivers, "codex", "record")
 			conformance.MustRun(t, env, t.TempDir(), "", "official", "record", "--fixture-dir", producer, "--cmd", agent, "--", "app-server", "--listen", "stdio://")
 			material := conformance.FixtureMaterialRoot(t, producer, conformance.LatestCapture(t, producer))
@@ -149,14 +149,14 @@ func TestVerifyPrerequisitesBeforeExecution(t *testing.T) {
 func TestVerifyCleanupFailureCannotBeAdopted(t *testing.T) {
 	root := t.TempDir()
 	agent, drivers, env := conformance.IsolatedCommands(t, root, "codex")
-	fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-001")
+	fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "conversation.follow-up")
 	conformance.InstallDriver(t, drivers, "codex", "record")
 	conformance.MustRun(t, env, t.TempDir(), "", "official", "record", "--fixture-dir", fixtureDir, "--cmd", agent, "--", "app-server", "--listen", "stdio://")
 	current := conformance.ReadFile(t, filepath.Join(fixtureDir, "current.json"))
 	corpus := conformance.NewSyntheticCorpus(t)
 	index := conformance.ReadFile(t, corpus.Index)
 	conformance.InstallDriver(t, drivers, "codex", "verify-cleanup-failure")
-	result := conformance.RunTool(t, env, t.TempDir(), "", "official", "verify", "--fixture-dir", fixtureDir, "--index", corpus.Index, "--scenarios", corpus.Scenarios, "--archive", corpus.Archive)
+	result := conformance.RunTool(t, env, t.TempDir(), "", "official", "verify", "--fixture-dir", fixtureDir, "--index", corpus.Index, "--behavior", corpus.BehaviorDir, "--archive", corpus.Archive)
 	require.NotZero(t, result.Code)
 	evidenceRoot := conformance.LatestVerificationRoot(t, fixtureDir)
 	evidence := conformance.ReadJSON(t, filepath.Join(evidenceRoot, "verification.json"))

@@ -53,7 +53,6 @@ type PrepareOptions struct {
 	Agent            string
 	Case             string
 	Variant          string
-	BaselineCase     string
 	Plan             string
 	Recording        string
 	Model            string
@@ -104,7 +103,6 @@ func Prepare(o PrepareOptions) (*Fixture, error) {
 		Agent:            o.Agent,
 		Case:             o.Case,
 		Variant:          o.Variant,
-		BaselineCase:     o.BaselineCase,
 		Plan:             o.Plan,
 		Recording:        o.Recording,
 		Model:            o.Model,

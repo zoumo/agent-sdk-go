@@ -15,7 +15,7 @@ func TestPackageLifecycleInstalledCLI(t *testing.T) {
 	agent, _, env := conformance.IsolatedCommands(t, root, "codex")
 	plan := conformance.WriteConsumerPlan(t, root, "package-lifecycle")
 	seed := filepath.Join(root, "external-seed")
-	donor := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-001")
+	donor := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "conversation.follow-up")
 	conformance.MustRun(t, env, root, "", "export", "--fixture-dir", donor, "--output", seed)
 	fixture := conformance.PrepareFixture(t, env, "--plan", plan, "--history-seed", seed)
 	require.NoError(t, os.RemoveAll(donor))

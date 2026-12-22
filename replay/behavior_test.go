@@ -42,32 +42,25 @@ func TestBehaviorCatalog(t *testing.T) {
 	assert.Len(t, snapshot.Admission.SHA256, 64)
 	assert.Len(t, snapshot.BaselineMaterialManifestSHA256, 64)
 
-	baseline, err := replay.CaseCatalog()
-	require.NoError(t, err)
-	evidence, err := replay.BuiltinEvidence()
-	require.NoError(t, err)
-	baselineByID := make(map[string]replay.CatalogCase)
-	for _, c := range baseline {
-		baselineByID[c.ID] = c
-	}
 	legacy := map[string][]replay.BehaviorRef{}
 	cases := map[replay.BehaviorRef]replay.BehaviorExecution{}
 	for _, behavior := range snapshot.Cases {
 		for _, execution := range behavior.Executions {
 			ref := replay.BehaviorRef{Case: behavior.Key, Variant: execution.Variant}
 			cases[ref] = execution
-			legacy[execution.LegacyCase] = append(legacy[execution.LegacyCase], ref)
+			legacy[execution.MaterialID] = append(legacy[execution.MaterialID], ref)
 			assert.Len(t, execution.Bindings, 4, "%s", ref)
 			for provider, binding := range execution.Bindings {
-				assert.Equal(t, baselineByID[execution.LegacyCase].Bindings[provider], binding.Binding, "%s/%s", provider, ref)
-				old := evidence[provider+"/"+execution.LegacyCase]
+				old, err := replay.BuiltinBehaviorEvidence(provider, ref)
+				require.NoError(t, err)
+				require.Equal(t, binding.MaterialID, old.MaterialID)
 				if old.PlanSHA256 == "" {
 					assert.Nil(t, binding.BaselineMaterial, "%s/%s", provider, ref)
 					continue
 				}
 				material := binding.BaselineMaterial
 				require.NotNil(t, material, "%s/%s", provider, ref)
-				assert.Equal(t, execution.LegacyCase, material.LegacyCase)
+				assert.Equal(t, execution.MaterialID, material.MaterialID)
 				assert.Equal(t, old.PlanSHA256, material.PlanSHA256)
 				assert.Equal(t, old.ManifestSHA256, material.ManifestSHA256)
 				assert.Equal(t, old.RecordingSHA256, material.RecordingSHA256)

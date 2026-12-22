@@ -9,7 +9,6 @@ import (
 )
 
 var claudeAgentProfile = agentProfile{
-	binding:   "bindings/claude.json",
 	configKey: "CLAUDE_CONFIG_DIR",
 	authFiles: []string{".credentials.json"},
 	environment: func(root string) map[string]string {

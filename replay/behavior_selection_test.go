@@ -23,23 +23,20 @@ func TestResolveBehaviorSelection(t *testing.T) {
 	require.Equal(t, snapshot.Admission.Version, stdio.AdmissionVersion)
 	require.Equal(t, snapshot.Admission.SHA256, stdio.AdmissionSHA256)
 	require.Equal(t, "live-selected-path", stdio.Binding.Mode)
-	require.Equal(t, "SDK-CASE-046", stdio.LegacyCase)
+	require.Equal(t, "SDK-CASE-046", stdio.Binding.MaterialID)
 	require.Equal(t, "official-sdk", stdio.Binding.BaselineMaterial.Qualification.Method)
 	require.Len(t, stdio.Assertions, 3)
-	legacy, err := replay.ResolveBehavior("codex", "SDK-CASE-046", "")
-	require.NoError(t, err)
-	require.Equal(t, stdio, legacy)
-
 	http, err := replay.ResolveBehavior("codex", "tools.call-external-mcp", "streamable-http")
 	require.NoError(t, err)
-	require.Equal(t, "SDK-CASE-047", http.LegacyCase)
+	require.Equal(t, "SDK-CASE-047", http.Binding.MaterialID)
 	require.NotEqual(t, stdio.Binding.BaselineMaterial.RecordingSHA256, http.Binding.BaselineMaterial.RecordingSHA256)
 	for _, scenario := range []struct{ selector, variant, message string }{
 		{"tools.call-external-mcp", "", "tools.call-external-mcp[stdio], tools.call-external-mcp[streamable-http]"},
 		{"tools.call-external-mcp", "http", "unknown variant"},
 		{"tools.call-external-mcp[stdio]", "stdio", "or separately"},
 		{"tools.call-external-mcp[stdio", "", "invalid case selector"},
-		{"SDK-CASE-045", "", "config.append-system-instruction-at-open, config.replace-system-instruction-at-resume"},
+		{"SDK-CASE-045", "", "unknown behavior"},
+		{"SDK-CASE-046", "", "unknown behavior"},
 	} {
 		_, err := replay.ResolveBehavior("codex", scenario.selector, scenario.variant)
 		require.ErrorContains(t, err, scenario.message)

@@ -25,9 +25,9 @@ func (s *corpusSuite) SetupTest() {
 	repository, err := testutil.RepositoryRoot()
 	s.Require().NoError(err)
 	s.c = corpus.Corpus{
-		Index:     filepath.Join(s.root, "corpus", "index.json"),
-		Scenarios: filepath.Join(repository, "replay", "data", "behavior"),
-		Archive:   filepath.Join(s.root, "archive"),
+		Index:       filepath.Join(s.root, "corpus", "index.json"),
+		BehaviorDir: filepath.Join(repository, "replay", "data", "behavior"),
+		Archive:     filepath.Join(s.root, "archive"),
 	}
 	index := s.read(repository, "replay/data/index.json")
 	for _, value := range tool.Array(index["cases"]) {

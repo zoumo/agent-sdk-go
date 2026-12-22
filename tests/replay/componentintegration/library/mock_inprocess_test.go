@@ -23,7 +23,7 @@ import (
 )
 
 func TestLibraryStartMockAgentMissingExecutionPreservesStreams(t *testing.T) {
-	prepared := prepareStartMockFixture(t, "SDK-CASE-001")
+	prepared := prepareStartMockFixture(t, "conversation.follow-up")
 	input := newControlledInput(mainClientFrames(t, prepared))
 	output := &testWriteCloser{}
 	streams := agenttestify.StartMockAgentStreams{Reader: input, Writer: output, Stderr: io.Discard}
@@ -51,7 +51,7 @@ func TestLibraryStartMockAgentMissingExecutionPreservesStreams(t *testing.T) {
 }
 
 func TestLibraryStartMockAgentPostSettleFailureReport(t *testing.T) {
-	prepared := prepareStartMockFixture(t, "SDK-CASE-001")
+	prepared := prepareStartMockFixture(t, "conversation.follow-up")
 	input := newControlledInput(mainClientFrames(t, prepared))
 	var stderr bytes.Buffer
 	run, err := prepared.StartMockAgent(t.Context(), agenttestify.MockAgentOptions{
@@ -86,7 +86,7 @@ func TestLibraryStartMockAgentPostSettleFailureReport(t *testing.T) {
 }
 
 func TestLibraryStartMockAgentFullConsumptionOrdering(t *testing.T) {
-	prepared := prepareStartMockFixture(t, "SDK-CASE-001")
+	prepared := prepareStartMockFixture(t, "conversation.follow-up")
 	input, client := io.Pipe()
 	t.Cleanup(func() { _ = client.CloseWithError(errors.New("test cleanup")) })
 	output := &testWriteCloser{}
@@ -151,7 +151,7 @@ func TestLibraryStartMockAgentFullConsumptionOrdering(t *testing.T) {
 }
 
 func TestLibraryStartMockAgentFullConsumptionPrecedesExtraByteFailure(t *testing.T) {
-	prepared := prepareStartMockFixture(t, "SDK-CASE-001")
+	prepared := prepareStartMockFixture(t, "conversation.follow-up")
 	input := newControlledInput(mainClientFrames(t, prepared) + "unexpected\n")
 	run, err := prepared.StartMockAgent(t.Context(), agenttestify.MockAgentOptions{
 		NativeArgs: []string{"app-server", "--listen", "stdio://"},
@@ -180,7 +180,7 @@ func TestLibraryStartMockAgentHistoryDriftFailsConsistently(t *testing.T) {
 	prepared, err := agenttestify.Prepare(agenttestify.PrepareOptions{
 		FixtureDir: filepath.Join(root, "fixture"),
 		Agent:      "claude",
-		Case:       "SDK-CASE-016",
+		Case:       "delegation.observe-child",
 	})
 	require.NoError(t, err)
 
@@ -258,7 +258,7 @@ func TestLibraryStartMockAgentRejectsPreflightFailures(t *testing.T) {
 	prepared, err := agenttestify.Prepare(agenttestify.PrepareOptions{
 		FixtureDir: fixtureDir,
 		Agent:      "codex",
-		Case:       "SDK-CASE-001",
+		Case:       "conversation.follow-up",
 	})
 	require.NoError(t, err)
 	indexBefore := readFile(t, filepath.Join(fixtureDir, "executions", "index.json"))
@@ -336,7 +336,7 @@ func TestLibraryStartMockAgentRejectsPreflightFailures(t *testing.T) {
 }
 
 func TestLibraryProcessMockRejectsExecutionID(t *testing.T) {
-	prepared := prepareStartMockFixture(t, "SDK-CASE-001")
+	prepared := prepareStartMockFixture(t, "conversation.follow-up")
 	indexBefore := readFile(t, filepath.Join(prepared.FixtureDir, "executions", "index.json"))
 	result, err := prepared.MockAgent(t.Context(), agenttestify.MockAgentOptions{
 		ExecutionID: "explicit",
@@ -348,7 +348,7 @@ func TestLibraryProcessMockRejectsExecutionID(t *testing.T) {
 
 func TestLibraryStartMockAgentFailureClasses(t *testing.T) {
 	t.Run("strict replay", func(t *testing.T) {
-		prepared := prepareStartMockFixture(t, "SDK-CASE-001")
+		prepared := prepareStartMockFixture(t, "conversation.follow-up")
 		input := newControlledInput("")
 		run, err := prepared.StartMockAgent(t.Context(), agenttestify.MockAgentOptions{}, agenttestify.StartMockAgentStreams{
 			Reader: input,
@@ -365,7 +365,7 @@ func TestLibraryStartMockAgentFailureClasses(t *testing.T) {
 	})
 
 	t.Run("transport", func(t *testing.T) {
-		prepared := prepareStartMockFixture(t, "SDK-CASE-001")
+		prepared := prepareStartMockFixture(t, "conversation.follow-up")
 		run, err := prepared.StartMockAgent(t.Context(), agenttestify.MockAgentOptions{}, agenttestify.StartMockAgentStreams{
 			Reader: &errorInput{err: errors.New("synthetic transport failure")},
 			Writer: &testWriteCloser{},
@@ -380,7 +380,7 @@ func TestLibraryStartMockAgentFailureClasses(t *testing.T) {
 	})
 
 	t.Run("short write", func(t *testing.T) {
-		prepared := prepareStartMockFixture(t, "SDK-CASE-001")
+		prepared := prepareStartMockFixture(t, "conversation.follow-up")
 		run, err := prepared.StartMockAgent(t.Context(), agenttestify.MockAgentOptions{}, agenttestify.StartMockAgentStreams{
 			Reader: newControlledInput(mainClientFrames(t, prepared)),
 			Writer: &shortWriteCloser{},
@@ -395,7 +395,7 @@ func TestLibraryStartMockAgentFailureClasses(t *testing.T) {
 	})
 
 	t.Run("cleanup", func(t *testing.T) {
-		prepared := prepareStartMockFixture(t, "SDK-CASE-001")
+		prepared := prepareStartMockFixture(t, "conversation.follow-up")
 		input := newControlledInput(mainClientFrames(t, prepared))
 		output := &testWriteCloser{CloseErr: errors.New("synthetic close failure")}
 		run, err := prepared.StartMockAgent(t.Context(), agenttestify.MockAgentOptions{}, agenttestify.StartMockAgentStreams{
@@ -422,7 +422,7 @@ func TestLibraryStartMockAgentFailureClasses(t *testing.T) {
 	})
 
 	t.Run("timeout", func(t *testing.T) {
-		prepared := prepareStartMockFixture(t, "SDK-CASE-001")
+		prepared := prepareStartMockFixture(t, "conversation.follow-up")
 		run, err := prepared.StartMockAgent(t.Context(), agenttestify.MockAgentOptions{
 			Timeout: 20 * time.Millisecond,
 		}, agenttestify.StartMockAgentStreams{
@@ -497,7 +497,7 @@ func TestLibraryStartMockAgentReplayDeadlineOutranksClosedTransport(t *testing.T
 
 func TestLibraryStartMockAgentAbortAndCancellation(t *testing.T) {
 	t.Run("abort", func(t *testing.T) {
-		prepared := prepareStartMockFixture(t, "SDK-CASE-001")
+		prepared := prepareStartMockFixture(t, "conversation.follow-up")
 		run, err := prepared.StartMockAgent(t.Context(), agenttestify.MockAgentOptions{}, agenttestify.StartMockAgentStreams{
 			Reader: &blockingInput{},
 			Writer: &testWriteCloser{},
@@ -513,7 +513,7 @@ func TestLibraryStartMockAgentAbortAndCancellation(t *testing.T) {
 	})
 
 	t.Run("start context", func(t *testing.T) {
-		prepared := prepareStartMockFixture(t, "SDK-CASE-001")
+		prepared := prepareStartMockFixture(t, "conversation.follow-up")
 		ctx, cancel := context.WithCancel(t.Context())
 		run, err := prepared.StartMockAgent(ctx, agenttestify.MockAgentOptions{}, agenttestify.StartMockAgentStreams{
 			Reader: &blockingInput{},
@@ -533,7 +533,7 @@ func TestLibraryStartMockAgentAbortAndCancellation(t *testing.T) {
 	})
 
 	t.Run("abort after start context canceled", func(t *testing.T) {
-		prepared := prepareStartMockFixture(t, "SDK-CASE-001")
+		prepared := prepareStartMockFixture(t, "conversation.follow-up")
 		ctx, cancel := context.WithCancelCause(t.Context())
 		defer cancel(nil)
 		run, err := prepared.StartMockAgent(ctx, agenttestify.MockAgentOptions{}, agenttestify.StartMockAgentStreams{
@@ -552,7 +552,7 @@ func TestLibraryStartMockAgentAbortAndCancellation(t *testing.T) {
 	})
 
 	t.Run("wait context", func(t *testing.T) {
-		prepared := prepareStartMockFixture(t, "SDK-CASE-001")
+		prepared := prepareStartMockFixture(t, "conversation.follow-up")
 		run, err := prepared.StartMockAgent(t.Context(), agenttestify.MockAgentOptions{}, agenttestify.StartMockAgentStreams{
 			Reader: &blockingInput{},
 			Writer: &testWriteCloser{},
@@ -569,7 +569,7 @@ func TestLibraryStartMockAgentAbortAndCancellation(t *testing.T) {
 
 	for _, want := range []error{context.Canceled, context.DeadlineExceeded} {
 		t.Run(want.Error()+" before claim", func(t *testing.T) {
-			prepared := prepareStartMockFixture(t, "SDK-CASE-001")
+			prepared := prepareStartMockFixture(t, "conversation.follow-up")
 			indexPath := filepath.Join(prepared.FixtureDir, "executions", "index.json")
 			indexBefore := readFile(t, indexPath)
 			startLock, err := os.OpenFile(filepath.Join(prepared.FixtureDir, "locks", "mock-start.lock"), os.O_CREATE|os.O_RDWR, 0o600)
@@ -617,7 +617,7 @@ func TestLibraryStartMockAgentAbortAndCancellation(t *testing.T) {
 }
 
 func TestLibraryStartMockAgentAbortDuringFinalizeFails(t *testing.T) {
-	prepared := prepareStartMockFixture(t, "SDK-CASE-001")
+	prepared := prepareStartMockFixture(t, "conversation.follow-up")
 	input := newControlledInput(mainClientFrames(t, prepared))
 	run, err := prepared.StartMockAgent(t.Context(), agenttestify.MockAgentOptions{}, agenttestify.StartMockAgentStreams{
 		Reader: input,
@@ -670,7 +670,7 @@ func TestLibraryStartMockAgentAbortDuringFinalizeFails(t *testing.T) {
 }
 
 func TestLibraryStartMockAgentWaitIsRepeatableAndConcurrent(t *testing.T) {
-	prepared := prepareStartMockFixture(t, "SDK-CASE-001")
+	prepared := prepareStartMockFixture(t, "conversation.follow-up")
 	input := newControlledInput(mainClientFrames(t, prepared))
 	run, err := prepared.StartMockAgent(t.Context(), agenttestify.MockAgentOptions{
 		NativeArgs: []string{"app-server", "--listen", "stdio://"},
@@ -715,7 +715,7 @@ func TestLibraryStartMockAgentWaitIsRepeatableAndConcurrent(t *testing.T) {
 }
 
 func TestLibraryStartMockAgentDoesNotJoinOpenExecution(t *testing.T) {
-	prepared := prepareStartMockFixture(t, "SDK-CASE-032")
+	prepared := prepareStartMockFixture(t, "session.disconnect-remote")
 	require.Equal(t, []string{"main", "probe"}, prepared.Current.Connections)
 	input := newControlledInput(clientFrames(t, filepath.Join(prepared.Current.Path, "raw", "raw.jsonl")))
 	run, err := prepared.StartMockAgent(t.Context(), agenttestify.MockAgentOptions{
@@ -751,7 +751,7 @@ func TestLibraryStartMockAgentDoesNotJoinOpenExecution(t *testing.T) {
 }
 
 func TestLibraryStartMockAgentExecutionStartIsDefensiveCopy(t *testing.T) {
-	prepared := prepareStartMockFixture(t, "SDK-CASE-001")
+	prepared := prepareStartMockFixture(t, "conversation.follow-up")
 	input := newControlledInput(mainClientFrames(t, prepared))
 	run, err := prepared.StartMockAgent(t.Context(), agenttestify.MockAgentOptions{
 		NativeArgs: []string{"app-server", "--listen", "stdio://"},

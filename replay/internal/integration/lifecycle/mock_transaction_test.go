@@ -123,7 +123,7 @@ func assertMockRouteAtTemplate(t *testing.T, fixtureDir string) {
 }
 
 func TestMockTransactionCommitsFinalReplay(t *testing.T) {
-	fixtureDir := prepareMockTransactionFixture(t, "SDK-CASE-001")
+	fixtureDir := prepareMockTransactionFixture(t, "conversation.follow-up")
 	currentBefore, err := os.ReadFile(filepath.Join(fixtureDir, "current.json"))
 	require.NoError(t, err)
 	result, fd := recordResultFile(t)
@@ -192,7 +192,7 @@ func TestMockTransactionCommitsFinalReplay(t *testing.T) {
 }
 
 func TestMockTransactionFailurePreservesCurrentAndEvidence(t *testing.T) {
-	fixtureDir := prepareMockTransactionFixture(t, "SDK-CASE-001")
+	fixtureDir := prepareMockTransactionFixture(t, "conversation.follow-up")
 	currentBefore, err := os.ReadFile(filepath.Join(fixtureDir, "current.json"))
 	require.NoError(t, err)
 	materialsBefore, err := os.ReadFile(MaterialIndexPath(fixtureDir))
@@ -248,7 +248,7 @@ func TestMockTransactionFailurePreservesCurrentAndEvidence(t *testing.T) {
 }
 
 func TestMockTransactionJoinsMultiPeerExecution(t *testing.T) {
-	fixtureDir := prepareMockTransactionFixture(t, "SDK-CASE-032")
+	fixtureDir := prepareMockTransactionFixture(t, "session.disconnect-remote")
 	request := mockRequest(t, fixtureDir, "main", 0)
 	var executionID, overlayRoot string
 
@@ -306,7 +306,7 @@ func TestMockTransactionJoinsMultiPeerExecution(t *testing.T) {
 }
 
 func TestMockTransactionFinalPeerClosesFailedExecution(t *testing.T) {
-	fixtureDir := prepareMockTransactionFixture(t, "SDK-CASE-032")
+	fixtureDir := prepareMockTransactionFixture(t, "session.disconnect-remote")
 	request := mockRequest(t, fixtureDir, "main", 0)
 	mainResult, mainFD := recordResultFile(t)
 	request.ResultFD = mainFD
@@ -363,7 +363,7 @@ func beginActiveMockVerify(t *testing.T, fixtureDir string) *OfficialRun {
 }
 
 func TestMockTransactionPreservesRouteDuringActiveOfficialVerify(t *testing.T) {
-	fixtureDir := prepareMockTransactionFixture(t, "SDK-CASE-001")
+	fixtureDir := prepareMockTransactionFixture(t, "conversation.follow-up")
 	activity := beginActiveMockVerify(t, fixtureDir)
 	fixture, err := OpenFixture(fixtureDir)
 	require.NoError(t, err)
@@ -386,7 +386,7 @@ func TestMockTransactionPreservesRouteDuringActiveOfficialVerify(t *testing.T) {
 }
 
 func TestMockTransactionFailurePreservesRouteDuringActiveOfficialVerify(t *testing.T) {
-	fixtureDir := prepareMockTransactionFixture(t, "SDK-CASE-001")
+	fixtureDir := prepareMockTransactionFixture(t, "conversation.follow-up")
 	activity := beginActiveMockVerify(t, fixtureDir)
 
 	fixture, err := OpenFixture(fixtureDir)
@@ -413,7 +413,7 @@ func TestMockTransactionFailurePreservesRouteDuringActiveOfficialVerify(t *testi
 }
 
 func TestMockTransactionReleasesLockWhenFinalizationFails(t *testing.T) {
-	fixtureDir := prepareMockTransactionFixture(t, "SDK-CASE-001")
+	fixtureDir := prepareMockTransactionFixture(t, "conversation.follow-up")
 	result, fd := recordResultFile(t)
 	_, err := RunMock(t.Context(), mockRequest(t, fixtureDir, "main", fd), mockPolicyFunc(func(_ context.Context, run MockContext) error {
 		return os.Mkdir(run.ProcessReceipt(), 0o700)
@@ -434,7 +434,7 @@ func TestMockTransactionReleasesLockWhenFinalizationFails(t *testing.T) {
 }
 
 func TestMockTransactionClosesWhenFinalizationLockCannotOpen(t *testing.T) {
-	fixtureDir := prepareMockTransactionFixture(t, "SDK-CASE-001")
+	fixtureDir := prepareMockTransactionFixture(t, "conversation.follow-up")
 	result, fd := recordResultFile(t)
 	_, err := RunMock(t.Context(), mockRequest(t, fixtureDir, "main", fd), mockPolicyFunc(func(_ context.Context, run MockContext) error {
 		return os.Mkdir(filepath.Join(run.OverlayRoot(), "mock-finalize.lock"), 0o700)
@@ -468,7 +468,7 @@ func requireV1ProcessReceiptWithoutLocation(t *testing.T, process tool.Object) {
 }
 
 func TestMockTransactionRejectsDuplicateAndIncompatibleJoins(t *testing.T) {
-	fixtureDir := prepareMockTransactionFixture(t, "SDK-CASE-032")
+	fixtureDir := prepareMockTransactionFixture(t, "session.disconnect-remote")
 	request := mockRequest(t, fixtureDir, "main", 0)
 	_, fd := recordResultFile(t)
 	request.ResultFD = fd

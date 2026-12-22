@@ -1,0 +1,96 @@
+tests/simulation/commitments.go
+  s_3d3e13018eae0c::t_5be515f176328b 1-53
+tests/simulation/behavior_events.go
+  s_3d3e13018eae0c::t_5be515f176328b 1-108,110-133,135-270,275-290,292-365
+  s_abde333da2c38c::t_a55b2b7ebf61d5 109,134,271-274,291
+tests/simulation/behavior_regression.go
+  s_3d3e13018eae0c::t_5be515f176328b 1-680
+tests/simulation/commitments.json
+  s_3d3e13018eae0c::t_5be515f176328b 1-59
+tests/simulation/behavior_events_test.go
+  s_3d3e13018eae0c::t_5be515f176328b 1-55
+harness/acceptance/validation-cases.md
+  s_abde333da2c38c::t_6da8a9b1265caf 25-27,33,205,207
+replay/data/behavior/admission-v1.1.json
+  s_abde333da2c38c::t_b91ddc41afe08a 3
+replay/data/behavior/catalog.json
+  s_abde333da2c38c::t_b5998109bd134e 94,1028-1029,1657-1664,1757-1758
+scripts/test-sdk.sh
+  s_abde333da2c38c::t_08b902047baefc 135-136
+tests/simulation/README.md
+  s_abde333da2c38c::t_098cf9a347e295 71,78,81-87
+tests/simulation/antigravity_admission_test.go
+  s_abde333da2c38c::t_db86202dcb990e 25-26,31
+tests/simulation/behavior.go
+  s_abde333da2c38c::t_0a5dbf4280b235 39-49,66-71
+tests/simulation/behavior_claude.go
+  s_abde333da2c38c::t_abe26ebf24f996 103-106
+tests/simulation/behavior_codex.go
+  s_abde333da2c38c::t_ed7326114da41e 195-196,231-234
+tests/simulation/behavior_codex_mcp.go
+  s_abde333da2c38c::t_0a47ec8262004f 29-33,36,44,58-59
+tests/simulation/coverage.go
+  s_abde333da2c38c::t_5c750b48857724 20-21,55,95-96,134,143-150,193-194,207,214-216,227-229,265,283,286,307,320-321,325,358,477-478,486-487,489,491,494-510,512-522
+tests/simulation/coverage_assertions.go
+  s_abde333da2c38c::t_d1b95fb7cf65fb 66,94-101,162,165-166,169
+tests/simulation/coverage_test.go
+  s_abde333da2c38c::t_4aae754c0c018e 23-24,73,78,80,122,141,146,152,204,208,239,245-249,280,316-317,319-320,326,353,405,489-539
+tests/simulation/docs/design.md
+  s_abde333da2c38c::t_0b27e9556c2e07 162-167
+tests/simulation/driver/antigravity.go
+  s_abde333da2c38c::t_1aae7a9da0ddcb 185-188,255-262,359-363
+tests/simulation/driver/antigravity_config_evidence.go
+  s_abde333da2c38c::t_091b78ef7a1a95 21-22
+tests/simulation/driver/antigravity_mcp.go
+  s_abde333da2c38c::t_47af581d82792c 144-148,223-228
+tests/simulation/driver/antigravity_model_config.go
+  s_abde333da2c38c::t_603071dadacfd8 41-42
+tests/simulation/driver/pi_admission.go
+  s_abde333da2c38c::t_d87e2b1174aea2 101,103,139-141,217-219,391,552
+tests/simulation/entry_contract_test.go
+  s_abde333da2c38c::t_049b839a7e88b1 48
+tests/simulation/failure_test.go
+  s_abde333da2c38c::t_98a545768ab7c5 19,73
+tests/simulation/gate_test.go
+  s_abde333da2c38c::t_18f63ccd0b6107 22,64-65
+tests/simulation/material_test.go
+  s_abde333da2c38c::t_30a6c3689ef6fe 21,46,119-125
+tests/simulation/pi_admission_test.go
+  s_abde333da2c38c::t_5d5f223aadab67 84-86,139-141
+tests/simulation/process_test.go
+  s_abde333da2c38c::t_a11d468b1421d2 326,407
+tests/simulation/remote_test.go
+  s_abde333da2c38c::t_a73e6a122891f3 233
+tests/simulation/report.go
+  s_abde333da2c38c::t_ba6ab14826f324 6,62,74,80-82,85,91,100-102,111-113,115,118-120,126-127
+tests/simulation/run.go
+  s_abde333da2c38c::t_140b95dfe7418e 190
+tests/simulation/session.go
+  s_abde333da2c38c::t_3e9e4a9f438f0e 103-105,317-318,321
+tests/simulation/simulate.go
+  s_abde333da2c38c::t_3f9bb2cef09809 77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "f805f877d14417159eaa4cde02a2db688d73b522",
+  "prompts": {},
+  "sessions": {
+    "s_3d3e13018eae0c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cd8-1723-7ea3-9e25-6b00dee3adfa",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_abde333da2c38c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29be5-fa67-73b1-b552-56df33548eb7",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

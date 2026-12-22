@@ -1,0 +1,38 @@
+tests/simulation/driver/request.go
+  s_3d3e13018eae0c::t_4742c9fed2150d 13-14,97-98
+client/claude/tests/simulation/execution_failure.go
+  s_3d3e13018eae0c::t_4742c9fed2150d 1-220
+tests/simulation/behavior_failure_test.go
+  s_3d3e13018eae0c::t_4742c9fed2150d 1-198
+tests/simulation/behavior_events_test.go
+  s_3d3e13018eae0c::t_4742c9fed2150d 16-17
+tests/simulation/behavior.go
+  s_3d3e13018eae0c::t_4742c9fed2150d 45
+tests/simulation/behavior_claude.go
+  s_3d3e13018eae0c::t_4742c9fed2150d 24-29,102-103,294-296,298,300-326
+tests/simulation/behavior_failure.go
+  s_3d3e13018eae0c::t_4742c9fed2150d 1-207
+client/claude/tests/simulation/admission_resume.go
+  s_3d3e13018eae0c::t_4742c9fed2150d 26,218,229-239,250,256-261
+tests/simulation/commitments.json
+  s_3d3e13018eae0c::t_4742c9fed2150d 52-53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "5af5d48a57bb6609083e416328e2608669afa132",
+  "prompts": {},
+  "sessions": {
+    "s_3d3e13018eae0c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cd8-1723-7ea3-9e25-6b00dee3adfa",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_4742c9fed2150d": 17
+  }
+}

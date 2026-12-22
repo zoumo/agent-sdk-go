@@ -1,0 +1,59 @@
+replay/data/builtin/manifest.json
+  s_3d3e13018eae0c::t_393c90a52eebb0 3,5,17,3994,3997-3998,4007,20769-20770,20772-20780,20782-20784,20786,20788,20801,20809-20810,20816,20821,20839-20843,20848,20885
+replay/data/index.json
+  s_3d3e13018eae0c::t_1f95f902735a08 2839,2841-2842,2851
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/history/runtime/config/sessions/admission/2026-12-22T14-32-52-845Z_01a29e2b-616b-7267-affd-edfb4b911eb2.jsonl
+  s_3d3e13018eae0c::t_e75f50e198ae59 1-8
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/manifest.json
+  s_3d3e13018eae0c::t_7c87cbf19ee39e 1-54
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/material.json
+  s_3d3e13018eae0c::t_36e5a448a00e55 1-17
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/official-origin.json
+  s_3d3e13018eae0c::t_58b9031bbf2cf2 1-13
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/origin/main.json
+  s_3d3e13018eae0c::t_83df0881b45a59 1-10
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/origin/probe.json
+  s_3d3e13018eae0c::t_f7315b0c0226cf 1-10
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/plan.json
+  s_3d3e13018eae0c::t_9984777115e96d 1-87
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/raw/manifest.json
+  s_3d3e13018eae0c::t_d56999a7a54218 1-35
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/raw/raw.jsonl
+  s_3d3e13018eae0c::t_1cd4e83e3ede02 1-35
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/raw/transport.json
+  s_3d3e13018eae0c::t_c55637102df871 1-15
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/remote-probe/raw/manifest.json
+  s_3d3e13018eae0c::t_650cf800dd9b22 1-37
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/remote-probe/raw/raw.jsonl
+  s_3d3e13018eae0c::t_f5887bde065a9e 1-19
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/remote-probe/raw/transport.json
+  s_3d3e13018eae0c::t_1dfb89bb0f086e 1-15
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/report.json
+  s_3d3e13018eae0c::t_8dd6697c8b0033 1-11
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/source-plan.json
+  s_3d3e13018eae0c::t_cbc849cbb911cc 1-56
+replay/drivers/pi/javascript/admission.mjs
+  s_3d3e13018eae0c::t_b487aa78ec83f0 21-25,73-76,111-119,259-261,266,278,303-304
+replay/internal/corpus/credentials.go
+  s_3d3e13018eae0c::t_76b05305c42f19 29,33,83-87,89,92,153,160-177,183,198-201
+replay/internal/corpus/pi_credentials_test.go
+  s_3d3e13018eae0c::t_c1a6a97988bdc6 6,68-179
+replay/internal/corpus/pi_system_model.go
+  s_3d3e13018eae0c::t_b7a01f1ba88b1b 1-119
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "84f49e22b68388c3104f6185bdd5ef8110bc83fc",
+  "prompts": {},
+  "sessions": {
+    "s_3d3e13018eae0c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cd8-1723-7ea3-9e25-6b00dee3adfa",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -15,7 +15,7 @@ import (
 func preparePiAdmission(run lifecycle.RecordContext, plan tool.Object) error {
 	switch plan["caseId"] {
 	case "SDK-CASE-005", "SDK-CASE-006", "SDK-CASE-008", "SDK-CASE-009", "SDK-CASE-010", "SDK-CASE-011",
-		"SDK-CASE-031", "SDK-CASE-043", "SDK-CASE-044", "SDK-CASE-045", "SDK-CASE-046", "SDK-CASE-047":
+		"SDK-CASE-031", "SDK-CASE-043", "SDK-CASE-044", "SDK-CASE-045", "SDK-CASE-046", "SDK-CASE-047", "SDK-CASE-065":
 	default:
 		return nil
 	}

@@ -367,6 +367,10 @@ func validatePackagePreparation(root, executionID string, material Material) err
 	if plan["provider"] == "antigravity" && (prepared["modelBackend"] != plan["modelBackend"] || tool.Str(plan["modelBackend"]) == "") {
 		return errors.New("antigravity: model backend differs from sealed plan")
 	}
+	if LoopbackModelFailure(plan) && (plan["modelBackend"] != "loopback" || prepared["modelBackend"] != "loopback" ||
+		plan["model"] != ModelFailureModel || !slices.Equal(tool.Strings(plan["prompts"]), []string{ModelFailurePrompt})) {
+		return errors.New("execution failure must use the sealed loopback model and input")
+	}
 	if !reflect.DeepEqual(prepared["piExtension"], plan["piExtension"]) {
 		return errors.New("record prepared Pi extension differs from sealed plan")
 	}

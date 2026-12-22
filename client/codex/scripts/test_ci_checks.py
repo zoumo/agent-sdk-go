@@ -703,6 +703,7 @@ class OfflineScheduling(unittest.TestCase):
             "TestWaivedOnlyAdmissionCanPassPolicyGate",
             "TestPlannedWaiverStopsOnEvidenceIndexError",
             "TestWaiverDoesNotOverrideCandidateMaterialEvidence",
+            "TestOrdinaryAdmissionRowWithErrorCannotPassGate",
             "TestCoverageReadbackRecomputesAndRejectsUnsupportedWaivers",
         }
         system_names = {

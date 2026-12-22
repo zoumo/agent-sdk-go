@@ -138,7 +138,8 @@ simulation_components=(./tests/simulation
   TestProviderAssertionSidecarSelectsExactBehavior TestAdmissionSlotsCarryExactCurrentWaiverPolicy
   TestAdmissionWaiverPreservesExecutionFactsAndCounts TestAdmissionWaiverKeepsBaselineRealGapBlocked
   TestWaivedOnlyAdmissionCanPassPolicyGate TestPlannedWaiverStopsOnEvidenceIndexError
-  TestWaiverDoesNotOverrideCandidateMaterialEvidence TestCoverageReadbackRecomputesAndRejectsUnsupportedWaivers
+  TestWaiverDoesNotOverrideCandidateMaterialEvidence TestOrdinaryAdmissionRowWithErrorCannotPassGate
+  TestCoverageReadbackRecomputesAndRejectsUnsupportedWaivers
 )
 simulation_exceptions=("${simulation_system[@]}" "$simulation_gate" "${simulation_components[@]:1}")
 

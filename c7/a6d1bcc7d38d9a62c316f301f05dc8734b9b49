@@ -1,0 +1,28 @@
+tests/simulation/driver/antigravity.go
+  s_3d3e13018eae0c::t_a20e705e642e9a 20,24-25,82-98,100-104,247-256
+  s_3d3e13018eae0c::t_b7d440b3d1c75e 257-258
+tests/simulation/driver/antigravity_model_config.go
+  s_3d3e13018eae0c::t_a20e705e642e9a 12,18,28-51
+  s_3d3e13018eae0c::t_24ac6b6dff1cea 52
+tests/simulation/driver/antigravity_auth_test.go
+  s_3d3e13018eae0c::t_a20e705e642e9a 1-234
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "c7a6d1bcc7d38d9a62c316f301f05dc8734b9b49",
+  "prompts": {},
+  "sessions": {
+    "s_3d3e13018eae0c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cd8-1723-7ea3-9e25-6b00dee3adfa",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_a20e705e642e9a": 34
+  }
+}

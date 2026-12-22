@@ -1,0 +1,23 @@
+replay/internal/record/antigravity_auth_test.go
+  s_7bfc49f38f2e3e::t_7ec32767ebaf5b 26,29,34,40,45-77
+  s_7bfc49f38f2e3e::t_35b7c031f1d57d 78
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "d4363fc68307c49248a46d1c3ab611771ddb3ee1",
+  "prompts": {},
+  "sessions": {
+    "s_7bfc49f38f2e3e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29ce2-7385-7133-97cd-d5cc694229a0",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_7ec32767ebaf5b": 33
+  }
+}

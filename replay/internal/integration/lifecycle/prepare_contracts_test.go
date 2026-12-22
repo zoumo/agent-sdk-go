@@ -28,7 +28,7 @@ func TestPrepareImportsBuiltinCoreWithoutChangingRecordingIdentity(t *testing.T)
 	require.Equal(t, 3, original.FormatVersion)
 
 	target := filepath.Join(t.TempDir(), "fixture")
-	fixture, err := Prepare(PrepareOptions{FixtureDir: target, Agent: "codex", Case: "SDK-CASE-001"})
+	fixture, err := Prepare(PrepareOptions{FixtureDir: target, Agent: "codex", Case: "conversation.follow-up"})
 	require.NoError(t, err)
 	current, present, err := CurrentArtifact(target, fixture)
 	require.NoError(t, err)
@@ -49,7 +49,7 @@ func TestPrepareModelCatalogUsesPublishedBaseline(t *testing.T) {
 	catalog := []byte("{\"models\":[]}\n")
 	require.NoError(t, os.WriteFile(filepath.Join(config, "original-catalog.json"), catalog, 0o600))
 	fixtureDir := filepath.Join(t.TempDir(), "fixture")
-	fixture, err := Prepare(PrepareOptions{FixtureDir: fixtureDir, Agent: "codex", Case: "SDK-CASE-001"})
+	fixture, err := Prepare(PrepareOptions{FixtureDir: fixtureDir, Agent: "codex", Case: "conversation.follow-up"})
 	require.NoError(t, err)
 	for _, root := range []string{BaselineRoot(fixtureDir), TemplateRoot(fixtureDir, "record")} {
 		data, err := os.ReadFile(filepath.Join(root, "config", "config.toml"))

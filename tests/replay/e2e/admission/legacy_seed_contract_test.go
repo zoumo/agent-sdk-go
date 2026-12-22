@@ -87,7 +87,7 @@ out = pathlib.Path(runtime['output'])
 (out / 'result.json').write_text(json.dumps({'status':'passed','sdk':report['officialSDK']}))
 `, filepath.Join(repository, "tests", "replay", "driver_contracts"))
 	installPythonDriver(t, drivers, provider, python, driverCode)
-	fixture := conformance.PrepareFixture(t, env, "--agent", provider, "--case", "SDK-CASE-035", "--history-seed", external)
+	fixture := conformance.PrepareFixture(t, env, "--agent", provider, "--case", "history.discover-existing-child", "--history-seed", external)
 	require.Equal(t, inventory, conformance.OfficialInventory(t, filepath.Join(fixture, "source", "history-seed", "source")))
 	require.NoError(t, os.RemoveAll(external))
 	nativeArgs := []string{"app-server", "--listen", "stdio://"}

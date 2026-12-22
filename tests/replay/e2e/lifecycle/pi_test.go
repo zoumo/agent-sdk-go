@@ -20,7 +20,7 @@ func TestPiCLIPrepareRecordMock(t *testing.T) {
 	root := t.TempDir()
 	_, _, env := conformance.IsolatedCommands(t, root, "codex")
 	env = append(env, "PI_CODING_AGENT_DIR="+filepath.Join(root, "isolated-pi"))
-	builtinFixture := conformance.PrepareFixture(t, env, "--agent", "pi", "--case", "SDK-CASE-001")
+	builtinFixture := conformance.PrepareFixture(t, env, "--agent", "pi", "--case", "conversation.follow-up")
 	builtinRoot := conformance.FixtureMaterialRoot(t, builtinFixture, conformance.LatestCapture(t, builtinFixture))
 	builtinPlan := conformance.ReadJSON(t, filepath.Join(builtinRoot, "plan.json"))
 	require.Equal(t, "pi", builtinPlan["provider"])

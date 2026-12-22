@@ -84,7 +84,7 @@ func TestExportCurrentRoundTrip(t *testing.T) {
 func TestExportOfficialCaptureRoundTrip(t *testing.T) {
 	root := t.TempDir()
 	agent, drivers, env := conformance.IsolatedCommands(t, root, "codex")
-	fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-001")
+	fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "conversation.follow-up")
 	conformance.InstallDriver(t, drivers, "codex", "record")
 	conformance.MustRun(t, env, t.TempDir(), "", "official", "record", "--fixture-dir", fixtureDir, "--cmd", agent, "--", "app-server", "--listen", "stdio://")
 	material := conformance.LatestCapture(t, fixtureDir)
@@ -122,7 +122,7 @@ func TestExportOfficialCaptureRoundTrip(t *testing.T) {
 func TestExportRejectsTargetsAndTampering(t *testing.T) {
 	root := t.TempDir()
 	_, _, env := conformance.IsolatedCommands(t, root, "codex")
-	fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-001")
+	fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "conversation.follow-up")
 	alias := filepath.Join(root, "fixture-alias")
 	require.NoError(t, os.Symlink(fixtureDir, alias))
 	existing := filepath.Join(root, "existing")
@@ -185,7 +185,7 @@ func TestExportNoCurrentAndCLISelection(t *testing.T) {
 	failed := conformance.RunTool(t, env, t.TempDir(), "", "export", "--fixture-dir", fixtureDir, "--output", output)
 	require.NotZero(t, failed.Code)
 	require.Contains(t, failed.Stderr, "no current recording")
-	for _, extra := range [][]string{{"--recording", root}, {"--case", "SDK-CASE-001"}, {"--plan", root}, {"--agent", "codex"}, {"unexpected"}} {
+	for _, extra := range [][]string{{"--recording", root}, {"--case", "conversation.follow-up"}, {"--plan", root}, {"--agent", "codex"}, {"unexpected"}} {
 		args := append([]string{"export", "--fixture-dir", fixtureDir, "--output", output}, extra...)
 		failed = conformance.RunTool(t, env, t.TempDir(), "", args...)
 		require.Equal(t, 1, failed.Code, failed.Stderr)
@@ -196,7 +196,7 @@ func TestExportNoCurrentAndCLISelection(t *testing.T) {
 
 func TestExportBuiltinRoundTrip(t *testing.T) {
 	for _, provider := range []string{"codex", "claude"} {
-		for _, caseID := range []string{"SDK-CASE-001", "SDK-CASE-037", "SDK-CASE-038"} {
+		for _, caseID := range []string{"conversation.follow-up", "conversation.inject-context-while-idle", "conversation.inject-context-during-execution"} {
 			t.Run(provider+"/"+caseID, func(t *testing.T) {
 				t.Parallel()
 				root := t.TempDir()
@@ -232,7 +232,7 @@ func TestExportBuiltinRoundTrip(t *testing.T) {
 func TestExportBusyLeavesFixtureAndTargetUntouched(t *testing.T) {
 	root := t.TempDir()
 	_, _, env := conformance.IsolatedCommands(t, root, "codex")
-	fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-001")
+	fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "conversation.follow-up")
 	file, err := os.OpenFile(filepath.Join(fixtureDir, "locks", "action.lock"), os.O_RDWR, 0)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = file.Close() })

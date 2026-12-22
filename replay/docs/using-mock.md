@@ -25,7 +25,7 @@ tags: [replay, fixture, testing]
 		--fixture-dir /reports/replay-fixture
 	```
 
-	旧 ID 只有一个后继时可以继续使用，例如 `--case SDK-CASE-001`。有多个后继时，用 `agent-replay catalog --query SDK-CASE-045 --agent codex` 查找各自的语义键。回放原冻结材料时，将原录制目录传给 `--recording`。
+	使用行为键，例如 `--case conversation.follow-up`。用 `agent-replay catalog --query SDK-CASE-045 --agent codex` 查找各自的语义键。回放原冻结材料时，将原录制目录传给 `--recording`。
 
 2. 确认 `prepare` 成功。Replay 复制并校验材料，随后将材料选为 current recording。用 `agent-replay resolve` 查看内置执行项绑定的材料。[查看选择器用法](../README.md#查找行为与材料)
 

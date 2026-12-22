@@ -98,7 +98,7 @@ Codex Rust driver 支持 39 个 Codex case（输入、工具、审批、MCP elic
 
 ```sh
 export PATH="/tmp/replay-rust-install/bin:$PATH"
-agent-replay prepare --agent codex --case SDK-CASE-012 \
+agent-replay prepare --agent codex --case decision.hold-approval \
   --fixture-dir /tmp/replay-rust-012
 agent-replay official verify --fixture-dir /tmp/replay-rust-012 --timeout 45s
 ```
@@ -139,7 +139,7 @@ command -v agent-sdk-testify-pi
 npm install --offline --ignore-scripts --prefix /absolute/antigravity-driver \
   /absolute/agent-sdk-testify-antigravity-0.1.0.tgz
 export PATH="/absolute/antigravity-driver/node_modules/.bin:$PATH"
-agent-replay prepare --agent antigravity --case SDK-CASE-001 --fixture-dir /absolute/new-acp-fixture
+agent-replay prepare --agent antigravity --case conversation.follow-up --fixture-dir /absolute/new-acp-fixture
 agent-replay official verify --fixture-dir /absolute/new-acp-fixture
 ```
 
@@ -165,7 +165,7 @@ CLI 通过隔离的 HOME 访问 ACP 状态。driver 通过 `authenticate` 选择
    [场景目录](../data/behavior)、[环境与隔离](../../harness/modules/replay/fixture.md#环境与隔离)、[录制模型选择](../../harness/modules/replay/verification.md#录制模型选择)
 
 	```sh
-	agent-replay prepare --agent codex --case SDK-CASE-001 \
+	agent-replay prepare --agent codex --case conversation.follow-up \
 		--fixture-dir /private/fixture
 	```
 
@@ -188,7 +188,7 @@ Codex 和 Claude driver 都从原始录制核对注入与后续查询的边界�
 [上下文注入验收](../../harness/acceptance/validation-cases.md#中断关闭与独立查询)
 
 ```sh
-agent-replay prepare --agent claude --case SDK-CASE-037 \
+agent-replay prepare --agent claude --case conversation.inject-context-while-idle \
 	--fixture-dir /absolute/new-context-fixture
 agent-replay official record --fixture-dir /absolute/new-context-fixture \
 	--cmd /absolute/claude -- \
@@ -222,14 +222,14 @@ agent-replay official verify --fixture-dir /absolute/new-context-fixture
    验证通过要求业务断言和所引用的全部 mock execution 均通过。查看连接回执，确认严格
    匹配、完整消费、EOF、退出和清理。
 
-具备采用资格的材料可在验证时显式启用采用。`--index` 启用采用。省略 `--scenarios` 时，
-工具在 index 目录旁的 `../behavior` 查找场景。
+具备采用资格的材料可在验证时显式启用采用。`--index` 启用采用。省略 `--behavior` 时，
+工具在索引文件同级的 `behavior/` 目录读取 `drivers.json` 和 provider 绑定。
 [采用与发布合同](../../harness/modules/replay/verification.md#信任与入仓)
 
 ```sh
 agent-replay official verify --fixture-dir /private/imported-fixture \
 	--index /absolute/data/index.json \
-	--scenarios /absolute/data/behavior --archive /private/archives
+	--behavior /absolute/data/behavior --archive /private/archives
 ```
 
 读取 `admission-summary.json` 确认采用结果。采用失败时，工具保留验证证据和原索引。

@@ -76,7 +76,7 @@ func TestCoverageUsesMatchingVersionAndEvidence(t *testing.T) {
 	for _, run := range executions {
 		for provider := range run.Run.Bindings {
 			row := coverageRow{BehaviorRef: run.BehaviorRef, Provider: provider}
-			if provider == "codex" && run.Run.LegacyCase == "SDK-CASE-046" {
+			if provider == "codex" && run.Run.MaterialID == "SDK-CASE-046" {
 				target = len(report.Cases)
 				row = passingRow(t, run)
 			}
@@ -123,7 +123,7 @@ func TestCoverageUsesMatchingVersionAndEvidence(t *testing.T) {
 func passingRow(t *testing.T, run execution) coverageRow {
 	t.Helper()
 	row := coverageRow{
-		BehaviorRef: run.BehaviorRef, Provider: "codex", CaseID: run.Run.LegacyCase,
+		BehaviorRef: run.BehaviorRef, Provider: "codex", CaseID: run.Run.MaterialID,
 		Tier: "admission", Status: "passed", CoverageEligible: true,
 		Artifact: "result", RunIDs: []string{"execution"}, MaterialStatus: "available", SimulationStatus: "passed",
 	}

@@ -50,7 +50,7 @@ func Generate(o GenerateOptions) error {
 	if !regexp.MustCompile(`^[0-9a-f]{40}$`).MatchString(o.Revision) {
 		return errors.New("full source --revision required")
 	}
-	c := corpus.Corpus{Index: filepath.Join(o.Root, "data", "index.json"), Scenarios: filepath.Join(o.Root, "data", "behavior")}
+	c := corpus.Corpus{Index: filepath.Join(o.Root, "data", "index.json"), BehaviorDir: filepath.Join(o.Root, "data", "behavior")}
 	index, err := c.LoadIndex()
 	if err != nil {
 		return err
@@ -60,18 +60,18 @@ func Generate(o GenerateOptions) error {
 	if err != nil {
 		return err
 	}
-	err = fs.WalkDir(os.DirFS(c.Scenarios), ".", func(name string, d fs.DirEntry, e error) error {
+	err = fs.WalkDir(os.DirFS(c.BehaviorDir), ".", func(name string, d fs.DirEntry, e error) error {
 		if e != nil {
 			return e
 		}
-		if d.IsDir() || name == "drivers.json" || name == "catalog.json" || strings.HasPrefix(name, "admission-") {
+		if d.IsDir() || name == "catalog.json" || strings.HasPrefix(name, "admission-") {
 			return nil
 		}
 		media := path.Dir(name) == "bindings/antigravity-media" && !strings.HasPrefix(path.Base(name), ".")
 		if path.Ext(name) != ".json" && !media {
 			return nil
 		}
-		p, e := corpus.Regular(c.Scenarios, name)
+		p, e := corpus.Regular(c.BehaviorDir, name)
 		if e != nil {
 			return e
 		}
@@ -135,7 +135,7 @@ func Generate(o GenerateOptions) error {
 			sdk, qualification = tool.Obj(report["officialSDK"]), tool.Obj(review["qualification"])
 		}
 		material := Material{Provider: tool.Str(row["provider"]), CaseID: tool.Str(row["caseId"]), StoryID: tool.Str(row["storyId"]), Attempt: filepath.Base(source), Path: tool.Str(row["materials"]), Files: inventory, OfficialSDK: sdk, Qualification: qualification, Contracts: map[string]string{}, Plan: plan}
-		for _, name := range []string{material.StoryID + ".json", "bindings/" + material.Provider + ".json"} {
+		for _, name := range []string{"drivers.json", "bindings/" + material.Provider + ".json"} {
 			material.Contracts[name] = m.Catalog[name]
 		}
 		for _, name := range corpus.Keys(inventory) {

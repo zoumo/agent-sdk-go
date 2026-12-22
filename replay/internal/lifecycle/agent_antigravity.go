@@ -7,7 +7,6 @@ import (
 )
 
 var antigravityAgentProfile = agentProfile{
-	binding:   "bindings/antigravity.json",
 	configKey: "AGENT_REPLAY_ANTIGRAVITY_CONFIG",
 	environment: func(root string) map[string]string {
 		return map[string]string{"AGENT_REPLAY_ANTIGRAVITY_CONFIG": filepath.Join(root, "config")}

@@ -23,7 +23,7 @@ import (
 // Corpus policy belongs to the Go tool, not to an SDK driver. Paths are explicit
 // so the compiled binary can operate outside its source checkout.
 type Corpus struct {
-	Index, Scenarios, Archive string
+	Index, BehaviorDir, Archive string
 }
 
 var SourceEvidence = []string{"plan.json", "manifest.json", "report.json", "result.json", "summary.json"}
@@ -247,7 +247,7 @@ func Within(p, root string) bool {
 
 func (c *Corpus) Catalog() (tool.Object, error) {
 	v := &Validation{}
-	drivers, err := c.driverDefinitions()
+	drivers, err := Read(filepath.Join(c.BehaviorDir, "drivers.json"))
 	if err != nil {
 		return nil, err
 	}
@@ -256,7 +256,7 @@ func (c *Corpus) Catalog() (tool.Object, error) {
 	// Antigravity declares only cases with a provider binding.
 	providers := []string{"codex", "claude"}
 	for _, provider := range []string{"pi", "antigravity"} {
-		if _, err := os.Stat(filepath.Join(c.Scenarios, "bindings", provider+".json")); err == nil {
+		if _, err := os.Stat(filepath.Join(c.BehaviorDir, "bindings", provider+".json")); err == nil {
 			providers = append(providers, provider)
 		} else if !os.IsNotExist(err) {
 			return nil, err
@@ -264,7 +264,7 @@ func (c *Corpus) Catalog() (tool.Object, error) {
 	}
 	bindings := map[string]tool.Object{}
 	for _, name := range providers {
-		bindings[name] = v.Read(c.Scenarios, "bindings/"+name+".json")
+		bindings[name] = v.Read(c.BehaviorDir, "bindings/"+name+".json")
 	}
 	for id, item := range drivers {
 		definition := tool.Obj(item)
@@ -295,26 +295,6 @@ func (c *Corpus) Catalog() (tool.Object, error) {
 		}
 	}
 	return out, v.Err
-}
-
-// driverDefinitions also accepts external archives produced before drivers.json.
-func (c *Corpus) driverDefinitions() (tool.Object, error) {
-	path := filepath.Join(c.Scenarios, "drivers.json")
-	if _, err := os.Stat(path); !os.IsNotExist(err) {
-		return Read(path)
-	}
-	v := &Validation{}
-	index := v.Read(c.Scenarios, "index.json")
-	drivers := tool.Object{}
-	for _, story := range tool.Strings(index["stories"]) {
-		document := v.Read(c.Scenarios, story+".json")
-		for _, item := range tool.Array(document["cases"]) {
-			definition := tool.Obj(item)
-			definition["storyId"] = story
-			drivers[tool.Str(definition["id"])] = definition
-		}
-	}
-	return drivers, v.Err
 }
 
 func (c *Corpus) LoadIndex() (tool.Object, error) {

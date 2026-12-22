@@ -18,7 +18,7 @@ func TestLibraryMockWithoutCLI(t *testing.T) {
 	prepared, err := agenttestify.Prepare(agenttestify.PrepareOptions{
 		FixtureDir: fixtureDir,
 		Agent:      "codex",
-		Case:       "SDK-CASE-001",
+		Case:       "conversation.follow-up",
 	})
 	require.NoError(t, err)
 

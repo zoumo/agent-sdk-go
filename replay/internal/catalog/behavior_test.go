@@ -86,11 +86,11 @@ func TestBehaviorCatalogRejectsInvalidReferences(t *testing.T) {
 		}, "invalid related behavior"},
 		{"unknown source", func(s *BehaviorSnapshot) {
 			s.Cases[0].Executions[0].MaterialID = "SDK-CASE-999"
-		}, "unknown legacy case"},
+		}, "unknown driver material"},
 		{"lost source assertion", func(s *BehaviorSnapshot) {
 			for i := range s.Cases {
 				if s.Cases[i].Key == "config.replace-system-instruction-at-resume" {
-					s.Cases[i].Executions[0].LegacyChecks = nil
+					s.Cases[i].Executions[0].DriverChecks = nil
 				}
 			}
 		}, "loses assertion \"resume-instruction\""},
@@ -113,7 +113,7 @@ func TestBehaviorCatalogRejectsInvalidReferences(t *testing.T) {
 func TestBehaviorMaterialFollowsCaseIdentityWhenGoalChanges(t *testing.T) {
 	files := behaviorFiles(t)
 	material := BehaviorMaterial{
-		Provider: "codex", LegacyCase: "SDK-CASE-001", Path: "codex/SDK-US-001/SDK-CASE-001/attempt",
+		Provider: "codex", MaterialID: "SDK-CASE-001", Path: "codex/SDK-US-001/SDK-CASE-001/attempt",
 		DescriptorSHA256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
 		PlanSHA256:       "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
 		ManifestSHA256:   "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
@@ -134,7 +134,7 @@ func TestBehaviorMaterialFollowsCaseIdentityWhenGoalChanges(t *testing.T) {
 	assert.Equal(t, edited.Key, moved.Cases[0].Key)
 	assert.Equal(t, edited.Executions[0].Bindings["codex"].BaselineMaterial, moved.Cases[0].Executions[0].Bindings["codex"].BaselineMaterial)
 	assert.Equal(t, original.Admission, moved.Admission)
-	material.LegacyCase = "SDK-CASE-999"
+	material.MaterialID = "SDK-CASE-999"
 	_, err = ReadBehaviors(files, behaviorTestProviders, []BehaviorMaterial{material})
 	require.ErrorContains(t, err, "invalid or duplicate baseline material")
 }

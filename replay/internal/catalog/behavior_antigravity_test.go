@@ -30,7 +30,7 @@ func TestAntigravityHistoricalBehaviorMaterial(t *testing.T) {
 		t.Run(key, func(t *testing.T) {
 			selection, err := snapshot.Resolve("antigravity", key, "")
 			require.NoError(t, err)
-			frozenPlan, err := os.ReadFile(plans[selection.LegacyCase])
+			frozenPlan, err := os.ReadFile(plans[selection.Binding.MaterialID])
 			require.NoError(t, err)
 			var plan tool.Object
 			require.NoError(t, json.Unmarshal(frozenPlan, &plan))

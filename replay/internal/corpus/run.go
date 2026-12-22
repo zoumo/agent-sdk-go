@@ -24,10 +24,10 @@ func (c *Corpus) Normalize() error {
 	if err != nil {
 		return err
 	}
-	if c.Scenarios == "" {
-		c.Scenarios = filepath.Join(filepath.Dir(c.Index), "behavior")
+	if c.BehaviorDir == "" {
+		c.BehaviorDir = filepath.Join(filepath.Dir(c.Index), "behavior")
 	}
-	c.Scenarios, err = filepath.Abs(c.Scenarios)
+	c.BehaviorDir, err = filepath.Abs(c.BehaviorDir)
 	if err != nil {
 		return err
 	}

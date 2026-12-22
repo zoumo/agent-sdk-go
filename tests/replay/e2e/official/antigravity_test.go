@@ -18,7 +18,7 @@ func TestAntigravityOfficialRecordContinuation(t *testing.T) {
 			agent, drivers, env := conformance.IsolatedCommands(t, t.TempDir(), "antigravity")
 			conformance.WriteExecutable(t, agent, os.Executable, "conformance-acp-agent", mode)
 			require.NoError(t, os.Symlink(driver, filepath.Join(drivers, "agent-sdk-testify-antigravity")))
-			fixture := conformance.PrepareFixture(t, env, "--agent", "antigravity", "--case", "SDK-CASE-001", "--model", "gemini-4-neon")
+			fixture := conformance.PrepareFixture(t, env, "--agent", "antigravity", "--case", "conversation.follow-up", "--model", "gemini-4-neon")
 			currentPath := filepath.Join(fixture, "current.json")
 			materialsPath := filepath.Join(fixture, "packages", "index.json")
 			previous := conformance.ReadFile(t, currentPath)
@@ -83,8 +83,8 @@ func TestAntigravityOfficialReplay(t *testing.T) {
 	driver := conformance.ReplayPath(t, "drivers/antigravity/javascript/cli.mjs")
 
 	for _, caseID := range []string{
-		"SDK-CASE-001", "SDK-CASE-005", "SDK-CASE-007", "SDK-CASE-010", "SDK-CASE-011",
-		"SDK-CASE-013", "SDK-CASE-030", "session.close-and-release", "session.stop-core", "SDK-CASE-039",
+		"conversation.follow-up", "conversation.append-during-execution", "tools.answer-application-tool", "decision.allow-command", "decision.deny-command",
+		"decision.answer-question[single-choice]", "session.interrupt-after-progress", "session.close-and-release", "session.stop-core", "decision.approve-mcp-tool[root]",
 	} {
 		t.Run(caseID, func(t *testing.T) {
 			_, drivers, env := conformance.IsolatedCommands(t, t.TempDir(), "antigravity")
@@ -96,7 +96,7 @@ func TestAntigravityOfficialReplay(t *testing.T) {
 			require.Equal(t, "passed", report["status"])
 			require.NotEmpty(t, report["sessionId"])
 			connections := []string{"main"}
-			if caseID == "SDK-CASE-001" {
+			if caseID == "conversation.follow-up" {
 				connections = append(connections, "probe")
 				require.Equal(t, report["sessionId"], report["resumedSessionId"])
 			}

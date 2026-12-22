@@ -156,7 +156,7 @@
             "打开会话，通过公开 StartOrSteer 提交原生音频输入",
             "等待结果并关闭"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "native-audio": [
               "native-content",
               "audio-scope"
@@ -211,7 +211,7 @@
             "打开会话，以媒体附件提交链接",
             "核对服务读取及回传结果后收尾"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "native-attachment": [
               "link-source"
             ],
@@ -252,7 +252,7 @@
             "打开会话，通过一次 StartOrSteer 按顺序提交文本和图片",
             "等待同一次执行结果并关闭"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "input-blocks": [
               "blocks"
             ],
@@ -275,7 +275,7 @@
             "打开会话，通过一次 StartOrSteer 按顺序提交文本、图片及内嵌文档",
             "等待同一次执行结果并关闭"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "native-blocks": [
               "blocks"
             ],
@@ -311,7 +311,7 @@
             "在执行期间通过 StartOrSteer 追加文本",
             "核对原生连接上的第二次发送，再关闭会话"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "progress-before-send": [
               "progress-before-send"
             ],
@@ -908,7 +908,7 @@
             "使用 A 打开会话并核对原生创建请求及配置",
             "提交任务，观察结果并关闭"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "creation-effort": [
               "creation-effort"
             ]
@@ -946,7 +946,7 @@
             "核对原生更新回执和更新后的观察值",
             "运行第二轮，观察结果并关闭"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "runtime-effort": [
               "runtime-effort"
             ]
@@ -1059,7 +1059,7 @@
             "调用公开 Session.Close",
             "核对该会话的事件流及资源，再执行本次清理"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "session-close": [
               "session-close"
             ]
@@ -1090,7 +1090,7 @@
             "再次调用 Stop",
             "分别尝试 Start、Open、Resume"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "core-stop": [
               "core-stop"
             ],
@@ -1155,7 +1155,7 @@
             "结束会话后使用独立 SDK 历史入口列举范围",
             "按发现的 ID 读取元数据"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "independent-discovery": [
               "independent-discovery"
             ],
@@ -1365,7 +1365,7 @@
             "通过原请求句柄仅授予当前 turn",
             "观察该决定的处理结果并收尾"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "turn-grant": [
               "original-request",
               "granted-scope",
@@ -1387,7 +1387,7 @@
             "通过原请求句柄授予当前 Session",
             "观察该决定的处理结果并收尾"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "session-grant": [
               "original-request",
               "granted-scope",
@@ -1418,7 +1418,7 @@
             "通过原请求句柄拒绝额外权限",
             "观察该决定的处理结果并收尾"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "deny": [
               "deny"
             ]
@@ -1450,7 +1450,7 @@
             "通过原句柄接受",
             "核对原生答复、工具结果和根任务结果并收尾"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "accept": [
               "decision"
             ],
@@ -1473,7 +1473,7 @@
             "通过原句柄接受",
             "核对原生答复、工具结果和根任务结果并收尾"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "accept": [
               "decision"
             ],
@@ -1511,7 +1511,7 @@
             "通过原句柄拒绝",
             "核对原生答复、工具结果和根任务结果并收尾"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "decline": [
               "decision"
             ],
@@ -1534,7 +1534,7 @@
             "通过原句柄拒绝",
             "核对原生答复、工具结果和根任务结果并收尾"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "decline": [
               "decision"
             ],
@@ -1572,7 +1572,7 @@
             "通过原句柄取消",
             "核对原生答复、工具结果和根任务结果并收尾"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "cancel": [
               "decision"
             ],
@@ -1595,7 +1595,7 @@
             "通过原句柄取消",
             "核对原生答复、工具结果和根任务结果并收尾"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "cancel": [
               "decision"
             ],
@@ -1631,7 +1631,7 @@
             "使用独立 SDK 主消息历史入口按原 ID 读取",
             "核对四条消息及读取期间的原生交互边界"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "saved-session": [
               "saved-session"
             ],
@@ -1671,7 +1671,7 @@
             "对同一存储范围调用普通 Resume，传入已保存的原生 ID",
             "提交省略原标记的第二轮输入，观察结果并关闭"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "same-session": [
               "same-session"
             ],
@@ -1703,7 +1703,7 @@
             "提交任务并核对原生配置及回复",
             "关闭会话与 Core"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "open-instruction": [
               "open-instruction"
             ]
@@ -1733,7 +1733,7 @@
             "提交第二轮输入并核对原生配置与公开回复",
             "关闭会话与 Core"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "resume-instruction": [
               "resume-instruction"
             ]
@@ -1767,7 +1767,7 @@
             "提交调用受控工具的任务，观察工具与执行结果",
             "关闭会话、Core 和受控服务"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "tool-call": [
               "tool-call"
             ],
@@ -1794,7 +1794,7 @@
             "提交调用受控工具的任务，观察工具与执行结果",
             "关闭会话、Core 和受控服务"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "tool-call": [
               "tool-call"
             ],
@@ -1831,7 +1831,7 @@
             "在第一轮活动期间提交第二条输入并获取公开 InputReceipt",
             "记录第二次输入的出站、接纳及调度证据，再关闭"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "send-receipt": [
               "send-receipt"
             ],
@@ -1868,7 +1868,7 @@
             "读历史直到完成事件，再提交独立新输入",
             "从同一入口收集实时结果并收尾"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "replay-source": [
               "replay-source"
             ],
@@ -1905,7 +1905,7 @@
             "观察原生反向请求与 Go handler 参数，发送关联结果",
             "观察同一执行结果并收尾"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "registration": [
               "registration"
             ],
@@ -1941,7 +1941,7 @@
             "保持 handler 阻塞时关闭 Session",
             "释放 handler，核对清理及原生通道"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "late-result": [
               "late-result"
             ]
@@ -1973,7 +1973,7 @@
             "读取 EffectiveTools 并触发受控工具请求",
             "核对所选变体的原生边界并收尾"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "elicitation-on": [
               "elicitation-on"
             ]
@@ -1996,7 +1996,7 @@
             "读取 EffectiveTools 并触发受控工具请求",
             "核对所选变体的原生边界并收尾"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "elicitation-off": [
               "elicitation-off"
             ]
@@ -2019,7 +2019,7 @@
             "读取 EffectiveTools 并触发受控工具请求",
             "核对所选变体的原生边界并收尾"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "restrict-local": [
               "restrict-local"
             ]
@@ -2050,7 +2050,7 @@
             "对该 ID 调用 Archive",
             "独立读回相同 ID 的原生状态并收尾"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "archive": [
               "archive"
             ]
@@ -2077,7 +2077,7 @@
             "对该 ID 调用 Unarchive",
             "独立读回相同 ID 的原生状态并收尾"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "unarchive": [
               "unarchive"
             ]
@@ -2107,7 +2107,7 @@
             "核对原生显式映射，并通过受控操作验证生效范围",
             "用独立尝试验证 unsupported 并在结束后清理"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "open-preset": [
               "preset"
             ],
@@ -2139,7 +2139,7 @@
             "核对原生显式映射，并通过受控操作验证生效范围",
             "用独立尝试验证 unsupported 并在结束后清理"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "resume-preset": [
               "preset"
             ],
@@ -2182,7 +2182,7 @@
             "用不同 ProcessEnv 恢复同一会话并执行",
             "观察新进程、对照会话及宿主，再关闭"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "open-env": [
               "open-env"
             ],
@@ -2219,7 +2219,7 @@
             "要求执行受控 Shell 工具，记录工具结果及隔离对照",
             "关闭会话和 Core"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "shell-value": [
               "shell-value"
             ],
@@ -2257,7 +2257,7 @@
             "观察原生配置、文件工具结果及助手回复",
             "运行无授权的独立对照并收尾"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "native-directories": [
               "native-directories"
             ],
@@ -2294,7 +2294,7 @@
             "依次提交带有效 carrier、无 carrier 和无效 carrier 的请求",
             "记录原生入口和三个任务结果后收尾"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "carrier-propagated": [
               "carrier-propagated"
             ],

@@ -2,8 +2,8 @@
 
 <!-- 由 agent-replay catalog 生成。 -->
 
-- 合同版本 `1.0.0`，目录 SHA-256 `e31d4d1fba972da6e35e72253d423a91dac3d59710aabf1abf12fae05e62b378`
-- [发布准入清单](../data/behavior/admission-v1.1.json) `1.1.0`，SHA-256 `8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3`
+- 合同版本 `1.0.0`，目录 SHA-256 `0ff407711cf5bb3e3e25effba211010b45b9d48f16f79ca055130daac0ec1e0b`
+- [发布准入清单](../data/behavior/admission-v2.json) `2.0.0`，SHA-256 `223419a9292263f9d7d77ab9d2d7d19be7a5e8a3c687d2b124c7b95699d42662`
 
 查阅 [provider 覆盖视图和仿真报告](../README.md#查找行为与材料)。
 
@@ -35,7 +35,7 @@
 | 执行期间将第二条文本完整写到原生连接 | `conversation.append-during-execution` | 默认 | 准入 | [断言](#case-conversation.append-during-execution) |
 | 空闲时注入上下文，不启动执行，并在下次查询中使用 | `conversation.inject-context-while-idle` | 默认 | 能力 | [断言](#case-conversation.inject-context-while-idle) |
 | 执行中注入上下文，记录实际消费边界，并在后续查询中读取 | `conversation.inject-context-during-execution` | 默认 | 能力 | [断言](#case-conversation.inject-context-during-execution) |
-| 按原生顺序读取已保存的主会话消息 | `history.read-main-messages` | 默认 | 准入 | [断言](#case-history.read-main-messages) |
+| 按原生顺序读取已保存的主会话消息 | `history.read-main-messages` | 默认 | 能力 | [断言](#case-history.read-main-messages) |
 | 按原会话 ID 恢复并继续对话 | `session.resume-with-context` | 默认 | 准入 | [断言](#case-session.resume-with-context) |
 | 观察执行期间第二次输入的 SDK 发送回执与原生调度证据 | `conversation.observe-follow-up-receipt` | 默认 | 能力 | [断言](#case-conversation.observe-follow-up-receipt) |
 
@@ -43,9 +43,9 @@
 
 | 行为 | 语义键 | 变体 | 层级 | 断言 |
 | --- | --- | --- | --- | --- |
-| 观察文件工具的执行与任务完成 | `tools.use-file-tool` | 默认 | 准入 | [断言](#case-tools.use-file-tool) |
+| 观察文件工具的执行与任务完成 | `tools.use-file-tool` | 默认 | 能力 | [断言](#case-tools.use-file-tool) |
 | 处理应用工具请求并等待任务完成 | `tools.answer-application-tool` | 默认 | 能力 | [断言](#case-tools.answer-application-tool) |
-| 批准命令审批并观察后续结果 | `decision.allow-command` | 默认 | 准入 | [断言](#case-decision.allow-command) |
+| 批准命令审批并观察后续结果 | `decision.allow-command` | 默认 | 能力 | [断言](#case-decision.allow-command) |
 | 批准所属会话的默认 MCP 工具审批 | `decision.approve-mcp-tool` | `root` | 能力 | [断言](#case-decision.approve-mcp-tool--root) |
 | 批准所属会话的默认 MCP 工具审批 | `decision.approve-mcp-tool` | `child` | 能力 | [断言](#case-decision.approve-mcp-tool--child) |
 | 调用外部 MCP 工具并在答复中使用结果 | `tools.call-external-mcp` | `stdio` | 准入 | [断言](#case-tools.call-external-mcp--stdio) |
@@ -60,11 +60,11 @@
 
 | 行为 | 语义键 | 变体 | 层级 | 断言 |
 | --- | --- | --- | --- | --- |
-| 拒绝文件写入审批并观察后续结果 | `decision.deny-file-write` | 默认 | 准入 | [断言](#case-decision.deny-file-write) |
-| 批准文件写入审批并观察后续结果 | `decision.allow-file-write` | 默认 | 准入 | [断言](#case-decision.allow-file-write) |
-| 批准命令审批并观察后续结果 | `decision.allow-command` | 默认 | 准入 | [断言](#case-decision.allow-command) |
-| 拒绝命令审批并观察后续结果 | `decision.deny-command` | 默认 | 准入（antigravity、claude、pi） | [断言](#case-decision.deny-command) |
-| 取消命令审批并开启下一轮 | `decision.cancel-command` | 默认 | 准入（codex） | [断言](#case-decision.cancel-command) |
+| 拒绝文件写入审批并观察后续结果 | `decision.deny-file-write` | 默认 | 能力 | [断言](#case-decision.deny-file-write) |
+| 批准文件写入审批并观察后续结果 | `decision.allow-file-write` | 默认 | 能力 | [断言](#case-decision.allow-file-write) |
+| 批准命令审批并观察后续结果 | `decision.allow-command` | 默认 | 能力 | [断言](#case-decision.allow-command) |
+| 拒绝命令审批并观察后续结果 | `decision.deny-command` | 默认 | 能力 | [断言](#case-decision.deny-command) |
+| 取消命令审批并开启下一轮 | `decision.cancel-command` | 默认 | 能力 | [断言](#case-decision.cancel-command) |
 | 持有审批期间观察事件与控制回执 | `decision.hold-approval` | 默认 | 能力 | [断言](#case-decision.hold-approval) |
 | 回答原生提问并继续任务 | `decision.answer-question` | `single-choice` | 能力 | [断言](#case-decision.answer-question--single-choice) |
 | 回答原生提问并继续任务 | `decision.answer-question` | `free-text` | 能力 | [断言](#case-decision.answer-question--free-text) |
@@ -96,7 +96,7 @@
 | 关闭远端连接并保持远端服务可用 | `session.disconnect-remote` | 默认 | 能力 | [断言](#case-session.disconnect-remote) |
 | 独立发现会话并读取元数据 | `history.discover-session-metadata` | 默认 | 能力 | [断言](#case-history.discover-session-metadata) |
 | 按原会话 ID 恢复并继续对话 | `session.resume-with-context` | 默认 | 准入 | [断言](#case-session.resume-with-context) |
-| 恢复同一会话时替换追加系统指令 | `config.replace-system-instruction-at-resume` | 默认 | 准入 | [断言](#case-config.replace-system-instruction-at-resume) |
+| 恢复同一会话时替换追加系统指令 | `config.replace-system-instruction-at-resume` | 默认 | 能力 | [断言](#case-config.replace-system-instruction-at-resume) |
 | 归档会话并读回原生归档状态 | `session.archive` | 默认 | 能力 | [断言](#case-session.archive) |
 | 取消会话归档并读回原生状态 | `session.unarchive` | 默认 | 能力 | [断言](#case-session.unarchive) |
 
@@ -105,16 +105,16 @@
 | 行为 | 语义键 | 变体 | 层级 | 断言 |
 | --- | --- | --- | --- | --- |
 | 创建会话时选择模型并执行任务 | `config.select-model-at-open` | 默认 | 准入 | [断言](#case-config.select-model-at-open) |
-| 首次输入前修改模型并核对确认、生效顺序与可观察配置 | `config.switch-model-before-input` | 默认 | 准入 | [断言](#case-config.switch-model-before-input) |
-| 两次执行之间修改模型并继续输入 | `config.switch-model-between-turns` | 默认 | 准入 | [断言](#case-config.switch-model-between-turns) |
+| 首次输入前修改模型并核对确认、生效顺序与可观察配置 | `config.switch-model-before-input` | 默认 | 能力 | [断言](#case-config.switch-model-before-input) |
+| 两次执行之间修改模型并继续输入 | `config.switch-model-between-turns` | 默认 | 能力 | [断言](#case-config.switch-model-between-turns) |
 | 执行期间请求修改模型并观察结果 | `config.request-model-during-execution` | 默认 | 能力 | [断言](#case-config.request-model-during-execution) |
 | 创建会话时选择思考模式 | `config.select-thinking-mode` | 默认 | 能力 | [断言](#case-config.select-thinking-mode) |
 | 修改原生思考预算并执行任务 | `config.change-thinking-budget` | 默认 | 能力 | [断言](#case-config.change-thinking-budget) |
 | 创建会话时选择原生 effort | `config.select-effort-at-open` | 默认 | 准入 | [断言](#case-config.select-effort-at-open) |
-| 在两轮之间切换原生 effort | `config.switch-effort-between-turns` | 默认 | 准入 | [断言](#case-config.switch-effort-between-turns) |
+| 在两轮之间切换原生 effort | `config.switch-effort-between-turns` | 默认 | 能力 | [断言](#case-config.switch-effort-between-turns) |
 | 验证思考展示配置透传和原生响应处理 | `config.select-thinking-display` | 默认 | 能力 | [断言](#case-config.select-thinking-display) |
 | 打开会话时应用追加系统指令 | `config.append-system-instruction-at-open` | 默认 | 准入 | [断言](#case-config.append-system-instruction-at-open) |
-| 恢复同一会话时替换追加系统指令 | `config.replace-system-instruction-at-resume` | 默认 | 准入 | [断言](#case-config.replace-system-instruction-at-resume) |
+| 恢复同一会话时替换追加系统指令 | `config.replace-system-instruction-at-resume` | 默认 | 能力 | [断言](#case-config.replace-system-instruction-at-resume) |
 | 分别验证 ToolOptions 和 EffectiveTools 的内置工具开关 | `tools.select-builtins` | `elicitation-on` | 能力 | [断言](#case-tools.select-builtins--elicitation-on) |
 | 分别验证 ToolOptions 和 EffectiveTools 的内置工具开关 | `tools.select-builtins` | `elicitation-off` | 能力 | [断言](#case-tools.select-builtins--elicitation-off) |
 | 分别验证 ToolOptions 和 EffectiveTools 的内置工具开关 | `tools.select-builtins` | `restrict-local` | 能力 | [断言](#case-tools.select-builtins--restrict-local) |
@@ -134,7 +134,7 @@
 | 独立发现并读取保存的子 Agent 内容 | `history.read-saved-child` | 默认 | 能力 | [断言](#case-history.read-saved-child) |
 | 发现当前 Session 观察前已有的子 Agent | `history.discover-existing-child` | 默认 | 能力 | [断言](#case-history.discover-existing-child) |
 | 按原生分页或切片浏览保存的记录与内容 | `history.browse-saved-records` | 默认 | 能力 | [断言](#case-history.browse-saved-records) |
-| 按原生顺序读取已保存的主会话消息 | `history.read-main-messages` | 默认 | 准入 | [断言](#case-history.read-main-messages) |
+| 按原生顺序读取已保存的主会话消息 | `history.read-main-messages` | 默认 | 能力 | [断言](#case-history.read-main-messages) |
 | 按原会话 ID 恢复并继续对话 | `session.resume-with-context` | 默认 | 准入 | [断言](#case-session.resume-with-context) |
 | 验证历史回放完成事件和同一事件流的实时交接 | `history.handoff-to-live-events` | 默认 | 能力 | [断言](#case-history.handoff-to-live-events) |
 
@@ -157,24 +157,13 @@
 | --- | --- | --- |
 | `conversation.follow-up` | antigravity、claude、codex、pi | [断言](#case-conversation.follow-up) |
 | `conversation.append-during-execution` | antigravity、claude、codex、pi | [断言](#case-conversation.append-during-execution) |
-| `tools.use-file-tool` | antigravity、claude、codex、pi | [断言](#case-tools.use-file-tool) |
-| `decision.deny-file-write` | antigravity、claude、codex、pi | [断言](#case-decision.deny-file-write) |
-| `decision.allow-file-write` | antigravity、claude、codex、pi | [断言](#case-decision.allow-file-write) |
-| `decision.allow-command` | antigravity、claude、codex、pi | [断言](#case-decision.allow-command) |
-| `decision.deny-command` | antigravity、claude、pi | [断言](#case-decision.deny-command) |
-| `decision.cancel-command` | codex | [断言](#case-decision.cancel-command) |
 | `config.select-model-at-open` | antigravity、claude、codex、pi | [断言](#case-config.select-model-at-open) |
-| `config.switch-model-before-input` | antigravity、claude、codex、pi | [断言](#case-config.switch-model-before-input) |
-| `config.switch-model-between-turns` | antigravity、claude、codex、pi | [断言](#case-config.switch-model-between-turns) |
 | `config.select-effort-at-open` | antigravity、claude、codex、pi | [断言](#case-config.select-effort-at-open) |
-| `config.switch-effort-between-turns` | antigravity、claude、codex、pi | [断言](#case-config.switch-effort-between-turns) |
 | `session.interrupt-after-progress` | antigravity、claude、codex、pi | [断言](#case-session.interrupt-after-progress) |
 | `session.close-and-release` | antigravity、claude、codex、pi | [断言](#case-session.close-and-release) |
 | `session.stop-core` | antigravity、claude、codex、pi | [断言](#case-session.stop-core) |
-| `history.read-main-messages` | antigravity、claude、codex、pi | [断言](#case-history.read-main-messages) |
 | `session.resume-with-context` | antigravity、claude、codex、pi | [断言](#case-session.resume-with-context) |
 | `config.append-system-instruction-at-open` | antigravity、claude、codex、pi | [断言](#case-config.append-system-instruction-at-open) |
-| `config.replace-system-instruction-at-resume` | antigravity、claude、codex、pi | [断言](#case-config.replace-system-instruction-at-resume) |
 | `tools.call-external-mcp[stdio]` | antigravity、claude、codex、pi | [断言](#case-tools.call-external-mcp--stdio) |
 | `tools.call-external-mcp[streamable-http]` | antigravity、claude、codex、pi | [断言](#case-tools.call-external-mcp--streamable-http) |
 
@@ -194,7 +183,7 @@
 
 `agent.Core.Open`、`agent.Session.StartOrSteer`、`agent.Session.Events`
 
-1. 提交第一条文本并等到执行结果。
+1. 提交第一条文本并等到执行结果。user.message 为可选原生回显，单独记录实时、历史及执行中追加输入的来源。
 2. 保持同一会话和观察入口，提交第二条文本。
 3. 等到第二次执行结果，再关闭会话。
 
@@ -956,6 +945,7 @@
 1. 提交任务，等待进度后发送中断。
 2. 观察原生确认与执行终态，再关闭。
 
+- `execution-failure`。真实失败执行交付原生错误及所属会话的失败终态，中断、正常结束和异常断连不能代替。
 - `interrupt`。原生中断确认与终态均匹配该次执行。正常完成先到时单独报告该竞争结果。
 - `progress`。同一执行先报告进度，再发送中断。
 
@@ -1421,7 +1411,14 @@
 1. 对同一存储范围调用普通 Resume，传入已保存的原生 ID。
 2. 提交省略原标记的第二轮输入，观察结果并关闭。
 
+- `absolute-cwd`。Open 和 Resume 使用显式绝对工作目录。
+- `agent-message`。同一执行交付含保存标记的完整 agent.message。
 - `continuation-result`。Resume 后的新输入完成，助手回复第一轮给出的代码。第二轮提示不包含代码。
+- `execution-end`。同一执行交付正常结束的 idle 事件。
+- `execution-start`。恢复后的输入使同一会话进入 running。
+- `headless-start`。无终端的 SDK 驱动启动原生连接并完成会话交互。
+- `resume-effort`。恢复同一原生会话时显式指定推理强度并核对原生请求。
+- `resume-model`。恢复同一原生会话时显式指定模型并核对原生请求。
 - `same-session`。核对 Resume 使用已保存的原生 Session ID，返回同一非空 ID。
 
 <a id="case-config.append-system-instruction-at-open"></a>
@@ -1484,6 +1481,7 @@
 3. 关闭会话、Core 和受控服务。
 
 - `execution-result`。同一执行的助手回复使用服务标记，用户输入省略该标记。
+- `native-lifecycle`。同一会话中 agent.tool_call 和终态 agent.tool_result 的原生 toolCallId、名称、provider 和 kind 一致，按原生阶段确认终态，独立于工具业务结果。
 - `tool-call`。所选传输上的受控服务收到实际 replay_token 调用，SDK 观察匹配工具 ID 和调用。
 - `tool-result`。服务返回本次生成的标记，SDK 观察与同一工具 ID 关联的结果。
 
@@ -1506,6 +1504,7 @@
 3. 关闭会话、Core 和受控服务。
 
 - `execution-result`。同一执行的助手回复使用服务标记，用户输入省略该标记。
+- `native-lifecycle`。同一会话中 agent.tool_call 和终态 agent.tool_result 的原生 toolCallId、名称、provider 和 kind 一致，按原生阶段确认终态，独立于工具业务结果。
 - `tool-call`。所选传输上的受控服务收到实际 replay_token 调用，SDK 观察匹配工具 ID 和调用。
 - `tool-result`。服务返回本次生成的标记，SDK 观察与同一工具 ID 关联的结果。
 

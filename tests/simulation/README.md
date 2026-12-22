@@ -76,7 +76,7 @@ Use that archive to inspect the actual assertions and Replay executions.
 Check `scope`, `sdkRevision`, `contractVersion`, `admissionVersion`, and
 `admissionSHA256` before using a report. The full-matrix report can qualify a
 release when both `admission.status` and `regression.status` are `passed` and all of those values match the
-intended run. The release obligations come from the [admission manifest](../../replay/data/behavior/admission-v1.1.json).
+intended run. The release obligations come from the [admission manifest](../../replay/data/behavior/admission-v2.json).
 
 The [commitment list](commitments.json) preserves provider, behavior, variant
 and assertion IDs across changes to admission. Review additions to support

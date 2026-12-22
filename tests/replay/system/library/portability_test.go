@@ -18,7 +18,7 @@ func TestLibraryExportReprepareAfterDeletingOriginalSources(t *testing.T) {
 	plan := writeLibraryPlan(t, root)
 	sourcePlan := readFile(t, plan)
 	seed := filepath.Join(root, "external-seed")
-	donor, err := agenttestify.Prepare(agenttestify.PrepareOptions{FixtureDir: filepath.Join(root, "seed-donor"), Agent: "codex", Case: "SDK-CASE-001"})
+	donor, err := agenttestify.Prepare(agenttestify.PrepareOptions{FixtureDir: filepath.Join(root, "seed-donor"), Agent: "codex", Case: "conversation.follow-up"})
 	require.NoError(t, err)
 	require.NoError(t, agenttestify.Export(agenttestify.ExportOptions{FixtureDir: donor.FixtureDir, Output: seed}))
 	seedBefore := treeContents(t, seed)

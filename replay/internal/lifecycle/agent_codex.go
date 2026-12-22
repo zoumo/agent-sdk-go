@@ -9,7 +9,6 @@ import (
 )
 
 var codexAgentProfile = agentProfile{
-	binding:   "bindings/codex.json",
 	configKey: "CODEX_HOME",
 	authFiles: []string{"auth.json"},
 	environment: func(root string) map[string]string {

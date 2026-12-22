@@ -16,7 +16,7 @@ func TestRecordingSourceRemainsFixedAcrossRecords(t *testing.T) {
 		t.Run(source, func(t *testing.T) {
 			root := t.TempDir()
 			agent, drivers, env := conformance.IsolatedCommands(t, root, "codex")
-			producer := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-001")
+			producer := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "conversation.follow-up")
 			if source == "consumer" {
 				producer = conformance.PrepareFixture(t, env, "--plan", conformance.WriteConsumerPlan(t, root, "recording-source"))
 				conformance.RecordConsumer(t, env, producer, agent, conformance.RequestOne)
@@ -126,7 +126,7 @@ func TestRecordCleanupAndPublicationFailuresKeepCurrent(t *testing.T) {
 func TestNewRecordDoesNotInheritVerification(t *testing.T) {
 	root := t.TempDir()
 	agent, drivers, env := conformance.IsolatedCommands(t, root, "codex")
-	fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-001")
+	fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "conversation.follow-up")
 	conformance.InstallDriver(t, drivers, "codex", "record")
 	conformance.MustRun(t, env, t.TempDir(), "", "official", "record", "--fixture-dir", fixtureDir, "--cmd", agent, "--", "app-server", "--listen", "stdio://")
 	old := conformance.LatestCapture(t, fixtureDir)
@@ -153,7 +153,7 @@ func TestRecordingRecordUsesProtocolPrerequisites(t *testing.T) {
 			agent, _, env := conformance.IsolatedCommands(t, root, "codex")
 			sourceArgs := []string{"--plan", conformance.WriteConsumerPlan(t, root, "record-prerequisites")}
 			if fault == "source-history-drift" {
-				seedFixture := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-018")
+				seedFixture := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "delegation.observe-parallel-children")
 				sourceArgs = append(sourceArgs, "--history-seed", conformance.FixtureMaterialRootByID(t, seedFixture, conformance.CurrentMaterialID(t, seedFixture)))
 			}
 			producer := conformance.PrepareFixture(t, env, sourceArgs...)

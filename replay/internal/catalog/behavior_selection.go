@@ -17,7 +17,6 @@ type BehaviorIdentity struct {
 
 // BehaviorSelection carries the effective contract, binding and requirements.
 type BehaviorSelection struct {
-	LegacyCase      string `json:"-"`
 	AdmissionSHA256 string `json:"admissionSHA256"`
 	BehaviorIdentity
 	Title            string            `json:"title"`
@@ -27,7 +26,6 @@ type BehaviorSelection struct {
 	Assertions       map[string]string `json:"assertions"`
 	ProviderChecks   []string          `json:"providerChecks,omitempty"`
 	Binding          BehaviorBinding   `json:"binding"`
-	LegacySplit      bool              `json:"-"`
 	SharedMaterial   bool              `json:"sharedMaterial"`
 }
 
@@ -49,28 +47,21 @@ func (s *BehaviorSnapshot) Resolve(provider, selector, variant string) (Behavior
 	} else if variant != "" && !labelPattern.MatchString(variant) {
 		return BehaviorSelection{}, fmt.Errorf("invalid variant %q", variant)
 	}
-	legacy := strings.HasPrefix(key, "SDK-CASE-")
-	if legacy && variant != "" {
-		return BehaviorSelection{}, fmt.Errorf("qualify a behavior key with variant %q", variant)
-	}
 	var candidates []BehaviorRef
 	for _, behavior := range s.Cases {
 		for _, execution := range behavior.Executions {
-			if (legacy && execution.MaterialID == key) || (!legacy && behavior.Key == key) {
+			if behavior.Key == key {
 				candidates = append(candidates, BehaviorRef{Case: behavior.Key, Variant: execution.Variant})
 			}
 		}
 	}
 	if len(candidates) == 0 {
-		return BehaviorSelection{}, fmt.Errorf("unknown behavior or legacy case %q", key)
-	}
-	if legacy && len(candidates) == 1 {
-		variant = candidates[0].Variant
+		return BehaviorSelection{}, fmt.Errorf("unknown behavior %q", key)
 	}
 	var choices []string
 	for _, candidate := range candidates {
 		choices = append(choices, candidate.String())
-		if candidate.Variant == variant && (!legacy || len(candidates) == 1) {
+		if candidate.Variant == variant {
 			return s.selectBehavior(provider, candidate)
 		}
 	}
@@ -115,7 +106,7 @@ func (s *BehaviorSnapshot) selection(provider string, ref BehaviorRef, behavior 
 		return BehaviorSelection{}, fmt.Errorf("case %s has no binding for provider %q", ref, provider)
 	}
 	result := BehaviorSelection{
-		LegacyCase: binding.MaterialID, AdmissionSHA256: s.Admission.SHA256,
+		AdmissionSHA256: s.Admission.SHA256,
 		BehaviorIdentity: BehaviorIdentity{
 			BehaviorRef: ref, Provider: provider,
 			ContractVersion: s.ContractVersion,
@@ -139,7 +130,6 @@ func (s *BehaviorSnapshot) selection(provider string, ref BehaviorRef, behavior 
 		for _, alternative := range other.Executions {
 			if alternative.MaterialID == execution.MaterialID && (other.Key != ref.Case || alternative.Variant != ref.Variant) {
 				result.SharedMaterial = true
-				result.LegacySplit = true
 			}
 		}
 	}

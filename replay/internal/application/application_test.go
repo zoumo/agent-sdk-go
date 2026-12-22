@@ -66,7 +66,7 @@ func TestApplicationMockPreflightSelectsCurrentAndValidatesConnection(t *testing
 	root := t.TempDir()
 	isolateApplicationEnvironment(t, root)
 	fixtureDir := filepath.Join(root, "fixture")
-	_, err := Prepare(PrepareOptions{FixtureDir: fixtureDir, Agent: "codex", Case: "SDK-CASE-001"})
+	_, err := Prepare(PrepareOptions{FixtureDir: fixtureDir, Agent: "codex", Case: "conversation.follow-up"})
 	require.NoError(t, err)
 	fixtureDir, err = filepath.EvalSymlinks(fixtureDir)
 	require.NoError(t, err)

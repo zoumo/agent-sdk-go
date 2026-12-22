@@ -15,12 +15,19 @@ import (
 func TestBuiltinCatalogCoverage(t *testing.T) {
 	manifest, _, err := Read()
 	require.NoError(t, err)
-	cases, err := catalog.Cases(data.Behavior(), []string{"codex", "claude", "pi", "antigravity"})
+	snapshot, err := catalog.ReadBehaviors(data.Behavior(), []string{"codex", "claude", "pi", "antigravity"}, nil)
 	require.NoError(t, err)
 	var expected, actual []string
-	for _, c := range cases {
-		for provider := range c.Bindings {
-			expected = append(expected, provider+"/"+c.ID)
+	seen := map[string]bool{}
+	for _, behavior := range snapshot.Cases {
+		for _, run := range behavior.Executions {
+			for provider := range run.Bindings {
+				key := provider + "/" + run.MaterialID
+				if !seen[key] {
+					expected = append(expected, key)
+					seen[key] = true
+				}
+			}
 		}
 	}
 	materialSlots := make(map[string]bool, len(manifest.Materials))

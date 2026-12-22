@@ -457,9 +457,9 @@ func (c *ExecutionConnection) UnmarshalJSON(data []byte) error {
 }
 
 type Admission struct {
-	Index     string `json:"index"`
-	Scenarios string `json:"scenarios"`
-	Archive   string `json:"archive"`
+	Index       string `json:"index"`
+	BehaviorDir string `json:"behavior"`
+	Archive     string `json:"archive"`
 }
 
 //nolint:recvcheck // encoding/json requires pointer unmarshaling and value marshaling.

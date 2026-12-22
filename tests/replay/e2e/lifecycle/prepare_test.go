@@ -81,7 +81,7 @@ func TestPrepareWithoutCurrent(t *testing.T) {
 func TestPrepareUsesCurrentAcceptanceScopeAlongsideFrozenMaterial(t *testing.T) {
 	root := t.TempDir()
 	_, _, env := conformance.IsolatedCommands(t, root, "codex")
-	fixtureDir := conformance.PrepareFixture(t, env, "--case", "SDK-CASE-033", "--agent", "codex")
+	fixtureDir := conformance.PrepareFixture(t, env, "--case", "history.discover-session-metadata", "--agent", "codex")
 
 	source := conformance.ReadJSON(t, filepath.Join(fixtureDir, "source", "plan.json"))
 	current := conformance.CurrentMaterialID(t, fixtureDir)
@@ -147,8 +147,6 @@ func TestPrepareCapabilityBacklogUsesExplicitBindingWithoutMaterial(t *testing.T
 }
 
 func TestPrepareAdmissionCasesWithAdoptedMaterial(t *testing.T) {
-	evidence, err := replay.BuiltinEvidence()
-	require.NoError(t, err)
 	for _, tc := range []struct {
 		provider    string
 		caseID      string
@@ -164,7 +162,6 @@ func TestPrepareAdmissionCasesWithAdoptedMaterial(t *testing.T) {
 		{"antigravity", "SDK-CASE-046", "tools.call-external-mcp[stdio]", "gemini-4-neon", []any{"main"}},
 		{"antigravity", "SDK-CASE-047", "tools.call-external-mcp[streamable-http]", "gemini-4-neon", []any{"main"}},
 	} {
-		key := tc.provider + "/" + tc.caseID
 		t.Run(tc.provider+"/"+tc.selector, func(t *testing.T) {
 			_, _, env := conformance.IsolatedCommands(t, t.TempDir(), tc.provider)
 			args := []string{"--case", tc.selector, "--agent", tc.provider}
@@ -177,7 +174,11 @@ func TestPrepareAdmissionCasesWithAdoptedMaterial(t *testing.T) {
 			require.Equal(t, "live-selected-path", scenario["mode"])
 			require.Equal(t, tc.connections, scenario["recordingConnections"])
 
-			proof := evidence[key]
+			selected, err := replay.ResolveBehavior(tc.provider, tc.selector, "")
+			require.NoError(t, err)
+			proof, err := replay.BuiltinBehaviorEvidence(tc.provider, selected.BehaviorRef)
+			require.NoError(t, err)
+			require.Equal(t, tc.caseID, proof.MaterialID)
 			require.Equal(t, "passed", proof.Verification)
 			require.Equal(t, "admitted", proof.Adoption)
 			current := conformance.ReadJSON(t, filepath.Join(fixture, "current.json"))
@@ -202,7 +203,7 @@ func TestPreparedMaterialTamperFailsBeforeExecution(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			root := t.TempDir()
 			_, _, env := conformance.IsolatedCommands(t, root, "codex")
-			fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-001")
+			fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "conversation.follow-up")
 			material := conformance.Obj(conformance.Array(conformance.MaterialIndex(t, fixtureDir)["materials"])[0])
 			path := filepath.Join(conformance.FixtureMaterialRoot(t, fixtureDir, material), filepath.FromSlash(name))
 			require.NoError(t, os.WriteFile(path, []byte("{}\n"), 0o600))
@@ -224,7 +225,7 @@ func TestPlanAndSeedSurviveOriginalRemoval(t *testing.T) {
 	agent, _, env := conformance.IsolatedCommands(t, root, "codex")
 	plan := conformance.WriteConsumerPlan(t, root, "deleted-plan")
 	seed := filepath.Join(root, "seed")
-	seedFixture := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-001")
+	seedFixture := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "conversation.follow-up")
 	require.NoError(t, tool.CopyTree(conformance.FixtureMaterialRootByID(t, seedFixture, conformance.CurrentMaterialID(t, seedFixture)), seed))
 	fixtureDir := conformance.PrepareFixture(t, env, "--plan", plan, "--history-seed", seed)
 	descriptor := conformance.ReadFile(t, filepath.Join(fixtureDir, "fixture.json"))

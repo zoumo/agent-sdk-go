@@ -13,7 +13,7 @@ import (
 )
 
 func TestLibraryCallerCoordinatesBeforeClaimThroughHostShutdown(t *testing.T) {
-	prepared := prepareStartMockFixture(t, "SDK-CASE-001")
+	prepared := prepareStartMockFixture(t, "conversation.follow-up")
 	frames := mainClientFrames(t, prepared)
 	var usage sync.Mutex
 	// An old route remains readable. The caller owns SDK/discovery admission,

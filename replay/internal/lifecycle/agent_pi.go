@@ -7,7 +7,6 @@ import (
 )
 
 var piAgentProfile = agentProfile{
-	binding:       "bindings/pi.json",
 	configKey:     "PI_CODING_AGENT_DIR",
 	authFiles:     []string{"auth.json", "models.json"},
 	copyAuthFiles: true,

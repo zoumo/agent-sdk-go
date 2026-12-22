@@ -1,0 +1,35 @@
+client/claude/tests/simulation/admission.go
+  s_a00eb3377918e1::t_6006e9371089ef 42,127-129,170
+client/claude/tests/simulation/admission_mcp_agent.go
+  s_a00eb3377918e1::t_8fb2fc679bb433 1-243
+client/claude/tests/simulation/admission_resume.go
+  s_a00eb3377918e1::t_2a0b7133b65d48 26,211-213
+replay/internal/official/behavior.go
+  s_a00eb3377918e1::t_11abadc432a819 57-77
+replay/internal/official/behavior_antigravity.go
+  s_a00eb3377918e1::t_6fa119a6548a66 28-29
+replay/internal/official/behavior_claude.go
+  s_a00eb3377918e1::t_7ba898a9a69198 13,28,30,35-36,38,117-121
+replay/internal/official/behavior_pi.go
+  s_a00eb3377918e1::t_68797b9b1d9fb2 56
+replay/internal/official/behavior_test.go
+  s_a00eb3377918e1::t_55b97d9a4e8263 1-51
+replay/internal/official/verify.go
+  s_a00eb3377918e1::t_84bbebf4ea7826 270
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "2db2e4e6e9a9f7db4be4a8fa388eb1e0fa53e983",
+  "prompts": {},
+  "sessions": {
+    "s_a00eb3377918e1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29ce8-bf00-7850-8335-c0a02249d0b0",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

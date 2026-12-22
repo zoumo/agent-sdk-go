@@ -173,8 +173,10 @@ func failureOrigin(event agent.Event, provider string, raw map[string]any, frame
 func codexModelFailure(trace nativeTrace, receipt modelFailureReceipt) modelFailure {
 	open := trace.find("thread/start", 0)
 	opened := trace.reply(open)
+	config := opened.response()
 	if open.Direction != "c2s" || open.params()["model"] != "group/free-worker" ||
-		codexObject(opened.response()["thread"])["id"] != receipt.SessionID {
+		config["model"] != "group/free-worker" || config["modelProvider"] != "fixture065" ||
+		codexObject(config["thread"])["id"] != receipt.SessionID {
 		return modelFailure{}
 	}
 	f := modelFailure{reason: "native_error", stopReason: "failed"}

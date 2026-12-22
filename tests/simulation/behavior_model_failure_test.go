@@ -12,7 +12,7 @@ import (
 
 const codexFailureFrames = `
 > {"id":1,"method":"thread/start","params":{"model":"group/free-worker"}}
-< {"id":1,"result":{"thread":{"id":"session"}}}
+< {"id":1,"result":{"thread":{"id":"session"},"model":"group/free-worker","modelProvider":"fixture065"}}
 > {"id":2,"method":"turn/start","params":{"threadId":"session","input":[{"type":"text","text":"Reply only TEST065."}]}}
 < {"id":2,"result":{"turn":{"id":"turn","status":"inProgress"}}}
 < {"method":"turn/started","params":{"threadId":"session","turn":{"id":"turn","status":"inProgress"}}}
@@ -110,6 +110,7 @@ func checkModelFailure(t *testing.T) {
 		name, provider, from, to string
 	}{
 		{"wrong root", "codex", `"threadId":"session","turn":{"id":"turn","status":"failed"`, `"threadId":"child","turn":{"id":"turn","status":"failed"`},
+		{"wrong model provider", "codex", `"modelProvider":"fixture065"`, `"modelProvider":"other"`},
 		{"wrong turn", "codex", `"turnId":"turn","error"`, `"turnId":"other","error"`},
 		{"retry scheduled", "codex", `"willRetry":false`, `"willRetry":true`},
 		{"success", "codex", `"status":"failed"`, `"status":"completed"`},

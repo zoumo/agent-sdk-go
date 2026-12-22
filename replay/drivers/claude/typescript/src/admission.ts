@@ -3,7 +3,7 @@ import { realpathSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import type { Options, Query, SDKResultMessage, SDKUserMessage } from '@anthropic-ai/claude-agent-sdk';
-import { readWire, Untriggered } from './evidence.js';
+import { readWire, requirePeerClose, Untriggered } from './evidence.js';
 import { idle } from './interaction-wire.js';
 import { recordInputs, runHistoryPeer, type HistoryRun } from './history-session.js';
 import { object, readObject, type DriverRuntime, type JsonObject } from './runtime.js';
@@ -95,6 +95,7 @@ async function executionFailure(run: HistoryRun, prompts: string[]): Promise<voi
             uuid: submission as ReturnType<typeof randomUUID>, priority: 'next', shouldQuery: true,
             message: { role: 'user', content } }),
     });
+    requirePeerClose(runtime, main.captured, true);
     recordInputs(run, main);
     const { frames, sessionId, inputs } = boundTurns(main, prompts);
     if (nativeFlag(main.captured.raw, '--max-turns') !== '1' || inputs[0].wire.uuid !== submission

@@ -1590,7 +1590,7 @@ func TestFinalMessageFromPromptChunks(t *testing.T) {
 	require.NoError(t, err)
 	nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
 	var previous string
-	for _, stop := range []string{"cancelled", "end_turn", "end_turn"} {
+	for _, stop := range []string{string(agent.PermissionCancelled), "end_turn", "end_turn"} {
 		_, err := s.StartOrSteer(ctx, textInput("prompt"))
 		require.NoError(t, err)
 		request := p.next(t, ctx, "session/prompt")

@@ -1,9 +1,11 @@
 package simulate
 
 import (
-	_ "embed"
 	"encoding/json"
+	"errors"
 	"fmt"
+
+	_ "embed"
 
 	"github.com/zoumo/agent-sdk-go/replay"
 )
@@ -25,7 +27,7 @@ func markCommitments(slots []coverageSlot) error {
 		return err
 	}
 	if len(policy) == 0 {
-		return fmt.Errorf("empty regression policy")
+		return errors.New("empty regression policy")
 	}
 	index := make(map[replay.BehaviorAdmissionItem]*coverageSlot, len(slots))
 	for i := range slots {

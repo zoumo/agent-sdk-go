@@ -39,6 +39,7 @@ type admissionPhase struct {
 }
 
 type admissionPhaseResult struct {
+	initialize  *types.InitializeOptions
 	sessionID   string
 	executionID string
 	host        Host
@@ -123,6 +124,9 @@ func AcceptAdmission(ctx context.Context, mock *mocktest.Session, root string, p
 	if err != nil {
 		return fmt.Errorf("claude: %s main: %w", plan.DriverProfile, err)
 	}
+	if main.mcp != nil {
+		return projectAdmissionMCP(ctx, main, opened, out)
+	}
 	if plan.DriverProfile == "additional-system-prompt" {
 		if err := out.Encode(map[string]any{
 			"kind": "open-instruction", "connection": "main", "sessionId": opened.sessionID,
@@ -163,6 +167,7 @@ func runAdmissionPhase(
 		return result, err
 	}
 	phase.options.Initialize = &init
+	result.initialize = &init
 	if err := checkAdmissionArgs(phase); err != nil {
 		return result, err
 	}

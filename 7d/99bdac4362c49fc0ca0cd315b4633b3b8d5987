@@ -1,0 +1,89 @@
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/history/runtime/config/sessions/admission/2026-12-22T14-32-52-845Z_01a29e2b-616b-7267-affd-edfb4b911eb2.jsonl
+  s_4e72fdb1eed21f::t_afee9e267a1db8 1-8
+harness/modules/agent/events.md
+  s_4e72fdb1eed21f::t_afee9e267a1db8 118-120
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/remote-probe/raw/raw.jsonl
+  s_4e72fdb1eed21f::t_afee9e267a1db8 1-19
+replay/internal/native/environment.go
+  s_4e72fdb1eed21f::t_afee9e267a1db8 259-262
+replay/internal/corpus/pi_credentials_test.go
+  s_4e72fdb1eed21f::t_afee9e267a1db8 6,68-179
+replay/data/index.json
+  s_4e72fdb1eed21f::t_afee9e267a1db8 2839,2841-2842,2851
+replay/internal/corpus/credentials.go
+  s_4e72fdb1eed21f::t_afee9e267a1db8 29,33,83-87,89,92,153,160-177,183,198-201
+replay/internal/native/environment_test.go
+  s_4e72fdb1eed21f::t_afee9e267a1db8 4,14,206-231
+  s_4e72fdb1eed21f::t_1a9c11ba7d494c 232-234
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/report.json
+  s_4e72fdb1eed21f::t_afee9e267a1db8 1-11
+agent/antigravity/native_events_test.go
+  s_4e72fdb1eed21f::t_afee9e267a1db8 319-325
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/origin/main.json
+  s_4e72fdb1eed21f::t_afee9e267a1db8 1-10
+agent/antigravity/core.go
+  s_4e72fdb1eed21f::t_afee9e267a1db8 201-203
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/remote-probe/raw/manifest.json
+  s_4e72fdb1eed21f::t_afee9e267a1db8 1-37
+agent/antigravity/session.go
+  s_4e72fdb1eed21f::t_afee9e267a1db8 44-45
+replay/drivers/pi/javascript/admission.mjs
+  s_4e72fdb1eed21f::t_afee9e267a1db8 21-25,73-76,111-119,278-280,291,303,328-329
+replay/drivers/antigravity/javascript/resume.test.mjs
+  s_4e72fdb1eed21f::t_afee9e267a1db8 1-117
+agent/antigravity/session_test.go
+  s_4e72fdb1eed21f::t_afee9e267a1db8 111-112,333-335,1603-1608,1641-1642
+replay/internal/corpus/material_plan.go
+  s_4e72fdb1eed21f::t_afee9e267a1db8 32
+replay/data/builtin/manifest.json
+  s_4e72fdb1eed21f::t_afee9e267a1db8 3,5,17,3994,3997-3998,4007,20769-20770,20772-20780,20782-20784,20786,20788,20801,20809-20810,20816,20821,20839-20843,20848,20885
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/official-origin.json
+  s_4e72fdb1eed21f::t_afee9e267a1db8 1-13
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/raw/transport.json
+  s_4e72fdb1eed21f::t_afee9e267a1db8 1-15
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/material.json
+  s_4e72fdb1eed21f::t_afee9e267a1db8 1-17
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/source-plan.json
+  s_4e72fdb1eed21f::t_afee9e267a1db8 1-56
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/plan.json
+  s_4e72fdb1eed21f::t_afee9e267a1db8 1-87
+replay/drivers/antigravity/javascript/cli.mjs
+  s_4e72fdb1eed21f::t_afee9e267a1db8 33-34,68-70,333-340
+replay/internal/corpus/pi_system_model.go
+  s_4e72fdb1eed21f::t_afee9e267a1db8 1-119
+agent/antigravity/background_test.go
+  s_4e72fdb1eed21f::t_afee9e267a1db8 30-31
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/manifest.json
+  s_4e72fdb1eed21f::t_afee9e267a1db8 1-54
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/raw/raw.jsonl
+  s_4e72fdb1eed21f::t_afee9e267a1db8 1-35
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/raw/manifest.json
+  s_4e72fdb1eed21f::t_afee9e267a1db8 1-35
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/remote-probe/raw/transport.json
+  s_4e72fdb1eed21f::t_afee9e267a1db8 1-15
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/origin/probe.json
+  s_4e72fdb1eed21f::t_afee9e267a1db8 1-10
+agent/antigravity/events.go
+  s_4e72fdb1eed21f::t_afee9e267a1db8 124-190,194,206,225-226,253-254,257-261,334-336
+agent/antigravity/execution_start_test.go
+  s_4e72fdb1eed21f::t_afee9e267a1db8 1-105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "7d99bdac4362c49fc0ca0cd315b4633b3b8d5987",
+  "prompts": {},
+  "sessions": {
+    "s_4e72fdb1eed21f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cd9-e068-7210-940f-ae4132a03c08",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_afee9e267a1db8": 8
+  }
+}

@@ -1,0 +1,48 @@
+tests/simulation/coverage.go
+  s_061dca1babe8bb::t_244b9c5a082664 22,39-43,161,163,221-224,227-229,232-233,235,332-344,473-474,537-538,545-548,558-559
+  s_061dca1babe8bb::t_5442d3ca86f31d 220
+tests/simulation/report.go
+  s_061dca1babe8bb::t_5442d3ca86f31d 91-92
+tests/simulation/coverage_waiver_test.go
+  s_061dca1babe8bb::t_35cc13394f6281 6,190
+  s_061dca1babe8bb::t_6daf0c03126872 8,305
+  s_061dca1babe8bb::t_1776ee642724fd 1-5,7,9-189,191-304,306-399
+internal/simulationreport/identity.go
+  s_061dca1babe8bb::t_244b9c5a082664 8
+tests/simulation/coverage_assertions.go
+  s_061dca1babe8bb::t_7c788b02221510 11-15
+  s_061dca1babe8bb::t_244b9c5a082664 16
+tests/simulation/docs/design.md
+  s_061dca1babe8bb::t_5a890530b8e971 162-196
+tests/simulation/README.md
+  s_061dca1babe8bb::t_5a890530b8e971 76-81,95-96,111-127
+  s_061dca1babe8bb::t_50f9304daf5f9f 128
+tests/simulation/coverage_waiver.go
+  s_061dca1babe8bb::t_4b8296c7480a5d 1-110
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "b44f3a8dc18dd27f0f28ba27f410795cd05b04ce",
+  "prompts": {},
+  "sessions": {
+    "s_061dca1babe8bb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cdb-42be-7811-9b8c-029666ee4261",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_1776ee642724fd": 11,
+    "t_244b9c5a082664": 11,
+    "t_35cc13394f6281": 11,
+    "t_4b8296c7480a5d": 11,
+    "t_5442d3ca86f31d": 11,
+    "t_5a890530b8e971": 11,
+    "t_6daf0c03126872": 11,
+    "t_7c788b02221510": 11
+  }
+}

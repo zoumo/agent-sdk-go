@@ -22,9 +22,9 @@ sources:
 
 四个 provider 各自提供有效的路径、支持状态、原因和原生连接。provider 的补充检查验证原生差异。缺少公开路径或证据时按实际状态记录。四个 provider 使用同一组业务断言。
 
-当前准入清单 `replay/data/behavior/admission-v2.json` 的内容版本为 2.0.0，四家各 11 项。清单逐项指定 provider、行为和变体。调整清单即可改变 Required 范围。独立的回归清单 `tests/simulation/commitments.json` 固定已承诺的 provider、行为、变体和断言 ID。承诺项移出准入后仍须通过同等验证。缺少绑定、删除断言、降级支持或缺证都会阻止发布。支持声明与当次验证结论分别记录。
+当前准入清单 `replay/data/behavior/admission-v2.json` 的内容版本为 2.0.0，四家各 12 项，共 48 项。清单逐项指定 provider、行为和变体。调整清单即可改变 Required 范围。独立的回归清单 `tests/simulation/commitments.json` 固定已承诺的 provider、行为、变体和断言 ID。承诺项移出准入后仍须通过同等验证。缺少绑定、删除断言、降级支持或缺证都会阻止发布。支持声明与当次验证结论分别记录。
 
-恢复须核对原生 ID、绝对工作目录与显式模型、推理强度。执行失败须有原生错误证据，中断单独验证。文本任务须观察到完整的 agent.message，允许只交付最终消息。user.message 暂列 Optional，须有原生回显。Steer 须在执行进度之后完整写入第二条输入。受控 MCP 的 stdio 与 Streamable HTTP 分别验证真实调用。工具生命周期按会话、原生 toolCallId 和工具身份关联调用及原生终态。业务成功、完整输入输出、耗时和退出码独立于生命周期验收。异常断连时保留缺失终态。
+恢复须核对原生 ID、绝对工作目录与显式模型、推理强度。`session.execution-failure`（065）须以独立主轮的原生错误和同一会话的失败终态证明。`session.interrupt-after-progress`（030）只验证进度和中断。文本任务须观察到完整的 agent.message，允许只交付最终消息。user.message 暂列 Optional，须有原生回显。Steer 须在执行进度之后完整写入第二条输入。受控 MCP 的 stdio 与 Streamable HTTP 分别验证真实调用。工具生命周期按会话、原生 toolCallId 和工具身份关联调用及原生终态。业务成功、完整输入输出、耗时和退出码独立于生命周期验收。异常断连时保留缺失终态。
 
 录制切片 027、031、045 各拆为两个独立行为，046 和 047 对应一个行为的两个必选传输变体。每个切片的通过结论必须来自对应的独立断言。一次完整执行可以提供多个结论，前提是每个行为仍可独立执行，且所有结论都关联到本次执行中各自的证据。
 

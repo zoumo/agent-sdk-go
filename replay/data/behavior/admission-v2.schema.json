@@ -51,6 +51,12 @@
       "items": {
         "$ref": "#/$defs/waiver"
       }
+    },
+    "waiverMaterials": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/waiverMaterial"
+      }
     }
   },
   "$defs": {
@@ -61,6 +67,10 @@
     "label": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
     },
     "behaviorRef": {
       "type": "object",
@@ -124,6 +134,100 @@
         "revokeWhen": {
           "type": "string",
           "minLength": 1
+        }
+      }
+    },
+    "waiverMaterial": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "case",
+        "variant",
+        "assertion",
+        "material"
+      ],
+      "properties": {
+        "provider": {
+          "$ref": "#/$defs/label"
+        },
+        "case": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*\\.[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+        },
+        "variant": {
+          "anyOf": [
+            {
+              "const": ""
+            },
+            {
+              "$ref": "#/$defs/label"
+            }
+          ]
+        },
+        "assertion": {
+          "$ref": "#/$defs/label"
+        },
+        "material": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "materialId",
+            "path",
+            "descriptorSHA256",
+            "planSHA256",
+            "manifestSHA256",
+            "recordingSHA256",
+            "verification",
+            "adoption",
+            "qualification"
+          ],
+          "properties": {
+            "materialId": {
+              "type": "string",
+              "pattern": "^SDK-CASE-[0-9]{3}$"
+            },
+            "path": {
+              "type": "string",
+              "minLength": 1
+            },
+            "descriptorSHA256": {
+              "$ref": "#/$defs/digest"
+            },
+            "planSHA256": {
+              "$ref": "#/$defs/digest"
+            },
+            "manifestSHA256": {
+              "$ref": "#/$defs/digest"
+            },
+            "recordingSHA256": {
+              "$ref": "#/$defs/digest"
+            },
+            "verification": {
+              "const": "passed"
+            },
+            "adoption": {
+              "const": "admitted"
+            },
+            "qualification": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "method",
+                "qualifiedAt"
+              ],
+              "properties": {
+                "method": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "qualifiedAt": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
         }
       }
     }

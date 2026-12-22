@@ -19,11 +19,12 @@ import (
 )
 
 type coverageView struct {
-	revision string
-	path     string
-	note     string
-	rows     map[catalog.AdmissionItem]coverageRow
-	waivers  map[catalog.AdmissionItem]catalog.AdmissionWaiver
+	revision        string
+	path            string
+	note            string
+	rows            map[catalog.AdmissionItem]coverageRow
+	waivers         map[catalog.AdmissionItem]catalog.AdmissionWaiver
+	waiverMaterials map[catalog.AdmissionItem]catalog.BehaviorMaterial
 }
 
 type coverageReport struct {
@@ -103,7 +104,8 @@ type coverageAssertion struct {
 func loadCoverage(snapshot *catalog.BehaviorSnapshot, options Options) (coverageView, error) {
 	view := coverageView{
 		revision: options.SDKRevision, note: "缺少 SDK 运行报告。",
-		waivers: make(map[catalog.AdmissionItem]catalog.AdmissionWaiver, len(snapshot.Admission.Waivers)),
+		waivers:         make(map[catalog.AdmissionItem]catalog.AdmissionWaiver, len(snapshot.Admission.Waivers)),
+		waiverMaterials: make(map[catalog.AdmissionItem]catalog.BehaviorMaterial, len(snapshot.Admission.Waivers)),
 	}
 	for _, waiver := range snapshot.Admission.Waivers {
 		key := catalog.AdmissionItem{
@@ -111,6 +113,9 @@ func loadCoverage(snapshot *catalog.BehaviorSnapshot, options Options) (coverage
 			BehaviorRef: catalog.BehaviorRef{Case: waiver.Case, Variant: waiver.Variant},
 		}
 		view.waivers[key] = waiver
+		if material, ok := catalog.AdmissionWaiverMaterial(snapshot, waiver); ok {
+			view.waiverMaterials[key] = material
+		}
 	}
 	if options.SDKRevision != "" && !version.ValidRevision(options.SDKRevision) {
 		return view, errors.New("--sdk-revision must be a full 40-character Git SHA")
@@ -244,7 +249,11 @@ func writeCoverage(out *strings.Builder, view coverageView, executions []executi
 			if candidate, ok := view.waivers[key]; ok {
 				waiver = &candidate
 			}
-			status, reason := row.result(run, tier, binding, waiver)
+			var pinned *catalog.BehaviorMaterial
+			if candidate, ok := view.waiverMaterials[key]; ok {
+				pinned = &candidate
+			}
+			status, reason := row.result(run, tier, binding, pinned, waiver)
 			if reason == "" && binding.Mode != "live-selected-path" {
 				reason = binding.Reason
 			}
@@ -254,12 +263,12 @@ func writeCoverage(out *strings.Builder, view coverageView, executions []executi
 	}
 }
 
-func (row coverageRow) result(run execution, tier string, binding catalog.BehaviorBinding, waiver *catalog.AdmissionWaiver) (string, string) {
+func (row coverageRow) result(run execution, tier string, binding catalog.BehaviorBinding, pinned *catalog.BehaviorMaterial, waiver *catalog.AdmissionWaiver) (string, string) {
 	if row.Provider == "" {
 		return "未验证", ""
 	}
 	if row.Status == "waived" {
-		return row.waivedResult(run, tier, binding, waiver)
+		return row.waivedResult(run, tier, binding, pinned, waiver)
 	}
 	if row.hasWaiverMarkers() {
 		return "未验证", "报告包含无当前策略授权的豁免"
@@ -296,7 +305,7 @@ func (row coverageRow) hasWaiverMarkers() bool {
 	return false
 }
 
-func (row coverageRow) waivedResult(run execution, tier string, binding catalog.BehaviorBinding, waiver *catalog.AdmissionWaiver) (string, string) {
+func (row coverageRow) waivedResult(run execution, tier string, binding catalog.BehaviorBinding, pinned *catalog.BehaviorMaterial, waiver *catalog.AdmissionWaiver) (string, string) {
 	if waiver == nil {
 		return "未验证", "报告包含无当前策略授权的豁免"
 	}
@@ -305,10 +314,13 @@ func (row coverageRow) waivedResult(run execution, tier string, binding catalog.
 		return "未验证", "报告行与当前豁免或原始执行事实不匹配"
 	}
 	if len(run.Checks) == 1 && binding.Mode == "planned" && binding.BaselineMaterial == nil {
+		if pinned != nil {
+			return "未验证", "整项豁免不得绑定材料"
+		}
 		return row.wholeExecutionWaivedResult(run, binding, waiver)
 	}
 	if len(run.Checks) > 1 && binding.Mode == "live-selected-path" {
-		return row.assertionWaivedResult(run, binding, waiver)
+		return row.assertionWaivedResult(run, binding, pinned, waiver)
 	}
 	return "未验证", "报告豁免范围与当前执行项不匹配"
 }
@@ -341,12 +353,12 @@ func (row coverageRow) wholeExecutionWaivedResult(run execution, binding catalog
 	return "已豁免", fmt.Sprintf("%s %s 已知问题；未产生当前 SDK 执行证据", waiver.Provider, waiver.AgentVersion)
 }
 
-func (row coverageRow) assertionWaivedResult(run execution, binding catalog.BehaviorBinding, waiver *catalog.AdmissionWaiver) (string, string) {
-	if binding.BaselineMaterial == nil || row.Binding != binding.Mode ||
+func (row coverageRow) assertionWaivedResult(run execution, binding catalog.BehaviorBinding, pinned *catalog.BehaviorMaterial, waiver *catalog.AdmissionWaiver) (string, string) {
+	if binding.BaselineMaterial == nil || pinned == nil || *binding.BaselineMaterial != *pinned || row.Binding != binding.Mode ||
 		!row.ReplayVerified || row.CoverageEligible || row.SimulationStatus != "passed" ||
 		row.MaterialStatus != "available" || row.Verification != "passed" || row.Adoption != "admitted" ||
 		row.Artifact == "" || len(row.RunIDs) == 0 || row.hasExecutionErrors() ||
-		!row.matchesMaterial(binding.BaselineMaterial) || row.Material.DescriptorSHA256 != binding.BaselineMaterial.DescriptorSHA256 {
+		!row.matchesMaterial(pinned) || row.Material.DescriptorSHA256 != pinned.DescriptorSHA256 {
 		return "未验证", "部分豁免缺少当前旧材料的真实严格回放或其他断言证据"
 	}
 	if !row.matchesPartialWaiverAssertions(run.Checks, *waiver) {

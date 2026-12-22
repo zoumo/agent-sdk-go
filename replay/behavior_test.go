@@ -124,7 +124,7 @@ func TestBehaviorCatalog(t *testing.T) {
 	assert.Equal(t, replay.BehaviorRef{Case: "session.resume-with-context"}, partial.BehaviorRef)
 	assert.Equal(t, "resume-effort", partial.Assertion)
 	assert.Equal(t, "1.6.1", partial.AgentVersion)
-	assert.Equal(t, "2.0.2", snapshot.Admission.Version)
+	assert.Equal(t, "2.0.3", snapshot.Admission.Version)
 
 	stdio := cases[legacy["SDK-CASE-046"][0]]
 	http := cases[legacy["SDK-CASE-047"][0]]

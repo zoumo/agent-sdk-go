@@ -253,7 +253,7 @@ func TestAdmissionWaiversAreSeparateAndStrict(t *testing.T) {
 }
 
 func TestAdmissionSchemaCoversCurrentManifest(t *testing.T) {
-	schemaRaw, err := fs.ReadFile(data.Behavior(), "admission.schema.json")
+	schemaRaw, err := fs.ReadFile(data.Behavior(), "admission-v2.schema.json")
 	require.NoError(t, err)
 	manifestRaw, err := fs.ReadFile(data.Behavior(), AdmissionFile)
 	require.NoError(t, err)

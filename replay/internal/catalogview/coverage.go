@@ -36,39 +36,47 @@ type coverageReport struct {
 	Cases []coverageRow                  `json:"cases"`
 }
 
+type coverageMaterial struct {
+	catalog.BehaviorMaterialIdentity
+	DescriptorSHA256 string   `json:"descriptorSHA256"`
+	Kind             string   `json:"kind"`
+	Action           string   `json:"action"`
+	Provider         string   `json:"provider"`
+	CaseID           string   `json:"caseId"`
+	Provenance       string   `json:"provenance"`
+	Connections      []string `json:"connections"`
+}
+
 type coverageRow struct {
 	catalog.BehaviorRef
-	Provider         string          `json:"provider"`
-	CaseID           string          `json:"caseId"`
-	Tier             string          `json:"tier"`
-	Committed        bool            `json:"committed"`
-	ReplayVerified   bool            `json:"replayVerified"`
-	Binding          string          `json:"binding"`
-	BindingReason    string          `json:"bindingReason"`
-	CoverageNote     string          `json:"coverageNote"`
-	Status           string          `json:"status"`
-	Verification     string          `json:"verification"`
-	Adoption         string          `json:"adoption"`
-	CoverageEligible bool            `json:"coverageEligible"`
-	Artifact         string          `json:"artifact"`
-	Output           string          `json:"output"`
-	RunIDs           []string        `json:"runIds"`
-	SessionIDs       []string        `json:"sessionIds"`
-	MissingReason    string          `json:"missingReason"`
-	Error            string          `json:"error"`
-	MaterialError    string          `json:"materialError"`
-	ProtocolError    string          `json:"protocolError"`
-	BridgeError      string          `json:"bridgeError"`
-	CleanupError     string          `json:"cleanupError"`
-	SimulationStatus string          `json:"simulationStatus"`
-	MaterialStatus   string          `json:"materialStatus"`
-	Source           json.RawMessage `json:"source"`
-	OfficialMaterial json.RawMessage `json:"officialMaterial"`
-	Material         struct {
-		catalog.BehaviorMaterialIdentity
-		DescriptorSHA256 string `json:"descriptorSHA256"`
-	} `json:"material"`
-	Assertions []coverageAssertion `json:"assertions"`
+	Provider         string              `json:"provider"`
+	CaseID           string              `json:"caseId"`
+	Tier             string              `json:"tier"`
+	Committed        bool                `json:"committed"`
+	ReplayVerified   bool                `json:"replayVerified"`
+	Binding          string              `json:"binding"`
+	BindingReason    string              `json:"bindingReason"`
+	CoverageNote     string              `json:"coverageNote"`
+	Status           string              `json:"status"`
+	Verification     string              `json:"verification"`
+	Adoption         string              `json:"adoption"`
+	CoverageEligible bool                `json:"coverageEligible"`
+	Artifact         string              `json:"artifact"`
+	Output           string              `json:"output"`
+	RunIDs           []string            `json:"runIds"`
+	SessionIDs       []string            `json:"sessionIds"`
+	MissingReason    string              `json:"missingReason"`
+	Error            string              `json:"error"`
+	MaterialError    string              `json:"materialError"`
+	ProtocolError    string              `json:"protocolError"`
+	BridgeError      string              `json:"bridgeError"`
+	CleanupError     string              `json:"cleanupError"`
+	SimulationStatus string              `json:"simulationStatus"`
+	MaterialStatus   string              `json:"materialStatus"`
+	Source           json.RawMessage     `json:"source"`
+	OfficialMaterial json.RawMessage     `json:"officialMaterial"`
+	Material         coverageMaterial    `json:"material"`
+	Assertions       []coverageAssertion `json:"assertions"`
 }
 
 type coverageAssertion struct {
@@ -244,8 +252,7 @@ func (row coverageRow) waivedResult(run execution, tier string, waiver *catalog.
 	}
 	if row.Artifact != "" || row.Output != "" || len(row.RunIDs) != 0 || len(row.SessionIDs) != 0 ||
 		row.Error != "" || row.MaterialError != "" || row.ProtocolError != "" || row.BridgeError != "" ||
-		row.CleanupError != "" || row.CoverageNote != "" || row.Material.DescriptorSHA256 != "" ||
-		row.Material.BehaviorMaterialIdentity != (catalog.BehaviorMaterialIdentity{}) ||
+		row.CleanupError != "" || row.CoverageNote != "" || !row.Material.empty() ||
 		!emptyCoverageJSON(row.Source) || !emptyCoverageJSON(row.OfficialMaterial) {
 		return "未验证", "豁免报告仍包含运行、材料、来源或错误证据"
 	}
@@ -263,6 +270,13 @@ func (row coverageRow) waivedResult(run execution, tier string, waiver *catalog.
 		return "未验证", "报告的豁免对象与当前策略不匹配"
 	}
 	return "已豁免", fmt.Sprintf("%s %s 已知问题；未产生当前 SDK 执行证据", waiver.Provider, waiver.AgentVersion)
+}
+
+func (material coverageMaterial) empty() bool {
+	return material.DescriptorSHA256 == "" && material.ID == "" && material.Kind == "" &&
+		material.Action == "" && material.Provider == "" && material.CaseID == "" && material.Provenance == "" &&
+		material.PlanSHA256 == "" && material.ManifestSHA256 == "" && material.RecordingSHA256 == "" &&
+		len(material.Connections) == 0
 }
 
 func emptyCoverageJSON(raw json.RawMessage) bool {

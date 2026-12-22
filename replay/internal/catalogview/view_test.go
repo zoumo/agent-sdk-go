@@ -160,6 +160,12 @@ func TestCatalogShowsVersionedAdmissionWaiver(t *testing.T) {
 		{"coverage note", func(row *coverageRow) { row.CoverageNote = "external recording" }},
 		{"official material", func(row *coverageRow) { row.OfficialMaterial = json.RawMessage(`{"id":"material"}`) }},
 		{"material identity", func(row *coverageRow) { row.Material.ID = "candidate" }},
+		{"material kind", func(row *coverageRow) { row.Material.Kind = "recording" }},
+		{"material action", func(row *coverageRow) { row.Material.Action = "candidate" }},
+		{"material provider", func(row *coverageRow) { row.Material.Provider = "antigravity" }},
+		{"material case", func(row *coverageRow) { row.Material.CaseID = "SDK-CASE-065" }},
+		{"material provenance", func(row *coverageRow) { row.Material.Provenance = "local" }},
+		{"material connection", func(row *coverageRow) { row.Material.Connections = []string{"main"} }},
 		{"verification passed", func(row *coverageRow) { row.Verification = "passed" }},
 		{"wrong waiver version", func(row *coverageRow) {
 			var waiver catalog.AdmissionWaiver

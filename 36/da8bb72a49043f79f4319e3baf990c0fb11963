@@ -1,0 +1,32 @@
+replay/internal/catalog/behavior.go
+  s_4e72fdb1eed21f::t_83662b0c79c363 435
+  s_4e72fdb1eed21f::t_a16690ef4e1042 106-118,124,149,190-192,399-402,428-431,433-434,436-463
+  s_4e72fdb1eed21f::t_20bad6344ce652 432
+  s_4e72fdb1eed21f::t_5d73d74e5c767d 464
+replay/data/behavior/admission-v2.json
+  s_4e72fdb1eed21f::t_a16690ef4e1042 3,54-64
+  s_4e72fdb1eed21f::t_45652290b1332b 65
+replay/behavior.go
+  s_4e72fdb1eed21f::t_a16690ef4e1042 38-42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "36da8bb72a49043f79f4319e3baf990c0fb11963",
+  "prompts": {},
+  "sessions": {
+    "s_4e72fdb1eed21f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cd9-e068-7210-940f-ae4132a03c08",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_20bad6344ce652": 9,
+    "t_83662b0c79c363": 9,
+    "t_a16690ef4e1042": 9
+  }
+}

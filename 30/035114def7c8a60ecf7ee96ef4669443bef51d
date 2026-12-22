@@ -1,0 +1,206 @@
+tests/simulation/README.md
+  s_3d3e13018eae0c::t_fe2555e6794333 79
+tests/replay/system/library/mock_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 26
+replay/docs/behavior-catalog.md
+  s_3d3e13018eae0c::t_fe2555e6794333 5-6,38,46,48,63-67,99,108-109,114,117,137,186,948,1414-1415,1417-1421,1484,1507
+replay/internal/integration/lifecycle/mock_transaction_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 126,195,251,309,366,389,416,437,471
+tests/replay/system/library/portability_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 21
+tests/replay/build/library_parity_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 36,41
+tests/replay/build/test_story_evidence.py
+  s_3d3e13018eae0c::t_fe2555e6794333 18-45,52-57,59,62,64
+replay/internal/builtin/generate.go
+  s_3d3e13018eae0c::t_fe2555e6794333 53,63,67,74,138
+replay/internal/catalog/behavior.go
+  s_3d3e13018eae0c::t_fe2555e6794333 18-22,65,90,125,199,218,221,223,226,238,240,244,273,275,280,448-449,452,455,457,489-499
+tests/replay/componentintegration/library/mock_inprocess_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 26,54,89,154,183,261,339,351,368,383,398,425,500,516,536,555,572,620,673,718,754
+replay/internal/corpus/conformance/verify_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 146,398,458,464,468,495,500,558,591,593
+replay/internal/catalog/behavior_selection_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 20,31-32,36,38,42,44-45,49,51,67,72-76,82,90,94,97
+replay/internal/catalog/behavior_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 89,93,116,137
+tests/replay/e2e/admission/legacy_admission_contract_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 80,106,120
+tests/replay/e2e/lifecycle/lifecycle_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 165,190,231,237,281,284,374
+replay/internal/builtin/builtin_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 18,21-30
+docs/agent-support.md
+  s_3d3e13018eae0c::t_fe2555e6794333 32
+replay/examples/execution-report/main_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 19
+replay/internal/catalogview/view_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 79,126
+replay/internal/record/prepare_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 51
+tests/replay/e2e/lifecycle/package_lifecycle_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 18
+tests/replay/e2e/official/official_verify_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 20,143,152,178,192,216,224,248,284,357,393,399,417
+replay/internal/corpus/corpus.go
+  s_3d3e13018eae0c::t_fe2555e6794333 26,250,259,267
+replay/catalog.go
+  s_3d3e13018eae0c::t_fe2555e6794333 5
+tests/replay/componentintegration/library/startmock_join_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 19,122,284,357,375
+replay/internal/official/verify.go
+  s_3d3e13018eae0c::t_fe2555e6794333 22-26,37-38,40
+replay/internal/corpus/run.go
+  s_3d3e13018eae0c::t_fe2555e6794333 27-28,30
+replay/README.md
+  s_3d3e13018eae0c::t_fe2555e6794333 9,53,68,77,79
+tests/replay/e2e/lifecycle/prepare_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 84,177-181,206,228
+tests/replay/e2e/record/record_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 177,503,552-553
+replay/internal/catalog/behavior_plan.go
+  s_3d3e13018eae0c::t_fe2555e6794333 26-27,33,116,119
+tests/replay/e2e/admission/self_seeded_children_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 72,90
+tests/replay/e2e/cli/command_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 122,176,203
+replay/docs/using-mock.md
+  s_3d3e13018eae0c::t_fe2555e6794333 28
+tests/replay/e2e/mock/fixture_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 215
+replay/internal/lifecycle/prepare_publication_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 24,85,133,140
+tests/replay/release/testdata/consumer/main.go
+  s_3d3e13018eae0c::t_fe2555e6794333 32
+replay/internal/lifecycle/behavior.go
+  s_3d3e13018eae0c::t_fe2555e6794333 34
+replay/data/builtin/manifest.json
+  s_3d3e13018eae0c::t_fe2555e6794333 15,4252-4253,4358-4359,4470-4471,4585-4586,4701-4702,4803-4804,4907-4908,5011-5012,5116-5117,5221-5222,5327-5328,5432-5433,5536-5537,5649-5650,5765-5766,5881-5882,5984-5985,6090-6091,6196-6197,6300-6301,6407-6408,6509-6510,6609-6610,6717-6718,6826-6827,6937-6938,7046-7047,7155-7156,7262-7263,7369-7370,7486-7487,7601-7602,7716-7717,7834-7835,7950-7951,8066-8067,8183-8184,8301-8302,8422-8423,8542-8543,8662-8663,8782-8783,8902-8903,9021-9022,9147-9148,9270-9271,9396-9397,9526-9527,9664-9665,9797-9798,9939-9940,10055-10056,10176-10177,10295-10296,10412-10413,10530-10531,10652-10653,10773-10774,10915-10916,11028-11029,11142-11143,11268-11269,11420-11421,11601-11602,11726-11727,11844-11845,11962-11963,12081-12082,12213-12214,12344-12345,12475-12476,12596-12597,12716-12717,12825-12826,12933-12934,13041-13042,13150-13151,13258-13259,13367-13368,13482-13483,13597-13598,13710-13711,13828-13829,13946-13947,14061-14062,14180-14181,14324-14325,14467-14468,14609-14610,14752-14753,14881-14882,14989-14990,15104-15105,15217-15218,15326-15327,15438-15439,15550-15551,15679-15680,15785-15786,15907-15908,16022-16023,16140-16141,16278-16279,16441-16442,16559-16560,16669-16670,16779-16780,16885-16886,17001-17002,17125-17126,17236-17237,17356-17357,17472-17473,17595-17596,17719-17720,17842-17843,17953-17954,18066-18067,18178-18179,18295-18296,18415-18416,18547-18548,18679-18680,18810-18811,18941-18942,19079-19080,19214-19215,19326-19327,19443-19444,19558-19559,19671-19672,19789-19790,19898-19899,20013-20014,20124-20125,20237-20238,20367-20368,20497-20498,20624-20625,20750-20751,20878-20879,21017-21018
+replay/drivers/README.md
+  s_3d3e13018eae0c::t_fe2555e6794333 101,142,168,191,225-226,232
+replay/internal/lifecycle/descriptor.go
+  s_3d3e13018eae0c::t_fe2555e6794333 460-462
+replay/internal/command/command.go
+  s_3d3e13018eae0c::t_fe2555e6794333 107,134,157,249
+internal/testsupport/replaytest/conformance/support.go
+  s_3d3e13018eae0c::t_fe2555e6794333 468,489-491
+replay/internal/lifecycle/source.go
+  s_3d3e13018eae0c::t_fe2555e6794333 69,75,100,107-108,110,127
+replay/internal/integration/lifecycle/builtin_material_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 18,20-22,42
+replay/internal/corpus/conformance/binary_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 29
+replay/internal/integration/lifecycle/prepare_contracts_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 31,52
+tests/replay/e2e/official/official_package_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 24,57,157,213
+tests/replay/release/check_installed.py
+  s_3d3e13018eae0c::t_fe2555e6794333 57,59,62-63,80-81,83
+scripts/replay/check-story-evidence.py
+  s_3d3e13018eae0c::t_fe2555e6794333 64-67,69-75,77,86,90,96,105,107,109,130
+tests/replay/e2e/lifecycle/export_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 87,125,188,199,235
+tests/replay/e2e/official/official_record_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 28,113,115
+replay/internal/lifecycle/official_settlement_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 119
+harness/acceptance/validation-cases.md
+  s_3d3e13018eae0c::t_fe2555e6794333 25
+replay/internal/integration/lifecycle/mock_report_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 33
+tests/replay/componentintegration/library/portability_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 16
+tests/replay/e2e/admission/legacy_seed_contract_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 90
+tests/replay/e2e/official/antigravity_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 21,86-87,99
+replay/internal/corpus/corpus_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 33-35,238-240,242,244
+tests/replay/build/library_process_report_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 23,68,162
+tests/replay/e2e/admission/final_contract_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 122,143,174,191,194,202
+tests/replay/e2e/lifecycle/pi_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 23
+tests/simulation/docs/design.md
+  s_3d3e13018eae0c::t_fe2555e6794333 156
+replay/data/behavior/catalog.json
+  s_3d3e13018eae0c::t_fe2555e6794333 159,214,255,278,314,911,949,1062,1093,1158,1368,1390,1421,1453,1476,1514,1537,1575,1598,1634,1674,1706,1736,1770,1797,1834,1871,1908,1944,1976,1999,2022,2053,2080,2110,2142,2185,2222,2260,2297
+tests/replay/e2e/mock/builtin_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 20-21,23-26,35,67,80,88
+scripts/replay/check-consumer.sh
+  s_3d3e13018eae0c::t_fe2555e6794333 47
+replay/internal/catalog/behavior_selection.go
+  s_3d3e13018eae0c::t_fe2555e6794333 53,59,64,109
+replay/docs/development.md
+  s_3d3e13018eae0c::t_fe2555e6794333 87
+replay/library.go
+  s_3d3e13018eae0c::t_fe2555e6794333 101-104
+scripts/replay/distribution.md
+  s_3d3e13018eae0c::t_fe2555e6794333 9
+replay/internal/corpus/conformance/fixture_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 28-30
+replay/internal/catalog/behavior_claude_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 42-43,52,74
+replay/internal/official/verify_admission.go
+  s_3d3e13018eae0c::t_fe2555e6794333 64
+tests/replay/e2e/record/agent_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 32,36
+replay/behavior_selection_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 26,30-35,42-43,77
+replay/internal/application/application_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 69
+tests/replay/e2e/record/capture_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 19,129,156
+replay/data/behavior/admission-v2.json
+  s_3d3e13018eae0c::t_fe2555e6794333 1-52
+tests/replay/system/library/simple_mock_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 21
+tests/replay/e2e/mock/runtime_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 19
+tests/replay/build/builtin_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 78
+tests/replay/system/library/prepare_export_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 23
+replay/internal/catalogview/view.go
+  s_3d3e13018eae0c::t_fe2555e6794333 112-113
+replay/behavior.go
+  s_3d3e13018eae0c::t_fe2555e6794333 55
+harness/modules/replay/design.md
+  s_3d3e13018eae0c::t_fe2555e6794333 27
+replay/data/behavior/admission-v1.1.json
+  s_3d3e13018eae0c::t_fe2555e6794333 3,20-31,35-40,44-46,56-58,65-67,77-98
+tests/replay/componentintegration/library/execution_report_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 438,493,524
+replay/behavior_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 51,54-56,63,83
+replay/internal/integration/lifecycle/record_transaction_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 79,94
+replay/internal/catalog/behavior_antigravity_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 33
+tests/replay/componentintegration/library/library_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 23,37,48,64,110,145,187,270,276,289,296
+tests/replay/e2e/admission/verify_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 17,57,94,152,159
+tests/replay/e2e/mock/prepared_mock_test.go
+  s_3d3e13018eae0c::t_fe2555e6794333 92,95,139,156,395,400,418,504
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "30035114def7c8a60ecf7ee96ef4669443bef51d",
+  "prompts": {},
+  "sessions": {
+    "s_3d3e13018eae0c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cd8-1723-7ea3-9e25-6b00dee3adfa",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_fe2555e6794333": 11
+  }
+}

@@ -458,7 +458,7 @@ func TestDecodeContextSummary(t *testing.T) {
 		decodeContextSummary(json.RawMessage(`{"totalTokens":0,"maxTokens":null,"percentage":12,"model":null}`), at))
 }
 
-func TestUsageSuccessfulResultReportsAttachmentTotals(t *testing.T) {
+func TestSuccessfulResultReportsAttachmentTotals(t *testing.T) {
 	session := &session{id: "native-session"}
 	events := convertUsageResult(t, session, `{"type":"result","subtype":"success","modelUsage":{"synthetic-model":
 		{"inputTokens":2145,"outputTokens":906,"cacheReadInputTokens":1536,"cacheCreationInputTokens":0,"costUSD":0.25}}}`)

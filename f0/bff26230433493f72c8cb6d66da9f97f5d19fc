@@ -1,0 +1,76 @@
+replay/internal/mock/inprocess.go
+  s_3d3e13018eae0c::t_d252db252ea653 110,148-149,157-177
+replay/internal/official/behavior_claude.go
+  s_3d3e13018eae0c::t_d252db252ea653 4,133,142,147
+client/claude/tests/simulation/admission_resume.go
+  s_3d3e13018eae0c::t_d252db252ea653 212-218
+replay/data/builtin/manifest.json
+  s_3d3e13018eae0c::t_d252db252ea653 3,5,17,2119-2121,2123-2128,2130-2133,2136,12749-12860
+  s_3d3e13018eae0c::t_6c30c94076d544 12861-12862
+replay/data/claude/SDK-US-007/SDK-CASE-065/114ee039af365532250bfdd1/raw/manifest.json
+  s_3d3e13018eae0c::t_21c715e7efc591 1-46
+replay/drivers/claude/typescript/src/admission.ts
+  s_3d3e13018eae0c::t_d252db252ea653 6-7,11,19,36,39-40,50-52,65-150
+  s_3d3e13018eae0c::t_84dae5bc65b828 151
+replay/internal/protocol/replay/claude_resume_test.go
+  s_3d3e13018eae0c::t_d252db252ea653 91-125
+replay/data/claude/SDK-US-007/SDK-CASE-065/114ee039af365532250bfdd1/plan.json
+  s_3d3e13018eae0c::t_21c715e7efc591 1-82
+replay/data/claude/SDK-US-007/SDK-CASE-065/114ee039af365532250bfdd1/origin/main.json
+  s_3d3e13018eae0c::t_21c715e7efc591 1-10
+replay/internal/record/prepare.go
+  s_3d3e13018eae0c::t_d252db252ea653 57
+client/claude/tests/simulation/execution_failure.go
+  s_3d3e13018eae0c::t_d252db252ea653 45-47,55,74-79,85-95,109-116,151-154,178,190,195-203,216-218
+replay/data/claude/SDK-US-007/SDK-CASE-065/114ee039af365532250bfdd1/raw/raw.jsonl
+  s_3d3e13018eae0c::t_21c715e7efc591 1-67
+replay/internal/native/environment.go
+  s_3d3e13018eae0c::t_d252db252ea653 158,468-476
+  s_3d3e13018eae0c::t_eabb2f5ac7ecc2 477
+replay/internal/native/prepare_claude.go
+  s_3d3e13018eae0c::t_d252db252ea653 25-27
+replay/data/index.json
+  s_3d3e13018eae0c::t_d252db252ea653 3849-3850,3852-3857,3859-3862,3865
+replay/data/claude/SDK-US-007/SDK-CASE-065/114ee039af365532250bfdd1/source-plan.json
+  s_3d3e13018eae0c::t_21c715e7efc591 1-50
+replay/drivers/claude/typescript/src/history-session.ts
+  s_3d3e13018eae0c::t_d252db252ea653 20,69,75-78,80,84-86,95-99,104-106,110,117,129-133
+replay/data/claude/SDK-US-007/SDK-CASE-065/114ee039af365532250bfdd1/official-origin.json
+  s_3d3e13018eae0c::t_21c715e7efc591 1-12
+replay/internal/protocol/replay/claude_resume.go
+  s_3d3e13018eae0c::t_d252db252ea653 18,35,55-66,132-141,199-220
+  s_3d3e13018eae0c::t_39d945f05a25a3 221
+replay/data/claude/SDK-US-007/SDK-CASE-065/114ee039af365532250bfdd1/manifest.json
+  s_3d3e13018eae0c::t_21c715e7efc591 1-59
+replay/internal/official/record.go
+  s_3d3e13018eae0c::t_d252db252ea653 132
+replay/data/claude/SDK-US-007/SDK-CASE-065/114ee039af365532250bfdd1/raw/transport.json
+  s_3d3e13018eae0c::t_21c715e7efc591 1-16
+replay/data/claude/SDK-US-007/SDK-CASE-065/114ee039af365532250bfdd1/material.json
+  s_3d3e13018eae0c::t_21c715e7efc591 1-16
+replay/data/claude/SDK-US-007/SDK-CASE-065/114ee039af365532250bfdd1/raw/stderr.raw
+  s_3d3e13018eae0c::t_21c715e7efc591 1
+replay/data/claude/SDK-US-007/SDK-CASE-065/114ee039af365532250bfdd1/report.json
+  s_3d3e13018eae0c::t_21c715e7efc591 1-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "f0bff26230433493f72c8cb6d66da9f97f5d19fc",
+  "prompts": {},
+  "sessions": {
+    "s_3d3e13018eae0c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cd8-1723-7ea3-9e25-6b00dee3adfa",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_0dc81860011730": 19,
+    "t_21c715e7efc591": 19,
+    "t_d252db252ea653": 20
+  }
+}

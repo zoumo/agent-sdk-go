@@ -709,6 +709,22 @@ func TestMaterialBackedWaiverRejectsIncompleteOrMismatchedExecution(t *testing.T
 	}
 }
 
+func TestMaterialBackedWaiverReloadsCurrentCatalog(t *testing.T) {
+	fixture := newExecutedWaiverFixture(t)
+	changed := *fixture.slot.Binding.BaselineMaterial
+	changed.RecordingSHA256 = strings.Repeat("0", 64)
+	fixture.slot.Binding.BaselineMaterial = &changed
+	fixture.proof.RecordingSHA256 = changed.RecordingSHA256
+	fixture.summary.Runs[0].Material.RecordingSHA256 = changed.RecordingSHA256
+	fixture.summary.Runs[0].Behavior.Material.RecordingSHA256 = changed.RecordingSHA256
+
+	require.False(t, validAdmissionWaiverForSelection(*fixture.slot.Waiver, fixture.slot.BehaviorSelection))
+	row := fixture.qualify(t, fixture.proof)
+	require.NotEqual(t, "waived", row.Status)
+	require.NotEqual(t, "passed", row.Status)
+	require.False(t, row.CoverageEligible)
+}
+
 func TestMaterialBackedWaiverRejectsWrongPolicyAndProof(t *testing.T) {
 	for _, tc := range []struct {
 		name   string

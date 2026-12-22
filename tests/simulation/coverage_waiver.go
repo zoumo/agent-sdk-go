@@ -3,6 +3,7 @@ package simulate
 import (
 	"encoding/hex"
 	"fmt"
+	"reflect"
 	"strings"
 
 	"github.com/zoumo/agent-sdk-go/replay"
@@ -38,7 +39,7 @@ func validAdmissionWaiverForSelection(waiver replay.BehaviorAdmissionWaiver, sel
 	case "planned":
 		return waiverUsesPlannedExecution(selection)
 	case "live-selected-path":
-		return waiverUsesMaterialExecution(selection)
+		return waiverUsesMaterialExecution(selection) && matchesCurrentCatalogWaiver(waiver, selection)
 	default:
 		return false
 	}
@@ -51,6 +52,25 @@ func waiverUsesPlannedExecution(selection replay.BehaviorSelection) bool {
 func waiverUsesMaterialExecution(selection replay.BehaviorSelection) bool {
 	return len(selection.Assertions) > 1 && selection.Binding.Mode == "live-selected-path" &&
 		validOfficialMaterial(selection.Binding.BaselineMaterial, selection.Provider, selection.Binding.MaterialID)
+}
+
+// A report can carry an internally consistent policy copied from an earlier
+// catalog read. Re-read the live catalog so a waiver never expands from a
+// synchronously rewritten material or waiver. The catalog remains the only
+// owner of the pinned evidence identity and reports replacement errors there.
+func matchesCurrentCatalogWaiver(waiver replay.BehaviorAdmissionWaiver, selection replay.BehaviorSelection) bool {
+	snapshot, err := replay.BehaviorCatalog()
+	if err != nil {
+		return false
+	}
+	for _, current := range snapshot.Admission.Waivers {
+		if current != waiver {
+			continue
+		}
+		selected, err := snapshot.Resolve(selection.Provider, selection.Case, selection.Variant)
+		return err == nil && reflect.DeepEqual(selection, selected)
+	}
+	return false
 }
 
 func validOfficialMaterial(material *replay.BehaviorMaterial, provider, materialID string) bool {

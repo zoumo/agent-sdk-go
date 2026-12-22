@@ -145,10 +145,6 @@ func (s *session) foregroundStateLocked() agent.SessionState {
 	return s.state
 }
 
-func (*session) CancelBackground(context.Context, *agent.BackgroundCancel) error {
-	return sessionstatus.UnsupportedCancel()
-}
-
 func (s *session) Close(ctx context.Context) error {
 	ctx, observation := s.core.telemetry.Begin(ctx, telemetry.Close)
 	reused, err := s.stream.Close(ctx)

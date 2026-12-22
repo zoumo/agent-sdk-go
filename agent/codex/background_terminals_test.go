@@ -78,9 +78,7 @@ func testBackgroundTerminalSnapshotAndNativeStop(t *testing.T, a, b, lateData st
 		require.Equal(t, "native-a", snapshot.Background[0].TerminalID)
 		require.Nil(t, snapshot.Background[0].Cancel)
 		require.Nil(t, snapshot.Background[1].Cancel)
-		stale, err := agent.NewBackgroundCancel([]byte(`{"threadId":"1","processId":"native-a","itemId":"cmd-a"}`))
-		require.NoError(t, err)
-		require.Equal(t, agent.ErrorUnsupported, agent.CodeOf(opened.CancelBackground(ctx, stale)))
+		require.NotImplements(t, (*agent.BackgroundCanceler)(nil), opened)
 		require.Empty(t, peer.terminals)
 
 		native := opened.(*session).native
@@ -126,7 +124,7 @@ func testBackgroundTerminalSnapshotAndNativeStop(t *testing.T, a, b, lateData st
 		require.Len(t, opened.Status().Background, 1)
 		require.Equal(t, "native-b", opened.Status().Background[0].TerminalID)
 		reply(request(list), `"result":{"data":[`+b+`]}`)
-		require.Equal(t, agent.ErrorUnsupported, agent.CodeOf(opened.CancelBackground(ctx, stale)))
+		require.NotImplements(t, (*agent.BackgroundCanceler)(nil), opened)
 
 		peer.notifyLifecycle(t, endT3)
 		reply(request(list), `"result":{"data":[]}`)
@@ -256,9 +254,7 @@ func TestBackgroundTerminalResumeRefreshesWithoutRestoringAuthority(t *testing.T
 		synctest.Wait()
 		require.Len(t, session.Status().Background, 1)
 		require.Nil(t, session.Status().Background[0].Cancel)
-		stale, err := agent.NewBackgroundCancel([]byte(`{"threadId":"stored","processId":"current","itemId":"cmd","_sdkCapability":"previous-attachment"}`))
-		require.NoError(t, err)
-		require.Equal(t, agent.ErrorUnsupported, agent.CodeOf(session.CancelBackground(ctx, stale)))
+		require.NotImplements(t, (*agent.BackgroundCanceler)(nil), session)
 		require.Empty(t, peer.terminals)
 	})
 }

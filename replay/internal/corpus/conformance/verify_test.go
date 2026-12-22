@@ -18,8 +18,8 @@ import (
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/replaytest"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/replaytest/builtintest"
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/replaytest/fixturetest"
 	"github.com/zoumo/agent-sdk-go/replay/internal/corpus"
-	"github.com/zoumo/agent-sdk-go/tests/replay/e2e/fixturetest"
 )
 
 func TestVerifyOfficialOnlySelection(t *testing.T) {

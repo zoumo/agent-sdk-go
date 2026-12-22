@@ -76,8 +76,8 @@ def validate_driver(driver):
     if (info['Path'] != 'github.com/zoumo/agent-sdk-go/internal/testsupport/pressure'
             or info['GoVersion'] != version or settings.get('GOOS') != system
             or settings.get('GOARCH') != arch or settings.get('vcs.revision') != revision
-            or settings.get('-race') == 'true'):
-        raise ValueError(f'{driver} must be a normal pressure build for {revision} ({version} {system}/{arch})')
+            or settings.get('vcs.modified') != 'false' or settings.get('-race') == 'true'):
+        raise ValueError(f'{driver} must be a clean normal pressure build for {revision} ({version} {system}/{arch})')
 
 
 def main():
@@ -87,7 +87,7 @@ def main():
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument('--scenario', choices=list(baselines['codex']))
     selection.add_argument('--group', choices=GROUPS)
-    parser.add_argument('--driver', type=Path, help='Reuse a pressure executable built from HEAD')
+    parser.add_argument('--driver', type=Path, help='Reuse a pressure executable built from a clean HEAD')
     parser.add_argument('--candidate-output', type=int,
                         help='Override the low-input output rate for a candidate measurement')
     parser.add_argument('--ci-2c4g', action='store_true',

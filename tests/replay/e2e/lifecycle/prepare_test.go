@@ -8,8 +8,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/replaytest/conformance"
 	"github.com/zoumo/agent-sdk-go/replay"
-	"github.com/zoumo/agent-sdk-go/tests/replay/e2e/internal/conformance"
 )
 
 func TestSelfContainedRecordingPrepare(t *testing.T) {

@@ -12,7 +12,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/replaytest"
-	"github.com/zoumo/agent-sdk-go/tests/replay/e2e/internal/conformance"
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/replaytest/conformance"
 )
 
 // Explicit synthetic legacy inputs preserve rollout names and Claude's sidecar

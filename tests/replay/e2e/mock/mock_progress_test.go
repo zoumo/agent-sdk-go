@@ -15,7 +15,7 @@ import (
 	"golang.org/x/sys/unix"
 
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/replaytest"
-	"github.com/zoumo/agent-sdk-go/tests/replay/e2e/internal/conformance"
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/replaytest/conformance"
 )
 
 func TestMockProgressEntryPoints(t *testing.T) {

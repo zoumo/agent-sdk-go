@@ -8,11 +8,12 @@ import (
 )
 
 type coverageAssertion struct {
-	ID           string                 `json:"id"`
-	Expected     string                 `json:"expected"`
-	Status       string                 `json:"status"`
-	Reason       string                 `json:"reason,omitempty"`
-	Observations []assertionObservation `json:"observations,omitempty"`
+	ID           string                          `json:"id"`
+	Expected     string                          `json:"expected"`
+	Status       string                          `json:"status"`
+	Reason       string                          `json:"reason,omitempty"`
+	Observations []assertionObservation          `json:"observations,omitempty"`
+	Waiver       *replay.BehaviorAdmissionWaiver `json:"waiver,omitempty"`
 }
 
 func requiredCoverageAssertions(slot coverageSlot) []coverageAssertion {

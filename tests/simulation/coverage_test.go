@@ -324,7 +324,8 @@ func TestGatePreparedSessionsAreConcurrentAndAlwaysCleaned(t *testing.T) {
 	}
 	require.Equal(t, len(catalog.Admission.Items), report.Matrix.AdmissionSlots)
 	require.Len(t, report.Cases, report.Matrix.Slots)
-	require.Len(t, report.Admission.Blockers, report.Matrix.AdmissionAssertions-report.Admission.AssertionsPassed)
+	require.Equal(t, report.Matrix.AdmissionAssertions,
+		report.Admission.AssertionsPassed+report.Admission.AssertionsWaived+len(report.Admission.Blockers))
 	blockers := map[[4]string]bool{}
 	for _, blocker := range report.Admission.Blockers {
 		key := [4]string{blocker.Provider, blocker.Case, blocker.Variant, blocker.Assertion}

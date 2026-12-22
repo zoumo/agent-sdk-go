@@ -28,16 +28,6 @@ func antigravityOfficialLoginEnvironment(values map[string]string) map[string]st
 	return filtered
 }
 
-func verifyAntigravityAuthentication(plan tool.Object, receiptRoot string) error {
-	if err := corpus.ValidateAntigravityAuthMode(plan); err != nil {
-		return err
-	}
-	if !corpus.AntigravityOfficialLogin(plan) {
-		return nil
-	}
-	return corpus.ValidateAntigravityAuthentication(receiptRoot, plan)
-}
-
 // prepareAntigravityAuthentication runs only before an official capture. The
 // login is an interactive native CLI process outside the captured protocol.
 func prepareAntigravityAuthentication(ctx context.Context, plan tool.Object, execution lifecycle.Execution, receiptRoot, connection string, allowLogin bool, openTerminal antigravityTerminalOpener) error {
@@ -47,8 +37,20 @@ func prepareAntigravityAuthentication(ctx context.Context, plan tool.Object, exe
 	if !corpus.AntigravityOfficialLogin(plan) {
 		return nil
 	}
+	cli := tool.Str(plan["cli"])
+	environment := antigravityOfficialLoginEnvironment(execution.RuntimeEnv)
 	if _, err := os.Stat(filepath.Join(receiptRoot, corpus.AntigravityAuthenticationFile)); err == nil {
-		return corpus.ValidateAntigravityAuthentication(receiptRoot, plan)
+		if err := corpus.ValidateAntigravityAuthentication(receiptRoot, plan); err != nil {
+			return err
+		}
+		confirmed, err := antigravityLoginStatus(ctx, cli, environment, execution.Workspace)
+		if err != nil {
+			return err
+		}
+		if confirmed != 0 {
+			return errors.New("official-login became unavailable after its prepared authentication")
+		}
+		return nil
 	} else if !os.IsNotExist(err) {
 		return err
 	}
@@ -56,8 +58,6 @@ func prepareAntigravityAuthentication(ctx context.Context, plan tool.Object, exe
 		return errors.New("official-login capture requires its prepared main authentication receipt")
 	}
 
-	cli := tool.Str(plan["cli"])
-	environment := antigravityOfficialLoginEnvironment(execution.RuntimeEnv)
 	initial, err := antigravityLoginStatus(ctx, cli, environment, execution.Workspace)
 	if err != nil {
 		return err

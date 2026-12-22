@@ -113,6 +113,16 @@ func TestAntigravityOfficialLoginUsesExistingAuthentication(t *testing.T) {
 	require.NotContains(t, string(receipt), "loginProcess")
 }
 
+func TestAntigravityOfficialLoginPeerVerifiesCurrentStatusWithoutLoggingIn(t *testing.T) {
+	plan, execution, root := antigravityAuthFixture(t)
+	require.NoError(t, os.WriteFile(filepath.Join(root, "home", "authenticated"), nil, 0o600))
+	capture := filepath.Join(root, "capture")
+	require.NoError(t, prepareAntigravityAuthentication(context.Background(), plan, execution, capture, "main", true, nil))
+	execution.RuntimeEnv["TEST_STATUS_BROKEN"] = "1"
+	err := prepareAntigravityAuthentication(context.Background(), plan, execution, capture, "probe", false, nil)
+	require.ErrorContains(t, err, "unsupported exit code")
+}
+
 func TestAntigravityOfficialLoginRunsNativeLoginOutsideCapture(t *testing.T) {
 	plan, execution, root := antigravityAuthFixture(t)
 	terminal := &fixtureTerminal{}
@@ -197,12 +207,16 @@ func TestAntigravityOfficialLoginRequiresTerminalProgressAndReuse(t *testing.T) 
 	}
 }
 
-func TestAntigravityOfficialLoginIsNotRepeatedForProbe(t *testing.T) {
-	plan, execution, root := antigravityAuthFixture(t)
-	err := prepareAntigravityAuthentication(context.Background(), plan, execution, filepath.Join(root, "capture"), "probe", false, nil)
-	require.ErrorContains(t, err, "requires its prepared main authentication receipt")
-	_, statErr := os.Stat(filepath.Join(root, "capture", corpus.AntigravityAuthenticationFile))
-	require.ErrorIs(t, statErr, os.ErrNotExist)
+func TestAntigravityOfficialLoginRequiresPreparedReceiptForEveryPeer(t *testing.T) {
+	for _, connection := range []string{"main", "probe"} {
+		t.Run(connection, func(t *testing.T) {
+			plan, execution, root := antigravityAuthFixture(t)
+			err := prepareAntigravityAuthentication(context.Background(), plan, execution, filepath.Join(root, "capture"), connection, false, nil)
+			require.ErrorContains(t, err, "requires its prepared main authentication receipt")
+			_, statErr := os.Stat(filepath.Join(root, "capture", corpus.AntigravityAuthenticationFile))
+			require.ErrorIs(t, statErr, os.ErrNotExist)
+		})
+	}
 }
 
 func TestAntigravityOfficialLoginEnvironmentPreservesIsolationWithoutModelRouting(t *testing.T) {

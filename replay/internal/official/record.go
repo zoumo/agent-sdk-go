@@ -17,6 +17,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/replay/internal/native"
 	"github.com/zoumo/agent-sdk-go/replay/internal/protocol"
 	"github.com/zoumo/agent-sdk-go/replay/internal/protocol/capture"
+	"github.com/zoumo/agent-sdk-go/replay/internal/record"
 )
 
 type RecordOptions struct {
@@ -185,6 +186,26 @@ func Record(ctx context.Context, o RecordOptions) (runErr error) {
 	launchEnv, err := activity.AuthorizeRecord(driverHash, ids)
 	if err != nil {
 		return err
+	}
+	if corpus.AntigravityOfficialLogin(plan) {
+		if err := activity.TrackProcess("driver", "not-started", 0); err != nil {
+			return err
+		}
+		origin, err := activity.RecordOrigin()
+		if err != nil {
+			return err
+		}
+		if err := record.PrepareOfficial(ctx, record.Prepared{
+			FixtureDir: activity.FixtureDir,
+			Connection: "main",
+			Args:       []string{"--fixture-dir", activity.FixtureDir, "--cmd", o.Command, "--"},
+			NativeArgs: o.NativeArgs,
+			Command:    o.Command,
+			Target:     "local",
+			Timeout:    o.Timeout,
+		}, origin); err != nil {
+			return err
+		}
 	}
 	peers := make(map[string]tool.Command, len(ids))
 	for _, id := range ids {

@@ -23,7 +23,7 @@ type prepareOncePolicy struct {
 
 func (p *prepareOncePolicy) Prepare(ctx context.Context, run lifecycle.RecordContext, trackProbe lifecycle.RecordProbeTracker) (tool.Object, error) {
 	p.prepares++
-	return prepareOfficialCapture(ctx, run, p.command, []string{"app-server"}, nil, trackProbe)
+	return prepareOfficialCapture(ctx, run, p.command, []string{"app-server"}, nil, false, trackProbe)
 }
 
 func (*prepareOncePolicy) Capture(context.Context, lifecycle.RecordContext) error {

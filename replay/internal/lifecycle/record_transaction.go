@@ -61,6 +61,13 @@ type recordTransaction struct {
 	lockedTransaction
 }
 
+type recordOpenOptions struct {
+	officialOrigin         *corpus.OfficialOrigin
+	claimConnection        bool
+	keepAllocationOnError  bool
+	allowPendingConnection bool
+}
+
 func (r *recordTransaction) context() RecordContext {
 	return RecordContext{
 		transactionContext: r.transactionContext,
@@ -190,7 +197,7 @@ func (r *recordTransaction) fail() error {
 	return errors.Join(r.restoreFailedRecordSeed(),
 		failTransaction(r.fixture, r.fixtureDir, "record", r.execution.ExecutionID, r.overlayRoot, r.restoreRoutes),
 		removeFileIfExists(filepath.Join(r.overlayRoot, recordTargetFile)),
-		removeExecutionOverlay(r.fixtureDir, r.execution.ExecutionID, r.overlayRoot))
+		removeOfficialLoginScratch(r.fixtureDir, r.execution.ExecutionID, r.overlayRoot, corpus.AntigravityOfficialLogin(r.plan)))
 }
 
 func (r *recordTransaction) restoreFailedRecordSeed() error {
@@ -374,7 +381,7 @@ func (r *recordTransaction) finishPublication() error {
 		return errors.New("record execution absent from index")
 	}), r.restoreRoutes(), scrubExecutionAuthentication(r.fixture, r.overlayRoot),
 		removeFileIfExists(filepath.Join(r.overlayRoot, recordTargetFile)), RefreshRoutes(r.fixture),
-		removeExecutionOverlay(r.fixtureDir, r.execution.ExecutionID, r.overlayRoot))
+		removeOfficialLoginScratch(r.fixtureDir, r.execution.ExecutionID, r.overlayRoot, corpus.AntigravityOfficialLogin(r.plan)))
 }
 
 // RunRecord owns one record connection from allocation or join through result
@@ -430,6 +437,35 @@ func RunRecord(ctx context.Context, request RecordRequest, policy RecordPolicy) 
 	return callResult, nil
 }
 
+// PrepareRecord allocates the official record execution and runs native
+// preparation in the caller before its supervising driver starts. The pending
+// execution remains exclusively owned by OfficialRun; launched peers join and
+// validate its sealed preparation rather than performing another login.
+func PrepareRecord(ctx context.Context, request RecordRequest, policy RecordPolicy, origin *corpus.OfficialOrigin) (err error) {
+	if policy == nil {
+		return errors.New("record policy is required")
+	}
+	if origin == nil {
+		return errors.New("record preparation requires its official origin")
+	}
+	if request.Connection == "" {
+		request.Connection = "main"
+	}
+	run, err := openRecordTransaction(request, recordOpenOptions{
+		officialOrigin:        origin,
+		claimConnection:       false,
+		keepAllocationOnError: true,
+	})
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, run.releaseLock()) }()
+	if _, err := run.prepare(ctx, policy); err != nil {
+		return err
+	}
+	return nil
+}
+
 func recordStatus(err error) string {
 	if err != nil {
 		return "failed"
@@ -438,6 +474,13 @@ func recordStatus(err error) string {
 }
 
 func beginRecordTransaction(request RecordRequest) (transaction *recordTransaction, err error) {
+	return openRecordTransaction(request, recordOpenOptions{
+		claimConnection:        true,
+		allowPendingConnection: true,
+	})
+}
+
+func openRecordTransaction(request RecordRequest, options recordOpenOptions) (transaction *recordTransaction, err error) {
 	fixtureDir, err := CanonicalFixtureDir(request.FixtureDir)
 	if err != nil {
 		return nil, err
@@ -464,9 +507,20 @@ func beginRecordTransaction(request RecordRequest) (transaction *recordTransacti
 	if err != nil {
 		return nil, err
 	}
-	origin, err := recordOrigin(fixtureDir, fixture, request.Connection)
-	if err != nil {
-		return nil, err
+	var origin *corpus.OfficialOrigin
+	if options.officialOrigin != nil {
+		if err := validateOfficialOrigin(fixtureDir, fixture, options.officialOrigin); err != nil {
+			return nil, err
+		}
+		if !slices.Contains(options.officialOrigin.Connections, request.Connection) {
+			return nil, errors.New("official launch does not declare connection")
+		}
+		origin = options.officialOrigin
+	} else {
+		origin, err = recordOrigin(fixtureDir, fixture, request.Connection)
+		if err != nil {
+			return nil, err
+		}
 	}
 	if origin == nil {
 		if err := checkOfficialIdle(fixtureDir); err != nil {
@@ -502,7 +556,7 @@ func beginRecordTransaction(request RecordRequest) (transaction *recordTransacti
 	var run *transactionContext
 	allocated := false
 	defer func() {
-		if ok || !allocated || run == nil {
+		if ok || !allocated || run == nil || options.keepAllocationOnError {
 			return
 		}
 		aborted := &recordTransaction{
@@ -513,6 +567,9 @@ func beginRecordTransaction(request RecordRequest) (transaction *recordTransacti
 		err = errors.Join(err, aborted.fail())
 	}()
 	if pending := pendingExecution(index); pending != nil {
+		if !options.allowPendingConnection {
+			return nil, ErrBusy
+		}
 		if pending.Command != "record" || connectionStarted(pending, request.Connection) {
 			return nil, ErrBusy
 		}
@@ -569,7 +626,7 @@ func beginRecordTransaction(request RecordRequest) (transaction *recordTransacti
 			err = errors.Join(err, removeFileIfExists(originReceiptPath))
 		}
 	}()
-	if origin != nil {
+	if options.claimConnection && origin != nil {
 		path := filepath.Join(run.dir, "receipts", request.Connection+".origin.json")
 		originBytes, err := json.MarshalIndent(origin, "", "  ")
 		if err != nil {
@@ -583,14 +640,16 @@ func beginRecordTransaction(request RecordRequest) (transaction *recordTransacti
 		}
 		originReceiptPath = path
 	}
-	claimPath, err = claimTransactionConnection(fixtureDir, run.execution, request.Connection)
-	if err != nil {
-		return nil, err
-	}
-	claimed = true
-	if exclusive {
-		if err := lock.Downgrade(); err != nil {
+	if options.claimConnection {
+		claimPath, err = claimTransactionConnection(fixtureDir, run.execution, request.Connection)
+		if err != nil {
 			return nil, err
+		}
+		claimed = true
+		if exclusive {
+			if err := lock.Downgrade(); err != nil {
+				return nil, err
+			}
 		}
 	}
 	ok = true

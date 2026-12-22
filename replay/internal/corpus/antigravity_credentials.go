@@ -3,16 +3,15 @@ package corpus
 import (
 	"bytes"
 	"encoding/json"
-	"io"
 	"os"
 	"regexp"
-	"slices"
 	"strings"
 )
 
 var (
-	oauthEmailPattern  = regexp.MustCompile(`(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b`)
-	oauthTokenPatterns = []*regexp.Regexp{
+	oauthEmailPattern     = regexp.MustCompile(`(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b`)
+	oauthJSONFieldPattern = regexp.MustCompile(`(?i)["'](?:token|access[_ -]?token|refresh[_ -]?token|id[_ -]?token|oauth[_ -]?token|auth[_ -]?token|bearer[_ -]?token|email|email[_ -]?address|account[_ -]?email|user[_ -]?email)["']\s*:\s*(?:"[^"]+"|'[^']+'|[A-Za-z0-9._~+/=-]{6,})`)
+	oauthTokenPatterns    = []*regexp.Regexp{
 		regexp.MustCompile(`(?i)\b(?:access[_ -]?token|refresh[_ -]?token|id[_ -]?token|oauth[_ -]?token|bearer[_ -]?token|token)\s*[:=]\s*["']?[A-Za-z0-9._~+/=-]{6,}`),
 		regexp.MustCompile(`(?i)\bBearer\s+[A-Za-z0-9._~+/=-]{6,}`),
 		regexp.MustCompile(`\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b`),
@@ -28,85 +27,65 @@ func checkAntigravityOfficialLoginValues(path string) error {
 	if err != nil {
 		return err
 	}
-	if containsOfficialLoginText(string(data)) {
-		return errCaptureCredentials
-	}
-	if found, _ := scanOfficialLoginJSON(data); found {
+	if inspectOfficialLoginBytes(data, 0) {
 		return errCaptureCredentials
 	}
 	return nil
 }
 
-func scanOfficialLoginJSON(data []byte) (found, valid bool) {
-	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.UseNumber()
-	for {
+const maxOfficialLoginJSONDepth = 4
+
+// inspectOfficialLoginBytes scans complete JSON streams and JSON objects embedded
+// in mixed diagnostics. Strings which themselves contain JSON are decoded and
+// checked again because protocol messages can carry escaped or double-encoded
+// provider output.
+func inspectOfficialLoginBytes(data []byte, depth int) bool {
+	if depth > maxOfficialLoginJSONDepth {
+		return false
+	}
+	if containsOfficialLoginText(string(data)) {
+		return true
+	}
+	for offset := 0; offset < len(data); offset++ {
+		if data[offset] != '{' && data[offset] != '[' {
+			continue
+		}
+		decoder := json.NewDecoder(bytes.NewReader(data[offset:]))
+		decoder.UseNumber()
 		var value any
-		err := decoder.Decode(&value)
-		if err == io.EOF {
-			return false, valid
+		if err := decoder.Decode(&value); err != nil {
+			continue
 		}
-		if err != nil {
-			return false, false
-		}
-		valid = true
-		if inspectOfficialLoginJSON(value) {
-			return true, true
-		}
-	}
-}
-
-func inspectOfficialLoginJSON(value any) bool {
-	switch value := value.(type) {
-	case []any:
-		return slices.ContainsFunc(value, inspectOfficialLoginJSON)
-	case map[string]any:
-		if wire, ok := value["wire"].(map[string]any); ok && inspectOfficialLoginWire(wire) {
+		if inspectOfficialLoginJSON(value, depth) {
 			return true
 		}
-		if _, ok := value["jsonrpc"]; ok && inspectOfficialLoginWire(value) {
-			return true
-		}
-		if _, ok := value["error"]; ok && inspectOfficialLoginObject(value) {
-			return true
-		}
-		for _, item := range value {
-			if inspectOfficialLoginJSON(item) {
-				return true
-			}
-		}
+		offset += int(decoder.InputOffset()) - 1
 	}
 	return false
 }
 
-func inspectOfficialLoginWire(wire map[string]any) bool {
-	for name, value := range wire {
-		switch name {
-		case "result":
-			if inspectOfficialLoginObject(value) {
-				return true
-			}
-		case "error":
-			if inspectOfficialLoginObject(value) {
-				return true
-			}
-		}
-	}
-	return false
-}
-
-func inspectOfficialLoginObject(value any) bool {
+func inspectOfficialLoginJSON(value any, depth int) bool {
 	switch value := value.(type) {
 	case string:
-		return containsOfficialLoginText(value)
+		if containsOfficialLoginText(value) {
+			return true
+		}
+		if depth == maxOfficialLoginJSONDepth {
+			return false
+		}
+		return inspectOfficialLoginBytes([]byte(value), depth+1)
 	case []any:
-		return slices.ContainsFunc(value, inspectOfficialLoginObject)
+		for _, item := range value {
+			if inspectOfficialLoginJSON(item, depth) {
+				return true
+			}
+		}
 	case map[string]any:
 		for name, item := range value {
 			if sensitiveOfficialLoginField(name) && officialLoginFieldPopulated(item) {
 				return true
 			}
-			if inspectOfficialLoginObject(item) {
+			if inspectOfficialLoginJSON(item, depth) {
 				return true
 			}
 		}
@@ -137,7 +116,7 @@ func officialLoginFieldPopulated(value any) bool {
 }
 
 func containsOfficialLoginText(value string) bool {
-	if oauthEmailPattern.MatchString(value) {
+	if oauthEmailPattern.MatchString(value) || oauthJSONFieldPattern.MatchString(value) {
 		return true
 	}
 	for _, pattern := range oauthTokenPatterns {

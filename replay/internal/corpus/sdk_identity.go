@@ -58,7 +58,7 @@ func RecordedSDKIdentity(provider, caseID string, sdk tool.Object) bool {
 	}
 	if provider == "claude" {
 		switch caseID {
-		case "SDK-CASE-042", "SDK-CASE-043", "SDK-CASE-044", "SDK-CASE-045", "SDK-CASE-046", "SDK-CASE-047":
+		case "SDK-CASE-042", "SDK-CASE-043", "SDK-CASE-044", "SDK-CASE-045", "SDK-CASE-046", "SDK-CASE-047", "SDK-CASE-065":
 			return false
 		}
 	}

@@ -1,0 +1,24 @@
+tests/simulation/pi_admission_test.go
+  s_791dbf2e208e8c::t_62f63ab3810439 79-82
+  s_791dbf2e208e8c::t_cd959d52d20925 176-181
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "670e9e649723f989f67322aee72c6944a44121fb",
+  "prompts": {},
+  "sessions": {
+    "s_791dbf2e208e8c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cde-b182-7750-adf0-f6f8e6dbc511",
+        "model": "group/coder"
+      },
+      "human_author": null
+    }
+  },
+  "trace_turns": {
+    "t_62f63ab3810439": 12,
+    "t_cd959d52d20925": 12
+  }
+}

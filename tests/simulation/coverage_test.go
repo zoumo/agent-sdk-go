@@ -236,6 +236,7 @@ func TestProviderAssertionSidecarSelectsExactBehavior(t *testing.T) {
 	path := filepath.Join(root, "sdk", "behavior-assertions.json")
 	require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o700))
 	require.NoError(t, os.WriteFile(path, []byte(`[
+        {"case":"tools.call-external-mcp","variant":"stdio","id":"native-lifecycle","observation":"unverified"},
 		{"case":"tools.call-external-mcp","variant":"stdio","id":"tool-call","observation":"sdk/events.jsonl#stdio"},
 		{"case":"tools.call-external-mcp","variant":"streamable-http","id":"tool-result","observation":"sdk/events.jsonl#http"},
 		{"case":"config.append-system-instruction-at-open","id":"open-instruction","observation":"sdk/events.jsonl#open"}

@@ -40,11 +40,10 @@ func observeBehavior(selected replay.BehaviorSelection, revision string, run run
 	dir := filepath.Join(run.Output, "sdk")
 	if err == nil {
 		switch selected.Case {
-		case "session.resume-with-context", "session.interrupt-after-progress", "tools.call-external-mcp":
-			err = extra.observeAgent(selected, dir)
-			if err == nil && selected.Case == "session.resume-with-context" {
-				err = extra.resumeConfiguration(selected, dir, run)
-			}
+		case "session.resume-with-context":
+			err = extra.resumeConfiguration(selected, dir, run)
+		case "session.interrupt-after-progress", "tools.call-external-mcp":
+			err = extra.observeAgent(selected, dir, "")
 		}
 	}
 	assertions = append(assertions, extra.assertions...)
@@ -64,6 +63,12 @@ func readDriverAssertions(selected replay.BehaviorSelection, run runResult) ([]r
 	}
 	var assertions []replay.BehaviorAssertion
 	for _, entry := range entries {
+		// Only the SDK event and native trace collectors can establish these
+		// observations. Driver receipts cannot substitute for them.
+		switch entry.ID {
+		case "native-lifecycle", "execution-failure", "execution-start", "execution-end", "agent-message", "resume-model", "resume-effort", "absolute-cwd", "headless-start":
+			continue
+		}
 		if entry.BehaviorRef == selected.BehaviorRef {
 			assertions = append(assertions, replay.BehaviorAssertion{
 				ID: entry.ID, ExecutionID: run.RunID, Observation: entry.Observation,

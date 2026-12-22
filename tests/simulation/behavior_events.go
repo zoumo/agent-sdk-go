@@ -106,7 +106,7 @@ func agentEvents(dir string) ([]agent.Event, error) {
 	return events, err
 }
 
-func (o *observations) observeAgent(selected replay.BehaviorSelection, dir string) error {
+func (o *observations) observeAgent(selected replay.BehaviorSelection, dir, expectedSession string) error {
 	events, err := agentEvents(dir)
 	if err != nil {
 		return err
@@ -114,6 +114,9 @@ func (o *observations) observeAgent(selected replay.BehaviorSelection, dir strin
 	var tools lifecycle
 	var start, message, session, failed string
 	for _, event := range events {
+		if expectedSession != "" && event.SessionID != expectedSession {
+			continue
+		}
 		tools.observe(event)
 		switch v := event.Payload.(type) {
 		case agent.StateUpdatePayload:
@@ -128,7 +131,7 @@ func (o *observations) observeAgent(selected replay.BehaviorSelection, dir strin
 				o.add("execution-failure", "sdk/deliveries.jsonl#eventId="+event.EventID)
 				return nil
 			}
-			if selected.Case == "session.resume-with-context" && message != "" && v.Error == nil && failed == "" {
+			if selected.Case == "session.resume-with-context" && message != "" && v.Error == nil && failed == "" && (v.StopReason == "" || v.StopReason == "end_turn" || v.StopReason == "completed" || v.StopReason == "stop") {
 				if start != "" {
 					o.add("execution-start", "sdk/deliveries.jsonl#eventId="+start)
 				}
@@ -265,8 +268,10 @@ func (o *observations) resumeConfiguration(s replay.BehaviorSelection, dir strin
 					return nil
 				}
 				id = codexString(r.Wire["session_id"])
-				model = model && r.Wire["model"] == plan.Model && optionMatches(plan.Args, "--model", plan.Model)
-				effort = effort && optionMatches(plan.Args, "--effort", plan.Scenario.Parameters.Effort)
+				model = model && r.Wire["model"] == plan.Model && exactClaudeArg(plan.Args, "--model", plan.Model)
+				settings := t.reply(t.find("get_settings", 0))
+				applied := codexString(codexObject(settings.response()["applied"])["effort"])
+				effort = effort && settings.Ordinal > 0 && settings.Ordinal < t.find("user", 0).Ordinal && applied == plan.Scenario.Parameters.Effort && exactClaudeArg(plan.Args, "--effort", applied)
 				break
 			}
 		}
@@ -283,16 +288,7 @@ func (o *observations) resumeConfiguration(s replay.BehaviorSelection, dir strin
 	if effort {
 		o.add("resume-effort", source)
 	}
-	return nil
-}
-
-func optionMatches(args []string, key, value string) bool {
-	for i, arg := range args {
-		if arg == key && i+1 < len(args) {
-			return args[i+1] == value
-		}
-	}
-	return false
+	return o.observeAgent(s, dir, session)
 }
 
 // Match both SDK events against native frames. An SDK-only terminal after

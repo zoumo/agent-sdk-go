@@ -160,6 +160,7 @@ func prepareCommand() *cobra.Command {
 	c.Flags().StringVar(&o.Recording, "recording", "", "existing recording directory")
 	c.Flags().StringVar(&o.Model, "model", "", "native model")
 	c.Flags().StringVar(&o.InitialModel, "initial-model", "", "initial model for a model-change case")
+	c.Flags().StringVar(&o.AuthMode, "auth-mode", "", "official case authentication mode")
 	c.Flags().StringVar(&o.HistorySeed, "history-seed", "", "saved native history seed directory")
 	c.Flags().Int64Var(&o.ProtocolBytes, "protocol-bytes", 0, "total protocol byte limit; zero uses material defaults")
 	c.Flags().Int64Var(&o.StderrBytes, "stderr-bytes", 0, "native stderr byte limit; zero uses material defaults")

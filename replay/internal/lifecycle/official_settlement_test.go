@@ -1,15 +1,18 @@
 package lifecycle
 
 import (
+	"context"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"syscall"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
+	"github.com/zoumo/agent-sdk-go/replay/internal/corpus"
 	"github.com/zoumo/agent-sdk-go/replay/internal/history"
 )
 
@@ -149,7 +152,7 @@ func TestOfficialIncompleteRecordRetainsActiveNativeWriter(t *testing.T) {
 	// The test process group is live independently of the stopped driver.
 	require.NoError(t, tool.WriteJSON(filepath.Join(run.dir, "receipts", "main.native-process.json"),
 		tool.Object{"state": "started", "pid": syscall.Getpgrp()}))
-	require.NoError(t, official.TrackProcess("driver", "stopped", 123))
+	require.NoError(t, official.TrackProcess("driver", "not-started", 0))
 	before, err := journalFiles(fixture)
 	require.NoError(t, err)
 	err = official.Complete(tool.Object{
@@ -164,6 +167,52 @@ func TestOfficialIncompleteRecordRetainsActiveNativeWriter(t *testing.T) {
 	require.Equal(t, before, after)
 	_, err = BeginOfficial(fixture, "verify")
 	require.ErrorContains(t, err, "official orchestration is interrupted before sealing")
+}
+
+func TestOfficialPreparedRecordCanSettleBeforeItsFirstPeer(t *testing.T) {
+	fixtureDir := filepath.Join(t.TempDir(), "fixture")
+	_, err := Prepare(PrepareOptions{
+		FixtureDir: fixtureDir,
+		Agent:      "antigravity",
+		Case:       "session.resume-with-context",
+		Model:      "gemini-helium",
+		AuthMode:   corpus.AntigravityAuthOfficialLogin,
+	})
+	require.NoError(t, err)
+	official, err := BeginOfficial(fixtureDir, "record")
+	require.NoError(t, err)
+	fixtureDir = official.FixtureDir
+	_, err = official.AuthorizeRecord(tool.DigestBytes([]byte("synthetic driver")), []string{"main", "probe"})
+	require.NoError(t, err)
+	origin, err := official.RecordOrigin()
+	require.NoError(t, err)
+	request := RecordRequest{
+		FixtureDir: fixtureDir,
+		Connection: "main",
+		Args:       []string{"--fixture-dir", fixtureDir, "--cmd", "synthetic", "--"},
+		Timeout:    time.Second,
+		Target:     "synthetic-target",
+	}
+	policy := recordPolicyFunc{
+		prepare: func(_ context.Context, run RecordContext, _ RecordProbeTracker) (tool.Object, error) {
+			return run.Plan(), nil
+		},
+	}
+	require.NoError(t, PrepareRecord(t.Context(), request, policy, origin))
+	require.NoError(t, official.TrackProcess("driver", "stopped", 123))
+
+	result := tool.Object{
+		"schemaVersion":   3,
+		"id":              official.ID,
+		"fixtureId":       official.Fixture.FixtureID,
+		"mode":            "record",
+		"status":          "failed",
+		"cleanupComplete": true,
+	}
+	require.NoError(t, official.Complete(result))
+	index, err := readIndex(IndexPath(fixtureDir))
+	require.NoError(t, err)
+	require.Nil(t, pendingExecution(index))
 }
 
 func journalFiles(root string) (map[string]string, error) {

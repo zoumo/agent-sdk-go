@@ -90,7 +90,7 @@ func claudeResumeJSON(t *testing.T, value string) rawjson.Value {
 }
 
 func TestClaudeExecutionFailureClaim(t *testing.T) {
-	recorded := `{"type":"control_request","request_id":"old","request":{"subtype":"claim_session","cwd":"/sealed/cwd","include_initialize":true}}`
+	recorded := `{"type":"control_request","request_id":"old","request":{"subtype":"claim_session","cwd":"/sealed/cwd","include_initialize":true,"sdk_mcp_servers":[]}}`
 	live := `{"type":"control_request","request_id":"new","request":{"subtype":"claim_session","cwd":"/runtime/cwd"}}`
 	reply := `{"type":"control_response","response":{"request_id":"old","subtype":"success","response":{"status":"ok","cwd":"/sealed/cwd","session_id":"` + resumeSessionID + `"}}}`
 	for _, tc := range []struct{ name, recorded, live, reply string }{

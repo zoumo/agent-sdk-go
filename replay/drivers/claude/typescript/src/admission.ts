@@ -64,9 +64,11 @@ export async function runAdmissionCase(plan: JsonObject, runtime: DriverRuntime,
 
 async function executionFailure(run: HistoryRun, prompts: string[]): Promise<void> {
     const { runtime } = run;
-    const cwd = runtime.replay ? nativeManifest(runtime.raw).cwd : realpathSync(runtime.workspace);
-    const submission = runtime.replay
-        ? one(rootFrames(readWire(runtime.raw), 'c2s', 'user'), 'root input').wire.uuid : randomUUID();
+    const recorded = runtime.replay ? readWire(runtime.raw) : undefined;
+    // The spare is launched before claim. Its process cwd can differ from the claimed cwd.
+    const cwd = recorded ? fields(one(control(recorded, 'c2s', 'claim_session'), 'claim').wire.request).cwd
+        : realpathSync(runtime.workspace);
+    const submission = recorded ? one(rootFrames(recorded, 'c2s', 'user'), 'root input').wire.uuid : randomUUID();
     if (typeof cwd !== 'string' || !isAbsolute(cwd) || typeof submission !== 'string' || !submission) {
         throw new Error('missing Claude execution workspace or input identity');
     }

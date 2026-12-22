@@ -201,7 +201,7 @@ func (a *claudeResumeAdapter) complete() error {
 // already has initialization and sends only the workspace on the same claim.
 func (a *claudeResumeAdapter) projectClaim(frame rawjson.Value) (rawjson.Value, error) {
 	request := member(frame, "request")
-	sealed, err := json.Marshal(map[string]any{"subtype": "claim_session", "cwd": a.projection.RecordedCWD, "include_initialize": true})
+	sealed, err := json.Marshal(map[string]any{"subtype": "claim_session", "cwd": a.projection.RecordedCWD, "include_initialize": true, "sdk_mcp_servers": []string{}})
 	if err != nil {
 		return rawjson.Value{}, err
 	}

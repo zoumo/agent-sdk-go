@@ -1,0 +1,34 @@
+agent/claude/tests/e2e/max_turns_test.go
+  s_7bfc49f38f2e3e::t_42c25293fbce38 90-94,101-104,131-133,163-199
+  s_7bfc49f38f2e3e::t_eddf6c027c8e50 1-3,10,12,18-20,61-63,146-147,154-155,160
+  s_7bfc49f38f2e3e::t_ea66dec682c0b0 161-162,200
+  s_7bfc49f38f2e3e::t_bee731f6191ad1 4-9,11,13-17,21-60,64-87,95-99,105-130,134-145,149-153,156-159
+  s_7bfc49f38f2e3e::t_6cbab74f2d1565 88-89,100,148
+scripts/test-sdk-system-integration.py
+  s_7bfc49f38f2e3e::t_cf0db31a3ec777 41-42
+docs/testing.md
+  s_7bfc49f38f2e3e::t_cf0db31a3ec777 177
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "3f1d29a960bcab311798e068036e9eca2566bfe8",
+  "prompts": {},
+  "sessions": {
+    "s_7bfc49f38f2e3e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29ce2-7385-7133-97cd-d5cc694229a0",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_42c25293fbce38": 7,
+    "t_bee731f6191ad1": 7,
+    "t_cf0db31a3ec777": 7,
+    "t_ea66dec682c0b0": 7,
+    "t_eddf6c027c8e50": 7
+  }
+}

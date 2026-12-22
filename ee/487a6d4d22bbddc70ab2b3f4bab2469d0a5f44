@@ -1,0 +1,19 @@
+replay/drivers/pi/javascript/admission.mjs
+  s_7bfc49f38f2e3e::t_2a496688d354cd 21-25,73-76,111-119,259-261,266,278,303-304
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "ee487a6d4d22bbddc70ab2b3f4bab2469d0a5f44",
+  "prompts": {},
+  "sessions": {
+    "s_7bfc49f38f2e3e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29ce2-7385-7133-97cd-d5cc694229a0",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

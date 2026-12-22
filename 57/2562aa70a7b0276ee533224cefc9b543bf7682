@@ -1,0 +1,30 @@
+tests/simulation/behavior_failure.go
+  s_061dca1babe8bb::t_d83fede0667572 21-23,203
+  s_061dca1babe8bb::t_2fa1bad64245ca 52,54-57,61,74-75,84-85,88,94-106,113-114,118-119,121-125,192-195,199-201,206-209
+  s_061dca1babe8bb::t_824714afc2e9ef 107-112,115-117,120,202,224,235
+tests/simulation/behavior_failure_test.go
+  s_061dca1babe8bb::t_d83fede0667572 84,95-97
+  s_061dca1babe8bb::t_37420e85146ec6 18,22,30,34-38,42,105-112,117
+  s_061dca1babe8bb::t_81d2226e958425 58-83,85-94,98-104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "572562aa70a7b0276ee533224cefc9b543bf7682",
+  "prompts": {},
+  "sessions": {
+    "s_061dca1babe8bb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cdb-42be-7811-9b8c-029666ee4261",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_2fa1bad64245ca": 5,
+    "t_37420e85146ec6": 5,
+    "t_d83fede0667572": 5
+  }
+}

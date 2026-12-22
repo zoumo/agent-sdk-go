@@ -212,7 +212,7 @@ func RunAdmissionResumePeer(ctx context.Context, value string, args []string, st
 	if peer.FailureModel != "" {
 		defer func() {
 			if err != nil {
-				_ = os.WriteFile(peer.Completion+".error", []byte(err.Error()), 0600)
+				_ = os.WriteFile(peer.Completion+".error", []byte(err.Error()), 0o600)
 			}
 		}()
 	}

@@ -64,7 +64,7 @@ func (v replayVerdict) passed(id string) bool {
 }
 
 func qualifyBuiltinReplay(row *coverageRow, result summary, slot coverageSlot,
-	proof replay.BehaviorSourceEvidence, expected reportContract, sdk sdkBuildIdentity,
+	proof replay.BehaviorSourceEvidence, expected reportContract, sdk sdkBuildIdentity, allowWaiver bool,
 ) {
 	if result.SchemaVersion != summarySchemaVersion || result.reportContract != expected ||
 		result.Tool.ModuleRevision != expected.SDKRevision || result.Selection == nil || *result.Selection != slot.BehaviorIdentity ||
@@ -80,23 +80,27 @@ func qualifyBuiltinReplay(row *coverageRow, result summary, slot coverageSlot,
 			return
 		}
 	}
-	if row.SimulationStatus != "passed" || row.ProtocolError != "" || row.BridgeError != "" || row.CleanupError != "" {
+	if row.SimulationStatus != "passed" || row.Error != "" || row.MaterialError != "" ||
+		row.ProtocolError != "" || row.BridgeError != "" || row.CleanupError != "" {
 		return
 	}
 	if !hasExpectedRuns(result.Runs) {
 		row.CoverageNote = "missing or repeated SDK replay execution"
 		return
 	}
-
-	// The original report must pass the complete contract. Then qualify each
-	// assertion separately, so absence of one check leaves its siblings visible.
-	complete := true
 	for _, run := range result.Runs {
-		if !run.Replay.passed(run.RunID) || !businessPassed(run.Business) {
+		if run.Status != "passed" || !run.Replay.passed(run.RunID) || !businessPassed(run.Business) ||
+			run.Error != "" || run.MaterialError != "" || run.ProtocolError != "" ||
+			run.BridgeError != "" || run.CleanupError != "" {
 			row.CoverageNote = "incomplete SDK business or strict replay evidence"
 			return
 		}
 	}
+
+	// Qualify each assertion separately so absence of one check leaves its
+	// siblings visible. A material-backed waiver is considered only after the
+	// complete execution and all sibling assertions have passed.
+	complete := true
 	row.ReplayVerified = true
 	for _, run := range result.Runs {
 		if run.Behavior == nil || run.Behavior.ExecutionID != run.RunID || run.BehaviorReadError != "" {
@@ -117,6 +121,16 @@ func qualifyBuiltinReplay(row *coverageRow, result summary, slot coverageSlot,
 		}
 	}
 	row.CoverageEligible = complete && passed == len(row.Assertions)
+	if row.CoverageEligible {
+		return
+	}
+	if allowWaiver && passed == len(row.Assertions)-1 && slot.Waiver != nil &&
+		validAdmissionWaiverForSelection(*slot.Waiver, slot.BehaviorSelection) &&
+		waiverUsesMaterialExecution(slot.BehaviorSelection) &&
+		executedWaiverEvidenceMatches(result.Runs, slot, expected.SDKRevision) &&
+		applyExecutedAdmissionWaiver(row, *slot.Waiver) {
+		return
+	}
 	if !complete && passed == len(row.Assertions) {
 		// An unrelated assertion can invalidate the complete report even if all
 		// required IDs appear. Keep the report closed in that case.
@@ -125,6 +139,41 @@ func qualifyBuiltinReplay(row *coverageRow, result summary, slot coverageSlot,
 			row.Assertions[i].Reason = row.CoverageNote
 		}
 	}
+}
+
+func executedWaiverEvidenceMatches(runs []runResult, slot coverageSlot, revision string) bool {
+	if slot.Waiver == nil || len(slot.Assertions) < 2 {
+		return false
+	}
+	target := slot.Waiver.Assertion
+	siblings := slot.BehaviorSelection
+	siblings.Assertions = make(map[string]string, len(slot.Assertions)-1)
+	for id, expected := range slot.Assertions {
+		if id != target {
+			siblings.Assertions[id] = expected
+		}
+	}
+	if len(siblings.Assertions) == 0 {
+		return false
+	}
+	for _, run := range runs {
+		if run.Behavior == nil {
+			return false
+		}
+		withoutTarget := append([]replay.BehaviorAssertion(nil), run.Behavior.Assertions...)
+		withoutTarget = slices.DeleteFunc(withoutTarget, func(assertion replay.BehaviorAssertion) bool {
+			return assertion.ID == target
+		})
+		if len(withoutTarget) != len(run.Behavior.Assertions) {
+			return false
+		}
+		evidence := *run.Behavior
+		evidence.Assertions = withoutTarget
+		if evidence.Check(siblings, revision, run.Material.identity()) != nil {
+			return false
+		}
+	}
+	return true
 }
 
 func hasExpectedRuns(runs []runResult) bool {
@@ -163,13 +212,18 @@ func checkCoverageAssertion(assertion *coverageAssertion, selected replay.Behavi
 func matchesBuiltinEvidence(slot coverageSlot, run runResult, proof replay.BehaviorSourceEvidence) bool {
 	source, material := run.Source, run.Material
 	official := slot.Binding.BaselineMaterial
-	return proof.MaterialID == slot.Binding.MaterialID && run.MaterialStatus == materialStatusAvailable && official != nil &&
+	return validOfficialMaterial(official, slot.Provider, slot.Binding.MaterialID) &&
+		proof.MaterialID == slot.Binding.MaterialID && proof.Verification == official.Verification &&
+		proof.Adoption == official.Adoption && proof.MissingReason == "" &&
+		proof.PlanSHA256 == official.PlanSHA256 && proof.ManifestSHA256 == official.ManifestSHA256 &&
+		proof.RecordingSHA256 == official.RecordingSHA256 && run.MaterialStatus == materialStatusAvailable &&
 		source.Kind == "case" && source.Provenance == "official" && source.ID == slot.Binding.MaterialID &&
+		validDigest(source.SHA256) && source.DriverProfile == slot.Binding.DriverProfile &&
 		((material.Kind == "material" && material.Provenance == "builtin") ||
 			(material.Kind == "capture" && material.Provenance == "official")) &&
 		material.Provider == slot.Provider && material.CaseID == slot.Binding.MaterialID &&
 		official.DescriptorSHA256 != "" && material.DescriptorSHA256 == official.DescriptorSHA256 &&
-		proof.PlanSHA256 != "" && material.PlanSHA256 == proof.PlanSHA256 &&
-		proof.ManifestSHA256 != "" && material.ManifestSHA256 == proof.ManifestSHA256 &&
-		proof.RecordingSHA256 != "" && material.RecordingSHA256 == proof.RecordingSHA256
+		material.PlanSHA256 == official.PlanSHA256 && material.ManifestSHA256 == official.ManifestSHA256 &&
+		material.RecordingSHA256 == official.RecordingSHA256 && material.ID != "" &&
+		materialConnectionsInclude(material.Connections, slot.Binding.Connections)
 }

@@ -300,6 +300,7 @@ func selectExternalRecording(path string, slots []coverageSlot) (*externalSelect
 func evaluateSlot(ctx context.Context, tool toolIdentity, o options, slot coverageSlot,
 	proof replay.BehaviorSourceEvidence, evidenceErr error, external *externalSelection, contract reportContract,
 ) (row coverageRow) {
+	allowAdmissionWaiver := contract.Scope == scopeFullMatrix
 	row = coverageRow{
 		BehaviorRef: slot.BehaviorRef, Provider: slot.Provider, CaseID: slot.Binding.MaterialID, Tier: slot.Tier, Committed: slot.Committed,
 		Binding: slot.Binding.Mode, BindingReason: slot.Binding.Reason, OfficialMaterial: slot.Binding.BaselineMaterial,
@@ -379,7 +380,7 @@ func evaluateSlot(ctx context.Context, tool toolIdentity, o options, slot covera
 		return row
 	}
 	if row.MaterialStatus == materialStatusAvailable {
-		qualifyBuiltinReplay(&row, result, slot, proof, contract, o.SDK)
+		qualifyBuiltinReplay(&row, result, slot, proof, contract, o.SDK, allowAdmissionWaiver)
 	}
 	return row
 }

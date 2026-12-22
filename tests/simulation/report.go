@@ -109,6 +109,9 @@ func hasExpectedCoverageAssertions(row coverageRow, slot coverageSlot) bool {
 		if assertion.ID != required[i].ID || assertion.Expected != required[i].Expected || assertion.Status == "" {
 			return false
 		}
+		if assertion.Status != "waived" && assertion.Waiver != nil {
+			return false
+		}
 		if row.CoverageEligible && (!row.ReplayVerified || assertion.Status != "passed") {
 			return false
 		}

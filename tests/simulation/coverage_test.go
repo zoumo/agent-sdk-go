@@ -74,9 +74,14 @@ func TestCoverageRequiresExactBuiltinMaterialIdentity(t *testing.T) {
 	slot := coverageSlot{BehaviorSelection: selected, Tier: "admission"}
 	run := runResult{
 		MaterialStatus: materialStatusAvailable,
-		Source:         coverageSource{Kind: "case", ID: slot.Binding.MaterialID, Provenance: "official"},
+		Source: coverageSource{
+			Kind: "case", ID: slot.Binding.MaterialID, SHA256: digest([]byte("official source")),
+			Provenance: "official", DriverProfile: slot.Binding.DriverProfile,
+		},
 		Material: coverageMaterial{
-			Kind: "capture", Provider: slot.Provider, CaseID: slot.Binding.MaterialID, Provenance: "official",
+			ID: digest([]byte("executed material")), Kind: "capture", Provider: slot.Provider,
+			CaseID: slot.Binding.MaterialID, Provenance: "official",
+			Connections:      append([]string(nil), slot.Binding.Connections...),
 			DescriptorSHA256: selected.Binding.BaselineMaterial.DescriptorSHA256,
 			PlanSHA256:       proof.PlanSHA256, ManifestSHA256: proof.ManifestSHA256, RecordingSHA256: proof.RecordingSHA256,
 		},
@@ -142,7 +147,7 @@ func TestGateSettlesAssertionsFromOneExecution(t *testing.T) {
 			Assertions: requiredCoverageAssertions(slot),
 		}
 		completeCoverageRow(&row, result, nil)
-		qualifyBuiltinReplay(&row, result, slot, proof, expected, sdk)
+		qualifyBuiltinReplay(&row, result, slot, proof, expected, sdk, false)
 		row.Status = coverageStatus(row)
 		return row
 	}

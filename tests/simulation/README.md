@@ -109,14 +109,27 @@ runs. Historical coverage reports retain their original counts and case IDs.
 Their results describe the contract and SDK build used at the time.
 
 An admission waiver is a versioned, exact exception recorded in the manifest,
-not evidence that the behavior or assertion passed. For a matching planned
-execution with no candidate material, the case and its sole assertion have
-status `waived` and the assertion repeats the current waiver metadata. The row
-still records `unverified` simulation and source verification, `missing`
-official adoption, `not-evaluated` material, and no artifact, run, session,
-material, or observation. `admission.waived` and
-`admission.assertionsWaived` count these exceptions separately. They are never
-added to `admission.passed` or `admission.assertionsPassed`.
+not evidence that the behavior or assertion passed. A matching planned
+execution with no candidate material and one assertion keeps the whole row as
+unverified fact, with that sole assertion `waived`. The assertion repeats the
+current waiver metadata, and the row has no artifact, run, session, material,
+source, or observation.
+
+A waiver on a multi-assertion `live-selected-path` must first run its exact
+verified and admitted official material through strict replay. Every sibling
+assertion must pass for every expected execution, including full consumption,
+client EOF, cleanup, the original execution ID, and the exact descriptor,
+plan, manifest, recording, connection, and source identity. Only then may the
+one policy-named assertion with no observation become `waived`; the row keeps
+its passed simulation, available material, and replay qualification facts
+while `coverageEligible` stays false. A valid
+observation for the named assertion wins: the row remains `passed` and does not
+consume the waiver. A missing sibling, candidate observation, wrong material,
+duplicate run, error, or non-full scope cannot be waived.
+
+`admission.waived` and `admission.assertionsWaived` count these exceptions
+separately. They are never added to `admission.passed` or
+`admission.assertionsPassed`.
 
 Admission status becomes `passed` only when empirically passed and validly
 waived items and assertions cover the complete non-empty matrix and no blocker

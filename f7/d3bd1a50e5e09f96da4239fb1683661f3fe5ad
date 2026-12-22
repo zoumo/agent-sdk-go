@@ -1,0 +1,35 @@
+tests/simulation/coverage.go
+  s_061dca1babe8bb::t_4b2cbb0e056fe7 193-197
+tests/simulation/behavior_regression.go
+  s_061dca1babe8bb::t_4b2cbb0e056fe7 10,433,436-442,445,448-450,459,463
+  s_8bf7a984566284::t_5adada614ec00f 453-458,462,464-476,478
+tests/simulation/behavior_regression_test.go
+  s_8bf7a984566284::t_e676de0579f930 12-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "f7d3bd1a50e5e09f96da4239fb1683661f3fe5ad",
+  "prompts": {},
+  "sessions": {
+    "s_061dca1babe8bb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cdb-42be-7811-9b8c-029666ee4261",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_8bf7a984566284": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27dfb-822b-7511-a5c9-7eca6ed69d46",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_4b2cbb0e056fe7": 2
+  }
+}

@@ -1,0 +1,19 @@
+agent/antigravity/execution_start_test.go
+  s_3d3e13018eae0c::t_06f55a6c42625c 89,103
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "bd8db99b1f35cee7aafa2c7cbd7ee2d59ede763d",
+  "prompts": {},
+  "sessions": {
+    "s_3d3e13018eae0c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cd8-1723-7ea3-9e25-6b00dee3adfa",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

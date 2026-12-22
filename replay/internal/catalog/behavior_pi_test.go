@@ -26,7 +26,7 @@ func TestPiOnlyReusesTheExactAdoptedCapture(t *testing.T) {
 	assert.True(t, reusePiBaseline(selected, tool.Object{"piAdmission": true}, baseline.DescriptorSHA256))
 
 	selected.Case = "history.discover-session-metadata"
-	selected.LegacyCase = "SDK-CASE-033"
+	selected.Binding.MaterialID = "SDK-CASE-033"
 	selected.Admission = false
 	assert.True(t, reusePiBaseline(selected, nil, baseline.DescriptorSHA256))
 	assert.False(t, reusePiBaseline(selected, nil, "another descriptor"))

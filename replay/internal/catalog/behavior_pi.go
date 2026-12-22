@@ -18,10 +18,7 @@ func reusePiBaseline(selected BehaviorSelection, plan tool.Object, descriptorSHA
 	if selected.Case == "history.discover-session-metadata" {
 		// The original transcript covers independent discovery and metadata
 		// along with the broader saved-content check.
-		return selected.LegacyCase == "SDK-CASE-033"
-	}
-	if !selected.Admission {
-		return false
+		return selected.Binding.MaterialID == "SDK-CASE-033"
 	}
 	switch selected.Case {
 	case "conversation.append-during-execution", "config.select-effort-at-open", "config.switch-effort-between-turns":

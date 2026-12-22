@@ -1,8 +1,7 @@
 package replay_test
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
+	"encoding/json"
 	"os"
 	"testing"
 
@@ -13,27 +12,20 @@ import (
 )
 
 func TestMatchesRecordedBehavior(t *testing.T) {
-	previous, err := os.ReadFile("data/behavior/admission-v1.json")
-	require.NoError(t, err)
-	digest := sha256.Sum256(previous)
-	previousSHA := hex.EncodeToString(digest[:])
-
 	denial, err := replay.ResolveBehavior("codex", "decision.deny-command", "")
 	require.NoError(t, err)
 	recorded := denial.BehaviorIdentity
-	recorded.AdmissionSHA256 = previousSHA
-	require.True(t, replay.MatchesRecordedBehavior(denial, recorded))
-
-	cancellation, err := replay.ResolveBehavior("codex", "decision.cancel-command", "")
+	raw, err := json.Marshal(recorded)
 	require.NoError(t, err)
-	require.True(t, replay.MatchesRecordedBehavior(cancellation, cancellation.BehaviorIdentity))
-	require.False(t, replay.MatchesRecordedBehavior(cancellation, recorded))
-	recorded = cancellation.BehaviorIdentity
-	recorded.AdmissionSHA256 = previousSHA
-	require.False(t, replay.MatchesRecordedBehavior(cancellation, recorded))
-	recorded = cancellation.BehaviorIdentity
+	require.NotContains(t, string(raw), "admissionSHA256")
+	require.NotContains(t, string(raw), "legacyCase")
+	denial.AdmissionSHA256 = "another policy"
+	require.True(t, replay.MatchesRecordedBehavior(denial, recorded))
+	recorded.ContractVersion = "0.1.0"
+	require.False(t, replay.MatchesRecordedBehavior(denial, recorded))
+	recorded = denial.BehaviorIdentity
 	recorded.Provider = "claude"
-	require.False(t, replay.MatchesRecordedBehavior(cancellation, recorded))
+	require.False(t, replay.MatchesRecordedBehavior(denial, recorded))
 }
 
 func TestBehaviorCatalog(t *testing.T) {
@@ -95,12 +87,25 @@ func TestBehaviorCatalog(t *testing.T) {
 	} {
 		assert.Equal(t, keys, legacy[id], "%s", id)
 	}
-	counts := map[string]int{}
-	for _, item := range snapshot.Admission.Items {
-		counts[item.Provider]++
-		assert.Contains(t, cases, item.BehaviorRef)
+	raw, err := os.ReadFile("data/behavior/admission-v1.1.json")
+	require.NoError(t, err)
+	var policy struct {
+		Requirements []struct {
+			Providers []string
+			Items     []replay.BehaviorRef
+		}
 	}
-	assert.Equal(t, map[string]int{"codex": 21, "claude": 21, "pi": 21, "antigravity": 21}, counts)
+	require.NoError(t, json.Unmarshal(raw, &policy))
+	var expected []replay.BehaviorAdmissionItem
+	for _, group := range policy.Requirements {
+		for _, provider := range group.Providers {
+			for _, ref := range group.Items {
+				assert.Contains(t, cases, ref)
+				expected = append(expected, replay.BehaviorAdmissionItem{Provider: provider, BehaviorRef: ref})
+			}
+		}
+	}
+	assert.ElementsMatch(t, expected, snapshot.Admission.Items)
 
 	stdio := cases[legacy["SDK-CASE-046"][0]]
 	http := cases[legacy["SDK-CASE-047"][0]]
@@ -110,4 +115,21 @@ func TestBehaviorCatalog(t *testing.T) {
 		assert.NotEqual(t, binding.BaselineMaterial.Path, http.Bindings[provider].BaselineMaterial.Path, "%s", provider)
 		assert.NotEqual(t, binding.BaselineMaterial.RecordingSHA256, http.Bindings[provider].BaselineMaterial.RecordingSHA256, "%s", provider)
 	}
+}
+
+func TestBuiltinBehaviorEvidence(t *testing.T) {
+	ref := replay.BehaviorRef{Case: "tools.call-external-mcp", Variant: "stdio"}
+	proof, err := replay.BuiltinBehaviorEvidence("codex", ref)
+	require.NoError(t, err)
+	require.Equal(t, "SDK-CASE-046", proof.MaterialID)
+	require.Len(t, proof.RecordingSHA256, 64)
+	ref.Variant = "streamable-http"
+	other, err := replay.BuiltinBehaviorEvidence("codex", ref)
+	require.NoError(t, err)
+	require.NotEqual(t, proof.RecordingSHA256, other.RecordingSHA256)
+	ref.Variant = ""
+	_, err = replay.BuiltinBehaviorEvidence("codex", ref)
+	require.Error(t, err)
+	_, err = replay.BuiltinBehaviorEvidence("codex", replay.BehaviorRef{Case: proof.MaterialID})
+	require.Error(t, err)
 }

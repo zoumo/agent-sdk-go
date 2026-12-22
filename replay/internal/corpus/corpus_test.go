@@ -31,7 +31,7 @@ func (s *corpusSuite) SetupTest() {
 	s.Require().NoError(err)
 	s.c = Corpus{
 		Index:     filepath.Join(s.root, "corpus", "index.json"),
-		Scenarios: filepath.Join(repository, "replay", "data", "scenarios"),
+		Scenarios: filepath.Join(repository, "replay", "data", "behavior"),
 		Archive:   filepath.Join(s.root, "archive"),
 	}
 	index := s.read(repository, "replay/data/index.json")

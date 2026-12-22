@@ -75,7 +75,7 @@ func TestBuiltinGeneratorArtifactContract(t *testing.T) {
 	assert.Contains(t, string(data), "material core inventory hash mismatch: raw/raw.jsonl")
 	require.NoError(t, os.WriteFile(raw, original, 0o600))
 	// Changes in the authoritative contract invalidate the generated snapshot.
-	contract := filepath.Join(root, "data", "scenarios", "SDK-US-001.json")
+	contract := filepath.Join(root, "data", "behavior", "SDK-US-001.json")
 	f, err := os.OpenFile(contract, os.O_APPEND|os.O_WRONLY, 0o600)
 	require.NoError(t, err)
 	_, err = f.WriteString("\n")

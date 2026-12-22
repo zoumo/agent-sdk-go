@@ -25,7 +25,7 @@ func (c *Corpus) Normalize() error {
 		return err
 	}
 	if c.Scenarios == "" {
-		c.Scenarios = filepath.Join(filepath.Dir(c.Index), "scenarios")
+		c.Scenarios = filepath.Join(filepath.Dir(c.Index), "behavior")
 	}
 	c.Scenarios, err = filepath.Abs(c.Scenarios)
 	if err != nil {

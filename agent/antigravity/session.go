@@ -41,8 +41,7 @@ type session struct {
 	interactions map[agent.InteractionRef]*interaction
 
 	// The startup and lifetime observers project message and tool identity in sequence.
-	messageKind string
-	messageID   string
+	preview messagePreview
 	// agy emits a zero context while initializing a prompt. Zero becomes a real
 	// observation only after this attachment has seen a positive reading.
 	contextSeen bool
@@ -156,10 +155,6 @@ func (s *session) foregroundStateLocked() agent.SessionState {
 		return agent.StateUnknown
 	}
 	return s.state
-}
-
-func (*session) CancelBackground(context.Context, *agent.BackgroundCancel) error {
-	return sessionstatus.UnsupportedCancel()
 }
 
 func (s *session) Close(ctx context.Context) error {

@@ -422,12 +422,6 @@ func (s *session) foregroundStateLocked() agent.SessionState {
 	return eventenvelope.PreviousState(s.state)
 }
 
-func (*session) CancelBackground(context.Context, *agent.BackgroundCancel) error {
-	// Codex can recycle a process ID between observation and dispatch. The
-	// native terminate request cannot compare the observed item ID.
-	return sessionstatus.UnsupportedCancel()
-}
-
 func (s *session) Close(ctx context.Context) error {
 	ctx, observation := s.provider.telemetry.Begin(ctx, telemetry.Close)
 	reused, err := s.stream.Close(ctx)

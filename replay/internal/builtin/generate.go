@@ -50,7 +50,7 @@ func Generate(o GenerateOptions) error {
 	if !regexp.MustCompile(`^[0-9a-f]{40}$`).MatchString(o.Revision) {
 		return errors.New("full source --revision required")
 	}
-	c := corpus.Corpus{Index: filepath.Join(o.Root, "data", "index.json"), Scenarios: filepath.Join(o.Root, "data", "scenarios")}
+	c := corpus.Corpus{Index: filepath.Join(o.Root, "data", "index.json"), Scenarios: filepath.Join(o.Root, "data", "behavior")}
 	index, err := c.LoadIndex()
 	if err != nil {
 		return err
@@ -64,7 +64,7 @@ func Generate(o GenerateOptions) error {
 		if e != nil {
 			return e
 		}
-		if d.IsDir() {
+		if d.IsDir() || name == "drivers.json" || name == "catalog.json" || strings.HasPrefix(name, "admission-") {
 			return nil
 		}
 		media := path.Dir(name) == "bindings/antigravity-media" && !strings.HasPrefix(path.Base(name), ".")

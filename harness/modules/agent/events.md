@@ -109,6 +109,10 @@ generated: { by: "codex/gpt-6", at: "2026-12-01T16:57:50Z" }
 
 ### 事件与 payload
 
+正常完成的文本任务须在执行结束前交付完整的 `agent.message`。允许只交付最终消息。中间消息、分块和思考均可选。`user.message` 只投影原生用户消息。实时输入、Steer 与历史回放分别核实，发送回执不能证明回显。
+
+Antigravity 在同一 Session 内按接收顺序保留最后一段 `agent_message_chunk` 的内容块。用量、命令、配置和会话信息更新保留该段的 `messageId`，思考、工具或用户内容切断该段。只有该段从开始就能归属到已尝试写入的 Prompt，且确认已发送、无重叠歧义、收到匹配的成功 `end_turn` 时，才在 idle 前交付同一 `messageId` 的完整消息。段内内容缺失、取消、异常断连或无原生完成依据时保留预览语义。
+
 消息或思考的 `*_chunk` 携带需要追加的内容。完整事件可以直接到达，也可以按 `payload.messageId` 替换关联预览。流结束不能将残留预览升级为完整内容。Claude 还按原生 block 粒度区分同一 response 中的多条消息或思考。[Claude 实时条目](../claude/item-identity.md)
 
 `session.state_update` 包含完整的 `SessionStatus`。前台 `state` 取 `idle`、`running`、`requires_action` 或 `unknown`。已知后台工作以 `background` 数组交付，未报告时为 `[]`。旧记录的 `state: null` 和缺失的 `background` 分别解码为 `unknown` 和 `[]`。`previousState` 是必填字符串，取值为 `idle`、`running`、`requires_action` 或 `unknown`。适配器无法确认前态时使用 `unknown`，此时消费者无法据此确认发生过状态转换。输入接纳、消息增量、工具结果和已答复交互本身都不能证明工作已经开始或结束。信息、用量、可用命令或配置选项只有在原生观察能提供对应字段时才发布。请求与关闭事件关联到同一 `InteractionRef`，实际回答仍须由原 Session 校验。[交互与回答权限](design.md#交互与回答权限)
@@ -149,6 +153,8 @@ Codex 已知来源时在 `_meta.codex.sourceThreadId` 保留根或子线程 ID�
 `agent.tool_call_chunk` 的 payload 只有 `toolCallId` 和有序的 `content`。它可以早于完整工具身份到达。调用方用 `toolCallId` 关联后续事件，保留增量但不猜测工具名、provider 或 kind。
 
 #### 工具状态边界
+
+受控 MCP 调用须观察到 `agent.tool_call` 与终态 `agent.tool_result`，按所属 Session 与原生 `toolCallId` 关联，保留工具名称、provider 与 kind。按原生阶段判定终态，断连不能补造结果。工具业务成功、完整参数和输出、耗时及退出码均非生命周期验收条件。
 
 调用可以省略 `status`，结果必须有状态。允许值为 `pending`、`in_progress`、`completed`、`failed`、`declined`、`unknown`。状态表示适配器从原生生命周期中观察到的阶段。Claude 的调用省略状态，结果报告完成或失败。Pi 对已识别的工具在开始时报告 `in_progress`，在结束时按原生错误标志报告完成或失败。
 

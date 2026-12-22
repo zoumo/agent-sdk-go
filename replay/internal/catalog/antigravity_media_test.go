@@ -20,7 +20,7 @@ func TestAntigravityMediaPlanBindsExactBytesAndMIME(t *testing.T) {
 		{"SDK-CASE-064", "resource", "video/mp4", "blob", "4fbdd8565ed570bae8cab631926b05cc8f4ae2bf4390889bb43da65bb182d1ef"},
 	} {
 		t.Run(media.caseID, func(t *testing.T) {
-			plan, err := Load(data.Scenarios(), Selection{Provider: "antigravity", Case: media.caseID, Model: "gemini-3.1-pro"})
+			plan, err := Load(data.Behavior(), Selection{Provider: "antigravity", Case: media.caseID, Model: "gemini-3.1-pro"})
 			require.NoError(t, err)
 			require.NoError(t, CheckLiveBinding(plan))
 			parameters := tool.Obj(tool.Obj(plan["scenario"])["parameters"])

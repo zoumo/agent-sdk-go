@@ -65,7 +65,7 @@ agent-replay catalog --query 046 --agent codex --sdk-revision "$SDK_SHA" \
   --coverage /absolute/gate/coverage.json
 ```
 
-用 `replay.BehaviorCatalog()` 在 Go 中读取同一目录。机器可读来源见[行为合同](data/behavior/catalog.json)和[首版准入清单](data/behavior/admission-v1.json)。
+用 `replay.BehaviorCatalog()` 在 Go 中读取同一目录。机器可读来源见[行为合同](data/behavior/catalog.json)和[发布准入清单](data/behavior/admission-v1.1.json)。
 
 用 `replay.ResolveBehavior(provider, caseKey, variant)` 获取一个执行项的有效绑定、准入要求及材料摘要。`agent-replay resolve --agent codex --case 'tools.call-external-mcp[stdio]'` 返回同一执行项的 JSON。选择具名变体时，在 `--case` 中使用 `case[variant]`，或单独传入 `--variant`。
 
@@ -76,7 +76,7 @@ agent-replay prepare --agent codex --case 'tools.call-external-mcp[stdio]' \
 
 `official record` 和 `official verify` 使用 fixture 保存的选择。历史 ID 若有多个后继，`prepare` 会列出每个后继。通过 `prepare --recording PATH` 可以按原路径回放冻结材料。
 
-历史的 SDK-CASE ID、原生配置和冻结计划来自[旧场景目录](data/scenarios/index.json)。原材料的验证和采用状态见[固定索引](data/index.json)。同一历史材料可以是多个后继项的候选来源。查阅当前 SDK 的运行报告可判定相关断言是否通过。[SDK 仿真运行手册](../tests/simulation/README.md#reading-reports)
+[驱动模板](data/behavior/drivers.json)与 [provider 绑定](data/behavior/bindings)生成计划。用 `replay.BuiltinBehaviorEvidence(provider, ref)` 查询具体变体的来源、采用状态和哈希。[历史索引](data/behavior/index.json)保留原材料归属。原材料的验证和采用状态见[固定索引](data/index.json)。同一历史材料可以是多个后继项的候选来源。查阅当前 SDK 的运行报告可判定相关断言是否通过。[SDK 仿真运行手册](../tests/simulation/README.md#reading-reports)
 
 ## 参考文档
 

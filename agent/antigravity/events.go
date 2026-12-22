@@ -100,32 +100,62 @@ func (b *projectedBlock) UnmarshalJSON(data []byte) error {
 	return b.ContentBlock.UnmarshalJSON(data)
 }
 
-func (s *session) projectUpdate(update *native.SessionUpdate, raw json.RawMessage) error {
-	if s.messageKind != update.Kind {
-		s.messageKind = ""
+// ACP has no message ID. Only the trailing message segment can be
+// confirmed by end_turn. Metadata updates do not split the segment.
+type messagePreview struct {
+	kind    string
+	id      string
+	prompt  *antigravitycontrol.PromptWriteState
+	content []agent.ContentBlock
+	invalid bool
+}
+
+func (s *session) messagePrompt() *antigravitycontrol.PromptWriteState {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, prompt := range s.prompts {
+		if prompt.Attempted() && !prompt.Ambiguous() {
+			return prompt
+		}
 	}
+	return nil
+}
+
+func (s *session) projectUpdate(update *native.SessionUpdate, raw json.RawMessage) error {
 	var payload agent.Payload
 	var item string
 	var partial bool
 	switch update.Kind {
 	case "agent_message_chunk", "agent_thought_chunk":
+		var prompt *antigravitycontrol.PromptWriteState
+		if update.Kind == "agent_message_chunk" {
+			prompt = s.messagePrompt()
+		}
+		if s.preview.kind != update.Kind || s.preview.prompt != prompt {
+			s.preview = messagePreview{kind: update.Kind, id: rand.Text(), prompt: prompt}
+		}
 		var block projectedBlock
 		if err := block.UnmarshalJSON(update.Content); err == nil {
-			if s.messageKind == "" {
-				s.messageID = rand.Text()
-				s.messageKind = update.Kind
+			item = s.preview.id
+			if prompt != nil && !s.preview.invalid {
+				s.preview.content = append(s.preview.content, eventenvelope.CopyContentBlock(block.ContentBlock))
 			}
-			item = s.messageID
 			message := agent.MessagePayload{MessageID: item, Content: []agent.ContentBlock{block.ContentBlock}}
 			if update.Kind == "agent_message_chunk" {
 				payload = agent.MessageChunk(message)
 			} else {
 				payload = agent.ThinkingChunk(message)
 			}
+		} else {
+			// A missing block invalidates the whole segment, including later chunks.
+			s.preview.invalid = true
+			s.preview.content = nil
 		}
 	case "tool_call", "tool_call_update":
+		s.preview = messagePreview{}
 		item, payload, partial = s.projectTool(update)
 	case "user_message_chunk":
+		s.preview = messagePreview{}
 		return s.publishNative(raw, nil)
 	case "usage_update":
 		return s.projectUsage(raw, update.Payload)
@@ -251,10 +281,20 @@ func (s *session) projectPrompt(completion *native.PromptCompletion, raw json.Ra
 	}
 	if idle {
 		clear(s.tools)
-		s.messageKind = ""
 		events = s.expireInteractionEventsLocked(events, "work_ended")
 	}
 	var payloads []agent.Payload
+	preview := s.preview
+	s.preview = messagePreview{}
+	if preview.prompt == prompt && len(preview.content) > 0 && !prompt.Ambiguous() &&
+		raw != nil && completion.Err == nil && completion.Response.Sent && completion.Response.StopReason == "end_turn" {
+		message := agent.AgentMessage{MessageID: preview.id, Content: preview.content}
+		event, err := s.envelope.Event(rand.Text(), message, time.Time{}, nil)
+		if err != nil {
+			event = eventenvelope.NativeGap(time.Time{}, nil)
+		}
+		events = append(events, event)
+	}
 	turn, gap := promptTurn(completion, prompt)
 	if gap {
 		events = append(events, eventenvelope.NativeGap(time.Time{}, nil))

@@ -12,10 +12,6 @@ type Session interface {
 	// Status reads the current attachment without I/O or an event subscription.
 	Status() SessionStatus
 
-	// CancelBackground submits a stop for work authorized by this attachment.
-	// Successful submission alone does not remove work from Status.
-	CancelBackground(ctx context.Context, cancel *BackgroundCancel) error
-
 	Capabilities() Capabilities
 	EffectiveTools() EffectiveTools
 
@@ -55,6 +51,14 @@ type Session interface {
 	Close(ctx context.Context) error
 
 	Wait(ctx context.Context) error
+}
+
+// BackgroundCanceler is an optional Session capability for stopping individual
+// background work items that carry a cancel object in Status.
+type BackgroundCanceler interface {
+	// CancelBackground submits a stop for work authorized by this attachment.
+	// Successful submission alone does not remove work from Status.
+	CancelBackground(ctx context.Context, cancel *BackgroundCancel) error
 }
 
 // PendingInteractionReader is an optional Session capability for reading the

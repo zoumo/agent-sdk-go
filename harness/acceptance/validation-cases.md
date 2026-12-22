@@ -42,7 +42,7 @@ User story 表达完整使用目标，使用 `SDK-US-NNN`；验证 case 表达�
 
 每个 case 的 `category` 决定它所属的类型。story 用主类型和范围描述用户目标，可逐项声明跨类型例外。
 先看[按类型排列的准入清单](#准入清单)。各 story 的 case 列表按用户目标提供能力导航。
-各 provider 的路径见 [provider binding](https://github.com/zoumo/agent-sdk-go/tree/main/replay/data/scenarios/bindings)。能力状态见固定录制生成的 `coverage.json`。
+各 provider 的路径见 [provider binding](https://github.com/zoumo/agent-sdk-go/tree/main/replay/data/behavior/bindings)。能力状态见固定录制生成的 `coverage.json`。
 材料的验证和采用遵循 [Replay 验证与采用](../modules/replay/verification.md)。
 
 ### SDK-US-001

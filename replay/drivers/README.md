@@ -120,7 +120,7 @@ command -v agent-sdk-testify-pi
 `prepare` 的 `--model` 接受 `provider/model`。模型切换用例需要另外指定不同的
 `--initial-model`。离线验证通过同一个 RpcClient 连接 Replay mock。
 独立历史用例使用 Pi 的 `SessionManager` 读取本次录制保存的原生会话文件。
-[Pi 用例绑定](../data/scenarios/bindings/pi.json)
+[Pi 用例绑定](../data/behavior/bindings/pi.json)
 
 扩展用例 `008–014`、`037` 和 `038` 使用原生 stdio 客户端。用目录中的 case
 准备 fixture，再用 `official record` 和 `official verify` 录放。driver 使用原生
@@ -152,7 +152,7 @@ CLI 通过隔离的 HOME 访问 ACP 状态。driver 通过 `authenticate` 选择
 把 `gemini-4-carbon` 路由到 Magpie GLM-5.3。`plan.json` 保存 ACP 模型名
 和 `modelBackend: "loopback"`。024 在首轮输出后切换到 GLM-5.3，已在运行的
 请求由 DeepSeek 完成。
-[Antigravity case 绑定](../data/scenarios/bindings/antigravity.json)
+[Antigravity case 绑定](../data/behavior/bindings/antigravity.json)
 
 ## 按 case 录制
 
@@ -162,7 +162,7 @@ CLI 通过隔离的 HOME 访问 ACP 状态。driver 通过 `authenticate` 选择
 
 1. 选择 agent type 和 case，创建 fixture。`--model`、`--initial-model` 和 `--history-seed`
    属于准备步骤。Replay 从该 agent type 的原生配置位置发现允许的配置和认证。
-   [场景目录](../data/scenarios)、[环境与隔离](../../harness/modules/replay/fixture.md#环境与隔离)、[录制模型选择](../../harness/modules/replay/verification.md#录制模型选择)
+   [场景目录](../data/behavior)、[环境与隔离](../../harness/modules/replay/fixture.md#环境与隔离)、[录制模型选择](../../harness/modules/replay/verification.md#录制模型选择)
 
 	```sh
 	agent-replay prepare --agent codex --case SDK-CASE-001 \
@@ -223,13 +223,13 @@ agent-replay official verify --fixture-dir /absolute/new-context-fixture
    匹配、完整消费、EOF、退出和清理。
 
 具备采用资格的材料可在验证时显式启用采用。`--index` 启用采用。省略 `--scenarios` 时，
-工具在 index 目录旁的 `../scenarios` 查找场景。
+工具在 index 目录旁的 `../behavior` 查找场景。
 [采用与发布合同](../../harness/modules/replay/verification.md#信任与入仓)
 
 ```sh
 agent-replay official verify --fixture-dir /private/imported-fixture \
 	--index /absolute/data/index.json \
-	--scenarios /absolute/data/scenarios --archive /private/archives
+	--scenarios /absolute/data/behavior --archive /private/archives
 ```
 
 读取 `admission-summary.json` 确认采用结果。采用失败时，工具保留验证证据和原索引。
@@ -254,7 +254,7 @@ driver 须分别校验 material plan 与 runtime 配置（未知、缺失或混�
 [数据布局与所有权](../../harness/modules/replay/material.md#数据布局与所有权)、
 [封存、发布与恢复](../../harness/modules/replay/record.md#封存发布与恢复) 与
 [官方验证合同](../../harness/modules/replay/verification.md#official-verify)。
-case 输入、agent 参数和断言边界来自 [场景目录](../data/scenarios) 与
+case 输入、agent 参数和断言边界来自 [场景目录](../data/behavior) 与
 [共同验收](../../harness/acceptance/validation-cases.md)。
 
 ## 录制与测试输入

@@ -42,7 +42,7 @@ func TestRevisedAcceptancePlansUseCurrentScopeAndStillVerifyFrozenMaterials(t *t
 			var recorded tool.Object
 			require.NoError(t, json.Unmarshal(frozenPlan, &recorded))
 			selection := Selection{Provider: material.Provider, Case: material.CaseID, Model: tool.Str(recorded["model"])}
-			current, err := Load(data.Scenarios(), selection)
+			current, err := Load(data.Behavior(), selection)
 			require.NoError(t, err)
 			var adopted tool.Object
 			require.NoError(t, json.Unmarshal(material.Plan, &adopted))
@@ -51,11 +51,11 @@ func TestRevisedAcceptancePlansUseCurrentScopeAndStillVerifyFrozenMaterials(t *t
 			require.Equal(t, current["case"], tool.Obj(current["scenario"])["case"])
 			require.ErrorContains(t, CheckVerifierPlan(recorded, current), "recording case differs")
 
-			bound, err := ResolveVerifierPlan(data.Scenarios(), selection, current)
+			bound, err := ResolveVerifierPlan(data.Behavior(), selection, current)
 			require.NoError(t, err)
 			require.Equal(t, current, bound)
 
-			bound, err = ResolveVerifierPlan(data.Scenarios(), selection, recorded)
+			bound, err = ResolveVerifierPlan(data.Behavior(), selection, recorded)
 			require.NoError(t, err)
 			require.Equal(t, recorded["case"], bound["case"])
 			require.NoError(t, CheckVerifierPlan(recorded, bound))
@@ -87,7 +87,7 @@ func TestVerifierRejectsOtherMismatchesWithLegacyScope(t *testing.T) {
 			require.NoError(t, json.Unmarshal(frozenPlan, &recorded))
 			selection := Selection{Provider: "codex", Case: id, Model: tool.Str(recorded["model"])}
 			change(recorded)
-			_, err := ResolveVerifierPlan(data.Scenarios(), selection, recorded)
+			_, err := ResolveVerifierPlan(data.Behavior(), selection, recorded)
 			require.ErrorContains(t, err, "differs from official case binding")
 		})
 	}
@@ -100,10 +100,10 @@ func TestClaudeActiveInputFreezesItsVerificationBoundary(t *testing.T) {
 	var recorded tool.Object
 	require.NoError(t, json.Unmarshal(frozenPlan, &recorded))
 	selection := Selection{Provider: "claude", Case: id, Model: tool.Str(recorded["model"])}
-	current, err := Load(data.Scenarios(), selection)
+	current, err := Load(data.Behavior(), selection)
 	require.NoError(t, err)
 	require.Equal(t, "write", tool.Obj(tool.Obj(current["scenario"])["parameters"])["activeInputBoundary"])
-	frozen, err := ResolveVerifierPlan(data.Scenarios(), selection, recorded)
+	frozen, err := ResolveVerifierPlan(data.Behavior(), selection, recorded)
 	require.NoError(t, err)
 	require.NoError(t, CheckVerifierPlan(recorded, frozen))
 	require.NotContains(t, tool.Obj(tool.Obj(frozen["scenario"])["parameters"]), "activeInputBoundary")
@@ -125,10 +125,10 @@ func TestSplitCapabilityCasesPreserveFrozenVerifierPlans(t *testing.T) {
 			var recorded tool.Object
 			require.NoError(t, json.Unmarshal(frozenPlan, &recorded))
 			selection := Selection{Provider: tc.provider, Case: tc.id, Model: tool.Str(recorded["model"])}
-			current, err := Load(data.Scenarios(), selection)
+			current, err := Load(data.Behavior(), selection)
 			require.NoError(t, err)
 			require.ErrorContains(t, CheckVerifierPlan(recorded, current), "recording case differs")
-			frozen, err := ResolveVerifierPlan(data.Scenarios(), selection, recorded)
+			frozen, err := ResolveVerifierPlan(data.Behavior(), selection, recorded)
 			require.NoError(t, err)
 			require.NoError(t, CheckVerifierPlan(recorded, frozen))
 

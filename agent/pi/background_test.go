@@ -33,11 +33,9 @@ func TestBashBackgroundRequiresNativeEvidence(t *testing.T) {
 				PromptTail: []json.RawMessage{json.RawMessage(`{"type":"agent_settled","aborted":false}`)},
 			}, false, true)
 
-			forged, err := agent.NewBackgroundCancel(json.RawMessage(`{"toolCallId":"bash-1"}`))
-			require.NoError(t, err)
 			assert.NotNil(t, f.session.Status().Background)
 			assert.Empty(t, f.session.Status().Background)
-			_, err = f.session.StartOrSteer(f.ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "run bash"}}}})
+			_, err := f.session.StartOrSteer(f.ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "run bash"}}}})
 			require.NoError(t, err)
 
 			next := func(want agent.EventType) agent.Event {
@@ -56,7 +54,7 @@ func TestBashBackgroundRequiresNativeEvidence(t *testing.T) {
 			assert.Equal(t, "bash-1", call.ToolCallID)
 			assert.Equal(t, agent.ToolKindExecute, call.Kind)
 			assert.Equal(t, running, f.session.Status())
-			assert.Equal(t, agent.ErrorUnsupported, agent.CodeOf(f.session.CancelBackground(f.ctx, forged)))
+			assert.NotImplements(t, (*agent.BackgroundCanceler)(nil), f.session)
 
 			result := next(agent.EventAgentToolResult).Payload.(agent.ToolResultPayload)
 			assert.Equal(t, call.ToolCallID, result.ToolCallID)

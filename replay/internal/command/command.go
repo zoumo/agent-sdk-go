@@ -247,7 +247,7 @@ func verifyCommand() *cobra.Command {
 	c.Flags().StringVar(&o.FixtureDir, "fixture-dir", "", "prepared fixture directory")
 	c.Flags().DurationVar(&o.Timeout, "timeout", 0, "whole-task timeout; zero disables it")
 	c.Flags().StringVar(&o.Index, "index", "", "optional fixed index: qualify and atomically adopt after verification")
-	c.Flags().StringVar(&o.Scenarios, "scenarios", "", "scenario catalog for admission (default: index sibling ../scenarios)")
+	c.Flags().StringVar(&o.Scenarios, "scenarios", "", "behavior driver directory for admission (default: index sibling ../behavior)")
 	c.Flags().StringVar(&o.Archive, "archive", "", "private admission archive (default: persistent data directory)")
 	c.RunE = func(c *cobra.Command, _ []string) error {
 		if o.FixtureDir == "" {

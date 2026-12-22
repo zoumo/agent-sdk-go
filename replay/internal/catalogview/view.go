@@ -88,7 +88,7 @@ func findExecutions(snapshot *catalog.BehaviorSnapshot, options Options) ([]exec
 			ref := catalog.BehaviorRef{Case: behavior.Key, Variant: run.Variant}
 			_, bound := run.Bindings[options.Provider]
 			knownProvider = knownProvider || bound
-			if (options.Provider != "" && !bound) || !matchesQuery(query, behavior.Title, ref, run.LegacyCase) {
+			if (options.Provider != "" && !bound) || !matchesQuery(query, behavior.Title, ref, run.MaterialID) {
 				continue
 			}
 			checks := make(map[string]string, len(behavior.Assertions)+len(run.Assertions))
@@ -178,7 +178,7 @@ func writeAssertions(out *strings.Builder, executions []execution) {
 	out.WriteString("\n## 断言\n")
 	for _, run := range executions {
 		fmt.Fprintf(out, "\n<a id=%q></a>\n\n### `%s`\n\n", anchor(run), run.BehaviorRef)
-		fmt.Fprintf(out, "%s。历史来源 `%s`。\n\n", escape(run.Title), run.Run.LegacyCase)
+		fmt.Fprintf(out, "%s。历史来源 `%s`。\n\n", escape(run.Title), run.Run.MaterialID)
 		fmt.Fprintf(out, "**前置条件**\n\n%s。\n\n**公开入口**\n\n%s\n\n", sentence(run.Run.Preconditions), publicPath(run.Run.PublicPath))
 		for i, step := range run.Run.Steps {
 			fmt.Fprintf(out, "%d. %s。\n", i+1, sentence(step))

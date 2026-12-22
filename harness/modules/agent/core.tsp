@@ -143,9 +143,6 @@ interface Session<Stream = EventStream> {
   /** 读当前附着的内存快照，无需取流。 */
   status(): SessionStatus;
 
-  /** 按当前附着授权提交单项停止。接纳回执不代表工作已经结束。 */
-  cancelBackground(cancel: BackgroundCancel): void | OperationError;
-
   /** 唯一消费者只能成功取流一次。自动恢复保留原流和已接纳事件顺序。
    * 显式关闭开始后拒绝新取流。 */
   events(): Stream | OperationError;
@@ -170,6 +167,12 @@ interface Session<Stream = EventStream> {
    * 并发和重复等待得到同一结果。正常终止返回 void，异常终止保留首次原因。
    * 取消只结束本次等待，不触发关闭。 */
   wait(): void | OperationError;
+}
+
+/** 仅具备原生定向停止能力的 Session 实现此可选接口。 */
+interface BackgroundCanceler {
+  /** 按当前附着授权提交单项停止。接纳回执不代表工作已经结束。 */
+  cancelBackground(cancel: BackgroundCancel): void | OperationError;
 }
 
 /** 支持可选 EventStreamDiscard 能力的流可主动丢弃未读事件。 */

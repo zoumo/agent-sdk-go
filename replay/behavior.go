@@ -46,7 +46,7 @@ func BehaviorCatalog() (*BehaviorCatalogSnapshot, error) {
 	return lifecycle.EmbeddedBehaviors()
 }
 
-// BehaviorIdentity identifies a behavior contract and its original driver case.
+// BehaviorIdentity identifies a provider and versioned behavior contract.
 type BehaviorIdentity = catalog.BehaviorIdentity
 
 // BehaviorSelection describes the exact behavior and provider to execute.
@@ -59,7 +59,7 @@ func ResolveBehavior(provider, selector, variant string) (BehaviorSelection, err
 }
 
 // MatchesRecordedBehavior reports whether a frozen recording belongs to the
-// selected behavior under a supported admission manifest. The selection must
+// selected behavior independently of release policy. The selection must
 // come from ResolveBehavior or the current catalog. The match does not verify
 // the recording or satisfy the current release admission checks.
 func MatchesRecordedBehavior(selection BehaviorSelection, recorded BehaviorIdentity) bool {

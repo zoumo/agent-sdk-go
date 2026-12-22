@@ -14,7 +14,6 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent/internal/eventstream"
 	"github.com/zoumo/agent-sdk-go/agent/internal/interactionledger"
 	"github.com/zoumo/agent-sdk-go/agent/internal/interrupt"
-	"github.com/zoumo/agent-sdk-go/agent/internal/sessionstatus"
 	"github.com/zoumo/agent-sdk-go/agent/internal/telemetry"
 	"github.com/zoumo/agent-sdk-go/client/opencode"
 )
@@ -238,10 +237,6 @@ func writeFailure(operation string, err error, written *atomic.Bool) (agent.Acce
 		a.Sent = new(true)
 	}
 	return a, &agent.Error{Code: agent.ErrorOutcomeUnknown, Reason: operation + "_outcome_unknown", Cause: err}
-}
-
-func (s *session) CancelBackground(context.Context, *agent.BackgroundCancel) error {
-	return sessionstatus.UnsupportedCancel()
 }
 
 func (s *session) Interrupt(ctx context.Context, opts agent.InterruptOptions) (receipt agent.InterruptReceipt, err error) {

@@ -52,7 +52,8 @@ type Behavior struct {
 
 type BehaviorExecution struct {
 	Variant        string                     `json:"variant,omitempty"`
-	LegacyCase     string                     `json:"legacyCase"`
+	MaterialID     string                     `json:"materialId"`
+	LegacyCase     string                     `json:"-"`
 	Preconditions  string                     `json:"preconditions"`
 	PublicPath     []string                   `json:"publicPath"`
 	Steps          []string                   `json:"steps"`
@@ -66,6 +67,7 @@ type BehaviorExecution struct {
 // provider's native setup and protocol requirements. A baseline material is
 // a historical candidate, with qualification for its original scope.
 type BehaviorBinding struct {
+	MaterialID string
 	Binding
 	DriverProfile    string
 	PublicPath       []string
@@ -105,7 +107,6 @@ type Admission struct {
 }
 
 type BehaviorSnapshot struct {
-	previousAdmissionSHA256        string
 	CatalogSHA256                  string     `json:"-"`
 	BaselineMaterialManifestSHA256 string     `json:"-"`
 	SchemaVersion                  int        `json:"schemaVersion"`
@@ -129,10 +130,13 @@ type admissionManifest struct {
 	} `json:"requirements"`
 }
 
-type frozenCase struct {
-	Case
-	Profile string
-	Checks  map[string]string
+type driverDefinition struct {
+	StoryID   string  `json:"storyId"`
+	Profile   string  `json:"driverProfile"`
+	Execution Binding `json:"execution"`
+	Expect    struct {
+		Checks map[string]string `json:"checks"`
+	} `json:"expect"`
 }
 
 var (
@@ -142,8 +146,8 @@ var (
 	revisionPattern = regexp.MustCompile(`^[0-9a-f]{40}$`)
 )
 
-func ReadBehaviors(source, frozen fs.FS, providers []string, materials []BehaviorMaterial) (*BehaviorSnapshot, error) {
-	baseline, bindings, err := readFrozenCases(frozen, providers)
+func ReadBehaviors(source fs.FS, providers []string, materials []BehaviorMaterial) (*BehaviorSnapshot, error) {
+	baseline, bindings, err := readDrivers(source, providers)
 	if err != nil {
 		return nil, err
 	}
@@ -160,26 +164,18 @@ func ReadBehaviors(source, frozen fs.FS, providers []string, materials []Behavio
 	if err != nil {
 		return nil, err
 	}
-	snapshot.Admission, err = readAdmission(source, snapshot.ContractVersion, executions, baseline, providers)
+	snapshot.Admission, err = readAdmission(source, snapshot.ContractVersion, executions, providers)
 	if err != nil {
 		return nil, err
-	}
-	var previous admissionManifest
-	snapshot.previousAdmissionSHA256, err = readBehaviorJSON(source, "admission-v1.json", &previous)
-	if err != nil {
-		return nil, err
-	}
-	if previous.SchemaVersion != 1 || previous.Version != "1.0.0" || previous.ContractVersion != snapshot.ContractVersion {
-		return nil, errors.New("invalid historical admission manifest")
 	}
 	return &snapshot, nil
 }
 
 func (s *BehaviorSnapshot) validate(
-	baseline map[string]frozenCase,
+	baseline map[string]driverDefinition,
 	bindings map[string]map[string]json.RawMessage,
 	materials map[string]map[string]BehaviorMaterial,
-) (map[BehaviorRef]string, error) {
+) (map[BehaviorRef]bool, error) {
 	if s.SchemaVersion != 1 || !versionPattern.MatchString(s.ContractVersion) || !revisionPattern.MatchString(s.BaselineRevision) {
 		return nil, errors.New("invalid behavior catalog version or baseline revision")
 	}
@@ -195,7 +191,7 @@ func (s *BehaviorSnapshot) validate(
 	}
 
 	cases := map[string]string{}
-	executions := map[BehaviorRef]string{}
+	executions := map[BehaviorRef]bool{}
 	legacyChecks := map[string]map[string]bool{}
 	for i := range s.Cases {
 		behavior := &s.Cases[i]
@@ -215,22 +211,23 @@ func (s *BehaviorSnapshot) validate(
 				(run.Variant != "" && !labelPattern.MatchString(run.Variant)) {
 				return nil, fmt.Errorf("invalid or duplicate execution %s", ref)
 			}
-			old, exists := baseline[run.LegacyCase]
+			run.LegacyCase = run.MaterialID
+			driver, exists := baseline[run.MaterialID]
 			if !exists {
-				return nil, fmt.Errorf("behavior %s references unknown legacy case %q", ref, run.LegacyCase)
+				return nil, fmt.Errorf("behavior %s references unknown legacy case %q", ref, run.MaterialID)
 			}
-			covered := legacyChecks[run.LegacyCase]
+			covered := legacyChecks[run.MaterialID]
 			if covered == nil {
 				covered = map[string]bool{}
-				legacyChecks[run.LegacyCase] = covered
+				legacyChecks[run.MaterialID] = covered
 			}
-			if err := validateExecution(behavior, run, old, covered); err != nil {
+			if err := validateExecution(behavior, run, driver, covered); err != nil {
 				return nil, fmt.Errorf("behavior %s: %w", ref, err)
 			}
-			if err := bindExecution(run, old, bindings, materials); err != nil {
+			if err := bindExecution(run, driver, bindings, materials); err != nil {
 				return nil, fmt.Errorf("behavior %s: %w", ref, err)
 			}
-			executions[ref] = run.LegacyCase
+			executions[ref] = true
 		}
 	}
 	for id, c := range baseline {
@@ -238,7 +235,7 @@ func (s *BehaviorSnapshot) validate(
 		if covered == nil {
 			return nil, fmt.Errorf("legacy case %s has no behavior", id)
 		}
-		for check := range c.Checks {
+		for check := range c.Expect.Checks {
 			if !covered[check] {
 				return nil, fmt.Errorf("legacy case %s loses assertion %q", id, check)
 			}
@@ -247,7 +244,7 @@ func (s *BehaviorSnapshot) validate(
 	return executions, s.validateNavigation(goals, cases, executions)
 }
 
-func validateExecution(behavior *Behavior, run *BehaviorExecution, old frozenCase, covered map[string]bool) error {
+func validateExecution(behavior *Behavior, run *BehaviorExecution, driver driverDefinition, covered map[string]bool) error {
 	if strings.TrimSpace(run.Preconditions) == "" || !nonemptyLines(run.Steps) || !nonemptyLines(run.PublicPath) {
 		return errors.New("missing preconditions, steps or public path")
 	}
@@ -270,8 +267,8 @@ func validateExecution(behavior *Behavior, run *BehaviorExecution, old frozenCas
 		}
 	}
 	for id, targets := range run.LegacyChecks {
-		if _, exists := old.Checks[id]; !exists || len(targets) == 0 {
-			return fmt.Errorf("invalid legacy assertion reference %s/%s", run.LegacyCase, id)
+		if _, exists := driver.Expect.Checks[id]; !exists || len(targets) == 0 {
+			return fmt.Errorf("invalid legacy assertion reference %s/%s", run.MaterialID, id)
 		}
 		seen := map[string]bool{}
 		for _, target := range targets {
@@ -287,19 +284,20 @@ func validateExecution(behavior *Behavior, run *BehaviorExecution, old frozenCas
 
 func bindExecution(
 	run *BehaviorExecution,
-	old frozenCase,
+	driver driverDefinition,
 	bindings map[string]map[string]json.RawMessage,
 	materials map[string]map[string]BehaviorMaterial,
 ) error {
 	for provider, checks := range run.ProviderChecks {
-		if _, exists := old.Bindings[provider]; !exists || !nonemptyLines(checks) {
+		if _, exists := bindings[provider]; !exists || !nonemptyLines(checks) {
 			return fmt.Errorf("invalid provider checks for %q", provider)
 		}
 	}
-	run.Bindings = make(map[string]BehaviorBinding, len(old.Bindings))
-	for provider, binding := range old.Bindings {
-		native := bindings[provider][old.ID]
+	run.Bindings = make(map[string]BehaviorBinding, len(bindings))
+	for provider := range bindings {
+		native := bindings[provider][run.MaterialID]
 		var details struct {
+			Execution   *Binding `json:"execution"`
 			Connections []string `json:"recordingConnections"`
 		}
 		if err := json.Unmarshal(native, &details); err != nil {
@@ -308,25 +306,35 @@ func bindExecution(
 		if len(details.Connections) == 0 {
 			details.Connections = []string{"main"}
 		}
+		binding := driver.Execution
+		if details.Execution != nil {
+			binding = *details.Execution
+		}
+		switch binding.Mode {
+		case "live-selected-path", "planned", "unsupported":
+		default:
+			return fmt.Errorf("unknown binding mode %q for %s", binding.Mode, provider)
+		}
 		effective := BehaviorBinding{
-			Binding: binding, DriverProfile: old.Profile, Connections: details.Connections,
+			MaterialID: run.MaterialID,
+			Binding:    binding, DriverProfile: driver.Profile, Connections: details.Connections,
 			Native: slices.Clone(native),
 		}
-		if material, exists := materials[provider][old.ID]; exists {
+		if material, exists := materials[provider][run.MaterialID]; exists {
 			effective.BaselineMaterial = &material
 		}
 		switch provider {
 		case "claude":
-			effective.PublicPath = claudeBehaviorPath(old.ID, slices.Clone(run.PublicPath))
+			effective.PublicPath = claudeBehaviorPath(run.MaterialID, slices.Clone(run.PublicPath))
 		case "pi":
-			bindPiBehavior(old.ID, run, &effective)
+			bindPiBehavior(run.MaterialID, run, &effective)
 		}
 		run.Bindings[provider] = effective
 	}
 	return nil
 }
 
-func (s *BehaviorSnapshot) validateNavigation(goals map[string]int, cases map[string]string, executions map[BehaviorRef]string) error {
+func (s *BehaviorSnapshot) validateNavigation(goals map[string]int, cases map[string]string, executions map[BehaviorRef]bool) error {
 	for _, goal := range s.Goals {
 		if goals[goal.ID] == 0 {
 			return fmt.Errorf("goal %s has no primary behaviors", goal.ID)
@@ -356,27 +364,17 @@ func (s *BehaviorSnapshot) validateNavigation(goals map[string]int, cases map[st
 }
 
 func readAdmission(
-	source fs.FS, version string, executions map[BehaviorRef]string, baseline map[string]frozenCase, providers []string,
+	source fs.FS, version string, executions map[BehaviorRef]bool, providers []string,
 ) (Admission, error) {
 	var manifest admissionManifest
 	digest, err := readBehaviorJSON(source, AdmissionFile, &manifest)
 	if err != nil {
 		return Admission{}, err
 	}
-	if manifest.SchemaVersion != 1 || manifest.Version != "1.1.0" || manifest.ContractVersion != version {
+	if manifest.SchemaVersion != 1 || !versionPattern.MatchString(manifest.Version) || manifest.ContractVersion != version {
 		return Admission{}, errors.New("invalid admission version or incompatible behavior contract")
 	}
 	result := Admission{Version: manifest.Version, ContractVersion: manifest.ContractVersion, SHA256: digest}
-	expected := map[AdmissionItem]bool{}
-	for ref, id := range executions {
-		if baseline[id].Tier == "admission" {
-			for _, provider := range providers {
-				expected[AdmissionItem{Provider: provider, BehaviorRef: ref}] = true
-			}
-		}
-	}
-	delete(expected, AdmissionItem{Provider: "codex", BehaviorRef: BehaviorRef{Case: "decision.deny-command"}})
-	expected[AdmissionItem{Provider: "codex", BehaviorRef: BehaviorRef{Case: "decision.cancel-command"}}] = true
 	seen := map[AdmissionItem]bool{}
 	for _, group := range manifest.Requirements {
 		if len(group.Providers) == 0 || len(group.Items) == 0 {
@@ -391,71 +389,51 @@ func readAdmission(
 				if _, exists := executions[ref]; !exists {
 					return Admission{}, fmt.Errorf("admission %s references unknown execution %s", manifest.Version, ref)
 				}
-				if !expected[item] || seen[item] {
-					return Admission{}, fmt.Errorf("admission %s includes unexpected or duplicate item %s/%s", manifest.Version, provider, ref)
+				if seen[item] {
+					return Admission{}, fmt.Errorf("admission %s includes duplicate item %s/%s", manifest.Version, provider, ref)
 				}
 				seen[item] = true
 				result.Items = append(result.Items, item)
 			}
 		}
 	}
-	for item := range expected {
-		if !seen[item] {
-			return Admission{}, fmt.Errorf("admission %s omits required item %s/%s", manifest.Version, item.Provider, item.BehaviorRef)
-		}
-	}
 	return result, nil
 }
 
-func readFrozenCases(source fs.FS, providers []string) (map[string]frozenCase, map[string]map[string]json.RawMessage, error) {
-	cases, err := Cases(source, providers)
-	if err != nil {
+func readDrivers(source fs.FS, providers []string) (map[string]driverDefinition, map[string]map[string]json.RawMessage, error) {
+	var drivers map[string]driverDefinition
+	if err := readCatalogJSON(source, "drivers.json", &drivers); err != nil {
 		return nil, nil, err
 	}
-	frozen := make(map[string]frozenCase, len(cases))
-	for _, c := range cases {
-		frozen[c.ID] = frozenCase{Case: c}
-	}
-	var index struct {
-		Stories []string `json:"stories"`
-	}
-	if err := readCatalogJSON(source, "index.json", &index); err != nil {
-		return nil, nil, err
-	}
-	for _, storyID := range index.Stories {
-		var story struct {
-			Cases []struct {
-				ID      string `json:"id"`
-				Profile string `json:"driverProfile"`
-				Expect  struct {
-					Checks map[string]string `json:"checks"`
-				} `json:"expect"`
-			} `json:"cases"`
-		}
-		if err := readCatalogJSON(source, storyID+".json", &story); err != nil {
-			return nil, nil, err
-		}
-		for _, c := range story.Cases {
-			old := frozen[c.ID]
-			old.Profile, old.Checks = c.Profile, c.Expect.Checks
-			frozen[c.ID] = old
+	for id, driver := range drivers {
+		if id == "" || driver.StoryID == "" || driver.Profile == "" {
+			return nil, nil, fmt.Errorf("invalid behavior driver %q", id)
 		}
 	}
 	bindings := make(map[string]map[string]json.RawMessage, len(providers))
 	for _, provider := range providers {
 		var document struct {
-			Cases map[string]json.RawMessage `json:"cases"`
+			Provider string                     `json:"provider"`
+			Cases    map[string]json.RawMessage `json:"cases"`
 		}
 		if err := readCatalogJSON(source, "bindings/"+provider+".json", &document); err != nil {
 			return nil, nil, err
 		}
+		if document.Provider != provider || len(document.Cases) != len(drivers) {
+			return nil, nil, fmt.Errorf("invalid provider or binding count for %s", provider)
+		}
+		for id := range drivers {
+			if raw := document.Cases[id]; len(raw) == 0 || string(raw) == "null" {
+				return nil, nil, fmt.Errorf("missing binding for %s/%s", provider, id)
+			}
+		}
 		bindings[provider] = document.Cases
 	}
-	return frozen, bindings, nil
+	return drivers, bindings, nil
 }
 
 func indexBehaviorMaterials(
-	materials []BehaviorMaterial, baseline map[string]frozenCase, providers []string,
+	materials []BehaviorMaterial, baseline map[string]driverDefinition, providers []string,
 ) (map[string]map[string]BehaviorMaterial, error) {
 	byProvider := map[string]map[string]BehaviorMaterial{}
 	for _, provider := range providers {

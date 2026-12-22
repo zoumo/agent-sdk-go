@@ -1,0 +1,16 @@
+client/claude/tests/simulation/admission.go
+  h_23989114018fcb 42,170
+client/claude/tests/simulation/admission_mcp_agent.go
+  h_23989114018fcb 27,33-36,39,54-55,99,208-231
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "88b17ebe1ada2271fd1e14802d81e615261ddafb",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

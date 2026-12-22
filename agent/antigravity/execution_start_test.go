@@ -152,24 +152,30 @@ func TestExecutionStartRejectsProgressAfterInterrupt(t *testing.T) {
 	assert.Equal(t, agent.StateIdle, idle.Payload.(agent.StateUpdatePayload).State)
 }
 
-func TestFinalMessageRequiresAttributableChunkStart(t *testing.T) {
+func TestFinalMessageRequiresAttributableChunkSegment(t *testing.T) {
 	const (
-		childFrame = `{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"synthetic-session","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"child task"},"_meta":{"parentToolCallId":"child-call"}}}}`
-		oldFrame   = `{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"synthetic-session","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"other turn"},"turnId":"prior"}}}`
-		mainFrame  = `{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"synthetic-session","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"main answer"}}}}`
+		childFrame       = `{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"synthetic-session","update":{"sessionUpdate":"agent_message_chunk","messageId":"child-message","content":{"type":"text","text":"child task"},"_meta":{"parentToolCallId":"child-call"}}}}`
+		oldFrame         = `{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"synthetic-session","update":{"sessionUpdate":"agent_message_chunk","messageId":"old-message","content":{"type":"text","text":"other turn"},"turnId":"prior"}}}`
+		mainFrame        = `{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"synthetic-session","update":{"sessionUpdate":"agent_message_chunk","messageId":"main-message","content":{"type":"text","text":"main answer"}}}}`
+		sharedChildFrame = `{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"synthetic-session","update":{"sessionUpdate":"agent_message_chunk","messageId":"shared-message","content":{"type":"text","text":"child task"},"_meta":{"parentToolCallId":"child-call"}}}}`
+		sharedMainFrame  = `{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"synthetic-session","update":{"sessionUpdate":"agent_message_chunk","messageId":"shared-message","content":{"type":"text","text":"main answer"}}}}`
 	)
 	for _, tc := range []struct {
 		name         string
 		unattributed string
 		main         string
 		mainFirst    bool
+		sameMessage  bool
+		wantMessage  bool
 	}{
 		{name: "child-only", unattributed: childFrame},
 		{name: "old-turn-only", unattributed: oldFrame},
-		{name: "child-then-main", unattributed: childFrame, main: mainFrame},
-		{name: "old-turn-then-main", unattributed: oldFrame, main: mainFrame},
+		{name: "child-then-main", unattributed: childFrame, main: mainFrame, wantMessage: true},
+		{name: "old-turn-then-main", unattributed: oldFrame, main: mainFrame, wantMessage: true},
 		{name: "main-then-child", unattributed: childFrame, main: mainFrame, mainFirst: true},
 		{name: "main-then-old-turn", unattributed: oldFrame, main: mainFrame, mainFirst: true},
+		{name: "same-message-child-then-main", unattributed: sharedChildFrame, main: sharedMainFrame, sameMessage: true},
+		{name: "same-message-main-then-child", unattributed: sharedChildFrame, main: sharedMainFrame, mainFirst: true, sameMessage: true},
 	} {
 		for _, mode := range []struct {
 			name     string
@@ -181,30 +187,56 @@ func TestFinalMessageRequiresAttributableChunkStart(t *testing.T) {
 				require.NoError(t, err)
 				request := p.next(t, ctx, "session/prompt")
 
+				var first, second agent.MessageChunk
 				if tc.mainFirst {
-					p.raw(t, tc.main)
-					if !mode.disabled {
-						nextNativeEvent(t, ctx, stream, agent.NativeEventExpanded)
+					first = acceptAttributionChunk(t, ctx, p, stream, mode.disabled, tc.main, true)
+					second = acceptAttributionChunk(t, ctx, p, stream, mode.disabled, tc.unattributed, false)
+				} else {
+					first = acceptAttributionChunk(t, ctx, p, stream, mode.disabled, tc.unattributed, false)
+					if tc.main != "" {
+						second = acceptAttributionChunk(t, ctx, p, stream, mode.disabled, tc.main, true)
 					}
-					assertRunning(t, ctx, stream, agent.StateUnknown)
-					nextEvent(t, ctx, stream, agent.EventAgentMessageChunk)
 				}
-				p.raw(t, tc.unattributed)
-				nextEvent(t, ctx, stream, agent.EventAgentMessageChunk)
-				if tc.main != "" && !tc.mainFirst {
-					p.raw(t, tc.main)
-					if !mode.disabled {
-						nextNativeEvent(t, ctx, stream, agent.NativeEventExpanded)
+				if tc.main != "" {
+					if tc.sameMessage {
+						assert.Equal(t, first.MessageID, second.MessageID)
+					} else {
+						assert.NotEqual(t, first.MessageID, second.MessageID)
 					}
-					assertRunning(t, ctx, stream, agent.StateUnknown)
-					nextEvent(t, ctx, stream, agent.EventAgentMessageChunk)
 				}
 				p.reply(t, request, map[string]any{"stopReason": "end_turn"})
+				if !tc.wantMessage {
+					idle := nextEvent(t, ctx, stream, agent.EventSessionStateUpdate)
+					assert.Equal(t, agent.StateIdle, idle.Payload.(agent.StateUpdatePayload).State)
+					return
+				}
+				if !mode.disabled {
+					nextNativeEvent(t, ctx, stream, agent.NativeEventExpanded)
+				}
+				message := nextEvent(t, ctx, stream, agent.EventAgentMessage).Payload.(agent.AgentMessage)
+				require.Len(t, message.Content, 1)
+				require.NotNil(t, message.Content[0].Text)
+				assert.Equal(t, "main answer", message.Content[0].Text.Text)
 				idle := nextEvent(t, ctx, stream, agent.EventSessionStateUpdate)
 				assert.Equal(t, agent.StateIdle, idle.Payload.(agent.StateUpdatePayload).State)
 			})
 		}
 	}
+}
+
+func acceptAttributionChunk(
+	t *testing.T, ctx context.Context, p *peer, stream agent.EventStream,
+	disabled bool, raw string, starts bool,
+) agent.MessageChunk {
+	t.Helper()
+	p.raw(t, raw)
+	if !disabled && starts {
+		nextNativeEvent(t, ctx, stream, agent.NativeEventExpanded)
+	}
+	if starts {
+		assertRunning(t, ctx, stream, agent.StateUnknown)
+	}
+	return nextEvent(t, ctx, stream, agent.EventAgentMessageChunk).Payload.(agent.MessageChunk)
 }
 
 func openAttributionTestSession(

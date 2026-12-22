@@ -111,7 +111,7 @@ generated: { by: "codex/gpt-6", at: "2026-12-01T16:57:50Z" }
 
 正常完成的文本任务须在执行结束前交付完整的 `agent.message`。允许只交付最终消息。中间消息、分块和思考均可选。`user.message` 只投影原生用户消息。实时输入、Steer 与历史回放分别核实，发送回执不能证明回显。
 
-Antigravity 在同一 Session 内按接收顺序保留最后一段 `agent_message_chunk` 的内容块。用量、命令、配置和会话信息更新保留该段的 `messageId`，思考、工具或用户内容切断该段。只有该段从开始就能归属到已尝试写入的 Prompt，且确认已发送、无重叠歧义、收到匹配的成功 `end_turn` 时，才在 idle 前交付同一 `messageId` 的完整消息。段内内容缺失、取消、异常断连或无原生完成依据时保留预览语义。
+Antigravity 在同一 Session 内按接收顺序保留最后一段 `agent_message_chunk` 的内容块。用量、命令、配置和会话信息更新保留该段的 `messageId`，思考、工具或用户内容切断该段。相邻分块都携带不同的原生 `messageId` 时开始新段；任一侧缺失时沿用当前段。只有该段从开始就能归属到已尝试写入的 Prompt，并且之后没有混入无法归属的分块，且确认已发送、无重叠歧义、收到匹配的成功 `end_turn` 时，才在 idle 前交付同一 SDK `messageId` 的完整消息。段内内容缺失、取消、异常断连或无原生完成依据时保留预览语义。
 
 消息或思考的 `*_chunk` 携带需要追加的内容。完整事件可以直接到达，也可以按 `payload.messageId` 替换关联预览。流结束不能将残留预览升级为完整内容。Claude 还按原生 block 粒度区分同一 response 中的多条消息或思考。[Claude 实时条目](../claude/item-identity.md)
 

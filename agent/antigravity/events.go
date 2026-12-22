@@ -106,6 +106,7 @@ func (b *projectedBlock) UnmarshalJSON(data []byte) error {
 type messagePreview struct {
 	kind         string
 	id           string
+	messageID    string
 	prompt       *antigravitycontrol.PromptWriteState
 	content      []agent.ContentBlock
 	attributable bool
@@ -199,10 +200,8 @@ func (s *session) rememberResumeChunk(update *native.SessionUpdate, raw json.Raw
 		(update.Kind != "agent_message_chunk" && update.Kind != "agent_thought_chunk") {
 		return
 	}
-	var identity struct {
-		MessageID string `json:"messageId"`
-	}
-	if jsonv2.Unmarshal(update.Payload, &identity) != nil || strings.TrimSpace(identity.MessageID) == "" {
+	messageID := chunkMessageID(update.Payload)
+	if messageID == "" {
 		return
 	}
 	key := sha256.Sum256(raw)
@@ -214,7 +213,19 @@ func (s *session) rememberResumeChunk(update *native.SessionUpdate, raw json.Raw
 	}
 }
 
-func (s *session) previewForChunk(kind string, raw json.RawMessage) (*messagePreview, bool) {
+func chunkMessageID(payload json.RawMessage) string {
+	var identity struct {
+		MessageID string `json:"messageId"`
+	}
+	if json.Unmarshal(payload, &identity) != nil || strings.TrimSpace(identity.MessageID) == "" {
+		return ""
+	}
+	return identity.MessageID
+}
+
+func (s *session) previewForChunk(
+	kind, messageID string, raw json.RawMessage,
+) (*messagePreview, bool) {
 	if len(s.resumeChunks) != 0 {
 		if id, ok := s.resumeChunks[sha256.Sum256(raw)]; ok {
 			// Deliver the historical chunk without changing the active preview.
@@ -226,13 +237,21 @@ func (s *session) previewForChunk(kind string, raw json.RawMessage) (*messagePre
 		prompt = s.messagePrompt()
 	}
 	attributable := kind == "agent_message_chunk" && mainProgressFrame(raw, s.ID())
-	if s.preview.kind != kind || s.preview.prompt != prompt {
-		s.preview = messagePreview{kind: kind, id: rand.Text(), prompt: prompt, attributable: attributable}
-	} else if !attributable {
-		// An unattributed chunk makes the whole segment unavailable as a
-		// complete main response, including later chunks with the same ID.
-		s.preview.attributable = false
-		s.preview.content = nil
+	changedMessage := s.preview.messageID != "" && messageID != "" && s.preview.messageID != messageID
+	if s.preview.kind != kind || s.preview.prompt != prompt || changedMessage {
+		s.preview = messagePreview{
+			kind: kind, id: rand.Text(), messageID: messageID, prompt: prompt, attributable: attributable,
+		}
+	} else {
+		if s.preview.messageID == "" {
+			s.preview.messageID = messageID
+		}
+		if !attributable {
+			// An unattributed chunk makes the whole segment unavailable as a
+			// complete main response, including later chunks with the same ID.
+			s.preview.attributable = false
+			s.preview.content = nil
+		}
 	}
 	return &s.preview, false
 }
@@ -243,7 +262,7 @@ func (s *session) projectUpdate(update *native.SessionUpdate, raw json.RawMessag
 	var partial, startsExecution bool
 	switch update.Kind {
 	case "agent_message_chunk", "agent_thought_chunk":
-		preview, replayed := s.previewForChunk(update.Kind, raw)
+		preview, replayed := s.previewForChunk(update.Kind, chunkMessageID(update.Payload), raw)
 		var block projectedBlock
 		if err := block.UnmarshalJSON(update.Content); err == nil {
 			startsExecution = !replayed && (block.Text == nil || block.Text.Text != "")

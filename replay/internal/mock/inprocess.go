@@ -107,7 +107,7 @@ func replayInProcessConnection(ctx context.Context, policy inProcessReplayPolicy
 	}
 	outcome.receipt["provider"] = policy.prepared.Agent
 	outcome.bind(manifest, document)
-	projection, err := claudeResumeProjection(run)
+	projection, err := claudeResumeProjection(run, document)
 	if err != nil {
 		outcome.recordReplay(false, lifecycle.ClassifyFailure(lifecycle.FailureClassInternal, err))
 		return nil
@@ -145,8 +145,8 @@ func replayInProcessConnection(ctx context.Context, policy inProcessReplayPolicy
 	return nil
 }
 
-func claudeResumeProjection(run lifecycle.MockContext) (*replay.ClaudeResumeProjection, error) {
-	if run.Connection() != "probe" || run.Fixture().AgentType != "claude" {
+func claudeResumeProjection(run lifecycle.MockContext, document *recording.Document) (*replay.ClaudeResumeProjection, error) {
+	if run.Fixture().AgentType != "claude" {
 		return nil, nil
 	}
 	root := run.Artifact().Path
@@ -154,7 +154,27 @@ func claudeResumeProjection(run lifecycle.MockContext) (*replay.ClaudeResumeProj
 	if err := tool.ReadJSON(filepath.Join(root, "plan.json"), &plan); err != nil {
 		return nil, err
 	}
-	if !corpus.ClaudeAdmissionResume(plan) {
+	if run.Connection() == "main" && plan["provider"] == "claude" && plan["driverProfile"] == "execution-failure" {
+		// The spare starts before the session claims its working directory.
+		// Bind the recorded claim to the independent native init frame.
+		for _, frame := range document.Frames {
+			kind, _ := frame.Wire.Member("type")
+			subtype, _ := frame.Wire.Member("subtype")
+			name, _ := kind.String()
+			event, _ := subtype.String()
+			if name == "system" && event == "init" {
+				cwd, _ := frame.Wire.Member("cwd")
+				recorded, _ := cwd.String()
+				return &replay.ClaudeResumeProjection{
+					RecordedCWD: recorded,
+					Workspace:   filepath.Join(lifecycle.TemplateRoot(run.FixtureDir(), "mock"), "workspace"),
+					Claim:       true,
+				}, nil
+			}
+		}
+		return nil, errors.New("claude: missing native init for claimed workspace")
+	}
+	if run.Connection() != "probe" || !corpus.ClaudeAdmissionResume(plan) {
 		return nil, nil
 	}
 	args, err := corpus.ClaudeAdmissionArgs(root, plan, true)

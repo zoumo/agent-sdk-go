@@ -54,10 +54,7 @@ func prepareOfficialCapture(ctx context.Context, run lifecycle.RecordContext, co
 	}
 	plan["project"] = fixture.Routes["record"].Workspace
 	plan["root"], plan["home"], plan["config"], plan["raw"] = run.OverlayRoot(), execution.Home, execution.Config, filepath.Join(run.ArtifactRoot(), "raw")
-	plan["stdinEOFAction"] = "close"
-	if fixture.AgentType == "claude" && plan["driverProfile"] == "interrupt" {
-		plan["stdinEOFAction"] = "interrupt"
-	}
+	plan["stdinEOFAction"] = native.StdinEOFAction(fixture.AgentType, plan, run.IsOfficialCapture() && run.Connection() == "main")
 	if remote != nil {
 		for _, key := range []string{"cli", "cliVersion", "cliSHA256", "args"} {
 			delete(plan, key)

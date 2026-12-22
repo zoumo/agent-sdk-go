@@ -42,8 +42,9 @@ func AcceptExecutionFailure(ctx context.Context, root, fixtureDir, workspace str
 		return "", errors.New("claude: expected one embedded main connection")
 	}
 	var plan struct {
-		DriverProfile, Model string
-		Prompts              []string
+		DriverProfile, Model, CLIVersion string
+		Args                             []string
+		Prompts                          []string
 	}
 	if err := readAdmissionJSON(filepath.Join(root, "plan.json"), &plan); err != nil {
 		return "", err
@@ -51,16 +52,7 @@ func AcceptExecutionFailure(ctx context.Context, root, fixtureDir, workspace str
 	if plan.DriverProfile != "execution-failure" || plan.Model == "" || len(plan.Prompts) != 1 || plan.Prompts[0] == "" {
 		return "", errors.New("claude: expected a single execution failure input")
 	}
-	var manifest struct {
-		Native struct {
-			Version string
-			Args    []string
-		}
-	}
-	if err := readAdmissionJSON(filepath.Join(root, "raw", "manifest.json"), &manifest); err != nil {
-		return "", err
-	}
-	if err := checkFailureArgs(manifest.Native.Args, plan.Model); err != nil {
+	if err := checkFailureArgs(plan.Args, plan.Model); err != nil {
 		return "", err
 	}
 	raw, err := os.Open(filepath.Join(root, "raw", "raw.jsonl"))
@@ -79,13 +71,28 @@ func AcceptExecutionFailure(ctx context.Context, root, fixtureDir, workspace str
 	if err != nil {
 		return "", err
 	}
+	// Core freezes the physical cwd before launch. Starting the mock rebinds
+	// the route symlink, so claim the same directory the child inherited.
+	workspace, err = filepath.EvalSymlinks(workspace)
+	if err != nil {
+		return "", err
+	}
 	dir, err := os.MkdirTemp(root, "claude-failure-")
 	if err != nil {
 		return "", err
 	}
 	defer func() { err = errors.Join(err, os.RemoveAll(dir)) }()
-	peer := admissionResumePeer{Fixture: fixtureDir, Workspace: workspace, Config: dir, FailureModel: plan.Model,
-		RecordedVersion: manifest.Native.Version, ProbeVersion: manifest.Native.Version, Completion: filepath.Join(dir, "consumed")}
+	peer := admissionResumePeer{
+		Fixture: fixtureDir, Workspace: workspace, Config: dir, FailureModel: plan.Model,
+		RecordedVersion: plan.CLIVersion, ProbeVersion: plan.CLIVersion, Completion: filepath.Join(dir, "consumed"),
+	}
+	defer func() {
+		if err != nil {
+			if detail, readErr := os.ReadFile(peer.Completion + ".error"); readErr == nil {
+				err = errors.Join(err, fmt.Errorf("claude failure peer: %s", detail))
+			}
+		}
+	}()
 	encoded, err := json.Marshal(peer)
 	if err != nil {
 		return "", err
@@ -99,10 +106,14 @@ func AcceptExecutionFailure(ctx context.Context, root, fixtureDir, workspace str
 		return "", err
 	}
 	defer func() { err = errors.Join(err, out.Close()) }()
-	core := agentclaude.New(agentclaude.Config{Initialize: &init, DisableContextSampling: true, ChildDetailPolicy: policy,
-		Launch: &agentclaude.LaunchOptions{Executable: exe, Dir: workspace,
-			Env:  processenv.Complete([]string{"CLAUDE_CONFIG_DIR=" + dir, "HOME=" + dir, "TMPDIR=" + dir, AdmissionResumePeerEnv + "=" + string(encoded)}),
-			Args: []string{"--max-turns", "1", "--tools=Read", "--allowedTools=Read(./sample.txt)"}}})
+	core := agentclaude.New(agentclaude.Config{
+		Initialize: &init, DisableContextSampling: true, ChildDetailPolicy: policy,
+		Launch: &agentclaude.LaunchOptions{
+			Executable: exe, Dir: workspace,
+			Env:  processenv.Complete([]string{"PWD=" + workspace, "CLAUDE_CONFIG_DIR=" + dir, "HOME=" + dir, "TMPDIR=" + dir, AdmissionResumePeerEnv + "=" + string(encoded)}),
+			Args: []string{"--max-turns", "1", "--tools=Read", "--allowedTools=Read(./sample.txt)"},
+		},
+	})
 	if _, err := core.Start(ctx); err != nil {
 		return "", err
 	}
@@ -137,6 +148,10 @@ func AcceptExecutionFailure(ctx context.Context, root, fixtureDir, workspace str
 		return id, err
 	}
 	if err := checkFailureEvents(ctx, stream, session.ID(), receipt.Submission, encoder); err != nil {
+		var native *agent.Error
+		if errors.As(err, &native) {
+			return id, fmt.Errorf("claude execution failure (%s): %w", native.Reason, err)
+		}
 		return id, err
 	}
 	if err := waitAdmissionResumeConsumption(ctx, session, peer.Completion, id); err != nil {
@@ -160,7 +175,7 @@ func AcceptExecutionFailure(ctx context.Context, root, fixtureDir, workspace str
 
 func checkFailureEvents(ctx context.Context, stream agent.EventStream, session, submission string, out *json.Encoder) error {
 	var running, read, failed bool
-	var toolID, resultID string
+	var toolID, resultID, boundMessage string
 	for {
 		event, err := stream.Next(ctx)
 		if err != nil {
@@ -172,10 +187,19 @@ func checkFailureEvents(ctx context.Context, stream agent.EventStream, session, 
 		if err := out.Encode(map[string]any{"connection": "main", "kind": "execution-failure", "event": event}); err != nil {
 			return err
 		}
+		var frame types.Event
 		if event.Native != nil {
-			var frame types.Event
 			if err := json.Unmarshal(event.Native.Raw, &frame); err != nil {
 				return err
+			}
+			if msg := frame.Assistant; msg != nil {
+				if frame.SessionID != session || frame.ParentToolUseID != nil || frame.AgentID != nil ||
+					(frame.UserMessageUUID != nil && *frame.UserMessageUUID != submission) {
+					return errors.New("claude: unrelated assistant frame")
+				}
+				if frame.UserMessageUUID != nil {
+					boundMessage = msg.ID
+				}
 			}
 			if result := frame.Result; result != nil {
 				if !read || resultID != "" || frame.UUID == "" || frame.SessionID != session || frame.ParentToolUseID != nil || frame.AgentID != nil ||
@@ -189,7 +213,9 @@ func checkFailureEvents(ctx context.Context, stream agent.EventStream, session, 
 		meta, _ := event.Meta["claude"].(map[string]any)
 		switch v := event.Payload.(type) {
 		case agent.ToolCallPayload:
-			if !running || toolID != "" || v.ToolName != "Read" || v.ToolCallID == "" || meta["userMessageUuid"] != submission || meta["parentToolUseId"] != nil {
+			if !running || toolID != "" || v.ToolName != "Read" || v.ToolCallID == "" ||
+				frame.Assistant == nil || boundMessage == "" || frame.Assistant.ID != boundMessage ||
+				(meta["userMessageUuid"] != nil && meta["userMessageUuid"] != submission) || meta["parentToolUseId"] != nil {
 				return errors.New("claude: expected one root Read")
 			}
 			toolID = v.ToolCallID

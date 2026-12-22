@@ -129,10 +129,7 @@ func Record(ctx context.Context, o RecordOptions) (runErr error) {
 	// is no second protocol workspace or SDK-specific transport implementation.
 	plan["project"] = route.Workspace
 	plan["args"] = o.NativeArgs
-	plan["stdinEOFAction"] = "close"
-	if fixture.AgentType == "claude" && plan["driverProfile"] == "interrupt" {
-		plan["stdinEOFAction"] = "interrupt"
-	}
+	plan["stdinEOFAction"] = native.StdinEOFAction(fixture.AgentType, plan, true)
 	seedRoot := ""
 	if plan["driverProfile"] == "existing-children" && !corpus.SelfSeededChildren(plan) {
 		seedRoot = fixture.HistorySeed

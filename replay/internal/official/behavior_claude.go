@@ -1,6 +1,7 @@
 package official
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -129,7 +130,7 @@ func claudeBehaviorAssertions(selected catalog.BehaviorSelection, report tool.Ob
 
 func validateClaudeExecutionFailure(report tool.Object) error {
 	if report["inputs"] != float64(1) || report["results"] != float64(1) {
-		return fmt.Errorf("claude: expected one input and one execution failure result")
+		return errors.New("claude: expected one input and one execution failure result")
 	}
 	var failure tool.Object
 	for _, entry := range tool.Array(report["receipts"]) {
@@ -138,12 +139,12 @@ func validateClaudeExecutionFailure(report tool.Object) error {
 			continue
 		}
 		if failure != nil {
-			return fmt.Errorf("claude: duplicate execution-failure receipt")
+			return errors.New("claude: duplicate execution-failure receipt")
 		}
 		failure = tool.Obj(value)
 	}
 	if failure["subtype"] != "error_max_turns" || failure["terminalReason"] != "max_turns" || failure["isError"] != true {
-		return fmt.Errorf("claude: missing native max-turns failure")
+		return errors.New("claude: missing native max-turns failure")
 	}
 	for _, key := range []string{"sessionId", "submission", "toolUseId", "resultId"} {
 		if strings.TrimSpace(tool.Str(failure[key])) == "" {

@@ -17,6 +17,7 @@ export interface HistoryRun {
 }
 
 export interface SessionOptions {
+    maxTurnsClaimCwd?: string;
     prompts: string[];
     sessionId?: string;
     options?: Options;
@@ -65,17 +66,24 @@ export async function runHistoryPeer(run: HistoryRun, id: Connection, config: Se
         }
     }
 
-    const session = sdk.query({ prompt: input(), options: {
+    const options = {
         ...config.options,
         cwd: runtime.workspace,
         pathToClaudeCodeExecutable: target.command,
         spawnClaudeCodeProcess: peer.spawn,
         abortController,
-    } });
+    };
+    const spare = config.maxTurnsClaimCwd ? await sdk.prewarm({ options }) : undefined;
+    const session = spare ? spare.claim({ prompt: input(), options: { cwd: config.maxTurnsClaimCwd! } })
+        : sdk.query({ prompt: input(), options });
     const timer = config.prompts.length === 0 ? setTimeout(() => abortController.abort(), 10_000) : undefined;
+    let idleTimer: NodeJS.Timeout | undefined;
     let exit;
     let processEvidence: JsonObject;
     try {
+        if (spare) {
+            await spare.claimed;
+        }
         await config.beforeInput?.(session);
         inputReady = true;
         if (config.prompts.length > 0) {
@@ -84,22 +92,29 @@ export async function runHistoryPeer(run: HistoryRun, id: Connection, config: Se
         for await (const event of session) {
             events.push(event);
             if (event.type === 'result' && !('parent_tool_use_id' in event && event.parent_tool_use_id)) {
-                if (event.subtype !== 'success' || event.is_error !== false || !event.session_id) {
-                    throw new Error('native root result was unsuccessful or had no session identity');
+                const matches = spare
+                    ? event.subtype === 'error_max_turns' && event.is_error === true
+                    : event.subtype === 'success' && event.is_error === false;
+                if (!matches || !event.session_id) {
+                    throw new Error('native root result did not match the requested outcome or session identity');
                 }
                 if (results.length < config.prompts.length) {
                     flow.push({ step: 'result', input: results.length });
                     results.push(event);
+                    if (spare) {
+                        idleTimer = setTimeout(() => peer.abort(), 5000);
+                    }
                     if (results.length < config.prompts.length) {
                         gates[results.length].resolve();
                     }
-                } else if (!settled || !config.waitAfterResult || event.session_id !== results[0].session_id) {
+                } else if (spare || !settled || !config.waitAfterResult || event.session_id !== results[0].session_id) {
                     throw new Error('unexpected extra native root result');
                 }
             }
             const observed = await config.observe?.(event);
             if (results.length === config.prompts.length
                 && (observed || (!config.waitAfterResult && config.prompts.length > 0))) {
+                clearTimeout(idleTimer);
                 settled = true;
                 clearTimeout(timer);
                 gates.at(-1)!.resolve();
@@ -111,6 +126,11 @@ export async function runHistoryPeer(run: HistoryRun, id: Connection, config: Se
         }
         throw error;
     } finally {
+        clearTimeout(idleTimer);
+        if (spare && !settled) {
+            peer.abort();
+            await peer.settled();
+        }
         clearTimeout(timer);
         for (const gate of gates) {
             gate.resolve();

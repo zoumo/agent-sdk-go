@@ -1,0 +1,49 @@
+replay/data/index.json
+  s_7bfc49f38f2e3e::t_993238e32a5711 2839,2841-2842,2851
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/history/runtime/config/sessions/admission/2026-12-22T14-32-52-845Z_01a29e2b-616b-7267-affd-edfb4b911eb2.jsonl
+  s_7bfc49f38f2e3e::t_9be3af3098f47c 1-8
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/manifest.json
+  s_7bfc49f38f2e3e::t_e2d5d08d8ceca2 1-54
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/material.json
+  s_7bfc49f38f2e3e::t_7cc1bb24bf7295 1-17
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/official-origin.json
+  s_7bfc49f38f2e3e::t_17230552795825 1-13
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/origin/main.json
+  s_7bfc49f38f2e3e::t_3b030dacc01231 1-10
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/origin/probe.json
+  s_7bfc49f38f2e3e::t_02e3f0a69ec4cb 1-10
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/plan.json
+  s_7bfc49f38f2e3e::t_0d41e30a285cb6 1-87
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/raw/manifest.json
+  s_7bfc49f38f2e3e::t_00c82d3a927432 1-35
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/raw/raw.jsonl
+  s_7bfc49f38f2e3e::t_532a749e9e7f27 1-35
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/raw/transport.json
+  s_7bfc49f38f2e3e::t_29225d9e4943e2 1-15
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/remote-probe/raw/manifest.json
+  s_7bfc49f38f2e3e::t_e9036681a1c72c 1-37
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/remote-probe/raw/raw.jsonl
+  s_7bfc49f38f2e3e::t_ab1a3a676a413d 1-19
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/remote-probe/raw/transport.json
+  s_7bfc49f38f2e3e::t_1ecd5f3162513d 1-15
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/report.json
+  s_7bfc49f38f2e3e::t_8221004178ae59 1-11
+replay/data/pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082/source-plan.json
+  s_7bfc49f38f2e3e::t_1cb6360194d157 1-56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "1e5d9d940dd401157db6b52854fbcdf27b9b2467",
+  "prompts": {},
+  "sessions": {
+    "s_7bfc49f38f2e3e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29ce2-7385-7133-97cd-d5cc694229a0",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

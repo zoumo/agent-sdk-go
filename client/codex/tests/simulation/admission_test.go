@@ -21,11 +21,13 @@ func TestCodexAdmissionRunsAgainstStrictSyntheticPeer(t *testing.T) {
 	for _, tc := range []struct {
 		id, reply, next, transport string
 		recordedRead               bool
+		resumeEffort               string
 	}{
 		{id: "031", reply: "Ready"},
 		{id: "043", reply: "quartz", next: "indigo"},
 		{id: "044", reply: "Ready", next: "marble-river-617"},
 		{id: "044", reply: "Ready", next: "marble-river-617", recordedRead: true},
+		{id: "044", reply: "Ready", next: "marble-river-617", recordedRead: true, resumeEffort: "medium"},
 		{id: "045", reply: "CEDAR_OPEN_045", next: "WILLOW_RESUME_045"},
 		{id: "046", reply: token, transport: "stdio"},
 		{id: "047", reply: token, transport: "http"},
@@ -33,6 +35,9 @@ func TestCodexAdmissionRunsAgainstStrictSyntheticPeer(t *testing.T) {
 		name := tc.id
 		if tc.recordedRead {
 			name += "-recorded-read"
+		}
+		if tc.resumeEffort != "" {
+			name += "-" + tc.resumeEffort
 		}
 		t.Run(name, func(t *testing.T) {
 			frames := admissionFrames{t: t, frames: rootPrefix(t)[:3], id: 102}
@@ -42,6 +47,9 @@ func TestCodexAdmissionRunsAgainstStrictSyntheticPeer(t *testing.T) {
 			}
 			params := map[string]any{}
 			resumeParams := map[string]any{}
+			if tc.resumeEffort != "" {
+				resumeParams["config"] = map[string]any{"model_reasoning_effort": tc.resumeEffort}
+			}
 			if tc.id == "045" {
 				instructions := &plan.Scenario.Parameters.AdditionalSystemPrompt
 				instructions.Open = "Reply only CEDAR_OPEN_045"

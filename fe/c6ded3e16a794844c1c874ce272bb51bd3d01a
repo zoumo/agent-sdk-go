@@ -1,0 +1,26 @@
+tests/simulation/coverage_waiver_test.go
+  s_061dca1babe8bb::t_514bb51bdf42a6 712-727
+tests/simulation/coverage_waiver.go
+  s_061dca1babe8bb::t_65835a036eb721 6,42,57-73
+  s_061dca1babe8bb::t_0c01b4d09beede 74-75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "fec6ded3e16a794844c1c874ce272bb51bd3d01a",
+  "prompts": {},
+  "sessions": {
+    "s_061dca1babe8bb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cdb-42be-7811-9b8c-029666ee4261",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_514bb51bdf42a6": 24,
+    "t_65835a036eb721": 24
+  }
+}

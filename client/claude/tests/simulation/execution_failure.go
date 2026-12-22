@@ -136,6 +136,10 @@ func AcceptExecutionFailure(ctx context.Context, root, fixtureDir, workspace str
 		return id, err
 	}
 	if err := checkFailureEvents(ctx, stream, session.ID(), receipt.Submission, encoder); err != nil {
+		var native *agent.Error
+		if errors.As(err, &native) {
+			return id, fmt.Errorf("claude execution failure (%s): %w", native.Reason, err)
+		}
 		return id, err
 	}
 	if err := waitAdmissionResumeConsumption(ctx, session, peer.Completion, id); err != nil {

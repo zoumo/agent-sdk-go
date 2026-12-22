@@ -245,9 +245,12 @@ func (o *observations) resumeConfiguration(s replay.BehaviorSelection, dir strin
 			if i == 1 {
 				id = codexString(req.params()["sessionId"])
 			}
-			appliedModel, appliedEffort := t.antigravityResumeConfig(id, plan.Model, plan.ReasoningEffort, opened.Ordinal)
+			appliedModel, appliedEffort, configErr := t.antigravityResumeConfig(id, plan.Model, plan.ReasoningEffort, opened.Ordinal)
 			model = model && appliedModel
 			if i == 1 {
+				if configErr != nil {
+					return configErr
+				}
 				effort = appliedEffort
 			}
 		case "claude":
@@ -286,13 +289,19 @@ func (o *observations) resumeConfiguration(s replay.BehaviorSelection, dir strin
 
 // On 044, the probe explicitly sets the model and then the resume effort.
 // Require the matching config replies before the prompt on that connection.
-func (t nativeTrace) antigravityResumeConfig(session, model, effort string, opened int) (bool, bool) {
+// An absent effort observation can fall under the legacy-material waiver only
+// when the plan did not request one and the connection made no effort attempt.
+// Every attempted or requested effort path that cannot prove its exact native
+// application is an observation error, never an absent assertion.
+func (t nativeTrace) antigravityResumeConfig(session, model, effort string, opened int) (bool, bool, error) {
 	prompt := t.find("session/prompt", opened)
 	if session == "" || model == "" || prompt.Direction != "c2s" || prompt.params()["sessionId"] != session {
-		return false, false
+		return false, false, nil
 	}
 	modelApplied := 0
-	effortApplied := false
+	lastModelConfig := 0
+	lastEffort := nativeRecord{}
+	modelBeforeEffort := 0
 	for _, req := range t {
 		params := req.params()
 		if req.Ordinal <= opened || req.Ordinal >= prompt.Ordinal || req.Direction != "c2s" ||
@@ -300,22 +309,44 @@ func (t nativeTrace) antigravityResumeConfig(session, model, effort string, open
 			continue
 		}
 		reply := t.reply(req)
-		if reply.Direction != "s2c" || reply.Ordinal >= prompt.Ordinal {
-			continue
-		}
-		options := codexArray(reply.response()["configOptions"])
 		switch params["configId"] {
 		case "model":
-			modelApplied, effortApplied = 0, false
-			if params["value"] == model && antigravityConfigValue(options, "model") == model {
+			lastModelConfig = req.Ordinal
+			modelApplied = 0
+			options := codexArray(reply.response()["configOptions"])
+			if reply.Direction == "s2c" && reply.Ordinal < prompt.Ordinal && params["value"] == model &&
+				antigravityConfigValue(options, "model") == model {
 				modelApplied = reply.Ordinal
 			}
 		case "thought_level":
-			effortApplied = effort != "" && modelApplied != 0 && modelApplied < req.Ordinal && params["value"] == effort &&
-				antigravityConfigValue(options, "thought_level") == effort && antigravityConfigValue(options, "model") == model
+			lastEffort = req
+			modelBeforeEffort = modelApplied
 		}
 	}
-	return modelApplied != 0, effortApplied
+	if lastEffort.Ordinal == 0 {
+		if effort != "" {
+			return modelApplied != 0, false, errors.New("declared resume effort has no native configuration request")
+		}
+		return modelApplied != 0, false, nil
+	}
+	if effort == "" {
+		return modelApplied != 0, false, errors.New("native thought_level request is absent from the plan")
+	}
+	if modelBeforeEffort == 0 || modelBeforeEffort >= lastEffort.Ordinal || lastModelConfig > lastEffort.Ordinal {
+		return false, false, errors.New("resume effort request is not ordered after the accepted model configuration")
+	}
+	if lastEffort.params()["value"] != effort {
+		return false, false, errors.New("resume effort request differs from the plan")
+	}
+	reply := t.reply(lastEffort)
+	if reply.Ordinal == 0 || reply.Direction != "s2c" || reply.Ordinal >= prompt.Ordinal {
+		return false, false, errors.New("resume effort request has no successful native reply before the prompt")
+	}
+	options := codexArray(reply.response()["configOptions"])
+	if antigravityConfigValue(options, "model") != model || antigravityConfigValue(options, "thought_level") != effort {
+		return false, false, errors.New("native resume effort reply differs from the plan")
+	}
+	return modelApplied != 0, true, nil
 }
 
 func antigravityConfigValue(options []any, id string) string {

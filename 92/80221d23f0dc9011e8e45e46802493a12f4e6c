@@ -1,0 +1,27 @@
+replay/behavior_selection_test.go
+  s_061dca1babe8bb::t_805fdb1bab6e76 5,19-24
+replay/behavior_test.go
+  s_061dca1babe8bb::t_2e1ed98ec549ad 5,90-106,108
+replay/internal/catalog/behavior_test.go
+  s_061dca1babe8bb::t_d17acc607a9236 150-158
+scripts/replay/check-story-evidence.py
+  s_061dca1babe8bb::t_1cb3c2daf19701 34,240,287,355
+tests/replay/build/test_story_evidence.py
+  s_061dca1babe8bb::t_a1b89dea19f8b4 247,259
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "9280221d23f0dc9011e8e45e46802493a12f4e6c",
+  "prompts": {},
+  "sessions": {
+    "s_061dca1babe8bb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cdb-42be-7811-9b8c-029666ee4261",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

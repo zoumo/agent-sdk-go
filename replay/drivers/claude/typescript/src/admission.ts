@@ -35,7 +35,8 @@ export async function runAdmissionCase(plan: JsonObject, runtime: DriverRuntime,
         || !Array.isArray(prompts) || prompts.length !== (mcp || profile === 'execution-failure' ? 1 : 2)
         || prompts.some(prompt => typeof prompt !== 'string' || !prompt.trim())
         || !isDeepStrictEqual(prompts, plan.prompts)
-        || !isDeepStrictEqual(scenario.recordingConnections, resume ? ['main', 'probe'] : ['main'])
+        || !isDeepStrictEqual(scenario.recordingConnections ?? (profile === 'execution-failure' ? ['main'] : undefined),
+            resume ? ['main', 'probe'] : ['main'])
         || Boolean(runtime.probe) !== resume) {
         throw new Error('invalid Claude admission case projection');
     }
@@ -77,9 +78,14 @@ async function executionFailure(run: HistoryRun, prompts: string[]): Promise<voi
     recordInputs(run, main);
     const { frames, sessionId, inputs, results } = boundTurns(main, prompts);
     const result = results[0].wire;
-    const calls = rootFrames(frames, 's2c', 'assistant').flatMap(frame => blocks(frame.wire)
+    const assistants = rootFrames(frames, 's2c', 'assistant');
+    const calls = assistants.flatMap(frame => blocks(frame.wire)
         .filter(block => block.type === 'tool_use').map(block => ({ frame, block })));
     const call = calls[0];
+    const messageId = fields(call?.frame.wire.message).id;
+    // Claude may attach the submission only to the first thinking block.
+    const bound = call && assistants.some(({ wire, index }) => index > inputs[0].index && index <= call.frame.index
+        && wire.user_message_uuid === submission && fields(wire.message).id === messageId);
     const toolUseId = call?.block.id;
     const file = fields(call?.block.input).file_path;
     const reads = rootFrames(frames, 's2c', 'user').flatMap(frame => blocks(frame.wire)
@@ -87,7 +93,10 @@ async function executionFailure(run: HistoryRun, prompts: string[]): Promise<voi
     const read = reads[0];
     if (nativeFlag(main.captured.raw, '--max-turns') !== '1' || inputs[0].wire.uuid !== submission
         || calls.length !== 1 || call.block.name !== 'Read' || typeof toolUseId !== 'string' || !toolUseId
-        || (file !== join(cwd, 'sample.txt') && file !== 'sample.txt') || call.frame.wire.user_message_uuid !== submission
+        || (file !== join(cwd, 'sample.txt') && file !== 'sample.txt') || !bound
+        || typeof messageId !== 'string' || !messageId
+        || assistants.some(({ wire }) => wire.session_id !== sessionId || wire.agent_id != null
+            || (wire.user_message_uuid !== undefined && wire.user_message_uuid !== submission))
         || call.frame.wire.session_id !== sessionId || reads.length !== 1 || read.frame.wire.session_id !== sessionId
         || read.block.tool_use_id !== toolUseId || read.block.is_error === true
         || !projectedText(read.block.content)?.includes('turquoise')

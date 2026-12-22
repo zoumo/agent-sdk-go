@@ -15,6 +15,7 @@ type ClaudeResumeProjection struct {
 	RecordedCWD string
 	Workspace   string
 	SessionID   string
+	Claim       bool
 }
 
 type claudeResumeAdapter struct {
@@ -31,7 +32,7 @@ var claudeReplayUUID = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-
 
 func newClaudeResumeAdapter(p ClaudeResumeProjection, compatibility *claudeMCPCompatibility) (adapter, error) {
 	if !filepath.IsAbs(p.RecordedCWD) || filepath.Clean(p.RecordedCWD) != p.RecordedCWD ||
-		!filepath.IsAbs(p.Workspace) || filepath.Clean(p.Workspace) != p.Workspace || !claudeReplayUUID.MatchString(p.SessionID) {
+		!filepath.IsAbs(p.Workspace) || filepath.Clean(p.Workspace) != p.Workspace || (p.Claim && p.SessionID != "") || (!p.Claim && !claudeReplayUUID.MatchString(p.SessionID)) {
 		return nil, errors.New("claude: resume projection has invalid sealed identity or workspace")
 	}
 	encoded, err := json.Marshal(p.Workspace)
@@ -51,7 +52,18 @@ func newClaudeResumeAdapter(p ClaudeResumeProjection, compatibility *claudeMCPCo
 func (a *claudeResumeAdapter) client(expected, actual rawjson.Value) (bool, error) {
 	switch stringMember(expected, "type") {
 	case "control_request":
-		if stringMember(member(expected, "request"), "subtype") == "get_status" {
+		subtype := stringMember(member(expected, "request"), "subtype")
+		if a.projection.Claim && subtype != "initialize" && subtype != "claim_session" {
+			return false, errors.New("claude: unexpected control in claimed session")
+		}
+		if subtype == "claim_session" && a.projection.Claim {
+			var err error
+			expected, err = a.projectClaim(expected)
+			if err != nil {
+				return false, err
+			}
+		}
+		if subtype == "get_status" || (a.projection.Claim && subtype == "claim_session") {
 			if a.statusID != "" || a.recordedID != "" {
 				return false, errors.New("claude: resume must query native status once before its new input")
 			}
@@ -117,6 +129,16 @@ func (a *claudeResumeAdapter) projectStatus(frame rawjson.Value) (rawjson.Value,
 	if stringMember(response, "subtype") != "success" {
 		return rawjson.Value{}, errors.New("recorded Claude resume status did not succeed")
 	}
+	if a.projection.Claim {
+		body := member(response, "response")
+		id := stringMember(body, "session_id")
+		if a.statusSeen || stringMember(body, "status") != "ok" || !claudeReplayUUID.MatchString(id) ||
+			stringMember(body, "cwd") != a.projection.RecordedCWD {
+			return rawjson.Value{}, errors.New("claude: claim did not identify the sealed workspace and session")
+		}
+		a.projection.SessionID = id
+		return frame.Replace([]string{"response", "response", "cwd"}, a.workspace)
+	}
 	var cwd rawjson.Value
 	ids, cwds := 0, 0
 	for _, section := range member(member(response, "response"), "sections").Elements() {
@@ -173,4 +195,27 @@ func (a *claudeResumeAdapter) complete() error {
 		return errors.New("claude: resume replay omitted its native identity or new input")
 	}
 	return a.claudeAdapter.complete()
+}
+
+// The TS spare requests a fresh initialize response at claim time. Go
+// already has initialization and sends only the workspace on the same claim.
+func (a *claudeResumeAdapter) projectClaim(frame rawjson.Value) (rawjson.Value, error) {
+	request := member(frame, "request")
+	sealed, err := json.Marshal(map[string]any{"subtype": "claim_session", "cwd": a.projection.RecordedCWD, "include_initialize": true})
+	if err != nil {
+		return rawjson.Value{}, err
+	}
+	want, err := rawjson.Parse(sealed)
+	if err != nil || !rawjson.Equal(request, want) {
+		return rawjson.Value{}, errors.New("claude: unexpected sealed claim parameters")
+	}
+	live, err := json.Marshal(map[string]string{"subtype": "claim_session", "cwd": a.projection.Workspace})
+	if err != nil {
+		return rawjson.Value{}, err
+	}
+	projected, err := rawjson.Parse(live)
+	if err != nil {
+		return rawjson.Value{}, err
+	}
+	return frame.Replace([]string{"request"}, projected)
 }

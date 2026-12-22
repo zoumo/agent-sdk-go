@@ -146,7 +146,7 @@ func replayInProcessConnection(ctx context.Context, policy inProcessReplayPolicy
 }
 
 func claudeResumeProjection(run lifecycle.MockContext) (*replay.ClaudeResumeProjection, error) {
-	if run.Connection() != "probe" || run.Fixture().AgentType != "claude" {
+	if run.Fixture().AgentType != "claude" {
 		return nil, nil
 	}
 	root := run.Artifact().Path
@@ -154,7 +154,18 @@ func claudeResumeProjection(run lifecycle.MockContext) (*replay.ClaudeResumeProj
 	if err := tool.ReadJSON(filepath.Join(root, "plan.json"), &plan); err != nil {
 		return nil, err
 	}
-	if !corpus.ClaudeAdmissionResume(plan) {
+	if run.Connection() == "main" && plan["provider"] == "claude" && plan["driverProfile"] == "execution-failure" {
+		var manifest tool.Object
+		if err := tool.ReadJSON(filepath.Join(root, "raw", "manifest.json"), &manifest); err != nil {
+			return nil, err
+		}
+		return &replay.ClaudeResumeProjection{
+			RecordedCWD: tool.Str(tool.Obj(manifest["native"])["cwd"]),
+			Workspace:   run.Execution().Workspace,
+			Claim:       true,
+		}, nil
+	}
+	if run.Connection() != "probe" || !corpus.ClaudeAdmissionResume(plan) {
 		return nil, nil
 	}
 	args, err := corpus.ClaudeAdmissionArgs(root, plan, true)

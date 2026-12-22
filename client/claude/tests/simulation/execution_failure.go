@@ -160,7 +160,7 @@ func AcceptExecutionFailure(ctx context.Context, root, fixtureDir, workspace str
 
 func checkFailureEvents(ctx context.Context, stream agent.EventStream, session, submission string, out *json.Encoder) error {
 	var running, read, failed bool
-	var toolID, resultID string
+	var toolID, resultID, boundMessage string
 	for {
 		event, err := stream.Next(ctx)
 		if err != nil {
@@ -172,10 +172,19 @@ func checkFailureEvents(ctx context.Context, stream agent.EventStream, session, 
 		if err := out.Encode(map[string]any{"connection": "main", "kind": "execution-failure", "event": event}); err != nil {
 			return err
 		}
+		var frame types.Event
 		if event.Native != nil {
-			var frame types.Event
 			if err := json.Unmarshal(event.Native.Raw, &frame); err != nil {
 				return err
+			}
+			if msg := frame.Assistant; msg != nil {
+				if frame.SessionID != session || frame.ParentToolUseID != nil || frame.AgentID != nil ||
+					(frame.UserMessageUUID != nil && *frame.UserMessageUUID != submission) {
+					return errors.New("claude: unrelated assistant frame")
+				}
+				if frame.UserMessageUUID != nil {
+					boundMessage = msg.ID
+				}
 			}
 			if result := frame.Result; result != nil {
 				if !read || resultID != "" || frame.UUID == "" || frame.SessionID != session || frame.ParentToolUseID != nil || frame.AgentID != nil ||
@@ -189,7 +198,9 @@ func checkFailureEvents(ctx context.Context, stream agent.EventStream, session, 
 		meta, _ := event.Meta["claude"].(map[string]any)
 		switch v := event.Payload.(type) {
 		case agent.ToolCallPayload:
-			if !running || toolID != "" || v.ToolName != "Read" || v.ToolCallID == "" || meta["userMessageUuid"] != submission || meta["parentToolUseId"] != nil {
+			if !running || toolID != "" || v.ToolName != "Read" || v.ToolCallID == "" ||
+				frame.Assistant == nil || boundMessage == "" || frame.Assistant.ID != boundMessage ||
+				(meta["userMessageUuid"] != nil && meta["userMessageUuid"] != submission) || meta["parentToolUseId"] != nil {
 				return errors.New("claude: expected one root Read")
 			}
 			toolID = v.ToolCallID

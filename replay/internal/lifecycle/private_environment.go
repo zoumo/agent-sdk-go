@@ -11,6 +11,11 @@ import (
 
 const privateEnvironmentName = "runtime.env.private.json"
 
+var recordingProxyEnvironmentNames = []string{
+	"HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY",
+	"http_proxy", "https_proxy", "all_proxy", "no_proxy",
+}
+
 func writePrivateEnvironment(root string, values map[string]string) error {
 	if len(values) == 0 {
 		return nil
@@ -103,6 +108,12 @@ func environmentNames(values map[string]string) []string {
 	}
 	slices.Sort(names)
 	return names
+}
+
+func recordingRuntimeEnvironmentNames(private map[string]string) []string {
+	names := append(environmentNames(private), recordingProxyEnvironmentNames...)
+	slices.Sort(names)
+	return slices.Compact(names)
 }
 
 func executionRuntimeEnvironment(fixture *Fixture, action, root string) (map[string]string, error) {

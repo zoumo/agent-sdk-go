@@ -47,10 +47,18 @@ type RecordPolicy interface {
 // RecordContext is a read-only snapshot of transaction-owned state.
 type RecordContext struct {
 	transactionContext
+	requiresKeychainBridge bool
 }
 
 func (c RecordContext) IsOfficialCapture() bool {
 	return c.execution.Artifact.OfficialOrigin != nil
+}
+
+func (c RecordContext) ValidateCredentialBridge() error {
+	if !c.requiresKeychainBridge {
+		return nil
+	}
+	return validateSystemKeychainBridge(c.fixtureDir, c.execution.Home)
 }
 
 func (c RecordContext) ProcessReceipt() string {
@@ -59,6 +67,7 @@ func (c RecordContext) ProcessReceipt() string {
 
 type recordTransaction struct {
 	lockedTransaction
+	requiresKeychainBridge bool
 }
 
 type recordOpenOptions struct {
@@ -70,7 +79,8 @@ type recordOpenOptions struct {
 
 func (r *recordTransaction) context() RecordContext {
 	return RecordContext{
-		transactionContext: r.transactionContext,
+		transactionContext:     r.transactionContext,
+		requiresKeychainBridge: r.requiresKeychainBridge,
 	}
 }
 
@@ -195,13 +205,9 @@ func (r *recordTransaction) settleConnection(status string) (ready, passed bool,
 
 func (r *recordTransaction) fail() error {
 	return errors.Join(r.restoreFailedRecordSeed(),
-		failTransaction(r.fixture, r.fixtureDir, "record", r.execution.ExecutionID, r.overlayRoot, r.keychainBridgeRequired(), r.restoreRoutes),
+		failTransaction(r.fixture, r.fixtureDir, "record", r.execution.ExecutionID, r.overlayRoot, r.requiresKeychainBridge, r.restoreRoutes),
 		removeFileIfExists(filepath.Join(r.overlayRoot, recordTargetFile)),
 		removeOfficialLoginScratch(r.fixtureDir, r.execution.ExecutionID, r.overlayRoot, corpus.AntigravityOfficialLogin(r.plan)))
-}
-
-func (r *recordTransaction) keychainBridgeRequired() bool {
-	return systemKeychainBridgeRequired(r.fixture.AgentType, "record", r.plan, r.execution.Artifact.OfficialOrigin)
 }
 
 func (r *recordTransaction) restoreFailedRecordSeed() error {
@@ -383,7 +389,7 @@ func (r *recordTransaction) finishPublication() error {
 			}
 		}
 		return errors.New("record execution absent from index")
-	}), r.restoreRoutes(), scrubExecutionAuthentication(r.fixture, r.overlayRoot, r.keychainBridgeRequired()),
+	}), r.restoreRoutes(), scrubExecutionAuthentication(r.fixture, r.overlayRoot, r.requiresKeychainBridge),
 		removeFileIfExists(filepath.Join(r.overlayRoot, recordTargetFile)), RefreshRoutes(r.fixture),
 		removeOfficialLoginScratch(r.fixtureDir, r.execution.ExecutionID, r.overlayRoot, corpus.AntigravityOfficialLogin(r.plan)))
 }
@@ -552,6 +558,7 @@ func openRecordTransaction(request RecordRequest, options recordOpenOptions) (tr
 	if !slices.Contains(ConnectionIDs(fixture.Source, plan), request.Connection) {
 		return nil, fmt.Errorf("undeclared record connection %s", request.Connection)
 	}
+	requiresKeychainBridge := systemKeychainBridgeRequired(fixture.AgentType, "record", plan, origin)
 	index, err := readIndex(IndexPath(fixtureDir))
 	if err != nil {
 		return nil, err
@@ -567,6 +574,7 @@ func openRecordTransaction(request RecordRequest, options recordOpenOptions) (tr
 			lockedTransaction: lockedTransaction{
 				transactionContext: *run,
 			},
+			requiresKeychainBridge: requiresKeychainBridge,
 		}
 		err = errors.Join(err, aborted.fail())
 	}()
@@ -662,6 +670,7 @@ func openRecordTransaction(request RecordRequest, options recordOpenOptions) (tr
 			transactionContext: *run,
 			lock:               lock,
 		},
+		requiresKeychainBridge: requiresKeychainBridge,
 	}, nil
 }
 

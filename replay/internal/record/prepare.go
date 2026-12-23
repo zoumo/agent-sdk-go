@@ -17,7 +17,10 @@ func prepareOfficialCapture(ctx context.Context, run lifecycle.RecordContext, co
 	path := filepath.Join(run.OverlayRoot(), "record-plan.json")
 	var plan tool.Object
 	if err := tool.ReadJSON(path, &plan); err == nil {
-		if err := prepareAntigravityAuthentication(ctx, plan, run.Execution(), run.ArtifactRoot(), run.Connection(), false, nil); err != nil {
+		if err := corpus.ValidateAntigravityAuthBinding(run.Plan(), plan); err != nil {
+			return nil, err
+		}
+		if err := prepareAntigravityAuthentication(ctx, plan, run.Execution(), run.ArtifactRoot(), run.Connection(), false, nil, run.ValidateCredentialBridge); err != nil {
 			return nil, err
 		}
 		if corpus.SelfSeededChildren(plan) && run.Connection() == "probe" {
@@ -69,6 +72,9 @@ func prepareOfficialCapture(ctx context.Context, run lifecycle.RecordContext, co
 	if remote == nil {
 		plan["cli"], plan["args"] = command, args
 		o := native.Options{CLI: command, RuntimeEnv: execution.RuntimeEnv, InitialModel: tool.Str(plan["initialModel"]), ProbeProcess: trackProbe}
+		if err := run.ValidateCredentialBridge(); err != nil {
+			return nil, err
+		}
 		if err := native.PrepareNative(ctx, &o, plan, run.OverlayRoot()); err != nil {
 			return nil, err
 		}
@@ -83,7 +89,7 @@ func prepareOfficialCapture(ctx context.Context, run lifecycle.RecordContext, co
 			}
 		}
 	}
-	if err := prepareAntigravityAuthentication(ctx, plan, execution, run.ArtifactRoot(), run.Connection(), allowOfficialLogin && run.Connection() == "main", openAntigravityLoginTerminal); err != nil {
+	if err := prepareAntigravityAuthentication(ctx, plan, execution, run.ArtifactRoot(), run.Connection(), allowOfficialLogin && run.Connection() == "main", openAntigravityLoginTerminal, run.ValidateCredentialBridge); err != nil {
 		return nil, err
 	}
 	if plan["driverProfile"] == "existing-children" && plan["historySeed"] == nil && !corpus.SelfSeededChildren(plan) {

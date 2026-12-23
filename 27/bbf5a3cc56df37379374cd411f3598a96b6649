@@ -1,0 +1,46 @@
+replay/internal/lifecycle/record_bridge_darwin_test.go
+  s_3d697c4b0060fd::t_b725aa3c584410 120-123
+  s_3d697c4b0060fd::t_f54d0015fb428d 8,79
+  s_3d697c4b0060fd::t_f953efff0e9787 32,90-91,102-104
+  s_3d697c4b0060fd::t_a7a932b1908aaa 1-5,7,9-21,33-35,37-78,80-86,92-101,105-119,124-131,134-136
+  s_3d697c4b0060fd::t_c97defef44af1e 6,22-31,36,132-133
+  s_3d697c4b0060fd::t_42c68f8a8e4c21 87-89
+replay/internal/record/antigravity_auth_test.go
+  s_3d697c4b0060fd::t_a7a932b1908aaa 84-85,96,185,199,201,212,231,281,293
+replay/internal/record/prepare.go
+  s_3d697c4b0060fd::t_a5aceda52e59fc 20-23,75-77,92
+replay/internal/lifecycle/transaction_allocation_test.go
+  s_3d697c4b0060fd::t_3b43dfd3c61435 37-38,41-56,60-64
+  s_3d697c4b0060fd::t_f953efff0e9787 57-59
+  s_3d697c4b0060fd::t_f54d0015fb428d 39-40
+replay/internal/lifecycle/recording_network_test.go
+  s_3d697c4b0060fd::t_3b43dfd3c61435 142,144-154,156-163,165-166,168-173,175-180
+  s_3d697c4b0060fd::t_cf988a736638cd 155
+replay/internal/lifecycle/execution.go
+  s_3d697c4b0060fd::t_a5aceda52e59fc 500
+replay/internal/lifecycle/private_environment.go
+  s_3d697c4b0060fd::t_a5aceda52e59fc 128-134
+replay/internal/lifecycle/record_transaction.go
+  s_3d697c4b0060fd::t_a5aceda52e59fc 50,57-63,70,82-83,208,392,561,577,673
+replay/internal/record/record.go
+  s_3d697c4b0060fd::t_a5aceda52e59fc 85-86,177-178
+  s_3d697c4b0060fd::t_70669134f281ff 179
+replay/internal/record/antigravity_auth.go
+  s_3d697c4b0060fd::t_a5aceda52e59fc 33,42-47,52,67,88-90,101
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "27bbf5a3cc56df37379374cd411f3598a96b6649",
+  "prompts": {},
+  "sessions": {
+    "s_3d697c4b0060fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a0cc-e8ed-7b20-a9eb-25e6c1f63558",
+        "model": "auto/gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,39 @@
+replay/internal/lifecycle/system_keychain_fs_linux.go
+  s_3d697c4b0060fd::t_5220c9174dd825 1-9
+replay/internal/lifecycle/system_keychain_fs_unix_other.go
+  s_3d697c4b0060fd::t_5220c9174dd825 1-9
+replay/internal/lifecycle/system_keychain_test.go
+  s_3d697c4b0060fd::t_dfabed107194d6 45-47
+  s_3d697c4b0060fd::t_7291cbd099a996 157-254
+replay/internal/lifecycle/system_keychain_fs_other.go
+  s_3d697c4b0060fd::t_5220c9174dd825 1-117
+replay/internal/lifecycle/system_keychain_fs_darwin.go
+  s_3d697c4b0060fd::t_5220c9174dd825 1-9
+replay/internal/lifecycle/system_keychain.go
+  s_3d697c4b0060fd::t_dfabed107194d6 196
+  s_3d697c4b0060fd::t_fac3807f840838 4,64-69,73-83,90-97,111-113,115-118,120-122,125-127,155-159,162-168,170-171,173,175-188,191,193-195,197-200,202-203,205-206,211-214,216-217,219,222-229,232-235,237,239
+replay/internal/lifecycle/system_keychain_fs_unix.go
+  s_3d697c4b0060fd::t_5220c9174dd825 1-102
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "bf8536cc5ff6c77cdb1922e4a59020151b2e7e80",
+  "prompts": {},
+  "sessions": {
+    "s_3d697c4b0060fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a0cc-e8ed-7b20-a9eb-25e6c1f63558",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_5220c9174dd825": 10,
+    "t_7291cbd099a996": 10,
+    "t_dfabed107194d6": 10,
+    "t_fac3807f840838": 10
+  }
+}

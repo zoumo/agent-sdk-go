@@ -1,0 +1,77 @@
+replay/internal/lifecycle/system_keychain_fs_unix_other.go
+  s_3d697c4b0060fd::t_ce509b64f94ec1 5,7-9,11-12
+replay/internal/lifecycle/system_keychain.go
+  s_3d697c4b0060fd::t_ce509b64f94ec1 156-158
+  s_3d697c4b0060fd::t_86a629ab13cf3c 49,54,57,65,103,108,111-112,138,144,149,152,159
+replay/internal/lifecycle/system_keychain_fs_linux.go
+  s_3d697c4b0060fd::t_ce509b64f94ec1 7-10
+replay/internal/native/environment_test.go
+  s_3d697c4b0060fd::t_b4dd94b277e5b2 66-67,104,152-153
+replay/internal/lifecycle/system_keychain_fs_other.go
+  s_3d697c4b0060fd::t_ce509b64f94ec1 42-43
+  s_3d697c4b0060fd::t_34e5c230ecb7b1 10-15,18-19,22-23,26-27,30-31,34-35,38-39,47,50-51,54-55,59
+replay/internal/lifecycle/official.go
+  s_3d697c4b0060fd::t_9a78d2455fe755 387-391
+replay/internal/lifecycle/system_keychain_fs_darwin.go
+  s_3d697c4b0060fd::t_ce509b64f94ec1 7-10
+replay/internal/corpus/corpus_test.go
+  s_3d697c4b0060fd::t_917492954aba17 313
+replay/internal/lifecycle/system_keychain_test.go
+  s_3d697c4b0060fd::t_34e5c230ecb7b1 1-2
+  s_3d697c4b0060fd::t_ce509b64f94ec1 61,63-65
+  s_3d697c4b0060fd::t_8f448107bb72a6 16-31,48-49,58-59,62,66,81,93,110,124,138,155,174,194,218,220,255,257
+  s_3d697c4b0060fd::t_6b63cf4861a62d 180-189
+replay/internal/lifecycle/private_environment.go
+  s_3d697c4b0060fd::t_9a78d2455fe755 14-17,36-50,59,145,148-155,159-162,178-182
+  s_3d697c4b0060fd::t_86a629ab13cf3c 125
+  s_3d697c4b0060fd::t_487717af28a2b7 5
+replay/internal/native/environment.go
+  s_3d697c4b0060fd::t_c57527253b5d27 322-324
+  s_3d697c4b0060fd::t_78e884b09bd308 461-463
+  s_3d697c4b0060fd::t_b4dd94b277e5b2 312-316,318,329,332,335-337,349,354,360,363,366,369,381,383,387,395,397,401,406-412,415,418,420
+replay/internal/lifecycle/prepare.go
+  s_3d697c4b0060fd::t_bfea6d39a29b25 307,317-319,425
+  s_3d697c4b0060fd::t_63dbbcf86ff9eb 426-427
+replay/internal/lifecycle/execution.go
+  s_3d697c4b0060fd::t_86a629ab13cf3c 221
+replay/internal/lifecycle/recording_network_test.go
+  s_3d697c4b0060fd::t_9a78d2455fe755 155
+  s_3d697c4b0060fd::t_23e2c8ae625a6a 108-138
+replay/internal/lifecycle/system_keychain_fs_unix.go
+  s_3d697c4b0060fd::t_c57527253b5d27 18-19
+  s_3d697c4b0060fd::t_ce509b64f94ec1 8-9,29-34,36-40,59-72
+  s_3d697c4b0060fd::t_37caa0076683f6 41,58
+  s_3d697c4b0060fd::t_86a629ab13cf3c 20-28,35,42-57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "095ca5b670e7285ae625d944c12764a92539860a",
+  "prompts": {},
+  "sessions": {
+    "s_3d697c4b0060fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a0cc-e8ed-7b20-a9eb-25e6c1f63558",
+        "model": "group/mass-issuer"
+      },
+      "human_author": null
+    }
+  },
+  "trace_turns": {
+    "t_23e2c8ae625a6a": 10,
+    "t_34e5c230ecb7b1": 10,
+    "t_37caa0076683f6": 10,
+    "t_487717af28a2b7": 10,
+    "t_6b63cf4861a62d": 10,
+    "t_78e884b09bd308": 10,
+    "t_86a629ab13cf3c": 10,
+    "t_8f448107bb72a6": 10,
+    "t_917492954aba17": 10,
+    "t_9a78d2455fe755": 10,
+    "t_b4dd94b277e5b2": 10,
+    "t_bfea6d39a29b25": 10,
+    "t_c57527253b5d27": 10,
+    "t_ce509b64f94ec1": 10
+  }
+}

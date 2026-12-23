@@ -1,0 +1,22 @@
+docs/agent-support.md
+  s_3d697c4b0060fd::t_125cf9ba768c01 32-41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "ec013d63e0c16e7d92a2acefddb72517d7e64cce",
+  "prompts": {},
+  "sessions": {
+    "s_3d697c4b0060fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a0cc-e8ed-7b20-a9eb-25e6c1f63558",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_125cf9ba768c01": 11
+  }
+}

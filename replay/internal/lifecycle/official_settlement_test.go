@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"syscall"
 	"testing"
 	"time"
@@ -170,6 +171,9 @@ func TestOfficialIncompleteRecordRetainsActiveNativeWriter(t *testing.T) {
 }
 
 func TestOfficialPreparedRecordCanSettleBeforeItsFirstPeer(t *testing.T) {
+	if runtime.GOOS != "darwin" {
+		t.Skip("official Antigravity login requires the macOS login Keychain bridge")
+	}
 	fixtureDir := filepath.Join(t.TempDir(), "fixture")
 	_, err := Prepare(PrepareOptions{
 		FixtureDir: fixtureDir,

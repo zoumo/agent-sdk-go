@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -312,6 +313,9 @@ func TestAntigravityOfficialLoginEnvironmentPreservesIsolationWithoutModelRoutin
 }
 
 func TestOfficialLoginFailureCleansScratchAndAllowsSameFixtureRetry(t *testing.T) {
+	if runtime.GOOS != "darwin" {
+		t.Skip("official Antigravity login requires the macOS login Keychain bridge")
+	}
 	fixtureDir := filepath.Join(t.TempDir(), "fixture")
 	_, err := lifecycle.Prepare(lifecycle.PrepareOptions{
 		FixtureDir: fixtureDir,

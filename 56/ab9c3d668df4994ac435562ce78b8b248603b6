@@ -1,0 +1,64 @@
+tests/replay/e2e/record/proxy_credentials_test.go
+  s_3d697c4b0060fd::t_67af145f7310fa 6-7,17-19,22-28,42,49,56,58-84,91,100,111,113,115-120
+  s_3d697c4b0060fd::t_cdec6f7eb6f579 20,46-47,53-54,108
+  s_3d697c4b0060fd::t_9afc86b0c1ecd9 45,52
+  s_3d697c4b0060fd::t_06aba662ff7e0b 1-5,8-16,21,29-41,43-44,48,50-51,55,57,85-90,92-99,101-107,109-110,112,114,121-133
+replay/internal/corpus/credentials.go
+  s_3d697c4b0060fd::t_9413271c3c5d8a 101,151-152,158,181,195,200-201
+tests/replay/e2e/official/proxy_credentials_test.go
+  s_3d697c4b0060fd::t_55eae40efeae89 1-93
+replay/internal/integration/protocol/record_test.go
+  s_3d697c4b0060fd::t_7bdfc6fb6164e0 215
+replay/internal/protocol/capture/files.go
+  s_3d697c4b0060fd::t_9413271c3c5d8a 14,44
+  s_3d697c4b0060fd::t_121b6b2ab8adcf 126,132-134
+  s_3d697c4b0060fd::t_3c5f15716f6032 135
+internal/testsupport/replaytest/conformance/official_record.go
+  s_3d697c4b0060fd::t_55eae40efeae89 252-262,270
+internal/replay/tool/credentials_test.go
+  s_3d697c4b0060fd::t_121b6b2ab8adcf 36
+  s_3d697c4b0060fd::t_67af145f7310fa 6,38-55
+  s_3d697c4b0060fd::t_06aba662ff7e0b 1-5,7-35,37,56
+replay/internal/corpus/proxy_credentials_test.go
+  s_3d697c4b0060fd::t_06aba662ff7e0b 1-35
+replay/internal/official/driver_run.go
+  s_3d697c4b0060fd::t_a1c4d9fa43aab3 7,169-170,173-196,198,200,203,206-207,209,212,216-218
+  s_3d697c4b0060fd::t_7fa65c6ee0d869 11,40,50-62,121-127,129,146-148,168,171-172,197,199,201-202,204-205,208,210-211,213-215
+  s_3d697c4b0060fd::t_121b6b2ab8adcf 128
+  s_3d697c4b0060fd::t_d50d1ca7e351e3 219
+internal/replay/tool/credentials.go
+  s_3d697c4b0060fd::t_f7bd7ede0656bf 8,10-11,49,58-62,68,85,88-89,108-110,121-123,126-129,131,133-138,144-145,147-150,152-156,158,160-163,165-169,171,173-174,176,179-180,182,184,186,188,190,192-194,196-198,200,202-204,206-207,212,215,219-220,222-223,225,265
+  s_3d697c4b0060fd::t_a1c4d9fa43aab3 287-295,297
+  s_3d697c4b0060fd::t_121b6b2ab8adcf 87,111-120,124-125,130,132,139-143,146,151,157,159,164,170,172,175,177,181,183,185,187,189,191,195,199,201,205,208-210,213-214,216-218,221,224,226,243,245,248-254,275
+  s_3d697c4b0060fd::t_7bdfc6fb6164e0 86,211
+  s_3d697c4b0060fd::t_4fc84dd34435c0 1-7,9,12-48,50-57,63-67,69-84,90-107,178,227-242,244,246-247,255-264,266-274,276-286,296,298
+replay/internal/protocol/capture/streams.go
+  s_3d697c4b0060fd::t_121b6b2ab8adcf 63-66,98
+  s_3d697c4b0060fd::t_9413271c3c5d8a 96-97,103
+replay/internal/native/environment.go
+  s_3d697c4b0060fd::t_9413271c3c5d8a 449,461
+  s_3d697c4b0060fd::t_7fa65c6ee0d869 98-100
+replay/internal/official/record.go
+  s_3d697c4b0060fd::t_a1c4d9fa43aab3 306,325-327
+replay/internal/native/remote.go
+  s_3d697c4b0060fd::t_7fa65c6ee0d869 120-125
+  s_3d697c4b0060fd::t_121b6b2ab8adcf 133-136
+replay/internal/protocol/capture/capture.go
+  s_3d697c4b0060fd::t_9413271c3c5d8a 17,45-49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "56ab9c3d668df4994ac435562ce78b8b248603b6",
+  "prompts": {},
+  "sessions": {
+    "s_3d697c4b0060fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a0cc-e8ed-7b20-a9eb-25e6c1f63558",
+        "model": "auto/gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+replay/internal/official/verify.go
+  s_62342c21ccbff4::t_41b45df7ca7cae 161
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "d981f80196ea5751918e6583499fb6d3aa8524b7",
+  "prompts": {},
+  "sessions": {
+    "s_62342c21ccbff4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a1e8-6afb-7873-aaa5-c2d3d95cf4a8",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

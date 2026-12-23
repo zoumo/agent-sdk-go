@@ -105,7 +105,7 @@ func TestPrivateEnvironmentDropsRecordingProxyValues(t *testing.T) {
 	require.ErrorIs(t, err, os.ErrNotExist)
 }
 
-func TestConfiguredProxySelectionSurvivesPrepareAndOverridesAmbient(t *testing.T) {
+func TestConfiguredClaudeProxyIsNotPersistedAndAmbientApplies(t *testing.T) {
 	source := filepath.Join(t.TempDir(), "claude")
 	require.NoError(t, os.Mkdir(source, 0o700))
 	require.NoError(t, tool.WriteJSON(filepath.Join(source, "settings.json"), tool.Object{
@@ -123,17 +123,20 @@ func TestConfiguredProxySelectionSurvivesPrepareAndOverridesAmbient(t *testing.T
 	require.NoError(t, err)
 	env, err := RecordEnvironment(fixture)
 	require.NoError(t, err)
-	require.Equal(t, "http://configured-proxy.invalid", env["HTTPS_PROXY"])
+	require.Equal(t, "http://ambient-proxy.invalid", env["HTTPS_PROXY"])
 
 	private, err := readPrivateEnvironment(fixture.ResourceRoot)
 	require.NoError(t, err)
 	require.NotContains(t, private, "HTTPS_PROXY")
-	selectedProxy, err := readSelectedProxyEnvironment(fixture.ResourceRoot)
+	_, statErr := os.Stat(filepath.Join(fixture.ResourceRoot, "runtime.selected-proxy.private.json"))
+	require.ErrorIs(t, statErr, os.ErrNotExist)
+	settings, err := os.ReadFile(filepath.Join(fixture.Config, "settings.json"))
 	require.NoError(t, err)
-	require.Equal(t, map[string]string{"HTTPS_PROXY": "http://configured-proxy.invalid"}, selectedProxy)
+	require.NotContains(t, string(settings), "http://configured-proxy.invalid")
 	descriptor, err := os.ReadFile(FixturePath(fixture.dir))
 	require.NoError(t, err)
 	require.NotContains(t, string(descriptor), "http://ambient-proxy.invalid")
+	require.NotContains(t, string(descriptor), "http://configured-proxy.invalid")
 }
 
 func TestRuntimeEnvironmentIgnoresPersistedProxyWhenCurrentEnvironmentAbsent(t *testing.T) {
@@ -152,7 +155,7 @@ func TestRuntimeEnvironmentIgnoresPersistedProxyWhenCurrentEnvironmentAbsent(t *
 	applyRuntimeEnvironment(env, []string{absentProxy, "SYNTHETIC_PRIVATE_VALUE"}, map[string]string{
 		absentProxy:               "http://stale-proxy.invalid",
 		"SYNTHETIC_PRIVATE_VALUE": "from-private",
-	}, nil)
+	})
 	require.NotContains(t, env, absentProxy)
 	require.Equal(t, "from-private", env["SYNTHETIC_PRIVATE_VALUE"])
 }

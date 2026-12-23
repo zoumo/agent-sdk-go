@@ -63,7 +63,7 @@ trust_level = "trusted"
 	destination := filepath.Join(root, "session", "config")
 	private := filepath.Join(root, "session", "private-config")
 	env := map[string]string{}
-	_, err := CopyNativeConfig("codex", destination, destination, private, env)
+	err := CopyNativeConfig("codex", destination, destination, private, env)
 	require.NoError(t, err)
 
 	var copied tool.Object
@@ -101,7 +101,7 @@ func TestCopyNativeConfigRejectsMissingCodexCatalog(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(source, "config.toml"), []byte(`model_catalog_json = "missing.json"`), 0o600))
 	t.Setenv("CODEX_HOME", source)
 
-	_, err := CopyNativeConfig("codex", filepath.Join(root, "session", "config"), filepath.Join(root, "session", "config"), filepath.Join(root, "session", "private-config"), map[string]string{})
+	err := CopyNativeConfig("codex", filepath.Join(root, "session", "config"), filepath.Join(root, "session", "config"), filepath.Join(root, "session", "private-config"), map[string]string{})
 	require.ErrorContains(t, err, "codex model catalog")
 }
 
@@ -120,6 +120,7 @@ func TestCopyNativeConfigKeepsClaudeRoutingSettings(t *testing.T) {
 		"env": tool.Object{
 			"ANTHROPIC_BASE_URL":                                  "http://127.0.0.1:3425",
 			"ANTHROPIC_AUTH_TOKEN":                                "synthetic-token",
+			"HTTPS_PROXY":                                         "http://configured-proxy.invalid",
 			"ANTHROPIC_DEFAULT_FABLE_MODEL":                       "theta/GLM-5.3[1M][1m]",
 			"ANTHROPIC_SMALL_FAST_MODEL":                          "theta/GLM-5.3[1m]",
 			"CLAUDE_CODE_SUBAGENT_MODEL":                          "theta/GLM-5.3[1m]",
@@ -149,7 +150,7 @@ func TestCopyNativeConfigKeepsClaudeRoutingSettings(t *testing.T) {
 	destination := filepath.Join(root, "session", "config")
 	private := filepath.Join(root, "session", "private-config")
 	env := map[string]string{}
-	_, err := CopyNativeConfig("claude", destination, destination, private, env)
+	err := CopyNativeConfig("claude", destination, destination, private, env)
 	require.NoError(t, err)
 
 	var copied tool.Object
@@ -166,6 +167,10 @@ func TestCopyNativeConfigKeepsClaudeRoutingSettings(t *testing.T) {
 
 	for key, want := range tool.Obj(settings["env"]) {
 		if key == "HOME" || key == "CLAUDE_CODE_PLUGIN_PATH" {
+			require.NotContains(t, env, key)
+			continue
+		}
+		if key == "HTTPS_PROXY" {
 			require.NotContains(t, env, key)
 			continue
 		}
@@ -307,7 +312,7 @@ func TestPrepareNativeDoesNotPersistRecordingProxyEnvironment(t *testing.T) {
 	require.Equal(t, runtimeEnv["HOME"], persisted["HOME"])
 }
 
-func TestNativeEnvironmentAddsAmbientProxyAtLaunch(t *testing.T) {
+func TestNativeEnvironmentAddsAmbientProxyAndIgnoresPersistedProxyAtLaunch(t *testing.T) {
 	root := t.TempDir()
 	plan := tool.Object{
 		"provider": "antigravity",
@@ -338,7 +343,7 @@ func TestNativeEnvironmentAddsAmbientProxyAtLaunch(t *testing.T) {
 			selected = content
 		}
 	}
-	require.Equal(t, "http://selected-proxy.invalid", selected)
+	require.Equal(t, "http://ambient-proxy.invalid", selected)
 }
 
 func TestNativeEnvironmentKeepsExplicitRuntimeEnvironmentOverPrivateAndAmbientValues(t *testing.T) {

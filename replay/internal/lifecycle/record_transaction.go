@@ -597,7 +597,7 @@ func openRecordTransaction(request RecordRequest, options recordOpenOptions) (tr
 		if !exclusive {
 			return nil, ErrBusy
 		}
-		run, err = createTransactionLocked(fixtureDir, "record", request.Args, nil, request.Timeout, 0, nil, nil, origin)
+		run, err = createTransactionLocked(fixtureDir, "record", request.Args, nil, request.Timeout, 0, nil, origin)
 		if err != nil {
 			return nil, err
 		}

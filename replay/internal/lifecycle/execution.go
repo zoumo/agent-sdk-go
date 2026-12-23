@@ -270,7 +270,7 @@ func executionProtocolCwd(action string, plan tool.Object, workspace string) str
 	return planProtocolCwd(plan, workspace)
 }
 
-func newExecution(fixture *Fixture, action, id, materialID, overlayRoot string, commandArgs, nativeArgs []string, timeout time.Duration, progressFD int, ids []string, material *corpus.Material, admission *Admission, plan tool.Object, historyFiles map[string]string) (Execution, error) {
+func newExecution(fixture *Fixture, action, id, materialID, overlayRoot string, commandArgs, nativeArgs []string, timeout time.Duration, progressFD int, ids []string, material *corpus.Material, plan tool.Object, historyFiles map[string]string) (Execution, error) {
 	workspace := filepath.Join(overlayRoot, "workspace")
 	limits := fixture.Limits
 	if timeout > 0 {
@@ -306,7 +306,6 @@ func newExecution(fixture *Fixture, action, id, materialID, overlayRoot string, 
 		HistoryFiles:  historyFiles,
 		Env:           baseEnvironment(fixture.AgentType, overlayRoot),
 		Connections:   connections,
-		Admission:     admission,
 		Limits:        limits,
 		StartedAt:     now(),
 	}
@@ -332,8 +331,8 @@ func newExecution(fixture *Fixture, action, id, materialID, overlayRoot string, 
 	return execution, nil
 }
 
-func createTransactionLocked(fixtureDir, action string, commandArgs, nativeArgs []string, timeout time.Duration, progressFD int, material *corpus.Material, admission *Admission, origin *corpus.OfficialOrigin) (*transactionContext, error) {
-	fixtureDir, err := CanonicalFixtureDir(fixtureDir)
+func createTransactionLocked(fixtureDir, action string, commandArgs, nativeArgs []string, timeout time.Duration, progressFD int, material *corpus.Material, origin *corpus.OfficialOrigin) (result *transactionContext, err error) {
+	fixtureDir, err = CanonicalFixtureDir(fixtureDir)
 	if err != nil {
 		return nil, err
 	}
@@ -356,12 +355,27 @@ func createTransactionLocked(fixtureDir, action string, commandArgs, nativeArgs 
 	if action != "record" && material == nil {
 		return nil, fmt.Errorf("%s requires an input material", action)
 	}
+	var plan tool.Object
 	success := false
 	routeBound := false
+	overlayRoot := ""
 	defer func() {
-		if !success && routeBound {
-			_ = restoreRouteSlots(fixture, action)
+		if success {
+			return
 		}
+		var cleanup []error
+		if overlayRoot != "" {
+			removeKeychainBridge := action == "record" && systemKeychainBridgeRequired(fixture.AgentType, action, plan, origin)
+			if err := scrubExecutionAuthentication(fixture, overlayRoot, removeKeychainBridge); err != nil {
+				cleanup = append(cleanup, err)
+			} else {
+				cleanup = append(cleanup, os.RemoveAll(overlayRoot))
+			}
+		}
+		if routeBound {
+			cleanup = append(cleanup, restoreRouteSlots(fixture, action))
+		}
+		err = errors.Join(err, errors.Join(cleanup...))
 	}()
 	if action == "record" && origin == nil {
 		if err := checkOfficialIdle(fixtureDir); err != nil {
@@ -375,7 +389,6 @@ func createTransactionLocked(fixtureDir, action string, commandArgs, nativeArgs 
 	if pending := pendingExecution(index); pending != nil {
 		return nil, fmt.Errorf("fixture has unfinished execution %s", pending.ID)
 	}
-	var plan tool.Object
 	if action == "record" {
 		plan, err = LoadPlan(fixture)
 		if err != nil {
@@ -479,10 +492,11 @@ func createTransactionLocked(fixtureDir, action string, commandArgs, nativeArgs 
 			sourceReference += "/" + filepath.ToSlash(selected)
 		}
 	}
-	overlayRoot, historyFiles, err := createExecutionOverlay(fixture, action, id, plan, material, recordSeed, origin)
+	createdOverlay, historyFiles, err := createExecutionOverlay(fixture, action, id, plan, material, recordSeed, origin)
 	if err != nil {
 		return nil, err
 	}
+	overlayRoot = createdOverlay
 	if err := history.SealMaterialization(overlayRoot, dir, sourceReference); err != nil {
 		return nil, err
 	}
@@ -496,7 +510,7 @@ func createTransactionLocked(fixtureDir, action string, commandArgs, nativeArgs 
 			ids = append([]string(nil), material.Connections...)
 		}
 	}
-	execution, err := newExecution(fixture, action, id, materialID, overlayRoot, commandArgs, nativeArgs, timeout, progressFD, ids, material, admission, plan, historyFiles)
+	execution, err := newExecution(fixture, action, id, materialID, overlayRoot, commandArgs, nativeArgs, timeout, progressFD, ids, material, plan, historyFiles)
 	if err != nil {
 		return nil, err
 	}

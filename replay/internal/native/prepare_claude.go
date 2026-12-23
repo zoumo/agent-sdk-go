@@ -250,21 +250,6 @@ func claudeAuthEnvironment(path string, env map[string]string) {
 	}
 }
 
-func claudeProxyEnvironmentNames(path string) []string {
-	var settings tool.Object
-	if err := tool.ReadJSON(path, &settings); err != nil {
-		return nil
-	}
-	selected := tool.Obj(settings["env"])
-	var names []string
-	for _, name := range recordingProxyEnvironmentNames {
-		if _, ok := selected[name].(string); ok {
-			names = append(names, name)
-		}
-	}
-	return names
-}
-
 func filterClaudeConfig(path string) error {
 	var source tool.Object
 	if err := tool.ReadJSON(path, &source); os.IsNotExist(err) {

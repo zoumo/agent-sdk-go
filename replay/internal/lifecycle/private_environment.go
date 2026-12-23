@@ -2,7 +2,6 @@ package lifecycle
 
 import (
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -11,10 +10,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/replay/internal/native"
 )
 
-const (
-	privateEnvironmentName       = "runtime.env.private.json"
-	selectedProxyEnvironmentName = "runtime.selected-proxy.private.json"
-)
+const privateEnvironmentName = "runtime.env.private.json"
 
 var recordingProxyEnvironmentNames = native.RecordingProxyEnvironmentNames()
 
@@ -33,21 +29,7 @@ func writePrivateEnvironment(root string, values map[string]string) error {
 }
 
 func readPrivateEnvironment(root string) (map[string]string, error) {
-	return readPrivateEnvironmentFile(filepath.Join(root, privateEnvironmentName), "private runtime environment")
-}
-
-func writeSelectedProxyEnvironment(root string, values map[string]string) error {
-	if len(values) == 0 {
-		return nil
-	}
-	return tool.WriteJSON(filepath.Join(root, selectedProxyEnvironmentName), values)
-}
-
-func readSelectedProxyEnvironment(root string) (map[string]string, error) {
-	return readPrivateEnvironmentFile(filepath.Join(root, selectedProxyEnvironmentName), "private selected proxy environment")
-}
-
-func readPrivateEnvironmentFile(path, description string) (map[string]string, error) {
+	path := filepath.Join(root, privateEnvironmentName)
 	info, err := os.Lstat(path)
 	if os.IsNotExist(err) {
 		return map[string]string{}, nil
@@ -56,7 +38,7 @@ func readPrivateEnvironmentFile(path, description string) (map[string]string, er
 		return nil, err
 	}
 	if !info.Mode().IsRegular() || info.Mode().Perm()&0o077 != 0 {
-		return nil, fmt.Errorf("%s must be a private regular file", description)
+		return nil, errors.New("private runtime environment must be a private regular file")
 	}
 	var values map[string]string
 	if err := tool.ReadJSON(path, &values); err != nil {
@@ -142,13 +124,9 @@ func recordingRuntimeEnvironmentNames(private map[string]string) []string {
 	return slices.Compact(names)
 }
 
-func applyRuntimeEnvironment(env map[string]string, names []string, private, selectedProxy map[string]string) {
+func applyRuntimeEnvironment(env map[string]string, names []string, private map[string]string) {
 	for _, name := range names {
 		if native.IsRecordingProxyEnvironmentName(name) {
-			if value, ok := selectedProxy[name]; ok {
-				env[name] = value
-				continue
-			}
 			if value, ok := os.LookupEnv(name); ok {
 				env[name] = value
 				continue
@@ -175,10 +153,6 @@ func executionRuntimeEnvironment(fixture *Fixture, action, root string) (map[str
 	if err != nil {
 		return nil, err
 	}
-	selectedProxy, err := readSelectedProxyEnvironment(fixture.ResourceRoot)
-	if err != nil {
-		return nil, err
-	}
-	applyRuntimeEnvironment(env, fixture.Routes[action].RuntimeEnv, private, selectedProxy)
+	applyRuntimeEnvironment(env, fixture.Routes[action].RuntimeEnv, private)
 	return env, nil
 }

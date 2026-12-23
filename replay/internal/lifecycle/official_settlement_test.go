@@ -133,7 +133,7 @@ func TestOfficialIncompleteRecordRetainsActiveNativeWriter(t *testing.T) {
 		lock, err := actionLock(fixture, true)
 		require.NoError(t, err)
 		defer lock.Close()
-		run, err = createTransactionLocked(fixture, "record", nil, nil, 0, 0, nil, nil, &claim.Origin)
+		run, err = createTransactionLocked(fixture, "record", nil, nil, 0, 0, nil, &claim.Origin)
 		require.NoError(t, err)
 		run.connection = "main"
 		_, err = claimTransactionConnection(fixture, run.execution, run.connection)

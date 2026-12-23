@@ -193,7 +193,6 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 			}
 		}
 	}
-	selectedProxyNames := map[string]bool{}
 	if !isolatedFailure && o.Config != "" && provider != "pi" {
 		files := []string{"config.toml", "auth.json"}
 		if provider == "claude" {
@@ -214,9 +213,6 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 		}
 		if provider == "claude" {
 			settingsPath := filepath.Join(root, "config", "settings.json")
-			for _, name := range claudeProxyEnvironmentNames(settingsPath) {
-				selectedProxyNames[name] = true
-			}
 			claudeAuthEnvironment(settingsPath, env)
 			// The selected connection is carried in the isolated process env;
 			// retain the native default model, excluding inherited integrations.
@@ -296,9 +292,7 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 	// No arbitrary source HOME, dependency installation or SDK version probes.
 	persisted := maps.Clone(env)
 	for _, name := range recordingProxyEnvironmentNames {
-		if !selectedProxyNames[name] {
-			delete(persisted, name)
-		}
+		delete(persisted, name)
 	}
 	return tool.WriteJSON(filepath.Join(root, "native.env.private.json"), persisted)
 }
@@ -309,13 +303,12 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 // The source is discovered from the standard environment or HOME location;
 // callers cannot inject an arbitrary configuration path. Generated catalog
 // references name publishedDestination even when destination is still staging.
-func CopyNativeConfig(provider, destination, publishedDestination, privateDestination string, env map[string]string) (map[string]string, error) {
+func CopyNativeConfig(provider, destination, publishedDestination, privateDestination string, env map[string]string) error {
 	for _, name := range recordingProxyEnvironmentNames {
 		delete(env, name)
 	}
-	selectedProxy := map[string]string{}
 	if provider == "pi" {
-		return nil, copyPiConfig(destination, privateDestination, env)
+		return copyPiConfig(destination, privateDestination, env)
 	}
 	if provider == "antigravity" {
 		for _, key := range nativeEnvironmentNames(provider) {
@@ -326,10 +319,10 @@ func CopyNativeConfig(provider, destination, publishedDestination, privateDestin
 				env[key] = value
 			}
 		}
-		return nil, os.MkdirAll(destination, 0o700)
+		return os.MkdirAll(destination, 0o700)
 	}
 	if provider != "codex" && provider != "claude" {
-		return nil, errors.New("unsupported provider")
+		return errors.New("unsupported provider")
 	}
 	for _, key := range nativeEnvironmentNames(provider) {
 		if IsRecordingProxyEnvironmentName(key) {
@@ -346,27 +339,27 @@ func CopyNativeConfig(provider, destination, publishedDestination, privateDestin
 	source, found := os.LookupEnv(name)
 	if found {
 		if !filepath.IsAbs(source) {
-			return nil, fmt.Errorf("%s must be an absolute path", name)
+			return fmt.Errorf("%s must be an absolute path", name)
 		}
 	} else {
 		home, err := os.UserHomeDir()
 		if err != nil {
-			return nil, err
+			return err
 		}
 		source = filepath.Join(home, fallback)
 	}
 	info, err := os.Lstat(source)
 	if os.IsNotExist(err) {
-		return nil, os.MkdirAll(destination, 0o700)
+		return os.MkdirAll(destination, 0o700)
 	}
 	if err != nil {
-		return nil, err
+		return err
 	}
 	if !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
-		return nil, fmt.Errorf("native configuration source is not an unlinked directory: %s", source)
+		return fmt.Errorf("native configuration source is not an unlinked directory: %s", source)
 	}
 	if err := os.MkdirAll(destination, 0o700); err != nil {
-		return nil, err
+		return err
 	}
 	configFile, authFile := "config.toml", "auth.json"
 	if provider == "claude" {
@@ -378,13 +371,13 @@ func CopyNativeConfig(provider, destination, publishedDestination, privateDestin
 	if os.IsNotExist(err) {
 		info = nil
 	} else if err != nil {
-		return nil, err
+		return err
 	} else if !info.Mode().IsRegular() {
-		return nil, fmt.Errorf("native configuration file is not regular: %s", from)
+		return fmt.Errorf("native configuration file is not regular: %s", from)
 	}
 	if info != nil {
 		if err := tool.CopyFile(from, filepath.Join(destination, configFile)); err != nil {
-			return nil, err
+			return err
 		}
 	}
 	from = filepath.Join(source, authFile)
@@ -392,32 +385,29 @@ func CopyNativeConfig(provider, destination, publishedDestination, privateDestin
 	if os.IsNotExist(err) {
 		info = nil
 	} else if err != nil {
-		return nil, err
+		return err
 	} else if !info.Mode().IsRegular() {
-		return nil, fmt.Errorf("native authentication file is not regular: %s", from)
+		return fmt.Errorf("native authentication file is not regular: %s", from)
 	}
 	if info != nil {
 		if err := tool.CopyFile(from, filepath.Join(privateDestination, authFile)); err != nil {
-			return nil, err
+			return err
 		}
 	}
 	if provider == "claude" {
 		claudeAuthEnvironment(filepath.Join(destination, "settings.json"), env)
 		for _, name := range recordingProxyEnvironmentNames {
-			if value, ok := env[name]; ok {
-				selectedProxy[name] = value
-				delete(env, name)
-			}
+			delete(env, name)
 		}
-		return selectedProxy, filterClaudeConfig(filepath.Join(destination, "settings.json"))
+		return filterClaudeConfig(filepath.Join(destination, "settings.json"))
 	}
 	if err := codexAuthEnvironment(filepath.Join(destination, "config.toml"), env); err != nil {
-		return nil, err
+		return err
 	}
 	if err := filterCodexConfig(filepath.Join(destination, "config.toml")); err != nil {
-		return nil, err
+		return err
 	}
-	return nil, copyCodexModelCatalog(configSource, filepath.Join(destination, "config.toml"), filepath.Join(publishedDestination, "model-catalog.json"))
+	return copyCodexModelCatalog(configSource, filepath.Join(destination, "config.toml"), filepath.Join(publishedDestination, "model-catalog.json"))
 }
 
 func nativeEnvironmentNames(provider string) []string {

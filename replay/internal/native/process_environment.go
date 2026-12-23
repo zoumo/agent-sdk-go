@@ -28,7 +28,11 @@ func nativeEnvironment(o Options, plan tool.Object) ([]string, error) {
 			if err := tool.ReadJSON(filepath.Join(tool.Str(plan["root"]), "native.env.private.json"), &selected); err != nil {
 				return nil, err
 			}
-			maps.Copy(env, selected)
+			for name, value := range selected {
+				if !IsRecordingProxyEnvironmentName(name) {
+					env[name] = value
+				}
+			}
 		}
 	}
 	for _, name := range recordingProxyEnvironmentNames {

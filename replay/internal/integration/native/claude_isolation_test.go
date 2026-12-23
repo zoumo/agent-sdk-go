@@ -152,7 +152,7 @@ func TestClaudeRecordingRejectsDiscoveryEnvironmentFromSelectedSettings(t *testi
 	assert.NotContains(t, env, "ANTHROPIC_API_KEY", "a selected endpoint must not inherit credentials for another endpoint")
 	assert.Equal(t, "configured-env-model", env["ANTHROPIC_MODEL"])
 	assert.Equal(t, "configured-child-model", env["ANTHROPIC_DEFAULT_HAIKU_MODEL"])
-	assert.Equal(t, "http://synthetic-proxy.invalid", env["HTTPS_PROXY"])
+	assert.NotContains(t, env, "HTTPS_PROXY")
 	args := tool.Strings(observed["args"])
 	assert.Contains(t, args, "--disable-slash-commands")
 	assert.Contains(t, args, "--strict-mcp-config")

@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/pelletier/go-toml/v2"
@@ -302,4 +303,38 @@ func TestPrepareNativeDoesNotPersistRecordingProxyEnvironment(t *testing.T) {
 	}
 	require.Equal(t, "kept", persisted["SYNTHETIC_KEEP_ME"])
 	require.Equal(t, runtimeEnv["HOME"], persisted["HOME"])
+}
+
+func TestNativeEnvironmentAddsAmbientProxyAtLaunch(t *testing.T) {
+	root := t.TempDir()
+	plan := tool.Object{
+		"provider": "antigravity",
+		"root":     root,
+		"home":     filepath.Join(root, "home"),
+		"config":   filepath.Join(root, "config"),
+	}
+	t.Setenv("HTTPS_PROXY", "http://ambient-proxy.invalid")
+
+	values, err := nativeEnvironment(Options{}, plan)
+	require.NoError(t, err)
+	env := map[string]string{}
+	for _, value := range values {
+		name, content, ok := strings.Cut(value, "=")
+		require.True(t, ok)
+		env[name] = content
+	}
+	require.Equal(t, "http://ambient-proxy.invalid", env["HTTPS_PROXY"])
+
+	require.NoError(t, tool.WriteJSON(filepath.Join(root, "native.env.private.json"), map[string]string{
+		"HTTPS_PROXY": "http://selected-proxy.invalid",
+	}))
+	values, err = nativeEnvironment(Options{}, plan)
+	require.NoError(t, err)
+	selected := ""
+	for _, value := range values {
+		if name, content, ok := strings.Cut(value, "="); ok && name == "HTTPS_PROXY" {
+			selected = content
+		}
+	}
+	require.Equal(t, "http://selected-proxy.invalid", selected)
 }

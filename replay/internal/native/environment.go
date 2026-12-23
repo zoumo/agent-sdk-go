@@ -193,6 +193,7 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 			}
 		}
 	}
+	selectedProxyNames := map[string]bool{}
 	if !isolatedFailure && o.Config != "" && provider != "pi" {
 		files := []string{"config.toml", "auth.json"}
 		if provider == "claude" {
@@ -212,7 +213,11 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 			}
 		}
 		if provider == "claude" {
-			claudeAuthEnvironment(filepath.Join(root, "config", "settings.json"), env)
+			settingsPath := filepath.Join(root, "config", "settings.json")
+			for _, name := range claudeProxyEnvironmentNames(settingsPath) {
+				selectedProxyNames[name] = true
+			}
+			claudeAuthEnvironment(settingsPath, env)
 			// The selected connection is carried in the isolated process env;
 			// retain the native default model, excluding inherited integrations.
 			if err := filterClaudeConfig(filepath.Join(root, "config", "settings.json")); err != nil {
@@ -291,7 +296,9 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 	// No arbitrary source HOME, dependency installation or SDK version probes.
 	persisted := maps.Clone(env)
 	for _, name := range recordingProxyEnvironmentNames {
-		delete(persisted, name)
+		if !selectedProxyNames[name] {
+			delete(persisted, name)
+		}
 	}
 	return tool.WriteJSON(filepath.Join(root, "native.env.private.json"), persisted)
 }

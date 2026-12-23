@@ -122,15 +122,16 @@ func (j *journal) frame(direction recording.Direction, payload []byte) (int64, e
 	return ordinal, nil
 }
 
-func (j *journal) partial(direction recording.Direction, data []byte) error {
-	if j.credentials.Contains(data) {
+func (j *journal) partial(direction recording.Direction, data []byte, truncated bool) error {
+	if !truncated && j.credentials.Contains(data) {
 		return nil
 	}
 	if limit := j.options.MaxFrameBytes; limit > 0 && int64(len(data)) > limit {
 		data = data[:limit]
 	}
 	data = j.credentials.TrimIncompleteMatch(data)
-	if len(data) == 0 {
+	// A truncated proxy URL can already contain its entire password.
+	if len(data) == 0 || j.credentials.Contains(data) {
 		return nil
 	}
 	name := string(direction) + ".partial.raw"

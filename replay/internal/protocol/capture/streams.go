@@ -13,7 +13,8 @@ import (
 
 func (j *journal) protocol(src, dst *os.File, direction recording.Direction, inputStopped *atomic.Bool) (eof bool, err error) {
 	var pending []byte
-	defer func() { err = errors.Join(err, j.partial(direction, pending)) }()
+	var truncated bool
+	defer func() { err = errors.Join(err, j.partial(direction, pending, truncated)) }()
 	buffer := make([]byte, 32*1024)
 	for {
 		n, readErr := src.Read(buffer)
@@ -47,6 +48,7 @@ func (j *journal) protocol(src, dst *os.File, direction recording.Direction, inp
 			}
 			if limit := j.options.MaxFrameBytes; limit > 0 && int64(payloadSize) > limit {
 				keep := limit - int64(len(pending))
+				truncated = true
 				if keep > 0 {
 					pending = append(pending, piece[:min(int64(len(piece)), keep)]...)
 				}
@@ -76,6 +78,7 @@ func (j *journal) protocol(src, dst *os.File, direction recording.Direction, inp
 			}
 		}
 		if limitErr != nil {
+			truncated = allowed < n
 			return false, limitErr
 		}
 		if readErr != nil {

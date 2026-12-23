@@ -30,7 +30,7 @@ func antigravityOfficialLoginEnvironment(values map[string]string) map[string]st
 
 // prepareAntigravityAuthentication runs only before an official capture. The
 // login is an interactive native CLI process outside the captured protocol.
-func prepareAntigravityAuthentication(ctx context.Context, plan tool.Object, execution lifecycle.Execution, receiptRoot, connection string, allowLogin bool, openTerminal antigravityTerminalOpener) error {
+func prepareAntigravityAuthentication(ctx context.Context, plan tool.Object, execution lifecycle.Execution, receiptRoot, connection string, allowLogin bool, openTerminal antigravityTerminalOpener, validateBridge func() error) error {
 	if err := corpus.ValidateAntigravityAuthMode(plan); err != nil {
 		return err
 	}
@@ -39,11 +39,17 @@ func prepareAntigravityAuthentication(ctx context.Context, plan tool.Object, exe
 	}
 	cli := tool.Str(plan["cli"])
 	environment := antigravityOfficialLoginEnvironment(execution.RuntimeEnv)
+	status := func() (int, error) {
+		if err := validateBridge(); err != nil {
+			return 0, err
+		}
+		return antigravityLoginStatus(ctx, cli, environment, execution.Workspace)
+	}
 	if _, err := os.Stat(filepath.Join(receiptRoot, corpus.AntigravityAuthenticationFile)); err == nil {
 		if err := corpus.ValidateAntigravityAuthentication(receiptRoot, plan); err != nil {
 			return err
 		}
-		confirmed, err := antigravityLoginStatus(ctx, cli, environment, execution.Workspace)
+		confirmed, err := status()
 		if err != nil {
 			return err
 		}
@@ -58,7 +64,7 @@ func prepareAntigravityAuthentication(ctx context.Context, plan tool.Object, exe
 		return errors.New("official-login capture requires its prepared main authentication receipt")
 	}
 
-	initial, err := antigravityLoginStatus(ctx, cli, environment, execution.Workspace)
+	initial, err := status()
 	if err != nil {
 		return err
 	}
@@ -79,6 +85,9 @@ func prepareAntigravityAuthentication(ctx context.Context, plan tool.Object, exe
 		if err != nil {
 			return errors.New("official-login interactive terminal is unavailable")
 		}
+		if err := validateBridge(); err != nil {
+			return errors.Join(err, terminal.Close())
+		}
 		process, err := antigravityInteractiveLogin(ctx, cli, environment, execution.Workspace, terminal)
 		closeErr := terminal.Close()
 		if err != nil {
@@ -89,7 +98,7 @@ func prepareAntigravityAuthentication(ctx context.Context, plan tool.Object, exe
 		}
 		receipt["loginProcess"] = process
 	}
-	confirmed, err := antigravityLoginStatus(ctx, cli, environment, execution.Workspace)
+	confirmed, err := status()
 	if err != nil {
 		return err
 	}

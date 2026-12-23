@@ -139,17 +139,45 @@ func TestConfiguredClaudeProxyIsNotPersistedAndAmbientApplies(t *testing.T) {
 	require.NotContains(t, string(descriptor), "http://configured-proxy.invalid")
 }
 
-func TestRuntimeEnvironmentIgnoresPersistedProxyWhenCurrentEnvironmentAbsent(t *testing.T) {
-	absentProxy := ""
+func TestLegacyFixtureUsesCurrentProxyAllowlistOnlyDuringRecording(t *testing.T) {
 	for _, name := range recordingProxyEnvironmentNames {
-		if _, present := os.LookupEnv(name); !present {
-			absentProxy = name
-			break
+		t.Setenv(name, "http://current.invalid/"+name)
+	}
+	t.Setenv("UNRELATED_RECORDING_ENV", "must-not-pass")
+	root := t.TempDir()
+	fixture := &Fixture{
+		AgentType:    "antigravity",
+		ResourceRoot: root,
+		Routes:       map[string]Route{"record": {RuntimeEnv: []string{"SYNTHETIC_PRIVATE_VALUE"}}},
+	}
+	require.NoError(t, writePrivateEnvironment(root, map[string]string{
+		"SYNTHETIC_PRIVATE_VALUE": "synthetic",
+		"UNRELATED_RECORDING_ENV": "unlisted-private",
+	}))
+	stable, err := RecordEnvironment(fixture)
+	require.NoError(t, err)
+	overlay, err := executionRuntimeEnvironment(fixture, "record", root)
+	require.NoError(t, err)
+	for _, env := range []map[string]string{stable, overlay} {
+		for _, name := range recordingProxyEnvironmentNames {
+			require.Equal(t, "http://current.invalid/"+name, env[name])
+		}
+		require.Equal(t, "synthetic", env["SYNTHETIC_PRIVATE_VALUE"])
+		require.NotContains(t, env, "UNRELATED_RECORDING_ENV")
+	}
+	for _, action := range []string{"mock", "replay"} {
+		env, err := executionRuntimeEnvironment(fixture, action, root)
+		require.NoError(t, err)
+		for _, name := range recordingProxyEnvironmentNames {
+			require.NotContains(t, env, name)
 		}
 	}
-	if absentProxy == "" {
-		t.Skip("all proxy environment variables are set in the test process")
-	}
+}
+
+func TestRuntimeEnvironmentIgnoresPersistedProxyWhenCurrentEnvironmentAbsent(t *testing.T) {
+	const absentProxy = "HTTPS_PROXY"
+	t.Setenv(absentProxy, "")
+	require.NoError(t, os.Unsetenv(absentProxy))
 
 	env := map[string]string{}
 	applyRuntimeEnvironment(env, []string{absentProxy, "SYNTHETIC_PRIVATE_VALUE"}, map[string]string{

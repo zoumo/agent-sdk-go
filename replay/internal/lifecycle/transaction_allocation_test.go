@@ -34,3 +34,31 @@ func TestRecordAllocationFailureRemovesPreparedOverlayAuthentication(t *testing.
 	_, err = os.Stat(privateAuthentication)
 	require.NoError(t, err)
 }
+
+func TestRecordHistorySealFailureRestoresRouteSlots(t *testing.T) {
+	fixtureDir, err := CanonicalFixtureDir(prepareRecordTransactionFixture(t))
+	require.NoError(t, err)
+	privateAuthentication := filepath.Join(PrivateConfigRoot(fixtureDir), "auth.json")
+	before, err := os.ReadFile(privateAuthentication)
+	require.NoError(t, err)
+	require.NoError(t, tool.WriteJSON(filepath.Join(BaselineRoot(fixtureDir), "materialization.json"), tool.Object{"version": -1}))
+
+	_, err = createTransactionLocked(fixtureDir, "record", []string{"--fixture-dir", fixtureDir}, nil, 0, 0, nil, nil)
+	require.ErrorContains(t, err, "unsupported history materialization version")
+
+	overlays, err := filepath.Glob(filepath.Join(ResourceRoot(fixtureDir), "executions", "*"))
+	require.NoError(t, err)
+	require.Empty(t, overlays)
+	for _, name := range routeEnvironmentEntries {
+		slot := filepath.Join(RouteRoot(fixtureDir, "record"), name)
+		target, err := os.Readlink(slot)
+		require.NoError(t, err)
+		require.Equal(t, filepath.Join(TemplateRoot(fixtureDir, "record"), name), target)
+		info, err := os.Stat(slot)
+		require.NoError(t, err)
+		require.True(t, info.IsDir())
+	}
+	after, err := os.ReadFile(privateAuthentication)
+	require.NoError(t, err)
+	require.Equal(t, before, after)
+}

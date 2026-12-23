@@ -497,13 +497,13 @@ func createTransactionLocked(fixtureDir, action string, commandArgs, nativeArgs 
 		return nil, err
 	}
 	overlayRoot = createdOverlay
+	routeBound = true
 	if err := history.SealMaterialization(overlayRoot, dir, sourceReference); err != nil {
 		return nil, err
 	}
 	if err := history.ValidateMaterialization(PackageRoot(fixtureDir, materialID), dir); err != nil {
 		return nil, err
 	}
-	routeBound = true
 	ids := ConnectionIDs(fixture.Source, plan)
 	if material != nil {
 		if len(material.Connections) > 0 {

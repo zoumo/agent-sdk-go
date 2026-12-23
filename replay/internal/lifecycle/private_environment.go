@@ -125,13 +125,15 @@ func recordingRuntimeEnvironmentNames(private map[string]string) []string {
 }
 
 func applyRuntimeEnvironment(env map[string]string, names []string, private map[string]string) {
+	for _, name := range recordingProxyEnvironmentNames {
+		if value, ok := os.LookupEnv(name); ok {
+			env[name] = value
+		} else {
+			delete(env, name)
+		}
+	}
 	for _, name := range names {
 		if native.IsRecordingProxyEnvironmentName(name) {
-			if value, ok := os.LookupEnv(name); ok {
-				env[name] = value
-				continue
-			}
-			delete(env, name)
 			continue
 		}
 		if value, ok := os.LookupEnv(name); ok {

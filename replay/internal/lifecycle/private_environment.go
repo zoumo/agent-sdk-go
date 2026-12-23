@@ -90,6 +90,9 @@ func scrubExecutionAuthentication(fixture *Fixture, overlayRoot string) error {
 			errs = append(errs, err)
 		}
 	}
+	if fixture.AgentType == "antigravity" {
+		errs = append(errs, removeSystemKeychainBridge(filepath.Join(overlayRoot, "home")))
+	}
 	return errors.Join(errs...)
 }
 

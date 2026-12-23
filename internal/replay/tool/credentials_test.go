@@ -14,6 +14,47 @@ type shortLogWriter struct {
 	bytes.Buffer
 }
 
+func TestProxyEvidence(t *testing.T) {
+	t.Run("short password", func(t *testing.T) {
+		secrets := CaptureCredentialsFromEnviron([]string{"HTTP_PROXY=http://u:" + "id" + "@proxy.invalid"})
+		require.False(t, secrets.Contains([]byte(`{"valid":true}`)))
+		require.True(t, secrets.Contains([]byte("password=id")))
+		var log bytes.Buffer
+		writer, flush := secrets.RedactWriter(&log)
+		_, err := io.WriteString(writer, "valid id")
+		require.NoError(t, err)
+		require.NoError(t, flush(false))
+		require.Equal(t, "valid [REDACTED]", log.String())
+	})
+	for _, name := range []string{"NO_PROXY", "no_proxy"} {
+		t.Run(name, func(t *testing.T) {
+			secrets := CaptureCredentialsFromEnviron([]string{name + "=*"})
+			require.False(t, secrets.Contains([]byte(`{"prompt":"2*3"}`)))
+		})
+	}
+	const proxy = "http://u:synthetic%2fpass@proxy.invalid"
+	for name, input := range map[string]string{
+		"decoded": "synthetic/pass",
+		"encoded": "synthetic%2fpass",
+		"nested":  strings.ReplaceAll(proxy, "/", `\\\\/`),
+	} {
+		t.Run(name, func(t *testing.T) {
+			secrets := CaptureCredentialsFromEnviron([]string{"https_proxy=" + proxy})
+			var log bytes.Buffer
+			writer, flush := secrets.RedactWriter(&log)
+			tail := strings.Repeat(".", 1024)
+			for _, b := range []byte(input + tail) {
+				_, err := writer.Write([]byte{b})
+				require.NoError(t, err)
+			}
+			require.True(t, strings.HasPrefix(log.String(), "[REDACTED]"))
+			require.NoError(t, flush(false))
+			require.Equal(t, "[REDACTED]"+tail, log.String())
+			require.True(t, secrets.Contains([]byte(input)))
+		})
+	}
+}
+
 func (writer *shortLogWriter) Write(data []byte) (int, error) {
 	return writer.Buffer.Write(data[:min(len(data), 3)])
 }

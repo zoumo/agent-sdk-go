@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"io"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -27,11 +28,39 @@ func IsRecordingProxyEnvironmentName(name string) bool {
 func CaptureEnvironmentCredentials(env map[string]string) []string {
 	var values []string
 	for name, value := range env {
-		if value != "" && (IsRecordingProxyEnvironmentName(name) || strings.Contains(name, "TOKEN") || strings.Contains(name, "KEY")) {
+		if value == "" {
+			continue
+		}
+		if IsRecordingProxyEnvironmentName(name) {
+			if strings.EqualFold(name, "NO_PROXY") && strings.TrimSpace(value) == "*" {
+				continue
+			}
+			values = append(values, value)
+			if raw := proxyPassword(value); raw != "" {
+				values = append(values, raw)
+				if decoded, err := url.PathUnescape(raw); err == nil && decoded != raw {
+					values = append(values, decoded)
+				}
+			}
+		} else if strings.Contains(name, "TOKEN") || strings.Contains(name, "KEY") {
 			values = append(values, value)
 		}
 	}
 	return values
+}
+
+func proxyPassword(value string) string {
+	if _, rest, ok := strings.Cut(value, "://"); ok {
+		value = rest
+	}
+	if end := strings.IndexAny(value, "/?#"); end >= 0 {
+		value = value[:end]
+	}
+	if at := strings.LastIndexByte(value, '@'); at >= 0 {
+		_, password, _ := strings.Cut(value[:at], ":")
+		return password
+	}
+	return ""
 }
 
 func CaptureCredentialsFromEnviron(environ []string) CaptureCredentials {
@@ -45,20 +74,33 @@ func CaptureCredentialsFromEnviron(environ []string) CaptureCredentials {
 }
 
 type CaptureCredentials struct {
-	patterns map[byte][]string
-	maxWire  int
+	patterns   map[byte][]string
+	shortProxy map[string]bool
+	maxWire    int
 }
 
+// Four outer JSON strings can double an escape's leading backslash four times.
+const maxEscapeSlashes = 1 << 4
+
 func NewCaptureCredentials(values []string) CaptureCredentials {
-	secrets := CaptureCredentials{patterns: make(map[byte][]string)}
+	secrets := CaptureCredentials{patterns: make(map[byte][]string), shortProxy: make(map[string]bool)}
 	for _, value := range values {
 		if value == "" {
 			continue
 		}
+		// Short passwords often occur inside protocol words. Match them as tokens.
+		if raw := proxyPassword(value); raw != "" {
+			decoded, _ := url.PathUnescape(raw)
+			for _, password := range []string{raw, decoded} {
+				if len(password) > 0 && len(password) < 4 {
+					secrets.shortProxy[password] = true
+				}
+			}
+		}
 		patterns := secrets.patterns[value[0]]
 		if !slices.Contains(patterns, value) {
 			secrets.patterns[value[0]] = append(patterns, value)
-			secrets.maxWire = max(secrets.maxWire, 6*len(value))
+			secrets.maxWire = max(secrets.maxWire, (maxEscapeSlashes+5)*len(value))
 		}
 	}
 	return secrets
@@ -75,18 +117,22 @@ func (secrets CaptureCredentials) Contains(data []byte) bool {
 func (secrets CaptureCredentials) contains(data []byte, depth int) bool {
 	for _, patterns := range secrets.patterns {
 		for _, pattern := range patterns {
-			if bytes.Contains(data, []byte(pattern)) {
+			if !secrets.shortProxy[pattern] && bytes.Contains(data, []byte(pattern)) {
 				return true
 			}
 		}
 	}
-	if secrets.Empty() || depth >= 4 || !bytes.ContainsRune(data, '\\') {
+	escapedData := bytes.ContainsRune(data, '\\')
+	if secrets.Empty() || (!escapedData && len(secrets.shortProxy) == 0) {
 		return false
 	}
 	for offset := range data {
-		if matched, _ := secrets.match(data[offset:]); matched != 0 {
+		if matched, _ := secrets.match(data, offset, 0); matched != 0 {
 			return true
 		}
+	}
+	if !escapedData || depth >= 4 {
+		return false
 	}
 	for {
 		start := bytes.IndexByte(data, '"')
@@ -110,15 +156,26 @@ func (secrets CaptureCredentials) contains(data []byte, depth int) bool {
 
 func (secrets CaptureCredentials) TrimIncompleteMatch(data []byte) []byte {
 	for offset := max(0, len(data)-secrets.maxWire+1); offset < len(data); offset++ {
-		if _, incomplete := secrets.match(data[offset:]); incomplete {
+		if _, incomplete := secrets.match(data, offset, 0); incomplete {
 			return data[:offset]
 		}
 	}
 	return data
 }
 
-func (secrets CaptureCredentials) match(data []byte) (size int, incomplete bool) {
+func wordByte(b byte) bool {
+	return b == '_' || b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z' || b >= '0' && b <= '9'
+}
+
+func (secrets CaptureCredentials) match(buffer []byte, offset int, previous byte) (size int, incomplete bool) {
+	if offset > 0 {
+		previous = buffer[offset-1]
+	}
+	data := buffer[offset:]
 	for _, pattern := range secrets.patterns[data[0]] {
+		if secrets.shortProxy[pattern] {
+			continue
+		}
 		if bytes.HasPrefix(data, []byte(pattern)) {
 			size = max(size, len(pattern))
 		} else if bytes.HasPrefix([]byte(pattern), data) {
@@ -137,6 +194,9 @@ func (secrets CaptureCredentials) match(data []byte) (size int, incomplete bool)
 	}
 	for _, pattern := range secrets.patterns[first] {
 		matched, partial := jsonEncodedPrefix(data, pattern)
+		if secrets.shortProxy[pattern] && (wordByte(previous) || matched < len(data) && wordByte(data[matched])) {
+			continue
+		}
 		size = max(size, matched)
 		incomplete = incomplete || partial
 	}
@@ -153,6 +213,16 @@ func jsonEncodedPrefix(data []byte, pattern string) (size int, incomplete bool) 
 			offset++
 			matched++
 			continue
+		}
+		if pattern[matched] != '\\' {
+			start := offset
+			for offset < len(data) && data[offset] == '\\' && offset-start < maxEscapeSlashes {
+				offset++
+			}
+			if offset == len(data) {
+				return 0, true
+			}
+			offset--
 		}
 		decoded, width, partial := jsonEscape(data[offset:])
 		if width == 0 {
@@ -258,6 +328,7 @@ type credentialRedactor struct {
 	secrets     CaptureCredentials
 	destination io.Writer
 	pending     []byte
+	previous    byte
 }
 
 func (writer *credentialRedactor) Write(data []byte) (int, error) {
@@ -272,7 +343,7 @@ func (writer *credentialRedactor) flush(end int) error {
 	var clean []byte
 	offset, start := 0, 0
 	for offset < end {
-		matched, _ := writer.secrets.match(writer.pending[offset:])
+		matched, _ := writer.secrets.match(writer.pending, offset, writer.previous)
 		if matched == 0 {
 			offset++
 			continue
@@ -283,6 +354,7 @@ func (writer *credentialRedactor) flush(end int) error {
 		start = offset
 	}
 	clean = append(clean, writer.pending[start:offset]...)
+	writer.previous = writer.pending[offset-1]
 	writer.pending = append(writer.pending[:0], writer.pending[offset:]...)
 	for len(clean) != 0 {
 		written, err := writer.destination.Write(clean)

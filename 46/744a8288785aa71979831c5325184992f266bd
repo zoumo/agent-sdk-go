@@ -1,0 +1,27 @@
+replay/data/builtin/manifest.json
+  s_3d697c4b0060fd::t_85e76243009849 3,5,17,744,747-748,757,6989-6990,6992-7000,7002-7004,7006,7008,7021,7029,7033,7045-7046,7049-7050,7057,7089
+replay/internal/catalogview/view_test.go
+  s_3d697c4b0060fd::t_d3e4d49df020ed 7,15,246,353,423-434,436-454,457-475
+  s_3d697c4b0060fd::t_ee7b791c7ddafe 21,455-456
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "46744a8288785aa71979831c5325184992f266bd",
+  "prompts": {},
+  "sessions": {
+    "s_3d697c4b0060fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a0cc-e8ed-7b20-a9eb-25e6c1f63558",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_85e76243009849": 10,
+    "t_d3e4d49df020ed": 10,
+    "t_ee7b791c7ddafe": 10
+  }
+}

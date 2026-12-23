@@ -218,7 +218,7 @@ func createExecutionOverlay(fixture *Fixture, action, executionID string, plan t
 		return "", nil, err
 	}
 	if systemKeychainBridgeRequired(fixture.AgentType, action, plan, origin) {
-		if err := prepareSystemKeychainBridge(filepath.Join(overlayRoot, "home")); err != nil {
+		if err := prepareSystemKeychainBridge(fixtureDir, filepath.Join(overlayRoot, "home")); err != nil {
 			return "", nil, err
 		}
 	}

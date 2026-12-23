@@ -105,6 +105,37 @@ func TestPrivateEnvironmentDropsRecordingProxyValues(t *testing.T) {
 	require.ErrorIs(t, err, os.ErrNotExist)
 }
 
+func TestConfiguredProxySelectionSurvivesPrepareAndOverridesAmbient(t *testing.T) {
+	source := filepath.Join(t.TempDir(), "claude")
+	require.NoError(t, os.Mkdir(source, 0o700))
+	require.NoError(t, tool.WriteJSON(filepath.Join(source, "settings.json"), tool.Object{
+		"env": tool.Object{"HTTPS_PROXY": "http://configured-proxy.invalid"},
+	}))
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("CLAUDE_CONFIG_DIR", source)
+	t.Setenv("HTTPS_PROXY", "http://ambient-proxy.invalid")
+
+	fixture, err := Prepare(PrepareOptions{
+		FixtureDir: filepath.Join(t.TempDir(), "fixture"),
+		Agent:      "claude",
+		Case:       "history.discover-session-metadata",
+	})
+	require.NoError(t, err)
+	env, err := RecordEnvironment(fixture)
+	require.NoError(t, err)
+	require.Equal(t, "http://configured-proxy.invalid", env["HTTPS_PROXY"])
+
+	private, err := readPrivateEnvironment(fixture.ResourceRoot)
+	require.NoError(t, err)
+	require.NotContains(t, private, "HTTPS_PROXY")
+	selectedProxy, err := readSelectedProxyEnvironment(fixture.ResourceRoot)
+	require.NoError(t, err)
+	require.Equal(t, map[string]string{"HTTPS_PROXY": "http://configured-proxy.invalid"}, selectedProxy)
+	descriptor, err := os.ReadFile(FixturePath(fixture.dir))
+	require.NoError(t, err)
+	require.NotContains(t, string(descriptor), "http://ambient-proxy.invalid")
+}
+
 func TestRuntimeEnvironmentIgnoresPersistedProxyWhenCurrentEnvironmentAbsent(t *testing.T) {
 	absentProxy := ""
 	for _, name := range recordingProxyEnvironmentNames {
@@ -121,7 +152,7 @@ func TestRuntimeEnvironmentIgnoresPersistedProxyWhenCurrentEnvironmentAbsent(t *
 	applyRuntimeEnvironment(env, []string{absentProxy, "SYNTHETIC_PRIVATE_VALUE"}, map[string]string{
 		absentProxy:               "http://stale-proxy.invalid",
 		"SYNTHETIC_PRIVATE_VALUE": "from-private",
-	})
+	}, nil)
 	require.NotContains(t, env, absentProxy)
 	require.Equal(t, "from-private", env["SYNTHETIC_PRIVATE_VALUE"])
 }

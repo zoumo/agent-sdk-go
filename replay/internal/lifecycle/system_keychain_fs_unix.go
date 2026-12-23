@@ -5,6 +5,8 @@ package lifecycle
 import (
 	"errors"
 	"os"
+	"path/filepath"
+	"strings"
 
 	"golang.org/x/sys/unix"
 )
@@ -13,8 +15,61 @@ type unlinkedDirectory struct {
 	fd int
 }
 
-func openUnlinkedSystemDirectory(path string) (*unlinkedDirectory, bool, error) {
-	return openSystemKeychainDirectory(unix.AT_FDCWD, path)
+// openUnlinkedSystemDirectory binds anchor once, then opens every component
+// below it through no-follow directory descriptors.
+func openUnlinkedSystemDirectory(anchor, path string) (*unlinkedDirectory, bool, error) {
+	if !filepath.IsAbs(anchor) || filepath.Clean(anchor) != anchor || !filepath.IsAbs(path) || filepath.Clean(path) != path {
+		return nil, false, errors.New("keychain bridge paths must be clean and absolute")
+	}
+	relative, err := filepath.Rel(anchor, path)
+	if err != nil || relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
+		return nil, false, errors.New("keychain bridge path is outside its trusted directory")
+	}
+	parent, err := filepath.EvalSymlinks(filepath.Dir(anchor))
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, false, nil
+	}
+	if err != nil {
+		return nil, false, err
+	}
+	target := filepath.Join(parent, filepath.Base(anchor))
+	root, err := unix.Open("/", unix.O_RDONLY|unix.O_DIRECTORY|unix.O_NOFOLLOW|unix.O_CLOEXEC, 0)
+	if err != nil {
+		return nil, false, err
+	}
+	current := &unlinkedDirectory{fd: root}
+	for component := range strings.SplitSeq(strings.TrimPrefix(target, string(filepath.Separator)), string(filepath.Separator)) {
+		if component == "" {
+			continue
+		}
+		next, exists, err := openSystemKeychainDirectory(current.fd, component)
+		_ = current.close()
+		if err != nil {
+			return nil, false, err
+		}
+		if !exists {
+			return nil, false, nil
+		}
+		current = next
+	}
+	if relative == "." {
+		return current, true, nil
+	}
+	for component := range strings.SplitSeq(relative, string(filepath.Separator)) {
+		if component == "" {
+			continue
+		}
+		next, exists, err := openSystemKeychainDirectory(current.fd, component)
+		_ = current.close()
+		if err != nil {
+			return nil, false, err
+		}
+		if !exists {
+			return nil, false, nil
+		}
+		current = next
+	}
+	return current, true, nil
 }
 
 func openSystemKeychainDirectory(parentFD int, name string) (*unlinkedDirectory, bool, error) {

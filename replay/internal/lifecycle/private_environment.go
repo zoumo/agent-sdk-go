@@ -2,6 +2,7 @@ package lifecycle
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -10,7 +11,10 @@ import (
 	"github.com/zoumo/agent-sdk-go/replay/internal/native"
 )
 
-const privateEnvironmentName = "runtime.env.private.json"
+const (
+	privateEnvironmentName       = "runtime.env.private.json"
+	selectedProxyEnvironmentName = "runtime.selected-proxy.private.json"
+)
 
 var recordingProxyEnvironmentNames = native.RecordingProxyEnvironmentNames()
 
@@ -29,7 +33,21 @@ func writePrivateEnvironment(root string, values map[string]string) error {
 }
 
 func readPrivateEnvironment(root string) (map[string]string, error) {
-	path := filepath.Join(root, privateEnvironmentName)
+	return readPrivateEnvironmentFile(filepath.Join(root, privateEnvironmentName), "private runtime environment")
+}
+
+func writeSelectedProxyEnvironment(root string, values map[string]string) error {
+	if len(values) == 0 {
+		return nil
+	}
+	return tool.WriteJSON(filepath.Join(root, selectedProxyEnvironmentName), values)
+}
+
+func readSelectedProxyEnvironment(root string) (map[string]string, error) {
+	return readPrivateEnvironmentFile(filepath.Join(root, selectedProxyEnvironmentName), "private selected proxy environment")
+}
+
+func readPrivateEnvironmentFile(path, description string) (map[string]string, error) {
 	info, err := os.Lstat(path)
 	if os.IsNotExist(err) {
 		return map[string]string{}, nil
@@ -38,7 +56,7 @@ func readPrivateEnvironment(root string) (map[string]string, error) {
 		return nil, err
 	}
 	if !info.Mode().IsRegular() || info.Mode().Perm()&0o077 != 0 {
-		return nil, errors.New("private runtime environment must be a private regular file")
+		return nil, fmt.Errorf("%s must be a private regular file", description)
 	}
 	var values map[string]string
 	if err := tool.ReadJSON(path, &values); err != nil {
@@ -104,7 +122,7 @@ func scrubExecutionAuthentication(fixture *Fixture, overlayRoot string, removeKe
 		if !profile.macOSLoginKeychainBridge {
 			return errors.Join(append(errs, errors.New("login keychain bridge cleanup requires a Keychain-capable provider"))...)
 		}
-		errs = append(errs, removeSystemKeychainBridge(filepath.Join(overlayRoot, "home")))
+		errs = append(errs, removeSystemKeychainBridge(fixture.dir, filepath.Join(overlayRoot, "home")))
 	}
 	return errors.Join(errs...)
 }
@@ -124,14 +142,22 @@ func recordingRuntimeEnvironmentNames(private map[string]string) []string {
 	return slices.Compact(names)
 }
 
-func applyRuntimeEnvironment(env map[string]string, names []string, private map[string]string) {
+func applyRuntimeEnvironment(env map[string]string, names []string, private, selectedProxy map[string]string) {
 	for _, name := range names {
-		if value, ok := os.LookupEnv(name); ok {
-			env[name] = value
+		if native.IsRecordingProxyEnvironmentName(name) {
+			if value, ok := selectedProxy[name]; ok {
+				env[name] = value
+				continue
+			}
+			if value, ok := os.LookupEnv(name); ok {
+				env[name] = value
+				continue
+			}
+			delete(env, name)
 			continue
 		}
-		if native.IsRecordingProxyEnvironmentName(name) {
-			delete(env, name)
+		if value, ok := os.LookupEnv(name); ok {
+			env[name] = value
 			continue
 		}
 		if value, ok := private[name]; ok {
@@ -149,6 +175,10 @@ func executionRuntimeEnvironment(fixture *Fixture, action, root string) (map[str
 	if err != nil {
 		return nil, err
 	}
-	applyRuntimeEnvironment(env, fixture.Routes[action].RuntimeEnv, private)
+	selectedProxy, err := readSelectedProxyEnvironment(fixture.ResourceRoot)
+	if err != nil {
+		return nil, err
+	}
+	applyRuntimeEnvironment(env, fixture.Routes[action].RuntimeEnv, private, selectedProxy)
 	return env, nil
 }

@@ -384,7 +384,11 @@ func RecordEnvironment(fixture *Fixture) (map[string]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	applyRuntimeEnvironment(env, route.RuntimeEnv, private)
+	selectedProxy, err := readSelectedProxyEnvironment(fixture.ResourceRoot)
+	if err != nil {
+		return nil, err
+	}
+	applyRuntimeEnvironment(env, route.RuntimeEnv, private, selectedProxy)
 	return env, nil
 }
 

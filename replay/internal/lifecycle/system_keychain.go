@@ -46,15 +46,15 @@ func originalSystemKeychainSource() (string, error) {
 	return source, nil
 }
 
-func prepareSystemKeychainBridge(home string) error {
+func prepareSystemKeychainBridge(anchor, home string) error {
 	source, err := originalSystemKeychainSource()
 	if err != nil {
 		return err
 	}
-	return linkSystemKeychainBridge(home, source)
+	return linkSystemKeychainBridge(anchor, home, source)
 }
 
-func linkSystemKeychainBridge(home, source string) error {
+func linkSystemKeychainBridge(anchor, home, source string) error {
 	if !filepath.IsAbs(source) || filepath.Clean(source) != source {
 		return errors.New("login keychain bridge source is not a canonical absolute path")
 	}
@@ -62,7 +62,7 @@ func linkSystemKeychainBridge(home, source string) error {
 	if err != nil || !info.Mode().IsRegular() {
 		return errors.New("login keychain bridge source is not an unlinked regular file")
 	}
-	homeDirectory, exists, err := openUnlinkedSystemDirectory(home)
+	homeDirectory, exists, err := openUnlinkedSystemDirectory(anchor, home)
 	if err != nil || !exists {
 		return errors.New("login keychain bridge home is not an unlinked directory")
 	}
@@ -100,16 +100,16 @@ func linkSystemKeychainBridge(home, source string) error {
 	return nil
 }
 
-func validateSystemKeychainBridge(home string) error {
+func validateSystemKeychainBridge(anchor, home string) error {
 	source, err := originalSystemKeychainSource()
 	if err != nil {
 		return err
 	}
-	return validateSystemKeychainBridgeTarget(home, source)
+	return validateSystemKeychainBridgeTarget(anchor, home, source)
 }
 
-func validateSystemKeychainBridgeTarget(home, source string) error {
-	homeDirectory, exists, err := openUnlinkedSystemDirectory(home)
+func validateSystemKeychainBridgeTarget(anchor, home, source string) error {
+	homeDirectory, exists, err := openUnlinkedSystemDirectory(anchor, home)
 	if err != nil || !exists {
 		return errors.New("official login requires the macOS login keychain bridge")
 	}
@@ -135,25 +135,28 @@ func systemKeychainBridgeEvidence(fixture *Fixture, execution Execution, plan to
 	if !systemKeychainBridgeRequired(fixture.AgentType, execution.Command, plan, execution.Artifact.OfficialOrigin) {
 		return nil, nil
 	}
-	if err := validateSystemKeychainBridge(execution.Home); err != nil {
+	if err := validateSystemKeychainBridge(fixture.dir, execution.Home); err != nil {
 		return nil, err
 	}
 	return tool.Object{"kind": systemKeychainBridgeKind, "platform": "darwin", "validated": true}, nil
 }
 
-func removeSystemKeychainBridge(home string) error {
+func removeSystemKeychainBridge(anchor, home string) error {
 	source, err := systemKeychainSourcePath()
 	if err != nil {
 		return err
 	}
-	return removeSystemKeychainBridgeTarget(home, source)
+	return removeSystemKeychainBridgeTarget(anchor, home, source)
 }
 
-func removeSystemKeychainBridgeTarget(home, source string) error {
+func removeSystemKeychainBridgeTarget(anchor, home, source string) error {
 	if !filepath.IsAbs(source) || filepath.Clean(source) != source {
 		return errors.New("login keychain bridge source is not a canonical absolute path")
 	}
-	homeDirectory, exists, err := openUnlinkedSystemDirectory(home)
+	if !systemKeychainBridgeAtomicRestoreSupported() {
+		return errors.New("login keychain bridge cleanup requires atomic non-replacing rename support")
+	}
+	homeDirectory, exists, err := openUnlinkedSystemDirectory(anchor, home)
 	if err != nil {
 		return errors.New("login keychain bridge home is not an unlinked directory")
 	}

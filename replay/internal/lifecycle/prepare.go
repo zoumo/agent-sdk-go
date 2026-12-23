@@ -304,6 +304,7 @@ func prepare(o PrepareOptions, beforePublish func(stage, target string) error) (
 	}
 	baselineEnv := baseEnvironment(agentType, baseline)
 	privateEnv := map[string]string{}
+	selectedProxyEnv := map[string]string{}
 	switch {
 	case corpus.AntigravityOfficialLogin(spec.plan):
 		// Official login owns its authentication state. Do not discover or
@@ -313,7 +314,9 @@ func prepare(o PrepareOptions, beforePublish func(stage, target string) error) (
 			return nil, errors.New("loopback failure requires a new isolated session")
 		}
 	default:
-		if err := native.CopyNativeConfig(agentType, filepath.Join(baseline, "config"), filepath.Join(BaselineRoot(publishedDir), "config"), filepath.Join(root, "private-config"), privateEnv); err != nil {
+		var err error
+		selectedProxyEnv, err = native.CopyNativeConfig(agentType, filepath.Join(baseline, "config"), filepath.Join(BaselineRoot(publishedDir), "config"), filepath.Join(root, "private-config"), privateEnv)
+		if err != nil {
 			return nil, err
 		}
 	}
@@ -417,6 +420,9 @@ func prepare(o PrepareOptions, beforePublish func(stage, target string) error) (
 	}
 	fixture.dir = fixtureDir
 	if err := writePrivateEnvironment(root, privateEnv); err != nil {
+		return nil, err
+	}
+	if err := writeSelectedProxyEnvironment(root, selectedProxyEnv); err != nil {
 		return nil, err
 	}
 	if spec.source.Kind == "case" || spec.source.Kind == "plan" {

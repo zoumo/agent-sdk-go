@@ -1,0 +1,78 @@
+replay/data/antigravity/SDK-US-001/SDK-CASE-044/5b49c3da7ec7b9c307d1cd57/report.json
+  s_3d697c4b0060fd::t_a11e6b8e5e2d4d 1-11
+replay/behavior_test.go
+  s_3d697c4b0060fd::t_2c54ab26b03137 111,122
+replay/internal/catalogview/view_test.go
+  s_3d697c4b0060fd::t_33c02bfd0e00b6 422-432
+replay/internal/catalog/behavior_test.go
+  s_3d697c4b0060fd::t_ee1d31ded136d3 362,370,473
+  s_3d697c4b0060fd::t_c3308a910c2722 419-451,457-461
+  s_3d697c4b0060fd::t_bfbaf4e27947fe 262
+replay/data/antigravity/SDK-US-001/SDK-CASE-044/5b49c3da7ec7b9c307d1cd57/origin/main.json
+  s_3d697c4b0060fd::t_a11e6b8e5e2d4d 1-10
+replay/data/antigravity/SDK-US-001/SDK-CASE-044/5b49c3da7ec7b9c307d1cd57/material.json
+  s_3d697c4b0060fd::t_a11e6b8e5e2d4d 1-17
+replay/data/antigravity/SDK-US-001/SDK-CASE-044/5b49c3da7ec7b9c307d1cd57/raw/manifest.json
+  s_3d697c4b0060fd::t_a11e6b8e5e2d4d 1-26
+tests/simulation/coverage_waiver_test.go
+  s_3d697c4b0060fd::t_49e59782455ba0 457-464,532-541
+  s_3d697c4b0060fd::t_0c099624192c39 542-543
+replay/data/index.json
+  s_3d697c4b0060fd::t_a11e6b8e5e2d4d 2943,2945-2946,2955
+replay/data/antigravity/SDK-US-001/SDK-CASE-044/5b49c3da7ec7b9c307d1cd57/origin/probe.json
+  s_3d697c4b0060fd::t_a11e6b8e5e2d4d 1-10
+replay/docs/behavior-catalog.md
+  s_3d697c4b0060fd::t_dcd1e360d8b924 6
+replay/data/antigravity/SDK-US-001/SDK-CASE-044/5b49c3da7ec7b9c307d1cd57/plan.json
+  s_3d697c4b0060fd::t_a11e6b8e5e2d4d 1-71
+replay/data/antigravity/SDK-US-001/SDK-CASE-044/5b49c3da7ec7b9c307d1cd57/official-origin.json
+  s_3d697c4b0060fd::t_a11e6b8e5e2d4d 1-13
+replay/data/antigravity/SDK-US-001/SDK-CASE-044/5b49c3da7ec7b9c307d1cd57/remote-probe/raw/raw.jsonl
+  s_3d697c4b0060fd::t_a11e6b8e5e2d4d 1-21
+replay/data/antigravity/SDK-US-001/SDK-CASE-044/5b49c3da7ec7b9c307d1cd57/raw/raw.jsonl
+  s_3d697c4b0060fd::t_a11e6b8e5e2d4d 1-17
+replay/data/antigravity/SDK-US-001/SDK-CASE-044/5b49c3da7ec7b9c307d1cd57/raw/transport.json
+  s_3d697c4b0060fd::t_a11e6b8e5e2d4d 1-15
+replay/data/behavior/admission-v2.json
+  s_3d697c4b0060fd::t_6b2ba5ae8b316a 3,67
+replay/data/antigravity/SDK-US-001/SDK-CASE-044/5b49c3da7ec7b9c307d1cd57/manifest.json
+  s_3d697c4b0060fd::t_a11e6b8e5e2d4d 1-45
+replay/data/antigravity/SDK-US-001/SDK-CASE-044/5b49c3da7ec7b9c307d1cd57/remote-probe/raw/manifest.json
+  s_3d697c4b0060fd::t_a11e6b8e5e2d4d 1-26
+replay/data/antigravity/SDK-US-001/SDK-CASE-044/5b49c3da7ec7b9c307d1cd57/source-plan.json
+  s_3d697c4b0060fd::t_a11e6b8e5e2d4d 1-57
+tests/simulation/coverage_waiver.go
+  s_3d697c4b0060fd::t_49e59782455ba0 12-13,64
+replay/data/antigravity/SDK-US-001/SDK-CASE-044/5b49c3da7ec7b9c307d1cd57/remote-probe/raw/transport.json
+  s_3d697c4b0060fd::t_a11e6b8e5e2d4d 1-15
+replay/data/antigravity/SDK-US-001/SDK-CASE-044/5b49c3da7ec7b9c307d1cd57/authentication.json
+  s_3d697c4b0060fd::t_a11e6b8e5e2d4d 1-9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "a0ced01dfd8026fda83cad966705c2acf2ca5a62",
+  "prompts": {},
+  "sessions": {
+    "s_3d697c4b0060fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a0cc-e8ed-7b20-a9eb-25e6c1f63558",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_2c54ab26b03137": 10,
+    "t_33c02bfd0e00b6": 10,
+    "t_3fad0bfc1688de": 10,
+    "t_49e59782455ba0": 10,
+    "t_6b2ba5ae8b316a": 10,
+    "t_a11e6b8e5e2d4d": 10,
+    "t_bfbaf4e27947fe": 10,
+    "t_c3308a910c2722": 10,
+    "t_dcd1e360d8b924": 10,
+    "t_ee1d31ded136d3": 10
+  }
+}

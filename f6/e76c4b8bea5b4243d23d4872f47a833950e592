@@ -1,0 +1,60 @@
+replay/internal/lifecycle/official.go
+  s_3d697c4b0060fd::t_25cf53e588c2be 387
+replay/internal/lifecycle/system_keychain.go
+  s_3d697c4b0060fd::t_66364b89eba55f 21,29-36,93-112,116,130,134-144,152-160,162-163,166-167,174-178,184-208
+  s_3d697c4b0060fd::t_340de621f604f8 209
+replay/internal/native/environment.go
+  s_3d697c4b0060fd::t_e0d9e977e2ccf7 292-296,401,433-449
+  s_3d697c4b0060fd::t_fb0d2d5a2f4d08 450
+replay/internal/lifecycle/mock_transaction.go
+  s_3d697c4b0060fd::t_7db3fdd5b6a39f 172,190,346
+replay/internal/lifecycle/transaction.go
+  s_3d697c4b0060fd::t_7db3fdd5b6a39f 78-79
+replay/internal/native/environment_test.go
+  s_3d697c4b0060fd::t_62bc25d33b2222 277-305
+replay/internal/lifecycle/private_environment.go
+  s_3d697c4b0060fd::t_a48facb7380ee8 10,15,18-25,28,92,103-104,106,127-142,152
+  s_3d697c4b0060fd::t_6053b79bf0d4ea 105
+replay/internal/lifecycle/record_transaction.go
+  s_3d697c4b0060fd::t_7db3fdd5b6a39f 198,203-206,386
+replay/internal/lifecycle/system_keychain_test.go
+  s_3d697c4b0060fd::t_8c7d413db0d3bc 40-43,106-107,112,118-137,140-141,148,153-157,161-165,167
+  s_3d697c4b0060fd::t_3e8505b7b13784 158-160,166
+  s_3d697c4b0060fd::t_00418819d63370 168
+replay/internal/lifecycle/recording_network_test.go
+  s_3d697c4b0060fd::t_57d06cf3eee8f0 10
+  s_3d697c4b0060fd::t_4dadebb245c72a 88-108,114,119-120,123-124,126-127
+  s_3d697c4b0060fd::t_ada4a317866074 109-113,115-118,121-122,125
+replay/internal/lifecycle/official_record.go
+  s_3d697c4b0060fd::t_7db3fdd5b6a39f 91
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "f6e76c4b8bea5b4243d23d4872f47a833950e592",
+  "prompts": {},
+  "sessions": {
+    "s_3d697c4b0060fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a0cc-e8ed-7b20-a9eb-25e6c1f63558",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_25cf53e588c2be": 10,
+    "t_3e8505b7b13784": 10,
+    "t_4dadebb245c72a": 10,
+    "t_57d06cf3eee8f0": 10,
+    "t_6053b79bf0d4ea": 10,
+    "t_62bc25d33b2222": 10,
+    "t_66364b89eba55f": 10,
+    "t_7db3fdd5b6a39f": 10,
+    "t_8c7d413db0d3bc": 10,
+    "t_a48facb7380ee8": 10,
+    "t_ada4a317866074": 10,
+    "t_e0d9e977e2ccf7": 10
+  }
+}

@@ -8,7 +8,7 @@ tags: [compatibility, antigravity, replay, validation]
 
 # Antigravity 1.6.1 与 1.6.2 升级验证
 
-2026-12-23，macOS arm64。双版本 MCP 矩阵在干净的最终 SDK 提交 `71e8e57047868a712d004ada91b680272bdfadc5`（Go 1.27.4）上执行。支持区间和升级决定见[支持列表](../agent-support.md)。
+2026-12-23，macOS arm64。双版本 MCP 矩阵在干净的最终 SDK 提交 `b4f7612c555cdb76c54c88185beebfcebd1af1c9`（Go 1.27.4）上执行。支持区间和升级决定见[支持列表](../agent-support.md)。
 
 ## 验证身份
 
@@ -40,20 +40,20 @@ ANTIGRAVITY_E2E_CLI="$AGY_CLI" ANTIGRAVITY_MCP_E2E_VERSION=1.6.1 \
 
 验证 1.6.2 时将 `ANTIGRAVITY_E2E_CLI` 指向表中的 1.6.2 CLI 入口，并将 `ANTIGRAVITY_MCP_E2E_VERSION` 设为 `1.6.2`。该场景使用受控回环 Gemini 模型和 MCP fixture，不调用真实模型服务；覆盖 pure-modern 与 dual 协议 fixture、stdio 与 Streamable HTTP、Open 与 Resume 共八格，检查 fixture 首个方法、协议版本 `2026-07-28`、`tools/call`、返回标记，以及启动、完整轮次、会话恢复和退出。
 
-### 最终 SDK 提交 `71e8e570`
+### 最终 SDK 提交 `b4f7612c`
 
 | 矩阵格 | 1.6.1 | 1.6.2 |
 |---|---|---|
-| `dual/stdio/open` | PASS (0.63s) | PASS (0.56s) |
-| `dual/stdio/resume` | PASS (0.87s) | PASS (0.97s) |
-| `dual/http/open` | PASS (0.45s) | PASS (0.85s) |
-| `dual/http/resume` | PASS (0.69s) | PASS (0.92s) |
-| `modern/stdio/open` | PASS (0.42s) | PASS (0.57s) |
-| `modern/stdio/resume` | PASS (0.74s) | PASS (1.19s) |
-| `modern/http/open` | PASS (0.55s) | PASS (0.59s) |
-| `modern/http/resume` | PASS (0.85s) | PASS (0.83s) |
-| 场景合计 | PASS (5.63s) | PASS (6.92s) |
-| 包运行 | `ok ... 5.796s` | `ok ... 7.130s` |
+| `dual/stdio/open` | PASS (2.34s) | PASS (0.56s) |
+| `dual/stdio/resume` | PASS (2.52s) | PASS (0.85s) |
+| `dual/http/open` | PASS (1.04s) | PASS (0.51s) |
+| `dual/http/resume` | PASS (1.16s) | PASS (0.88s) |
+| `modern/stdio/open` | PASS (0.82s) | PASS (0.61s) |
+| `modern/stdio/resume` | PASS (1.48s) | PASS (1.01s) |
+| `modern/http/open` | PASS (1.19s) | PASS (0.58s) |
+| `modern/http/resume` | PASS (2.90s) | PASS (0.80s) |
+| 场景合计 | PASS (16.29s) | PASS (6.44s) |
+| 包运行 | `ok ... 16.740s` | `ok ... 6.620s` |
 | 场景状态 | `status=passed` | `status=passed` |
 
 ### 历史矩阵 `d981f80196ea5751918e6583499fb6d3aa8524b7`

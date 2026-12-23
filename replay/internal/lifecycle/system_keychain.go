@@ -36,14 +36,28 @@ func originalSystemKeychainSource() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	info, err := os.Lstat(source)
-	if err != nil {
-		return "", errors.New("macOS login keychain is unavailable")
-	}
-	if !info.Mode().IsRegular() {
-		return "", errors.New("macOS login keychain is not an unlinked regular file")
+	if err := validateSystemKeychainSource(source); err != nil {
+		return "", err
 	}
 	return source, nil
+}
+
+// validateSystemKeychainSource resolves the account keychain from the trusted
+// root with no-follow directory descriptors, so no parent component may be a
+// symbolic link, and requires the final file itself to be a regular file.
+func validateSystemKeychainSource(source string) error {
+	if !filepath.IsAbs(source) || filepath.Clean(source) != source {
+		return errors.New("login keychain bridge source is not a canonical absolute path")
+	}
+	directory, exists, err := openUnlinkedSystemDirectory("/", filepath.Dir(source))
+	if err != nil || !exists {
+		return errors.New("macOS login keychain is unavailable")
+	}
+	defer directory.close()
+	if err := directory.requireRegularFile(filepath.Base(source)); err != nil {
+		return errors.New("macOS login keychain is not an unlinked regular file")
+	}
+	return nil
 }
 
 func prepareSystemKeychainBridge(anchor, home string) error {
@@ -55,12 +69,8 @@ func prepareSystemKeychainBridge(anchor, home string) error {
 }
 
 func linkSystemKeychainBridge(anchor, home, source string) error {
-	if !filepath.IsAbs(source) || filepath.Clean(source) != source {
-		return errors.New("login keychain bridge source is not a canonical absolute path")
-	}
-	info, err := os.Lstat(source)
-	if err != nil || !info.Mode().IsRegular() {
-		return errors.New("login keychain bridge source is not an unlinked regular file")
+	if err := validateSystemKeychainSource(source); err != nil {
+		return err
 	}
 	homeDirectory, exists, err := openUnlinkedSystemDirectory(anchor, home)
 	if err != nil || !exists {
@@ -101,7 +111,7 @@ func linkSystemKeychainBridge(anchor, home, source string) error {
 }
 
 func validateSystemKeychainBridge(anchor, home string) error {
-	source, err := originalSystemKeychainSource()
+	source, err := systemKeychainSourcePath()
 	if err != nil {
 		return err
 	}
@@ -109,6 +119,9 @@ func validateSystemKeychainBridge(anchor, home string) error {
 }
 
 func validateSystemKeychainBridgeTarget(anchor, home, source string) error {
+	if err := validateSystemKeychainSource(source); err != nil {
+		return err
+	}
 	homeDirectory, exists, err := openUnlinkedSystemDirectory(anchor, home)
 	if err != nil || !exists {
 		return errors.New("official login requires the macOS login keychain bridge")

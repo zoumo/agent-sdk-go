@@ -19,6 +19,10 @@ func (d *unlinkedDirectory) openDirectory(string) (*unlinkedDirectory, bool, err
 	return nil, false, errSystemKeychainBridgeUnsupported
 }
 
+func (d *unlinkedDirectory) requireRegularFile(string) error {
+	return errSystemKeychainBridgeUnsupported
+}
+
 func (d *unlinkedDirectory) ensureDirectory(string, os.FileMode) (*unlinkedDirectory, error) {
 	return nil, errSystemKeychainBridgeUnsupported
 }

@@ -88,6 +88,26 @@ func (d *unlinkedDirectory) openDirectory(name string) (*unlinkedDirectory, bool
 	return openSystemKeychainDirectory(d.fd, name)
 }
 
+// requireRegularFile opens name without following a symbolic link and verifies
+// the opened descriptor is a regular file. The descriptor is closed without
+// reading any content.
+func (d *unlinkedDirectory) requireRegularFile(name string) error {
+	flags := unix.O_RDONLY | unix.O_NOFOLLOW | unix.O_NONBLOCK | unix.O_CLOEXEC
+	fd, err := unix.Openat(d.fd, name, flags, 0)
+	if err != nil {
+		return err
+	}
+	defer unix.Close(fd)
+	var stat unix.Stat_t
+	if err := unix.Fstat(fd, &stat); err != nil {
+		return err
+	}
+	if stat.Mode&unix.S_IFMT != unix.S_IFREG {
+		return errors.New("path is not a regular file")
+	}
+	return nil
+}
+
 func (d *unlinkedDirectory) ensureDirectory(name string, mode os.FileMode) (*unlinkedDirectory, error) {
 	directory, exists, err := d.openDirectory(name)
 	if err != nil || exists {

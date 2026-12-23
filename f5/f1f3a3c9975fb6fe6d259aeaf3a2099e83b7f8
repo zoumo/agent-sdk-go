@@ -1,0 +1,52 @@
+replay/internal/lifecycle/official_record.go
+  s_9708fbe2462c11::t_ab4910525cb88a 91
+replay/internal/lifecycle/system_keychain_test.go
+  s_9708fbe2462c11::t_63b26b26c68b8e 8,42,45-50
+replay/internal/official/record.go
+  s_9708fbe2462c11::t_ab4910525cb88a 96
+replay/internal/lifecycle/mock_transaction.go
+  s_9708fbe2462c11::t_ab4910525cb88a 426
+replay/internal/lifecycle/descriptor.go
+  s_9708fbe2462c11::t_c3d206779ff609 253
+replay/internal/lifecycle/private_environment.go
+  s_9708fbe2462c11::t_ab4910525cb88a 107
+replay/internal/lifecycle/package_lifecycle_test.go
+  s_9708fbe2462c11::t_ab4910525cb88a 258,396
+replay/internal/lifecycle/record_transaction.go
+  s_9708fbe2462c11::t_ab4910525cb88a 61,413,464,486-487,493,561-562,609
+replay/internal/lifecycle/execution.go
+  s_9708fbe2462c11::t_ab4910525cb88a 220-221,334,343,369
+replay/internal/lifecycle/official_settlement_test.go
+  s_9708fbe2462c11::t_63b26b26c68b8e 136,173,183,202
+replay/internal/lifecycle/transaction_allocation_test.go
+  s_9708fbe2462c11::t_ab4910525cb88a 28,46
+replay/internal/record/antigravity_auth_test.go
+  s_9708fbe2462c11::t_63b26b26c68b8e 315,346,356
+replay/drivers/README.md
+  s_9708fbe2462c11::t_63b26b26c68b8e 159-160
+replay/internal/lifecycle/official.go
+  s_9708fbe2462c11::t_ab4910525cb88a 28-31,62
+replay/internal/lifecycle/system_keychain.go
+  s_9708fbe2462c11::t_c3d206779ff609 27
+  s_9708fbe2462c11::t_ab4910525cb88a 4,19-26,28-30,33-36,65-66,70,115-116,120,150,153,159-160,164
+replay/internal/official/record_auth_test.go
+  s_9708fbe2462c11::t_63b26b26c68b8e 32,49
+replay/internal/lifecycle/record_bridge_darwin_test.go
+  s_9708fbe2462c11::t_63b26b26c68b8e 22-25,27,30,56,73,85,120,130
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "f5f1f3a3c9975fb6fe6d259aeaf3a2099e83b7f8",
+  "prompts": {},
+  "sessions": {
+    "s_9708fbe2462c11": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a1e1-8793-72f0-91a6-969842d05299",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

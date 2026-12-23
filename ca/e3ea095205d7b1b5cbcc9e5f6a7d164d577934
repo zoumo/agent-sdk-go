@@ -1,0 +1,26 @@
+docs/index.md
+  s_3d697c4b0060fd::t_004c98a343e8e7 14
+docs/agent-validation/2026-12-23-antigravity-1.6.1-1.6.2.md
+  s_3d697c4b0060fd::t_004c98a343e8e7 1-98
+docs/agent-support.md
+  s_3d697c4b0060fd::t_004c98a343e8e7 37,40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "cae3ea095205d7b1b5cbcc9e5f6a7d164d577934",
+  "prompts": {},
+  "sessions": {
+    "s_3d697c4b0060fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a0cc-e8ed-7b20-a9eb-25e6c1f63558",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_004c98a343e8e7": 11
+  }
+}

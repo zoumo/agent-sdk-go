@@ -1,0 +1,62 @@
+client/antigravity/README.md
+  s_3d697c4b0060fd::t_fb2ad37a3d4c5f 5
+docs/agent-support.md
+  s_3d697c4b0060fd::t_fb2ad37a3d4c5f 22
+harness/log.md
+  s_3d697c4b0060fd::t_bbffa9178fd4d9 5
+  s_3d697c4b0060fd::t_fb2ad37a3d4c5f 3-4,6
+harness/modules/antigravity/native-protocol.md
+  s_3d697c4b0060fd::t_fb2ad37a3d4c5f 11-12,28,105
+replay/data/antigravity/SDK-US-001/SDK-CASE-044/d01442c22e6e44f7479de8c9/authentication.json
+  s_3d697c4b0060fd::t_82bf267c1e0fdb 1-9
+replay/data/antigravity/SDK-US-001/SDK-CASE-044/d01442c22e6e44f7479de8c9/manifest.json
+  s_3d697c4b0060fd::t_1abdb880f0bfe6 1-45
+replay/data/antigravity/SDK-US-001/SDK-CASE-044/d01442c22e6e44f7479de8c9/material.json
+  s_3d697c4b0060fd::t_ccf6641c9f2bb2 1-17
+replay/data/antigravity/SDK-US-001/SDK-CASE-044/d01442c22e6e44f7479de8c9/official-origin.json
+  s_3d697c4b0060fd::t_4ced618de2aafd 1-13
+replay/data/antigravity/SDK-US-001/SDK-CASE-044/d01442c22e6e44f7479de8c9/origin/main.json
+  s_3d697c4b0060fd::t_8106d34b572cd4 1-10
+replay/data/antigravity/SDK-US-001/SDK-CASE-044/d01442c22e6e44f7479de8c9/origin/probe.json
+  s_3d697c4b0060fd::t_ed886f1936be0a 1-10
+replay/data/antigravity/SDK-US-001/SDK-CASE-044/d01442c22e6e44f7479de8c9/plan.json
+  s_3d697c4b0060fd::t_24cedf6b4c9fb8 1-71
+replay/data/antigravity/SDK-US-001/SDK-CASE-044/d01442c22e6e44f7479de8c9/raw/manifest.json
+  s_3d697c4b0060fd::t_1ea4bfbebeeb3d 1-26
+replay/data/antigravity/SDK-US-001/SDK-CASE-044/d01442c22e6e44f7479de8c9/raw/raw.jsonl
+  s_3d697c4b0060fd::t_6bb29006c4276d 1-17
+replay/data/antigravity/SDK-US-001/SDK-CASE-044/d01442c22e6e44f7479de8c9/raw/transport.json
+  s_3d697c4b0060fd::t_31064343604d79 1-15
+replay/data/antigravity/SDK-US-001/SDK-CASE-044/d01442c22e6e44f7479de8c9/remote-probe/raw/manifest.json
+  s_3d697c4b0060fd::t_749a209fc25ce5 1-26
+replay/data/antigravity/SDK-US-001/SDK-CASE-044/d01442c22e6e44f7479de8c9/remote-probe/raw/raw.jsonl
+  s_3d697c4b0060fd::t_73b8d29485b23b 1-21
+replay/data/antigravity/SDK-US-001/SDK-CASE-044/d01442c22e6e44f7479de8c9/remote-probe/raw/transport.json
+  s_3d697c4b0060fd::t_c7ba5cfd4bb2ac 1-15
+replay/data/antigravity/SDK-US-001/SDK-CASE-044/d01442c22e6e44f7479de8c9/report.json
+  s_3d697c4b0060fd::t_aa1a86933c999f 1-11
+replay/data/antigravity/SDK-US-001/SDK-CASE-044/d01442c22e6e44f7479de8c9/source-plan.json
+  s_3d697c4b0060fd::t_836176e6693a53 1-57
+replay/data/index.json
+  s_3d697c4b0060fd::t_1f6a60b01c0bcb 2943,2945-2946,2955
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "554d4caa991d40d4bcfbdc377f4f255489b15742",
+  "prompts": {},
+  "sessions": {
+    "s_3d697c4b0060fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a0cc-e8ed-7b20-a9eb-25e6c1f63558",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_bbffa9178fd4d9": 11,
+    "t_fb2ad37a3d4c5f": 11
+  }
+}

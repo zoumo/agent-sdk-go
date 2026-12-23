@@ -25,7 +25,7 @@ func TestRecordAllocationFailureRemovesPreparedOverlayAuthentication(t *testing.
 
 	privateAuthentication := filepath.Join(fixtureDir, "runtime", "private-config", "auth.json")
 	require.FileExists(t, privateAuthentication)
-	_, err = createTransactionLocked(fixtureDir, "record", []string{"--fixture-dir", fixtureDir}, nil, 0, 0, nil, nil)
+	_, err = createTransactionLocked(nil, fixtureDir, "record", []string{"--fixture-dir", fixtureDir}, nil, 0, 0, nil, nil)
 	require.ErrorContains(t, err, "route does not declare connection")
 
 	overlays, err := filepath.Glob(filepath.Join(fixtureDir, "runtime", "executions", "*"))
@@ -43,7 +43,7 @@ func TestRecordHistorySealFailureRestoresRouteSlots(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, tool.WriteJSON(filepath.Join(BaselineRoot(fixtureDir), "materialization.json"), tool.Object{"version": -1}))
 
-	_, err = createTransactionLocked(fixtureDir, "record", []string{"--fixture-dir", fixtureDir}, nil, 0, 0, nil, nil)
+	_, err = createTransactionLocked(nil, fixtureDir, "record", []string{"--fixture-dir", fixtureDir}, nil, 0, 0, nil, nil)
 	require.ErrorContains(t, err, "unsupported history materialization version")
 
 	overlays, err := filepath.Glob(filepath.Join(ResourceRoot(fixtureDir), "executions", "*"))

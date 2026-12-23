@@ -1,6 +1,7 @@
 package lifecycle
 
 import (
+	"context"
 	"crypto/rand"
 	"errors"
 	"fmt"
@@ -15,12 +16,24 @@ import (
 
 const systemKeychainBridgeKind = "macos-login-keychain"
 
-func systemKeychainBridgeRequired(agentType, action string, plan tool.Object, origin *corpus.OfficialOrigin) bool {
-	profile, ok := agentProfiles[agentType]
-	return ok && profile.macOSLoginKeychainBridge && origin != nil && action == "record" && corpus.AntigravityOfficialLogin(plan)
+type offlineKeychainKey struct{}
+
+// WithOfflineKeychain scopes a synthetic source to one offline recording.
+// An empty source runs the normal login flow without a bridge.
+func WithOfflineKeychain(ctx context.Context, source string) context.Context {
+	return context.WithValue(ctx, offlineKeychainKey{}, &source)
 }
 
-func systemKeychainSourcePath() (string, error) {
+func (f *Fixture) systemKeychainBridgeRequired(action string, plan tool.Object, origin *corpus.OfficialOrigin) bool {
+	profile, ok := agentProfiles[f.AgentType]
+	return runtime.GOOS == "darwin" && (f.offlineKeychain == nil || *f.offlineKeychain != "") &&
+		ok && profile.macOSLoginKeychainBridge && origin != nil && action == "record" && corpus.AntigravityOfficialLogin(plan)
+}
+
+func (f *Fixture) systemKeychainSourcePath() (string, error) {
+	if f.offlineKeychain != nil {
+		return *f.offlineKeychain, nil
+	}
 	if runtime.GOOS != "darwin" {
 		return "", errors.New("macOS login keychain bridge is unsupported on this system")
 	}
@@ -29,17 +42,6 @@ func systemKeychainSourcePath() (string, error) {
 		return "", errors.New("cannot resolve the macOS account home for the login keychain bridge")
 	}
 	return filepath.Join(filepath.Clean(account.HomeDir), "Library", "Keychains", "login.keychain-db"), nil
-}
-
-func originalSystemKeychainSource() (string, error) {
-	source, err := systemKeychainSourcePath()
-	if err != nil {
-		return "", err
-	}
-	if err := validateSystemKeychainSource(source); err != nil {
-		return "", err
-	}
-	return source, nil
 }
 
 // validateSystemKeychainSource resolves the account keychain from the trusted
@@ -60,12 +62,12 @@ func validateSystemKeychainSource(source string) error {
 	return nil
 }
 
-func prepareSystemKeychainBridge(anchor, home string) error {
-	source, err := originalSystemKeychainSource()
+func (f *Fixture) prepareSystemKeychainBridge(home string) error {
+	source, err := f.systemKeychainSourcePath()
 	if err != nil {
 		return err
 	}
-	return linkSystemKeychainBridge(anchor, home, source)
+	return linkSystemKeychainBridge(f.dir, home, source)
 }
 
 func linkSystemKeychainBridge(anchor, home, source string) error {
@@ -110,12 +112,12 @@ func linkSystemKeychainBridge(anchor, home, source string) error {
 	return nil
 }
 
-func validateSystemKeychainBridge(anchor, home string) error {
-	source, err := systemKeychainSourcePath()
+func (f *Fixture) validateSystemKeychainBridge(home string) error {
+	source, err := f.systemKeychainSourcePath()
 	if err != nil {
 		return err
 	}
-	return validateSystemKeychainBridgeTarget(anchor, home, source)
+	return validateSystemKeychainBridgeTarget(f.dir, home, source)
 }
 
 func validateSystemKeychainBridgeTarget(anchor, home, source string) error {
@@ -145,21 +147,21 @@ func validateSystemKeychainBridgeTarget(anchor, home, source string) error {
 }
 
 func systemKeychainBridgeEvidence(fixture *Fixture, execution Execution, plan tool.Object) (tool.Object, error) {
-	if !systemKeychainBridgeRequired(fixture.AgentType, execution.Command, plan, execution.Artifact.OfficialOrigin) {
+	if !fixture.systemKeychainBridgeRequired(execution.Command, plan, execution.Artifact.OfficialOrigin) {
 		return nil, nil
 	}
-	if err := validateSystemKeychainBridge(fixture.dir, execution.Home); err != nil {
+	if err := fixture.validateSystemKeychainBridge(execution.Home); err != nil {
 		return nil, err
 	}
 	return tool.Object{"kind": systemKeychainBridgeKind, "platform": "darwin", "validated": true}, nil
 }
 
-func removeSystemKeychainBridge(anchor, home string) error {
-	source, err := systemKeychainSourcePath()
+func (f *Fixture) removeSystemKeychainBridge(home string) error {
+	source, err := f.systemKeychainSourcePath()
 	if err != nil {
 		return err
 	}
-	return removeSystemKeychainBridgeTarget(anchor, home, source)
+	return removeSystemKeychainBridgeTarget(f.dir, home, source)
 }
 
 func removeSystemKeychainBridgeTarget(anchor, home, source string) error {

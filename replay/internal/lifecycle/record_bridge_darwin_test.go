@@ -3,7 +3,6 @@ package lifecycle_test
 import (
 	"fmt"
 	"os"
-	"os/user"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -20,17 +19,15 @@ import (
 
 func TestOfficialRecordRevalidatesCredentialBridgeBeforePeerLaunch(t *testing.T) {
 	const keychain = "Library/Keychains/login.keychain-db"
-	account, err := user.Current()
-	if err != nil || !filepath.IsAbs(account.HomeDir) {
-		t.Skip("test requires a local macOS account home")
-	}
-	source := filepath.Join(account.HomeDir, keychain)
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, err)
+	source := filepath.Join(dir, "synthetic.keychain-db")
+	require.NoError(t, os.WriteFile(source, nil, 0o600))
 	sourceInfo, err := os.Lstat(source)
-	if err != nil || !sourceInfo.Mode().IsRegular() {
-		t.Skip("test requires a local macOS login keychain file")
-	}
+	require.NoError(t, err)
 	for _, scenario := range []string{"missing-before-version", "missing-before-status", "replaced-before-status", "removed-by-status"} {
 		t.Run(scenario, func(t *testing.T) {
+			ctx := lifecycle.WithOfflineKeychain(t.Context(), source)
 			root := t.TempDir()
 			fixtureDir := filepath.Join(root, "fixture")
 			_, err := lifecycle.Prepare(lifecycle.PrepareOptions{
@@ -56,7 +53,7 @@ esac
 `, marker, marker, removeOnStatus, keychain, marker)
 			require.NoError(t, os.WriteFile(command, []byte(script), 0o700))
 
-			official, err := lifecycle.BeginOfficial(fixtureDir, "record")
+			official, err := lifecycle.BeginOfficialWithContext(ctx, fixtureDir, "record")
 			require.NoError(t, err)
 			plan, err := lifecycle.LoadPlan(official.Fixture)
 			require.NoError(t, err)
@@ -73,7 +70,7 @@ esac
 				Target:     "local",
 				Timeout:    5 * time.Second,
 			}
-			require.NoError(t, record.PrepareOfficial(t.Context(), prepared, origin))
+			require.NoError(t, record.PrepareOfficial(ctx, prepared, origin))
 			firstLaunches, err := os.ReadFile(marker)
 			require.NoError(t, err)
 			require.Equal(t, []string{"version", "status", "status"}, strings.Fields(string(firstLaunches)))
@@ -85,7 +82,7 @@ esac
 			linked, err := os.Readlink(bridge)
 			require.NoError(t, err)
 			if linked != source {
-				t.Fatal("bridge does not point to the account login keychain")
+				t.Fatal("bridge does not point to the synthetic keychain")
 			}
 			preparedPlan := filepath.Join(filepath.Dir(overlayHome), "record-plan.json")
 			require.FileExists(t, preparedPlan)
@@ -120,7 +117,7 @@ esac
 			stream, err := os.OpenFile(os.DevNull, os.O_RDWR, 0)
 			require.NoError(t, err)
 			t.Cleanup(func() { _ = stream.Close() })
-			_, err = record.Run(t.Context(), prepared, capture.IO{In: stream, Out: stream, Err: stream})
+			_, err = record.Run(ctx, prepared, capture.IO{In: stream, Out: stream, Err: stream})
 			require.ErrorContains(t, err, "macOS login keychain bridge")
 			if scenario == "removed-by-status" {
 				launches, err := os.ReadFile(marker)
@@ -130,7 +127,7 @@ esac
 				require.NoFileExists(t, marker)
 			}
 			after, err := os.Lstat(source)
-			require.True(t, err == nil && os.SameFile(sourceInfo, after), "account login keychain changed identity")
+			require.True(t, err == nil && os.SameFile(sourceInfo, after), "synthetic keychain changed identity")
 		})
 	}
 }

@@ -156,6 +156,8 @@ CLI 通过隔离的 HOME 访问 ACP 状态。driver 通过 `authenticate` 选择
 
 ## 按 case 录制
 
+Antigravity 使用 `official-login` 时，macOS 上的官方 `agy` 录制会将账户登录 Keychain 单文件链接到隔离 HOME，启动前复验，结束时清理链接。Linux 直接执行 `agy login --status` 检查。离线测试使用假 CLI，桥接测试只使用临时合成文件。
+
 前置条件是已安装工具、官方 driver 和所选官方 SDK。将官方环境的 `bin` 加入 `PATH`。
 准备可运行的原生 CLI，以及父目录已存在的绝对 fixture 路径。`prepare` 创建 fixture。
 [官方 SDK 环境](#官方-sdk-环境)

@@ -5,6 +5,7 @@ package lifecycle
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -38,14 +39,15 @@ func openTestSystemKeychainHome(home string) (*unlinkedDirectory, bool, error) {
 }
 
 func TestSystemKeychainBridgeRequiredOnlyForOfficialAntigravityLogin(t *testing.T) {
+	fixture := &Fixture{AgentType: "antigravity"}
 	origin := &corpus.OfficialOrigin{}
 	login := tool.Object{"authMode": corpus.AntigravityAuthOfficialLogin}
-	require.True(t, systemKeychainBridgeRequired("antigravity", "record", login, origin))
-	require.False(t, systemKeychainBridgeRequired("antigravity", "record", login, nil))
-	require.False(t, systemKeychainBridgeRequired("antigravity", "mock", login, origin))
-	require.False(t, systemKeychainBridgeRequired("codex", "record", login, origin))
-	require.False(t, systemKeychainBridgeRequired("antigravity", "record", tool.Object{}, origin))
-	require.False(t, systemKeychainBridgeRequired("antigravity", "record", tool.Object{"authMode": "other"}, origin))
+	require.Equal(t, runtime.GOOS == "darwin", fixture.systemKeychainBridgeRequired("record", login, origin))
+	require.False(t, fixture.systemKeychainBridgeRequired("record", login, nil))
+	require.False(t, fixture.systemKeychainBridgeRequired("mock", login, origin))
+	require.False(t, (&Fixture{AgentType: "codex"}).systemKeychainBridgeRequired("record", login, origin))
+	require.False(t, fixture.systemKeychainBridgeRequired("record", tool.Object{}, origin))
+	require.False(t, fixture.systemKeychainBridgeRequired("record", tool.Object{"authMode": "other"}, origin))
 }
 
 func TestSystemKeychainBridgeLinksOnlyTheSingleKeychainFile(t *testing.T) {

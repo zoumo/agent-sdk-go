@@ -217,8 +217,8 @@ func createExecutionOverlay(fixture *Fixture, action, executionID string, plan t
 	if err := tool.CopyTree(BaselineRoot(fixtureDir), overlayRoot); err != nil {
 		return "", nil, err
 	}
-	if systemKeychainBridgeRequired(fixture.AgentType, action, plan, origin) {
-		if err := prepareSystemKeychainBridge(fixtureDir, filepath.Join(overlayRoot, "home")); err != nil {
+	if fixture.systemKeychainBridgeRequired(action, plan, origin) {
+		if err := fixture.prepareSystemKeychainBridge(filepath.Join(overlayRoot, "home")); err != nil {
 			return "", nil, err
 		}
 	}
@@ -331,7 +331,7 @@ func newExecution(fixture *Fixture, action, id, materialID, overlayRoot string, 
 	return execution, nil
 }
 
-func createTransactionLocked(fixtureDir, action string, commandArgs, nativeArgs []string, timeout time.Duration, progressFD int, material *corpus.Material, origin *corpus.OfficialOrigin) (result *transactionContext, err error) {
+func createTransactionLocked(offlineKeychain *string, fixtureDir, action string, commandArgs, nativeArgs []string, timeout time.Duration, progressFD int, material *corpus.Material, origin *corpus.OfficialOrigin) (result *transactionContext, err error) {
 	fixtureDir, err = CanonicalFixtureDir(fixtureDir)
 	if err != nil {
 		return nil, err
@@ -340,6 +340,7 @@ func createTransactionLocked(fixtureDir, action string, commandArgs, nativeArgs 
 	if err != nil {
 		return nil, err
 	}
+	fixture.offlineKeychain = offlineKeychain
 	if action == "record" && origin == nil {
 		if err := checkOfficialIdle(fixtureDir); err != nil {
 			return nil, err
@@ -365,7 +366,7 @@ func createTransactionLocked(fixtureDir, action string, commandArgs, nativeArgs 
 		}
 		var cleanup []error
 		if overlayRoot != "" {
-			removeKeychainBridge := action == "record" && systemKeychainBridgeRequired(fixture.AgentType, action, plan, origin)
+			removeKeychainBridge := action == "record" && fixture.systemKeychainBridgeRequired(action, plan, origin)
 			if err := scrubExecutionAuthentication(fixture, overlayRoot, removeKeychainBridge); err != nil {
 				cleanup = append(cleanup, err)
 			} else {

@@ -58,7 +58,7 @@ func (c RecordContext) ValidateCredentialBridge() error {
 	if !c.requiresKeychainBridge {
 		return nil
 	}
-	return validateSystemKeychainBridge(c.fixtureDir, c.execution.Home)
+	return c.fixture.validateSystemKeychainBridge(c.execution.Home)
 }
 
 func (c RecordContext) ProcessReceipt() string {
@@ -410,7 +410,7 @@ func RunRecord(ctx context.Context, request RecordRequest, policy RecordPolicy) 
 	if resultStream != nil {
 		defer resultStream.Close()
 	}
-	run, err := beginRecordTransaction(request)
+	run, err := beginRecordTransaction(ctx, request)
 	if err != nil {
 		return nil, err
 	}
@@ -461,7 +461,7 @@ func PrepareRecord(ctx context.Context, request RecordRequest, policy RecordPoli
 	if request.Connection == "" {
 		request.Connection = "main"
 	}
-	run, err := openRecordTransaction(request, recordOpenOptions{
+	run, err := openRecordTransaction(ctx, request, recordOpenOptions{
 		officialOrigin:        origin,
 		claimConnection:       false,
 		keepAllocationOnError: true,
@@ -483,14 +483,14 @@ func recordStatus(err error) string {
 	return "passed"
 }
 
-func beginRecordTransaction(request RecordRequest) (transaction *recordTransaction, err error) {
-	return openRecordTransaction(request, recordOpenOptions{
+func beginRecordTransaction(ctx context.Context, request RecordRequest) (transaction *recordTransaction, err error) {
+	return openRecordTransaction(ctx, request, recordOpenOptions{
 		claimConnection:        true,
 		allowPendingConnection: true,
 	})
 }
 
-func openRecordTransaction(request RecordRequest, options recordOpenOptions) (transaction *recordTransaction, err error) {
+func openRecordTransaction(ctx context.Context, request RecordRequest, options recordOpenOptions) (transaction *recordTransaction, err error) {
 	fixtureDir, err := CanonicalFixtureDir(request.FixtureDir)
 	if err != nil {
 		return nil, err
@@ -558,7 +558,8 @@ func openRecordTransaction(request RecordRequest, options recordOpenOptions) (tr
 	if !slices.Contains(ConnectionIDs(fixture.Source, plan), request.Connection) {
 		return nil, fmt.Errorf("undeclared record connection %s", request.Connection)
 	}
-	requiresKeychainBridge := systemKeychainBridgeRequired(fixture.AgentType, "record", plan, origin)
+	fixture.offlineKeychain, _ = ctx.Value(offlineKeychainKey{}).(*string)
+	requiresKeychainBridge := fixture.systemKeychainBridgeRequired("record", plan, origin)
 	index, err := readIndex(IndexPath(fixtureDir))
 	if err != nil {
 		return nil, err
@@ -605,7 +606,7 @@ func openRecordTransaction(request RecordRequest, options recordOpenOptions) (tr
 		if !exclusive {
 			return nil, ErrBusy
 		}
-		run, err = createTransactionLocked(fixtureDir, "record", request.Args, nil, request.Timeout, 0, nil, origin)
+		run, err = createTransactionLocked(fixture.offlineKeychain, fixtureDir, "record", request.Args, nil, request.Timeout, 0, nil, origin)
 		if err != nil {
 			return nil, err
 		}

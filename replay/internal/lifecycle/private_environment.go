@@ -104,7 +104,7 @@ func scrubExecutionAuthentication(fixture *Fixture, overlayRoot string, removeKe
 		if !profile.macOSLoginKeychainBridge {
 			return errors.Join(append(errs, errors.New("login keychain bridge cleanup requires a Keychain-capable provider"))...)
 		}
-		errs = append(errs, removeSystemKeychainBridge(fixture.dir, filepath.Join(overlayRoot, "home")))
+		errs = append(errs, fixture.removeSystemKeychainBridge(filepath.Join(overlayRoot, "home")))
 	}
 	return errors.Join(errs...)
 }

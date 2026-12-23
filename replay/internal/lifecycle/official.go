@@ -25,6 +25,10 @@ type OfficialRun struct {
 }
 
 func BeginOfficial(fixtureDir, mode string) (*OfficialRun, error) {
+	return BeginOfficialWithContext(context.Background(), fixtureDir, mode)
+}
+
+func BeginOfficialWithContext(ctx context.Context, fixtureDir, mode string) (*OfficialRun, error) {
 	fixtureDir, err := CanonicalFixtureDir(fixtureDir)
 	if err != nil {
 		return nil, err
@@ -55,6 +59,7 @@ func BeginOfficial(fixtureDir, mode string) (*OfficialRun, error) {
 	if err != nil {
 		return nil, err
 	}
+	fixture.offlineKeychain, _ = ctx.Value(offlineKeychainKey{}).(*string)
 	index, err := readIndex(IndexPath(fixtureDir))
 	if err != nil {
 		return nil, err

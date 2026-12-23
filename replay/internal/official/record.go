@@ -93,7 +93,7 @@ func Record(ctx context.Context, o RecordOptions) (runErr error) {
 	if err != nil {
 		return err
 	}
-	activity, err := lifecycle.BeginOfficial(o.FixtureDir, "record")
+	activity, err := lifecycle.BeginOfficialWithContext(ctx, o.FixtureDir, "record")
 	if err != nil {
 		return err
 	}

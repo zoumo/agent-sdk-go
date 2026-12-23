@@ -423,7 +423,7 @@ func beginMockTransaction(ctx context.Context, request MockRequest) (transaction
 			return nil, err
 		}
 		commandArgs := append([]string{"--fixture-dir", fixtureDir, "--connection", request.Connection}, request.NativeArgs...)
-		run, err = createTransactionLocked(fixtureDir, "mock", commandArgs, request.NativeArgs, request.Timeout, request.ProgressFD, current, nil)
+		run, err = createTransactionLocked(nil, fixtureDir, "mock", commandArgs, request.NativeArgs, request.Timeout, request.ProgressFD, current, nil)
 		if err != nil {
 			return nil, err
 		}

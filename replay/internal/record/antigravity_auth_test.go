@@ -7,7 +7,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -313,9 +312,7 @@ func TestAntigravityOfficialLoginEnvironmentPreservesIsolationWithoutModelRoutin
 }
 
 func TestOfficialLoginFailureCleansScratchAndAllowsSameFixtureRetry(t *testing.T) {
-	if runtime.GOOS != "darwin" {
-		t.Skip("official Antigravity login requires the macOS login Keychain bridge")
-	}
+	ctx := lifecycle.WithOfflineKeychain(t.Context(), "")
 	fixtureDir := filepath.Join(t.TempDir(), "fixture")
 	_, err := lifecycle.Prepare(lifecycle.PrepareOptions{
 		FixtureDir: fixtureDir,
@@ -346,7 +343,7 @@ exit 26
 `), 0o700))
 
 	for range 2 {
-		official, err := lifecycle.BeginOfficial(fixtureDir, "record")
+		official, err := lifecycle.BeginOfficialWithContext(ctx, fixtureDir, "record")
 		require.NoError(t, err)
 		plan, err := lifecycle.LoadPlan(official.Fixture)
 		require.NoError(t, err)
@@ -356,7 +353,7 @@ exit 26
 		origin, err := official.RecordOrigin()
 		require.NoError(t, err)
 		policy := &officialLoginFailurePolicy{cli: cli}
-		err = lifecycle.PrepareRecord(t.Context(), lifecycle.RecordRequest{
+		err = lifecycle.PrepareRecord(ctx, lifecycle.RecordRequest{
 			FixtureDir: fixtureDir,
 			Connection: "main",
 			Args:       []string{"--fixture-dir", fixtureDir, "--cmd", cli, "--"},

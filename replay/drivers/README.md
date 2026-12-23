@@ -50,6 +50,8 @@ npm pack ./replay/drivers/pi/javascript --offline --pack-destination /absolute/o
 
 ## 官方 SDK 环境
 
+录制时，Replay 将当前进程的 `HTTP_PROXY`、`HTTPS_PROXY`、`ALL_PROXY`、`NO_PROXY` 及其全小写形式分别原样传给录制 agent。代理值不写入夹具环境配置。Replay 不扫描、脱敏或拦截代理值及其中的密码。若 agent 主动输出这些内容，协议记录或日志会保留原文。
+
 ### 安装 Claude driver
 
 使用 Node.js 22 或更新版本。从同一 SDK Release 取得 `agent-replay` 和 Claude tarball，

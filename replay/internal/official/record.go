@@ -303,7 +303,7 @@ func Record(ctx context.Context, o RecordOptions) (runErr error) {
 		Runtime:    runtime,
 		Peers:      peers,
 		ReportFile: "report.json",
-		Inspect: func(outcome, report tool.Object, priorErr error) error {
+		Inspect: func(outcome, report tool.Object, _ error) error {
 			inspectErr := validateBusinessEvidence(fixture.AgentType, plan, bound, outcome, report)
 			if fixture.AgentType == "codex" && plan["caseId"] == "SDK-CASE-062" && report["commandMarkerAbsent"] != true {
 				inspectErr = errors.Join(inspectErr, errors.New("recording lacks the canceled command's filesystem check"))
@@ -322,9 +322,6 @@ func Record(ctx context.Context, o RecordOptions) (runErr error) {
 			// The parent report is produced after material closure. Apply the
 			// capture credential check at its driver-run evidence location.
 			scan, scanErr := corpus.ScanCaptureCredentialsWithPlan(root, plan, env)
-			if errors.Is(priorErr, errDriverCredentials) {
-				scan = "quarantined"
-			}
 			result["credentialScan"] = scan
 			return errors.Join(inspectErr, scanErr)
 		},

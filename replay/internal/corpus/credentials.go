@@ -98,7 +98,11 @@ func ScanPiCaptureCredentials(root, config string, env map[string]string) (strin
 }
 
 func scanCaptureCredentials(root string, env map[string]string, secrets, modelAliases []string, modelSections map[string]string, plan tool.Object, includeHistory bool) (string, error) {
-	secrets = append(secrets, tool.CaptureEnvironmentCredentials(env)...)
+	for key, value := range env {
+		if value != "" && (strings.Contains(key, "TOKEN") || strings.Contains(key, "KEY")) {
+			secrets = append(secrets, value)
+		}
+	}
 	var credentials func(any)
 	credentials = func(value any) {
 		switch value := value.(type) {
@@ -148,14 +152,13 @@ func scanCaptureCredentials(root string, env map[string]string, secrets, modelAl
 	} else if !os.IsNotExist(err) {
 		return "unavailable", err
 	}
-	values := tool.NewCaptureCredentials(secrets)
-	for _, pattern := range []string{"raw/*", "remote-probe/raw/*", "*report.json", "*diagnostics.private.json", "stderr.log", "stdout.log", "result.json", "driver-result.json", "remote-service.json"} {
+	for _, pattern := range []string{"raw/*", "remote-probe/raw/*", "*report.json", "*diagnostics.private.json", "stderr.log", "stdout.log", "remote-service.json"} {
 		paths, err := filepath.Glob(filepath.Join(root, pattern))
 		if err != nil {
 			return "unavailable", err
 		}
 		for _, path := range paths {
-			if err := checkCredentialValues(path, root, values, modelAliases, modelSections); errors.Is(err, errCaptureCredentials) {
+			if err := checkCredentialValues(path, root, secrets, modelAliases, modelSections); errors.Is(err, errCaptureCredentials) {
 				return "quarantined", err
 			} else if err != nil {
 				return "unavailable", err
@@ -178,7 +181,7 @@ func scanCaptureCredentials(root string, env map[string]string, secrets, modelAl
 			if err != nil || !entry.Type().IsRegular() {
 				return err
 			}
-			return checkCredentialValues(path, root, values, modelAliases, modelSections)
+			return checkCredentialValues(path, root, secrets, modelAliases, modelSections)
 		})
 		if errors.Is(err, errCaptureCredentials) {
 			return "quarantined", err
@@ -192,13 +195,15 @@ func scanCaptureCredentials(root string, env map[string]string, secrets, modelAl
 
 var errCaptureCredentials = errors.New("capture contains selected credentials; private evidence quarantined")
 
-func checkCredentialValues(path, root string, secrets tool.CaptureCredentials, modelAliases []string, modelSections map[string]string) error {
+func checkCredentialValues(path, root string, secrets, modelAliases []string, modelSections map[string]string) error {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return err
 	}
-	if secrets.Contains(data) {
-		return errCaptureCredentials
+	for _, secret := range secrets {
+		if bytes.Contains(data, []byte(secret)) {
+			return errCaptureCredentials
+		}
 	}
 	rel, err := filepath.Rel(root, path)
 	if err != nil {

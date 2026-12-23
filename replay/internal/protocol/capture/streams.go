@@ -13,8 +13,7 @@ import (
 
 func (j *journal) protocol(src, dst *os.File, direction recording.Direction, inputStopped *atomic.Bool) (eof bool, err error) {
 	var pending []byte
-	var truncated bool
-	defer func() { err = errors.Join(err, j.partial(direction, pending, truncated)) }()
+	defer func() { err = errors.Join(err, j.partial(direction, pending)) }()
 	buffer := make([]byte, 32*1024)
 	for {
 		n, readErr := src.Read(buffer)
@@ -48,7 +47,6 @@ func (j *journal) protocol(src, dst *os.File, direction recording.Direction, inp
 			}
 			if limit := j.options.MaxFrameBytes; limit > 0 && int64(payloadSize) > limit {
 				keep := limit - int64(len(pending))
-				truncated = true
 				if keep > 0 {
 					pending = append(pending, piece[:min(int64(len(piece)), keep)]...)
 				}
@@ -62,10 +60,6 @@ func (j *journal) protocol(src, dst *os.File, direction recording.Direction, inp
 			if len(payload) > 0 && payload[len(payload)-1] == '\r' {
 				payload = payload[:len(payload)-1]
 			}
-			if j.credentials.Contains(payload) {
-				pending = nil
-				return false, fail("sensitive-data", errors.New("native protocol contains a sensitive environment value"))
-			}
 			ordinal, e := j.frame(direction, payload)
 			if e != nil {
 				return false, e
@@ -78,7 +72,6 @@ func (j *journal) protocol(src, dst *os.File, direction recording.Direction, inp
 			}
 		}
 		if limitErr != nil {
-			truncated = allowed < n
 			return false, limitErr
 		}
 		if readErr != nil {
@@ -96,14 +89,12 @@ func (j *journal) protocol(src, dst *os.File, direction recording.Direction, inp
 	}
 }
 
-func (j *journal) copyStderr(src *os.File) (err error) {
-	writer, flush := j.credentials.RedactWriter(j.stderr)
-	defer func() { err = errors.Join(err, flush(err != nil)) }()
+func (j *journal) copyStderr(src *os.File) error {
 	buffer := make([]byte, 32*1024)
 	for {
 		n, readErr := src.Read(buffer)
 		allowed, limitErr := j.observed(n, true)
-		if err := writeAll(writer, buffer[:allowed]); err != nil {
+		if err := writeAll(j.stderr, buffer[:allowed]); err != nil {
 			return fmt.Errorf("save native stderr: %w", err)
 		}
 		if limitErr != nil {

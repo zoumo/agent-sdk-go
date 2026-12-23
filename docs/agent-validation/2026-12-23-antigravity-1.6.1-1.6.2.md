@@ -86,7 +86,7 @@ macOS 桥接依赖同一用户在运行期间保持账户目录及 Keychain 路�
 
 ## 本轮离线验证
 
-在提交 `704a6660` 对应的源码上构建 `agent-replay`，通过 `AGENT_REPLAY_BIN` 指定该二进制。使用合成代理凭据运行 `TestAgentRecordProtectsProxyCredentials` 两轮，每轮 7 项全部通过，包括 `frame-limit` 和 `protocol-limit`。另通过 `fmt:check` 和 `lint`（0 issues）。
+提交 `704a6660` 通过 `fmt:check` 和 `lint`（0 issues）。当前代理透传行为由离线合成用例 `TestAgentRecordForwardsProxyWithoutFilteringOutput` 覆盖。
 
 `f5f1f3a3` 三包 race 复现命令及 `../verify3/.artifacts/race-serial.log` 实际结果：
 

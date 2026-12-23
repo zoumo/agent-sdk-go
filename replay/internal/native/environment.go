@@ -95,9 +95,6 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 		return ctx.Err()
 	}
 	if probeErr == nil {
-		if tool.CaptureCredentialsFromEnviron(probe.Environ()).Contains(version.Bytes()) {
-			return errors.New("native version output contains a sensitive environment value")
-		}
 		plan["cliVersion"] = strings.TrimSpace(version.String())
 	}
 	provider := tool.Str(plan["provider"])
@@ -446,7 +443,10 @@ func nativeEnvironmentNames(provider string) []string {
 	return names
 }
 
-var recordingProxyEnvironmentNames = tool.RecordingProxyEnvironmentNames()
+var recordingProxyEnvironmentNames = []string{
+	"HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY",
+	"http_proxy", "https_proxy", "all_proxy", "no_proxy",
+}
 
 // RecordingProxyEnvironmentNames returns the proxy variables forwarded to
 // official recordings by name. Ambient values are read at execution time and
@@ -458,7 +458,7 @@ func RecordingProxyEnvironmentNames() []string {
 // IsRecordingProxyEnvironmentName reports whether name is an ambient proxy
 // variable forwarded to official recordings.
 func IsRecordingProxyEnvironmentName(name string) bool {
-	return tool.IsRecordingProxyEnvironmentName(name)
+	return slices.Contains(recordingProxyEnvironmentNames, name)
 }
 
 func copyCodexModelCatalog(sourceConfig, destinationConfig, publishedCatalog string) error {

@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "a0ced01dfd8026fda83cad966705c2acf2ca5a62",
+  "sourceRevision": "554d4caa991d40d4bcfbdc377f4f255489b15742",
   "scope": "local technical candidates; public release not authorized",
-  "indexSHA256": "6618c6199f52731d31e57b792d46df5b4cd6deb6eeda7d0abfd0290d827c0af6",
+  "indexSHA256": "20550bc32a304698ddc983543ccef4ffcf16778927a91a87c01d122564dcbb6f",
   "catalog": {
     "bindings.schema.json": "d4f87d1cf755d23380cd1726cc4b74c57090dbe551cff4204d6a5f05184bb19b",
     "bindings/antigravity-media/color-sequence.mp4": "4fbdd8565ed570bae8cab631926b05cc8f4ae2bf4390889bb43da65bb182d1ef",
@@ -14,7 +14,7 @@
     "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
     "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
   },
-  "archiveSHA256": "d27511728e844dfd78f51307545af274eed559b2685a2148caa0ea7e04b67226",
+  "archiveSHA256": "c205e595c9c969778b35c715d73a2bfa32546c16df4325324a451450aeabc444",
   "coverage": [
     {
       "adoption": "admitted",
@@ -741,11 +741,11 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "987ba175be9fd35522fe547a47b4491350fe0e4ff67bf90b3c10b422afe9367e",
+      "adoptionSHA256": "4a01a188d91b63bddc27765752bd9ac650f3df64414a15809d9e93a43ef4d205",
       "available": true,
       "caseId": "SDK-CASE-044",
-      "materialSHA256": "856e333a84215c40de4dbda53e7d3b2810b9675f86f6f0b685239cd63ce7db94",
-      "materials": "antigravity/SDK-US-001/SDK-CASE-044/5b49c3da7ec7b9c307d1cd57",
+      "materialSHA256": "72e0f1a5f0137d8b620e57e7e5762c2559ec6bb69bb4d486fc814a18b7af3603",
+      "materials": "antigravity/SDK-US-001/SDK-CASE-044/d01442c22e6e44f7479de8c9",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -754,7 +754,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-23T03:32:26.788121Z"
+        "qualifiedAt": "2026-12-23T06:22:07.368531Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-001",
@@ -6986,24 +6986,24 @@
       "provider": "antigravity",
       "caseId": "SDK-CASE-044",
       "storyId": "SDK-US-001",
-      "attempt": "5b49c3da7ec7b9c307d1cd57",
-      "path": "antigravity/SDK-US-001/SDK-CASE-044/5b49c3da7ec7b9c307d1cd57",
+      "attempt": "d01442c22e6e44f7479de8c9",
+      "path": "antigravity/SDK-US-001/SDK-CASE-044/d01442c22e6e44f7479de8c9",
       "files": {
         "authentication.json": "c3c364067fb261bd93f7e0391f483261209acb52b5a21e20948c7788fcc5cb99",
-        "manifest.json": "0a467bcf249ff441f5dec49824aa22b046403428f3e6a8469a18e3156770fe13",
-        "material.json": "856e333a84215c40de4dbda53e7d3b2810b9675f86f6f0b685239cd63ce7db94",
-        "official-origin.json": "6f22b83ed20b720ad86535758717544eb709c5f39df470ea3aa564937a5d3c9e",
-        "origin/main.json": "354ad939e0aa875892e5fa6d3dc91be5ec84d62919f88cba94e7a61c7d59bdb3",
-        "origin/probe.json": "f3cc3248d6ba55dde309e00cb7c1d70c1bec5857a3d3338ad857cb36997a609c",
+        "manifest.json": "6c7385159378364e7bef9c058727774b63c8888ff343b125c6298bcf3896876c",
+        "material.json": "72e0f1a5f0137d8b620e57e7e5762c2559ec6bb69bb4d486fc814a18b7af3603",
+        "official-origin.json": "3aa6b373ac0ffd7eb5c4cfaf505728fbf82d6476fe7e3f2da23393d2254bbcce",
+        "origin/main.json": "aca801288835f59799b321b9dcd3400ee8bbcedfe6278523ac3e7712217f1413",
+        "origin/probe.json": "bc7812f67298c59a2f174edcf45382391fa8a50be8b77e05564f76fde506ce86",
         "plan.json": "a380dd665f840ba715c463e19224bf10572c28ef9571e00d9ed46a2fcf5a4820",
-        "raw/manifest.json": "ae264d4fc4d66399804409b7d93a6e34dbc72b5b45486f6386cd2fb6359fcb33",
-        "raw/raw.jsonl": "eb694a182d96366dbcc8747cae52376c5495557d3226c519dd7fd734fa75dc7b",
+        "raw/manifest.json": "90d739eb05ba2009a837dac43fc772a86b0b139c52a25fd15081dc9c9b65403c",
+        "raw/raw.jsonl": "01a957b2ff2810f6766a016ef480936015e1f828d6eba6fe83fc70e553abdce6",
         "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "raw/transport.json": "dafe9727ccb3a58e338e066472a21ccc5a474f16081bee833e0142814b65d9e3",
-        "remote-probe/raw/manifest.json": "b4ccc1ea11aebd64f8a94cea0a4d68e81ffd9c1c179db1fa23404018395de1f5",
-        "remote-probe/raw/raw.jsonl": "273676d7a3652a4bf55e1ce07655bf9ecf270b8f5c8195234a06b0910ab1c60e",
+        "raw/transport.json": "22357e7a04e36411e02a1e8c24f0efb9abc154f249efc7aafa6ccc80aaff942a",
+        "remote-probe/raw/manifest.json": "895deb1b1f73bae1c3c60b26b271b5ebf9dcf8e226103ca1cf91ba6e434e700d",
+        "remote-probe/raw/raw.jsonl": "d770ffc0ea6d06a8beac76a11e00e044b9f49bbc79a621526bc422f2140c76f9",
         "remote-probe/raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "remote-probe/raw/transport.json": "b04acaa18d439187279cadd94bd003f52f93fc917bcc28eba7290e2d80263dbd",
+        "remote-probe/raw/transport.json": "1ed17f61bfed11a8a245d1c08a556639e250326ba95523ff897ee77b75f29a32",
         "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
         "source-plan.json": "8c25e59def74e37acec0dc3e885dc4f952ca78a4ac76ab60cfc2c05a24134258"
       },
@@ -7018,7 +7018,7 @@
       },
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-23T03:32:26.788121Z"
+        "qualifiedAt": "2026-12-23T06:22:07.368531Z"
       },
       "plan": {
         "args": [

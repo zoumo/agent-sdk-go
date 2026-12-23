@@ -1,0 +1,25 @@
+replay/internal/lifecycle/official_settlement_test.go
+  s_3d697c4b0060fd::t_5a1dc0daf5d4b4 8,174-176
+replay/internal/record/antigravity_auth_test.go
+  s_3d697c4b0060fd::t_3005e91083d96a 10,316-318
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "7d7b0d116736920de7ff29f78afe4a2d1b2fb11d",
+  "prompts": {},
+  "sessions": {
+    "s_3d697c4b0060fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a0cc-e8ed-7b20-a9eb-25e6c1f63558",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_3005e91083d96a": 11,
+    "t_5a1dc0daf5d4b4": 11
+  }
+}

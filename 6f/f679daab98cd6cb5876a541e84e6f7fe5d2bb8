@@ -1,0 +1,65 @@
+replay/internal/integration/native/claude_isolation_test.go
+  s_3d697c4b0060fd::t_7ec395bc0e8af2 155
+replay/internal/lifecycle/record_transaction.go
+  s_3d697c4b0060fd::t_f2af6400eff28f 600
+replay/internal/lifecycle/recording_network_test.go
+  s_3d697c4b0060fd::t_ffde19b8d17d63 108,126,131-133,135,139,158
+replay/internal/native/process_environment.go
+  s_3d697c4b0060fd::t_aebbb70dbc1023 31-35
+replay/internal/native/environment.go
+  s_3d697c4b0060fd::t_d0ab2189ed6732 295,306,311,322,325,342,347,353,356,359,362,374,376,380,388,390,394,400,402,405,408,410
+replay/internal/lifecycle/prepare.go
+  s_3d697c4b0060fd::t_0ca40add005ea0 316
+replay/internal/lifecycle/private_environment.go
+  s_3d697c4b0060fd::t_0ca40add005ea0 13,32,41,127,156
+replay/internal/lifecycle/mock_transaction.go
+  s_3d697c4b0060fd::t_f2af6400eff28f 426
+replay/internal/lifecycle/transaction_allocation_test.go
+  s_3d697c4b0060fd::t_10db265625e7cb 23
+  s_3d697c4b0060fd::t_f2af6400eff28f 28
+  s_3d697c4b0060fd::t_85fd471d990496 18
+  s_3d697c4b0060fd::t_53b1b89e7e2fe8 1-17,25-27,30-36
+  s_3d697c4b0060fd::t_8fef26247c8216 19-22,24,29
+replay/internal/corpus/corpus_test.go
+  s_3d697c4b0060fd::t_ffde19b8d17d63 313
+replay/internal/lifecycle/execution.go
+  s_3d697c4b0060fd::t_46fcb97052226f 361,363-373,375-378,495,499
+  s_3d697c4b0060fd::t_1d185345895374 335,358
+  s_3d697c4b0060fd::t_f2af6400eff28f 273,334,513
+replay/internal/native/environment_test.go
+  s_3d697c4b0060fd::t_ffde19b8d17d63 66,104,123,153,173-176,315,346
+replay/internal/lifecycle/official_settlement_test.go
+  s_3d697c4b0060fd::t_f2af6400eff28f 136
+replay/internal/lifecycle/official.go
+  s_3d697c4b0060fd::t_0ca40add005ea0 387
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "6ff679daab98cd6cb5876a541e84e6f7fe5d2bb8",
+  "prompts": {},
+  "sessions": {
+    "s_3d697c4b0060fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a0cc-e8ed-7b20-a9eb-25e6c1f63558",
+        "model": "group/mass-issuer"
+      },
+      "human_author": null
+    }
+  },
+  "trace_turns": {
+    "t_0ca40add005ea0": 10,
+    "t_10db265625e7cb": 10,
+    "t_1d185345895374": 10,
+    "t_46fcb97052226f": 10,
+    "t_53b1b89e7e2fe8": 10,
+    "t_7ec395bc0e8af2": 10,
+    "t_85fd471d990496": 10,
+    "t_8fef26247c8216": 10,
+    "t_aebbb70dbc1023": 10,
+    "t_d0ab2189ed6732": 10,
+    "t_f2af6400eff28f": 10,
+    "t_ffde19b8d17d63": 10
+  }
+}

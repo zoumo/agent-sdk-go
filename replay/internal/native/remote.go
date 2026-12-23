@@ -116,9 +116,13 @@ func (r *remoteService) Start(ctx context.Context, o Options, plan tool.Object) 
 	r.cmd = exec.CommandContext(context.WithoutCancel(ctx), tool.Str(plan["cli"]), args...)
 	r.cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	r.cmd.Dir = tool.Str(plan["project"])
-	r.cmd.Stdout = r.log
-	r.cmd.Stderr = r.log
 	r.cmd.Env, err = nativeEnvironment(o, plan)
+	credentials := tool.CaptureCredentialsFromEnviron(r.cmd.Env)
+	logWriter, flushLog := credentials.RedactWriter(r.log)
+	r.cmd.Stdout, r.cmd.Stderr = logWriter, logWriter
+	if !credentials.Empty() {
+		r.cmd.WaitDelay = 2 * time.Second
+	}
 	if err == nil {
 		err = r.cmd.Start()
 	}
@@ -126,7 +130,10 @@ func (r *remoteService) Start(ctx context.Context, o Options, plan tool.Object) 
 		r.terminal = true
 		return err
 	}
-	go func() { r.done <- r.cmd.Wait() }()
+	go func() {
+		err := r.cmd.Wait()
+		r.done <- errors.Join(err, flushLog(err != nil))
+	}()
 	if o.ProcessStarted != nil {
 		if err := o.ProcessStarted(r.cmd.Process.Pid); err != nil {
 			return errors.Join(err, r.close())

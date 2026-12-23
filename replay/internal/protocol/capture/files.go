@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 	"github.com/zoumo/agent-sdk-go/replay/internal/protocol/rawjson"
 	"github.com/zoumo/agent-sdk-go/replay/internal/protocol/recording"
 )
@@ -40,6 +41,7 @@ type journal struct {
 	raw, stderr                        *os.File
 	frames, protocolBytes, stderrBytes int64
 	artifacts                          []string
+	credentials                        tool.CaptureCredentials
 }
 
 func createPrivate(dir, name string) (*os.File, error) {
@@ -121,11 +123,15 @@ func (j *journal) frame(direction recording.Direction, payload []byte) (int64, e
 }
 
 func (j *journal) partial(direction recording.Direction, data []byte) error {
-	if len(data) == 0 {
+	if j.credentials.Contains(data) {
 		return nil
 	}
 	if limit := j.options.MaxFrameBytes; limit > 0 && int64(len(data)) > limit {
 		data = data[:limit]
+	}
+	data = j.credentials.TrimIncompleteMatch(data)
+	if len(data) == 0 {
+		return nil
 	}
 	name := string(direction) + ".partial.raw"
 	file, err := createPrivate(j.options.Output, name)

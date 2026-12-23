@@ -60,6 +60,10 @@ func (j *journal) protocol(src, dst *os.File, direction recording.Direction, inp
 			if len(payload) > 0 && payload[len(payload)-1] == '\r' {
 				payload = payload[:len(payload)-1]
 			}
+			if j.credentials.Contains(payload) {
+				pending = nil
+				return false, fail("sensitive-data", errors.New("native protocol contains a sensitive environment value"))
+			}
 			ordinal, e := j.frame(direction, payload)
 			if e != nil {
 				return false, e
@@ -89,12 +93,14 @@ func (j *journal) protocol(src, dst *os.File, direction recording.Direction, inp
 	}
 }
 
-func (j *journal) copyStderr(src *os.File) error {
+func (j *journal) copyStderr(src *os.File) (err error) {
+	writer, flush := j.credentials.RedactWriter(j.stderr)
+	defer func() { err = errors.Join(err, flush(err != nil)) }()
 	buffer := make([]byte, 32*1024)
 	for {
 		n, readErr := src.Read(buffer)
 		allowed, limitErr := j.observed(n, true)
-		if err := writeAll(j.stderr, buffer[:allowed]); err != nil {
+		if err := writeAll(writer, buffer[:allowed]); err != nil {
 			return fmt.Errorf("save native stderr: %w", err)
 		}
 		if limitErr != nil {

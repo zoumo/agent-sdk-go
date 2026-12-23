@@ -14,6 +14,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 	"github.com/zoumo/agent-sdk-go/replay/internal/protocol/recording"
 )
 
@@ -41,6 +42,11 @@ func Run(ctx context.Context, o Options, streams IO) error {
 		identity.Executable = "agy"
 	}
 	journal, err := openJournal(o, start)
+	environ := o.Env
+	if cmd != nil {
+		environ = cmd.Env
+	}
+	journal.credentials = tool.CaptureCredentialsFromEnviron(environ)
 	report := recording.TransportReport{Version: 1, Reason: "EOF", CleanupComplete: true}
 	if err != nil {
 		report.Reason = "transport-error"

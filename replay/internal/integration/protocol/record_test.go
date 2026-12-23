@@ -212,7 +212,7 @@ func startRecordCommand(t *testing.T, dir string, flags, native []string) *recor
 	encoded, err := json.Marshal(options)
 	require.NoError(t, err)
 	p := &recordProcess{cmd: exec.CommandContext(t.Context(), executable, "capture-kernel", string(encoded)), dir: dir, done: make(chan error, 1)}
-	p.cmd.Env = append(os.Environ(), "AGENT_MOCK_RECORD_TEST_ROLE=peer", "RECORD_INHERITED=outer", "GORACE="+os.Getenv("GORACE"))
+	p.cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "AGENT_MOCK_RECORD_TEST_ROLE=peer", "RECORD_INHERITED=outer", "GORACE=" + os.Getenv("GORACE")}
 	in, err := p.cmd.StdinPipe()
 	require.NoError(t, err)
 	p.in = in

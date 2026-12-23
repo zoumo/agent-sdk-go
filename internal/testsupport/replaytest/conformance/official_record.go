@@ -249,6 +249,17 @@ func controlledOfficialDriver(args []string) int {
 	if mode == "credential-leak" {
 		report["selectedCredential"] = os.Getenv("OPENAI_API_KEY")
 	}
+	outcome := Object{"status": report["status"], "sdk": report["officialSDK"]}
+	if mode == "proxy-leak" {
+		report["selectedProxy"] = os.Getenv("HTTPS_PROXY")
+		outcome["message"] = report["selectedProxy"]
+		nested := filepath.Join(runtime.Output, "diagnostics")
+		if os.Mkdir(nested, 0o700) != nil ||
+			WriteJSONFile(filepath.Join(nested, "safe.json"), Object{"status": "retained"}) != nil ||
+			WriteJSONFile(filepath.Join(nested, "unsafe.json"), Object{"proxy": report["selectedProxy"]}) != nil {
+			return 7
+		}
+	}
 	reportName := "report.json"
 	if runtime.Replay {
 		reportName = "replay-report.json"
@@ -256,7 +267,7 @@ func controlledOfficialDriver(args []string) int {
 	if WriteJSONFile(filepath.Join(runtime.Output, reportName), report) != nil {
 		return 7
 	}
-	if WriteJSONFile(filepath.Join(runtime.Output, "result.json"), Object{"status": report["status"], "sdk": report["officialSDK"]}) != nil {
+	if WriteJSONFile(filepath.Join(runtime.Output, "result.json"), outcome) != nil {
 		return 7
 	}
 	return 0

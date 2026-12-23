@@ -4,9 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"time"
 
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 	"github.com/zoumo/agent-sdk-go/replay/internal/lifecycle"
@@ -35,7 +37,7 @@ type driverRunResult struct {
 	ProcessGroupFailed bool
 }
 
-func runDriver(ctx context.Context, o driverRunOptions) (*driverRunResult, error) {
+func runDriver(ctx context.Context, o driverRunOptions) (result *driverRunResult, runErr error) {
 	if err := validateDriverRuntime(o.Runtime); err != nil {
 		return nil, err
 	}
@@ -44,6 +46,19 @@ func runDriver(ctx context.Context, o driverRunOptions) (*driverRunResult, error
 	}
 	if err := os.MkdirAll(o.PrivateDir, 0o700); err != nil {
 		return nil, err
+	}
+	var credentials tool.CaptureCredentials
+	if o.Runtime["replay"] == false {
+		credentials = tool.NewCaptureCredentials(tool.CaptureEnvironmentCredentials(o.Env))
+	}
+	output := o.Root
+	if !credentials.Empty() {
+		output = filepath.Join(o.PrivateDir, "driver-output")
+		if err := os.Mkdir(output, 0o700); err != nil {
+			return nil, err
+		}
+		defer func() { runErr = errors.Join(runErr, os.RemoveAll(output)) }()
+		o.Runtime["output"] = output
 	}
 	self, err := os.Executable()
 	if err != nil {
@@ -103,10 +118,15 @@ func runDriver(ctx context.Context, o driverRunOptions) (*driverRunResult, error
 		return nil, errors.Join(err, stdout.Close())
 	}
 	cmd := exec.CommandContext(context.WithoutCancel(ctx), o.Driver, "--request", requestPath)
-	cmd.Env, cmd.Dir, cmd.Stdout, cmd.Stderr = environment(o.Env), o.Workspace, stdout, stderr
-	runErr := o.Activity.WaitDriver(ctx, cmd)
-	runErr = errors.Join(runErr, stdout.Close(), stderr.Close())
-	result := &driverRunResult{
+	stdoutWriter, flushStdout := credentials.RedactWriter(stdout)
+	stderrWriter, flushStderr := credentials.RedactWriter(stderr)
+	cmd.Env, cmd.Dir, cmd.Stdout, cmd.Stderr = environment(o.Env), o.Workspace, stdoutWriter, stderrWriter
+	if !credentials.Empty() {
+		cmd.WaitDelay = 2 * time.Second
+	}
+	runErr = o.Activity.WaitDriver(ctx, cmd)
+	runErr = errors.Join(runErr, flushStdout(runErr != nil), flushStderr(runErr != nil), stdout.Close(), stderr.Close())
+	result = &driverRunResult{
 		Process: tool.Object{"started": cmd.Process != nil, "reaped": cmd.ProcessState != nil, "cleanupComplete": cmd.ProcessState != nil},
 	}
 	if cmd.ProcessState != nil {
@@ -122,6 +142,9 @@ func runDriver(ctx context.Context, o driverRunOptions) (*driverRunResult, error
 		} else if err := o.Activity.TrackProcess("driver", "stopped", pid); err != nil {
 			runErr = errors.Join(runErr, err)
 		}
+	}
+	if output != o.Root && !result.ProcessGroupFailed {
+		runErr = errors.Join(runErr, preserveDriverOutput(output, o.Root, credentials))
 	}
 	outcomeErr := tool.ReadJSON(filepath.Join(o.Root, "result.json"), &result.Outcome)
 	reportErr := tool.ReadJSON(filepath.Join(o.Root, o.ReportFile), &result.Report)
@@ -141,4 +164,56 @@ func runDriver(ctx context.Context, o driverRunOptions) (*driverRunResult, error
 	}
 	_ = os.Remove(filepath.Join(o.Root, "origin.json"))
 	return result, runErr
+}
+
+var errDriverCredentials = errors.New("official driver output contains a sensitive environment value")
+
+func preserveDriverOutput(source, target string, credentials tool.CaptureCredentials) error {
+	var result error
+	walkErr := filepath.WalkDir(source, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil || path == source {
+			return err
+		}
+		rel, err := filepath.Rel(source, path)
+		if err != nil {
+			return err
+		}
+		if credentials.Contains([]byte(filepath.ToSlash(rel))) {
+			result = errors.Join(result, errDriverCredentials)
+			if entry.IsDir() {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		destination := filepath.Join(target, rel)
+		if entry.IsDir() {
+			if err := os.Mkdir(destination, 0o700); err != nil {
+				result = errors.Join(result, err)
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if !entry.Type().IsRegular() {
+			result = errors.Join(result, errors.New("unsafe official driver output file"))
+			return nil
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			result = errors.Join(result, err)
+			return nil
+		}
+		if credentials.Contains(data) {
+			result = errors.Join(result, errDriverCredentials)
+			return nil
+		}
+		file, err := os.OpenFile(destination, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+		if err != nil {
+			result = errors.Join(result, err)
+			return nil
+		}
+		_, err = file.Write(data)
+		result = errors.Join(result, err, file.Close())
+		return nil
+	})
+	return errors.Join(result, walkErr)
 }

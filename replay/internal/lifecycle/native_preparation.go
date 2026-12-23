@@ -63,6 +63,13 @@ func SaveNativePreparation(fixtureDir string, fixture *Fixture, execution Execut
 		"environment":      env,
 		"configuration":    configs,
 	}
+	bridge, err := systemKeychainBridgeEvidence(fixture, execution, runtimePlan)
+	if err != nil {
+		return err
+	}
+	if bridge != nil {
+		receipt["credentialBridge"] = bridge
+	}
 	if mode, ok := runtimePlan["authMode"]; ok {
 		receipt["authMode"] = mode
 	}

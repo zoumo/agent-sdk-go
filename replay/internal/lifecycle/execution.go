@@ -197,7 +197,7 @@ func executionConnections(fixtureDir, executionID, materialID, action string, id
 	return connections, nil
 }
 
-func createExecutionOverlay(fixture *Fixture, action, executionID string, plan tool.Object, material *corpus.Material, recordSeed string) (string, map[string]string, error) {
+func createExecutionOverlay(fixture *Fixture, action, executionID string, plan tool.Object, material *corpus.Material, recordSeed string, origin *corpus.OfficialOrigin) (string, map[string]string, error) {
 	route, ok := fixture.Routes[action]
 	if !ok || !route.Enabled {
 		return "", nil, fmt.Errorf("%s is not available for this fixture", action)
@@ -216,6 +216,11 @@ func createExecutionOverlay(fixture *Fixture, action, executionID string, plan t
 	}()
 	if err := tool.CopyTree(BaselineRoot(fixtureDir), overlayRoot); err != nil {
 		return "", nil, err
+	}
+	if systemKeychainBridgeRequired(fixture.AgentType, action, plan, origin) {
+		if err := prepareSystemKeychainBridge(filepath.Join(overlayRoot, "home")); err != nil {
+			return "", nil, err
+		}
 	}
 	if err := prepareExecutionAuthentication(fixture, action, overlayRoot); err != nil {
 		return "", nil, err
@@ -474,7 +479,7 @@ func createTransactionLocked(fixtureDir, action string, commandArgs, nativeArgs 
 			sourceReference += "/" + filepath.ToSlash(selected)
 		}
 	}
-	overlayRoot, historyFiles, err := createExecutionOverlay(fixture, action, id, plan, material, recordSeed)
+	overlayRoot, historyFiles, err := createExecutionOverlay(fixture, action, id, plan, material, recordSeed, origin)
 	if err != nil {
 		return nil, err
 	}

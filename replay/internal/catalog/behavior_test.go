@@ -259,7 +259,7 @@ func TestAdmissionWaiversAreSeparateAndStrict(t *testing.T) {
 	t.Run("unknown waiver field", func(t *testing.T) {
 		files := behaviorWaiverFiles(t)
 		misspelled := "vari" + "ent"
-		files[AdmissionFile].Data = bytes.ReplaceAll(files[AdmissionFile].Data, []byte(`"variant": ""`), []byte(`"`+misspelled+`": ""`))
+		files[AdmissionFile].Data = bytes.Replace(files[AdmissionFile].Data, []byte(`"agentVersion":"1.6.1"`), []byte(`"`+misspelled+`":"1.6.1"`), 1)
 		_, err := ReadBehaviors(files, behaviorTestProviders, behaviorWaiverMaterials())
 		require.ErrorContains(t, err, `has unknown field "`+misspelled+`"`)
 	})
@@ -359,7 +359,7 @@ func TestAdmissionSchemaCoversCurrentManifest(t *testing.T) {
 	assert.ElementsMatch(t, schema.Defs.Waiver.Required, slices.Sorted(maps.Keys(schema.Defs.Waiver.Properties)))
 	var waivers []map[string]json.RawMessage
 	require.NoError(t, json.Unmarshal(manifest["waivers"], &waivers))
-	require.Len(t, waivers, 2)
+	require.Len(t, waivers, 1)
 	for _, waiver := range waivers {
 		assert.ElementsMatch(t, slices.Sorted(maps.Keys(waiver)), slices.Sorted(maps.Keys(schema.Defs.Waiver.Properties)))
 	}
@@ -367,7 +367,7 @@ func TestAdmissionSchemaCoversCurrentManifest(t *testing.T) {
 	assert.ElementsMatch(t, schema.Defs.WaiverMaterial.Required, slices.Sorted(maps.Keys(schema.Defs.WaiverMaterial.Properties)))
 	var pins []map[string]json.RawMessage
 	require.NoError(t, json.Unmarshal(manifest["waiverMaterials"], &pins))
-	require.Len(t, pins, 1)
+	require.Empty(t, pins)
 	for _, pin := range pins {
 		assert.ElementsMatch(t, slices.Sorted(maps.Keys(pin)), slices.Sorted(maps.Keys(schema.Defs.WaiverMaterial.Properties)))
 	}
@@ -416,12 +416,49 @@ func behaviorWaiverMaterials() []BehaviorMaterial {
 	}}
 }
 
+func legacyPartialWaiver() AdmissionWaiver {
+	return AdmissionWaiver{
+		Provider:     "antigravity",
+		BehaviorRef:  BehaviorRef{Case: "session.resume-with-context"},
+		Assertion:    "resume-effort",
+		AgentVersion: "1.6.1",
+		Reason:       "当前正式隔离录制受上游自定义模型路由限制，且隔离环境不继承已有认证，尚无可交付当前 SDK 证明的 resume-effort 原生回执；真实 Helium 已验证原生恢复 effort 路径可用。",
+		Evidence:     "agy 1.6.1 旧材料保留并继续执行。agy 1.6.2 在官方登录的真实 Helium 上已验证同 ID session/resume、model 与 medium thought_level 回读及续问。空隔离 HOME/XDG 不继承已有认证，受控自定义模型路由未取得可作为隔离正式录制目标的证明。",
+		RevokeWhen:   "当隔离录制能够在不复制或继承既有认证的前提下，证明指定自定义模型路由与可用认证并产出可严格回放、官方验证采用的原生 resume-effort 回执时撤销；升级 agy 或变更认证、路由、恢复协议后先复验。",
+	}
+}
+
+func legacyPartialWaiverMaterial() admissionWaiverMaterial {
+	return admissionWaiverMaterial{
+		Provider:    "antigravity",
+		BehaviorRef: BehaviorRef{Case: "session.resume-with-context"},
+		Assertion:   "resume-effort",
+		Material: admissionWaiverPinnedMaterial{
+			MaterialID:       "SDK-CASE-044",
+			Path:             "antigravity/SDK-US-001/SDK-CASE-044/eb51bee622e5434b6c4021db",
+			DescriptorSHA256: "d8286e7cf51b00aa834f375b11c1b1c62d88e42be407b103ef4a7dd75a152c4d",
+			PlanSHA256:       "b91c6646f15c7f9d32fd2e549a90137412ed7b37a8ba8f16d2c0957f4315e9da",
+			ManifestSHA256:   "e0a58a603362ae75d112648e4fcfb4b03e59ee8dfef3748d30bad7115c9beb8d",
+			RecordingSHA256:  "75c7ae92215f12b23beb935b550145f4beb7df2757bc9401b744d0228cd07435",
+			Verification:     "passed",
+			Adoption:         "admitted",
+			Qualification: BehaviorQualification{
+				Method: "official-sdk", QualifiedAt: "2026-12-19T09:08:42.643648Z",
+			},
+		},
+	}
+}
+
 func behaviorWaiverFiles(t *testing.T) fstest.MapFS {
 	t.Helper()
 	files := behaviorFiles(t)
 	raw, err := fs.ReadFile(data.Behavior(), AdmissionFile)
 	require.NoError(t, err)
-	files[AdmissionFile].Data = raw
+	var manifest admissionManifest
+	require.NoError(t, json.Unmarshal(raw, &manifest))
+	manifest.Waivers = append(manifest.Waivers, legacyPartialWaiver())
+	manifest.WaiverMaterials = append(manifest.WaiverMaterials, legacyPartialWaiverMaterial())
+	files[AdmissionFile].Data = mustJSON(t, manifest)
 	return files
 }
 
@@ -433,7 +470,7 @@ func mustJSON(t *testing.T, value any) []byte {
 }
 
 func TestExecutionFailureRequiresIndependentMaterial(t *testing.T) {
-	snapshot, err := ReadBehaviors(data.Behavior(), behaviorTestProviders, behaviorWaiverMaterials())
+	snapshot, err := ReadBehaviors(data.Behavior(), behaviorTestProviders, nil)
 	require.NoError(t, err)
 	for _, provider := range behaviorTestProviders {
 		t.Run(provider, func(t *testing.T) {

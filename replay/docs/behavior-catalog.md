@@ -3,7 +3,7 @@
 <!-- 由 agent-replay catalog 生成。 -->
 
 - 合同版本 `1.0.0`，目录 SHA-256 `5f5f882c3e9a6a8e33c2426062ca79267a6facb5d9a7aa2431016b86818fbfcb`
-- [发布准入清单](../data/behavior/admission-v2.json) `2.0.3`，SHA-256 `8f813c8f8298f3802b2579de673d1521176097f83bf194e4b7bb00505d21453f`
+- [发布准入清单](../data/behavior/admission-v2.json) `2.0.4`，SHA-256 `a0b3e1134b0375919a8b9a5cc2974122ec3442269047ff0a74b1d64c50421fca`
 
 查阅 [provider 覆盖视图和仿真报告](../README.md#查找行为与材料)。
 
@@ -176,7 +176,6 @@
 | Provider | 执行项 | 断言 | Agent 版本 | 原因 | 证据 | 撤销条件 |
 | --- | --- | --- | --- | --- | --- | --- |
 | antigravity | `session.execution-failure` | `execution-failure` | `1.6.1` | agy ACP 将已启动主轮的上游模型错误作为普通文本返回，最终响应为 end_turn，SDK 未收到结构化错误 | agy 1.6.1 ACP，SDK b463cf9b。主轮 read_file 完成后上游 HTTP 400，原生 end_turn、SDK idle 且 Error=nil，同连接 ListSessions 成功。成功对照可复述相同警告 | 升级或变更 ACP 路径时重验。可交付同一主轮的原生明确失败、SDK 错误和结束时移除此条，恢复严格实证验收 |
-| antigravity | `session.resume-with-context` | `resume-effort` | `1.6.1` | 当前正式隔离录制受上游自定义模型路由限制，且隔离环境不继承已有认证，尚无可交付当前 SDK 证明的 resume-effort 原生回执；真实 Helium 已验证原生恢复 effort 路径可用 | agy 1.6.1 旧材料保留并继续执行。agy 1.6.2 在官方登录的真实 Helium 上已验证同 ID session/resume、model 与 medium thought_level 回读及续问。空隔离 HOME/XDG 不继承已有认证，受控自定义模型路由未取得可作为隔离正式录制目标的证明 | 当隔离录制能够在不复制或继承既有认证的前提下，证明指定自定义模型路由与可用认证并产出可严格回放、官方验证采用的原生 resume-effort 回执时撤销；升级 agy 或变更认证、路由、恢复协议后先复验 |
 
 ## 断言
 

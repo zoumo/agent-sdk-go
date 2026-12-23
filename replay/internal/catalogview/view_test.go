@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
+	"io/fs"
 	"maps"
 	"os"
 	"path/filepath"
@@ -11,11 +12,13 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/internal/simulationreport"
+	"github.com/zoumo/agent-sdk-go/replay/data"
 	"github.com/zoumo/agent-sdk-go/replay/internal/catalog"
 	"github.com/zoumo/agent-sdk-go/replay/internal/lifecycle"
 )
@@ -240,8 +243,7 @@ func TestCatalogShowsVersionedAdmissionWaiver(t *testing.T) {
 }
 
 func TestCatalogShowsMaterialBackedAssertionWaiverOnlyWithReplay(t *testing.T) {
-	snapshot, err := lifecycle.EmbeddedBehaviors()
-	require.NoError(t, err)
+	snapshot := partialWaiverSnapshot(t)
 	waiver := partialWaiverFor(t, snapshot)
 	options := Options{Query: "044", Provider: "antigravity", SDKRevision: snapshot.BaselineRevision}
 
@@ -348,8 +350,7 @@ func TestCatalogRejectsMutatedPinnedWaiverMaterial(t *testing.T) {
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			snapshot, err := lifecycle.EmbeddedBehaviors()
-			require.NoError(t, err)
+			snapshot := partialWaiverSnapshot(t)
 			mutation := false
 			for i := range snapshot.Cases {
 				for j := range snapshot.Cases[i].Executions {
@@ -421,6 +422,57 @@ func partialWaiverFor(t *testing.T, snapshot *catalog.BehaviorSnapshot) catalog.
 	}
 	require.FailNow(t, "partial waiver not found")
 	return catalog.AdmissionWaiver{}
+}
+
+type admissionOverlayFS struct {
+	fs.FS
+	data []byte
+}
+
+func (f admissionOverlayFS) Open(name string) (fs.File, error) {
+	if name == catalog.AdmissionFile {
+		return fstest.MapFS{catalog.AdmissionFile: {Data: f.data}}.Open(name)
+	}
+	return f.FS.Open(name)
+}
+
+func partialWaiverSnapshot(t *testing.T) *catalog.BehaviorSnapshot {
+	t.Helper()
+	current, err := lifecycle.EmbeddedBehaviors()
+	require.NoError(t, err)
+	selected, err := current.Resolve("antigravity", "session.resume-with-context", "")
+	require.NoError(t, err)
+	material := selected.Binding.BaselineMaterial
+	require.NotNil(t, material)
+
+	raw, err := fs.ReadFile(data.Behavior(), catalog.AdmissionFile)
+	require.NoError(t, err)
+	var manifest map[string]any
+	require.NoError(t, json.Unmarshal(raw, &manifest))
+	manifest["waivers"] = append(manifest["waivers"].([]any), map[string]any{
+		"provider": "antigravity", "case": "session.resume-with-context", "variant": "",
+		"assertion": "resume-effort", "agentVersion": "1.6.1",
+		"reason":     "current SDK evidence does not yet prove the material-backed resume effort receipt",
+		"evidence":   "strict siblings pass while the retained material omits the resume-effort observation",
+		"revokeWhen": "adopt material with a qualified resume-effort receipt",
+	})
+	manifest["waiverMaterials"] = append(manifest["waiverMaterials"].([]any), map[string]any{
+		"provider": "antigravity", "case": "session.resume-with-context", "variant": "", "assertion": "resume-effort",
+		"material": map[string]any{
+			"materialId": material.MaterialID, "path": material.Path,
+			"descriptorSHA256": material.DescriptorSHA256, "planSHA256": material.PlanSHA256,
+			"manifestSHA256": material.ManifestSHA256, "recordingSHA256": material.RecordingSHA256,
+			"verification": material.Verification, "adoption": material.Adoption,
+			"qualification": map[string]any{
+				"method": material.Qualification.Method, "qualifiedAt": material.Qualification.QualifiedAt,
+			},
+		},
+	})
+	encoded, err := json.Marshal(manifest)
+	require.NoError(t, err)
+	snapshot, err := catalog.ReadBehaviors(admissionOverlayFS{FS: data.Behavior(), data: encoded}, []string{"codex", "claude", "pi", "antigravity"}, []catalog.BehaviorMaterial{*material})
+	require.NoError(t, err)
+	return snapshot
 }
 
 func partialWaivedRow(t *testing.T, run execution, waiver catalog.AdmissionWaiver) coverageRow {

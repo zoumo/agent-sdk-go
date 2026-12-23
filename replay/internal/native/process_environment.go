@@ -23,13 +23,13 @@ func nativeEnvironment(o Options, plan tool.Object) ([]string, error) {
 			env["CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS"] = "1"
 			env["DISABLE_AUTOUPDATER"] = "1"
 		}
-	}
-	if _, err := os.Stat(filepath.Join(tool.Str(plan["root"]), "native.env.private.json")); err == nil {
-		var selected map[string]string
-		if err := tool.ReadJSON(filepath.Join(tool.Str(plan["root"]), "native.env.private.json"), &selected); err != nil {
-			return nil, err
+		if _, err := os.Stat(filepath.Join(tool.Str(plan["root"]), "native.env.private.json")); err == nil {
+			var selected map[string]string
+			if err := tool.ReadJSON(filepath.Join(tool.Str(plan["root"]), "native.env.private.json"), &selected); err != nil {
+				return nil, err
+			}
+			maps.Copy(env, selected)
 		}
-		maps.Copy(env, selected)
 	}
 	for _, name := range recordingProxyEnvironmentNames {
 		if _, selected := env[name]; selected {

@@ -340,3 +340,34 @@ func TestNativeEnvironmentAddsAmbientProxyAtLaunch(t *testing.T) {
 	}
 	require.Equal(t, "http://selected-proxy.invalid", selected)
 }
+
+func TestNativeEnvironmentKeepsExplicitRuntimeEnvironmentOverPrivateAndAmbientValues(t *testing.T) {
+	root := t.TempDir()
+	plan := tool.Object{
+		"provider": "antigravity",
+		"root":     root,
+		"home":     filepath.Join(root, "home"),
+		"config":   filepath.Join(root, "config"),
+	}
+	require.NoError(t, tool.WriteJSON(filepath.Join(root, "native.env.private.json"), map[string]string{
+		"ANTHROPIC_API_KEY": "private-key",
+		"HTTPS_PROXY":       "http://private-proxy.invalid",
+	}))
+	t.Setenv("HTTPS_PROXY", "http://ambient-https.invalid")
+	t.Setenv("ALL_PROXY", "socks5://ambient-all.invalid")
+
+	values, err := nativeEnvironment(Options{RuntimeEnv: map[string]string{
+		"ANTHROPIC_API_KEY": "explicit-key",
+		"HTTPS_PROXY":       "http://explicit-proxy.invalid",
+	}}, plan)
+	require.NoError(t, err)
+	env := map[string]string{}
+	for _, value := range values {
+		name, content, ok := strings.Cut(value, "=")
+		require.True(t, ok)
+		env[name] = content
+	}
+	require.Equal(t, "explicit-key", env["ANTHROPIC_API_KEY"])
+	require.Equal(t, "http://explicit-proxy.invalid", env["HTTPS_PROXY"])
+	require.Equal(t, "socks5://ambient-all.invalid", env["ALL_PROXY"])
+}

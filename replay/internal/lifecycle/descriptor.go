@@ -250,6 +250,7 @@ type Route struct {
 
 //nolint:recvcheck // encoding/json requires pointer unmarshaling and value marshaling.
 type Fixture struct {
+	offlineKeychain  *string
 	SchemaVersion    int               `json:"schemaVersion"`
 	FixtureID        string            `json:"fixtureId"`
 	Tool             ToolIdentity      `json:"tool"`

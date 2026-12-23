@@ -9,6 +9,8 @@ import (
 	"github.com/zoumo/agent-sdk-go/replay"
 )
 
+var currentBehaviorCatalog = replay.BehaviorCatalog
+
 func admissionWaiverFor(waivers []replay.BehaviorAdmissionWaiver, selection replay.BehaviorSelection) (*replay.BehaviorAdmissionWaiver, error) {
 	var matched *replay.BehaviorAdmissionWaiver
 	for _, waiver := range waivers {
@@ -59,7 +61,7 @@ func waiverUsesMaterialExecution(selection replay.BehaviorSelection) bool {
 // synchronously rewritten material or waiver. The catalog remains the only
 // owner of the pinned evidence identity and reports replacement errors there.
 func matchesCurrentCatalogWaiver(waiver replay.BehaviorAdmissionWaiver, selection replay.BehaviorSelection) bool {
-	snapshot, err := replay.BehaviorCatalog()
+	snapshot, err := currentBehaviorCatalog()
 	if err != nil {
 		return false
 	}

@@ -75,8 +75,8 @@ func settleTransactionConnection(fixtureDir, action, executionID, connection, st
 	return ready, passed, err
 }
 
-func failTransaction(fixture *Fixture, fixtureDir, action, executionID, overlayRoot string, restore func() error) error {
-	errs := []error{restore(), scrubExecutionAuthentication(fixture, overlayRoot)}
+func failTransaction(fixture *Fixture, fixtureDir, action, executionID, overlayRoot string, removeKeychainBridge bool, restore func() error) error {
+	errs := []error{restore(), scrubExecutionAuthentication(fixture, overlayRoot, removeKeychainBridge)}
 	errs = append(errs, updateIndex(fixtureDir, func(index *Index) error {
 		for i := range index.Executions {
 			execution := &index.Executions[i]

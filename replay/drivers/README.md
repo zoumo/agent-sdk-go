@@ -50,6 +50,8 @@ npm pack ./replay/drivers/pi/javascript --offline --pack-destination /absolute/o
 
 ## 官方 SDK 环境
 
+录制时，Replay 将当前进程的 `HTTP_PROXY`、`HTTPS_PROXY`、`ALL_PROXY`、`NO_PROXY` 及其全小写形式分别原样传给录制 agent。代理值不写入夹具环境配置。Replay 不扫描、脱敏或拦截代理值及其中的密码。若 agent 主动输出这些内容，协议记录或日志会保留原文。
+
 ### 安装 Claude driver
 
 使用 Node.js 22 或更新版本。从同一 SDK Release 取得 `agent-replay` 和 Claude tarball，
@@ -155,6 +157,8 @@ CLI 通过隔离的 HOME 访问 ACP 状态。driver 通过 `authenticate` 选择
 [Antigravity case 绑定](../data/behavior/bindings/antigravity.json)
 
 ## 按 case 录制
+
+Antigravity 使用 `official-login` 时，macOS 上的官方 `agy` 录制会将账户登录 Keychain 单文件链接到隔离 HOME，启动前复验，结束时清理链接。Linux 直接执行 `agy login --status` 检查。离线测试使用假 CLI，桥接测试只使用临时合成文件。
 
 前置条件是已安装工具、官方 driver 和所选官方 SDK。将官方环境的 `bin` 加入 `PATH`。
 准备可运行的原生 CLI，以及父目录已存在的绝对 fixture 路径。`prepare` 创建 fixture。

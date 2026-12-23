@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/pelletier/go-toml/v2"
@@ -62,7 +63,8 @@ trust_level = "trusted"
 	destination := filepath.Join(root, "session", "config")
 	private := filepath.Join(root, "session", "private-config")
 	env := map[string]string{}
-	require.NoError(t, CopyNativeConfig("codex", destination, destination, private, env))
+	err := CopyNativeConfig("codex", destination, destination, private, env)
+	require.NoError(t, err)
 
 	var copied tool.Object
 	data, err := os.ReadFile(filepath.Join(destination, "config.toml"))
@@ -118,6 +120,7 @@ func TestCopyNativeConfigKeepsClaudeRoutingSettings(t *testing.T) {
 		"env": tool.Object{
 			"ANTHROPIC_BASE_URL":                                  "http://127.0.0.1:3425",
 			"ANTHROPIC_AUTH_TOKEN":                                "synthetic-token",
+			"HTTPS_PROXY":                                         "http://configured-proxy.invalid",
 			"ANTHROPIC_DEFAULT_FABLE_MODEL":                       "theta/GLM-5.3[1M][1m]",
 			"ANTHROPIC_SMALL_FAST_MODEL":                          "theta/GLM-5.3[1m]",
 			"CLAUDE_CODE_SUBAGENT_MODEL":                          "theta/GLM-5.3[1m]",
@@ -147,7 +150,8 @@ func TestCopyNativeConfigKeepsClaudeRoutingSettings(t *testing.T) {
 	destination := filepath.Join(root, "session", "config")
 	private := filepath.Join(root, "session", "private-config")
 	env := map[string]string{}
-	require.NoError(t, CopyNativeConfig("claude", destination, destination, private, env))
+	err := CopyNativeConfig("claude", destination, destination, private, env)
+	require.NoError(t, err)
 
 	var copied tool.Object
 	require.NoError(t, tool.ReadJSON(filepath.Join(destination, "settings.json"), &copied))
@@ -163,6 +167,10 @@ func TestCopyNativeConfigKeepsClaudeRoutingSettings(t *testing.T) {
 
 	for key, want := range tool.Obj(settings["env"]) {
 		if key == "HOME" || key == "CLAUDE_CODE_PLUGIN_PATH" {
+			require.NotContains(t, env, key)
+			continue
+		}
+		if key == "HTTPS_PROXY" {
 			require.NotContains(t, env, key)
 			continue
 		}
@@ -273,4 +281,98 @@ printf 'fixture-agy 1.0\n'
 	}
 	require.NoError(t, PrepareNative(t.Context(), &Options{CLI: cli, RuntimeEnv: runtimeEnv}, plan, root))
 	require.Equal(t, "fixture-agy 1.0", plan["cliVersion"])
+}
+
+func TestPrepareNativeDoesNotPersistRecordingProxyEnvironment(t *testing.T) {
+	root := t.TempDir()
+	cli := filepath.Join(root, "agy")
+	require.NoError(t, os.WriteFile(cli, []byte("#!/bin/sh\necho fixture-agy 1.0\n"), 0o700))
+	plan := tool.Object{
+		"provider": "antigravity", "caseId": "SDK-CASE-001",
+		"model": "gemini-helium", "project": root,
+		"scenario": tool.Object{"parameters": tool.Object{}},
+	}
+	runtimeEnv := map[string]string{
+		"PATH":              os.Getenv("PATH"),
+		"HOME":              filepath.Join(root, "home"),
+		"TMPDIR":            filepath.Join(root, "tmp"),
+		"HTTP_PROXY":        "http://synthetic-http.invalid",
+		"https_proxy":       "http://synthetic-https.invalid",
+		"ALL_PROXY":         "socks5://synthetic-all.invalid",
+		"no_proxy":          ".synthetic.invalid",
+		"SYNTHETIC_KEEP_ME": "kept",
+	}
+	require.NoError(t, PrepareNative(t.Context(), &Options{CLI: cli, RuntimeEnv: runtimeEnv}, plan, root))
+	var persisted map[string]string
+	require.NoError(t, tool.ReadJSON(filepath.Join(root, "native.env.private.json"), &persisted))
+	for _, name := range recordingProxyEnvironmentNames {
+		require.NotContains(t, persisted, name)
+	}
+	require.Equal(t, "kept", persisted["SYNTHETIC_KEEP_ME"])
+	require.Equal(t, runtimeEnv["HOME"], persisted["HOME"])
+}
+
+func TestNativeEnvironmentAddsAmbientProxyAndIgnoresPersistedProxyAtLaunch(t *testing.T) {
+	root := t.TempDir()
+	plan := tool.Object{
+		"provider": "antigravity",
+		"root":     root,
+		"home":     filepath.Join(root, "home"),
+		"config":   filepath.Join(root, "config"),
+	}
+	t.Setenv("HTTPS_PROXY", "http://ambient-proxy.invalid")
+
+	values, err := nativeEnvironment(Options{}, plan)
+	require.NoError(t, err)
+	env := map[string]string{}
+	for _, value := range values {
+		name, content, ok := strings.Cut(value, "=")
+		require.True(t, ok)
+		env[name] = content
+	}
+	require.Equal(t, "http://ambient-proxy.invalid", env["HTTPS_PROXY"])
+
+	require.NoError(t, tool.WriteJSON(filepath.Join(root, "native.env.private.json"), map[string]string{
+		"HTTPS_PROXY": "http://selected-proxy.invalid",
+	}))
+	values, err = nativeEnvironment(Options{}, plan)
+	require.NoError(t, err)
+	selected := ""
+	for _, value := range values {
+		if name, content, ok := strings.Cut(value, "="); ok && name == "HTTPS_PROXY" {
+			selected = content
+		}
+	}
+	require.Equal(t, "http://ambient-proxy.invalid", selected)
+}
+
+func TestNativeEnvironmentKeepsExplicitRuntimeEnvironmentOverPrivateAndAmbientValues(t *testing.T) {
+	root := t.TempDir()
+	plan := tool.Object{
+		"provider": "antigravity",
+		"root":     root,
+		"home":     filepath.Join(root, "home"),
+		"config":   filepath.Join(root, "config"),
+	}
+	require.NoError(t, tool.WriteJSON(filepath.Join(root, "native.env.private.json"), map[string]string{
+		"ANTHROPIC_API_KEY": "private-key",
+		"HTTPS_PROXY":       "http://private-proxy.invalid",
+	}))
+	t.Setenv("HTTPS_PROXY", "http://ambient-https.invalid")
+	t.Setenv("ALL_PROXY", "socks5://ambient-all.invalid")
+
+	values, err := nativeEnvironment(Options{RuntimeEnv: map[string]string{
+		"ANTHROPIC_API_KEY": "explicit-key",
+		"HTTPS_PROXY":       "http://explicit-proxy.invalid",
+	}}, plan)
+	require.NoError(t, err)
+	env := map[string]string{}
+	for _, value := range values {
+		name, content, ok := strings.Cut(value, "=")
+		require.True(t, ok)
+		env[name] = content
+	}
+	require.Equal(t, "explicit-key", env["ANTHROPIC_API_KEY"])
+	require.Equal(t, "http://explicit-proxy.invalid", env["HTTPS_PROXY"])
+	require.Equal(t, "socks5://ambient-all.invalid", env["ALL_PROXY"])
 }

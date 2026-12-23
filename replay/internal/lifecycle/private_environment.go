@@ -7,15 +7,25 @@ import (
 	"slices"
 
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
+	"github.com/zoumo/agent-sdk-go/replay/internal/native"
 )
 
 const privateEnvironmentName = "runtime.env.private.json"
 
+var recordingProxyEnvironmentNames = native.RecordingProxyEnvironmentNames()
+
 func writePrivateEnvironment(root string, values map[string]string) error {
-	if len(values) == 0 {
+	persisted := make(map[string]string, len(values))
+	for name, value := range values {
+		if native.IsRecordingProxyEnvironmentName(name) {
+			continue
+		}
+		persisted[name] = value
+	}
+	if len(persisted) == 0 {
 		return nil
 	}
-	return tool.WriteJSON(filepath.Join(root, privateEnvironmentName), values)
+	return tool.WriteJSON(filepath.Join(root, privateEnvironmentName), persisted)
 }
 
 func readPrivateEnvironment(root string) (map[string]string, error) {
@@ -79,7 +89,7 @@ func prepareExecutionAuthentication(fixture *Fixture, action, root string) error
 	return nil
 }
 
-func scrubExecutionAuthentication(fixture *Fixture, overlayRoot string) error {
+func scrubExecutionAuthentication(fixture *Fixture, overlayRoot string, removeKeychainBridge bool) error {
 	profile, err := agentProfileFor(fixture.AgentType)
 	if err != nil {
 		return err
@@ -89,6 +99,12 @@ func scrubExecutionAuthentication(fixture *Fixture, overlayRoot string) error {
 		if err := os.RemoveAll(filepath.Join(overlayRoot, "config", name)); err != nil {
 			errs = append(errs, err)
 		}
+	}
+	if removeKeychainBridge {
+		if !profile.macOSLoginKeychainBridge {
+			return errors.Join(append(errs, errors.New("login keychain bridge cleanup requires a Keychain-capable provider"))...)
+		}
+		errs = append(errs, fixture.removeSystemKeychainBridge(filepath.Join(overlayRoot, "home")))
 	}
 	return errors.Join(errs...)
 }
@@ -102,6 +118,34 @@ func environmentNames(values map[string]string) []string {
 	return names
 }
 
+func recordingRuntimeEnvironmentNames(private map[string]string) []string {
+	names := append(environmentNames(private), recordingProxyEnvironmentNames...)
+	slices.Sort(names)
+	return slices.Compact(names)
+}
+
+func applyRuntimeEnvironment(env map[string]string, names []string, private map[string]string) {
+	for _, name := range recordingProxyEnvironmentNames {
+		if value, ok := os.LookupEnv(name); ok {
+			env[name] = value
+		} else {
+			delete(env, name)
+		}
+	}
+	for _, name := range names {
+		if native.IsRecordingProxyEnvironmentName(name) {
+			continue
+		}
+		if value, ok := os.LookupEnv(name); ok {
+			env[name] = value
+			continue
+		}
+		if value, ok := private[name]; ok {
+			env[name] = value
+		}
+	}
+}
+
 func executionRuntimeEnvironment(fixture *Fixture, action, root string) (map[string]string, error) {
 	env := baseEnvironment(fixture.AgentType, root)
 	if action != "record" {
@@ -111,12 +155,6 @@ func executionRuntimeEnvironment(fixture *Fixture, action, root string) (map[str
 	if err != nil {
 		return nil, err
 	}
-	for _, name := range fixture.Routes[action].RuntimeEnv {
-		if value, ok := os.LookupEnv(name); ok {
-			env[name] = value
-		} else if value, ok := private[name]; ok {
-			env[name] = value
-		}
-	}
+	applyRuntimeEnvironment(env, fixture.Routes[action].RuntimeEnv, private)
 	return env, nil
 }

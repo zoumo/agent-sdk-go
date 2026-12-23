@@ -255,7 +255,7 @@ func TestPackagePublicationPartialAndLostNotification(t *testing.T) {
 	for _, limit := range []int{-1, 0, 37} {
 		t.Run(map[int]string{-1: "complete", 0: "lost", 37: "partial"}[limit], func(t *testing.T) {
 			fixtureDir := prepareRecordTransactionFixture(t)
-			run, err := beginRecordTransaction(recordTransactionRequest(fixtureDir, 0))
+			run, err := beginRecordTransaction(t.Context(), recordTransactionRequest(fixtureDir, 0))
 			require.NoError(t, err)
 			defer run.releaseLock()
 			var packages int
@@ -393,7 +393,7 @@ func TestPackageControlRejectsPriorAndUnknownSchemas(t *testing.T) {
 
 func TestPackagePublicationIndexFailureRecoversFromSealedExecution(t *testing.T) {
 	fixtureDir := prepareRecordTransactionFixture(t)
-	run, err := beginRecordTransaction(recordTransactionRequest(fixtureDir, 0))
+	run, err := beginRecordTransaction(t.Context(), recordTransactionRequest(fixtureDir, 0))
 	require.NoError(t, err)
 	defer run.releaseLock()
 	var packages int

@@ -197,7 +197,7 @@ func executionConnections(fixtureDir, executionID, materialID, action string, id
 	return connections, nil
 }
 
-func createExecutionOverlay(fixture *Fixture, action, executionID string, plan tool.Object, material *corpus.Material, recordSeed string) (string, map[string]string, error) {
+func createExecutionOverlay(fixture *Fixture, action, executionID string, plan tool.Object, material *corpus.Material, recordSeed string, origin *corpus.OfficialOrigin) (string, map[string]string, error) {
 	route, ok := fixture.Routes[action]
 	if !ok || !route.Enabled {
 		return "", nil, fmt.Errorf("%s is not available for this fixture", action)
@@ -216,6 +216,11 @@ func createExecutionOverlay(fixture *Fixture, action, executionID string, plan t
 	}()
 	if err := tool.CopyTree(BaselineRoot(fixtureDir), overlayRoot); err != nil {
 		return "", nil, err
+	}
+	if fixture.systemKeychainBridgeRequired(action, plan, origin) {
+		if err := fixture.prepareSystemKeychainBridge(filepath.Join(overlayRoot, "home")); err != nil {
+			return "", nil, err
+		}
 	}
 	if err := prepareExecutionAuthentication(fixture, action, overlayRoot); err != nil {
 		return "", nil, err
@@ -265,7 +270,7 @@ func executionProtocolCwd(action string, plan tool.Object, workspace string) str
 	return planProtocolCwd(plan, workspace)
 }
 
-func newExecution(fixture *Fixture, action, id, materialID, overlayRoot string, commandArgs, nativeArgs []string, timeout time.Duration, progressFD int, ids []string, material *corpus.Material, admission *Admission, plan tool.Object, historyFiles map[string]string) (Execution, error) {
+func newExecution(fixture *Fixture, action, id, materialID, overlayRoot string, commandArgs, nativeArgs []string, timeout time.Duration, progressFD int, ids []string, material *corpus.Material, plan tool.Object, historyFiles map[string]string) (Execution, error) {
 	workspace := filepath.Join(overlayRoot, "workspace")
 	limits := fixture.Limits
 	if timeout > 0 {
@@ -301,7 +306,6 @@ func newExecution(fixture *Fixture, action, id, materialID, overlayRoot string, 
 		HistoryFiles:  historyFiles,
 		Env:           baseEnvironment(fixture.AgentType, overlayRoot),
 		Connections:   connections,
-		Admission:     admission,
 		Limits:        limits,
 		StartedAt:     now(),
 	}
@@ -327,8 +331,8 @@ func newExecution(fixture *Fixture, action, id, materialID, overlayRoot string, 
 	return execution, nil
 }
 
-func createTransactionLocked(fixtureDir, action string, commandArgs, nativeArgs []string, timeout time.Duration, progressFD int, material *corpus.Material, admission *Admission, origin *corpus.OfficialOrigin) (*transactionContext, error) {
-	fixtureDir, err := CanonicalFixtureDir(fixtureDir)
+func createTransactionLocked(offlineKeychain *string, fixtureDir, action string, commandArgs, nativeArgs []string, timeout time.Duration, progressFD int, material *corpus.Material, origin *corpus.OfficialOrigin) (result *transactionContext, err error) {
+	fixtureDir, err = CanonicalFixtureDir(fixtureDir)
 	if err != nil {
 		return nil, err
 	}
@@ -336,6 +340,7 @@ func createTransactionLocked(fixtureDir, action string, commandArgs, nativeArgs 
 	if err != nil {
 		return nil, err
 	}
+	fixture.offlineKeychain = offlineKeychain
 	if action == "record" && origin == nil {
 		if err := checkOfficialIdle(fixtureDir); err != nil {
 			return nil, err
@@ -351,12 +356,27 @@ func createTransactionLocked(fixtureDir, action string, commandArgs, nativeArgs 
 	if action != "record" && material == nil {
 		return nil, fmt.Errorf("%s requires an input material", action)
 	}
+	var plan tool.Object
 	success := false
 	routeBound := false
+	overlayRoot := ""
 	defer func() {
-		if !success && routeBound {
-			_ = restoreRouteSlots(fixture, action)
+		if success {
+			return
 		}
+		var cleanup []error
+		if overlayRoot != "" {
+			removeKeychainBridge := action == "record" && fixture.systemKeychainBridgeRequired(action, plan, origin)
+			if err := scrubExecutionAuthentication(fixture, overlayRoot, removeKeychainBridge); err != nil {
+				cleanup = append(cleanup, err)
+			} else {
+				cleanup = append(cleanup, os.RemoveAll(overlayRoot))
+			}
+		}
+		if routeBound {
+			cleanup = append(cleanup, restoreRouteSlots(fixture, action))
+		}
+		err = errors.Join(err, errors.Join(cleanup...))
 	}()
 	if action == "record" && origin == nil {
 		if err := checkOfficialIdle(fixtureDir); err != nil {
@@ -370,7 +390,6 @@ func createTransactionLocked(fixtureDir, action string, commandArgs, nativeArgs 
 	if pending := pendingExecution(index); pending != nil {
 		return nil, fmt.Errorf("fixture has unfinished execution %s", pending.ID)
 	}
-	var plan tool.Object
 	if action == "record" {
 		plan, err = LoadPlan(fixture)
 		if err != nil {
@@ -474,24 +493,25 @@ func createTransactionLocked(fixtureDir, action string, commandArgs, nativeArgs 
 			sourceReference += "/" + filepath.ToSlash(selected)
 		}
 	}
-	overlayRoot, historyFiles, err := createExecutionOverlay(fixture, action, id, plan, material, recordSeed)
+	createdOverlay, historyFiles, err := createExecutionOverlay(fixture, action, id, plan, material, recordSeed, origin)
 	if err != nil {
 		return nil, err
 	}
+	overlayRoot = createdOverlay
+	routeBound = true
 	if err := history.SealMaterialization(overlayRoot, dir, sourceReference); err != nil {
 		return nil, err
 	}
 	if err := history.ValidateMaterialization(PackageRoot(fixtureDir, materialID), dir); err != nil {
 		return nil, err
 	}
-	routeBound = true
 	ids := ConnectionIDs(fixture.Source, plan)
 	if material != nil {
 		if len(material.Connections) > 0 {
 			ids = append([]string(nil), material.Connections...)
 		}
 	}
-	execution, err := newExecution(fixture, action, id, materialID, overlayRoot, commandArgs, nativeArgs, timeout, progressFD, ids, material, admission, plan, historyFiles)
+	execution, err := newExecution(fixture, action, id, materialID, overlayRoot, commandArgs, nativeArgs, timeout, progressFD, ids, material, plan, historyFiles)
 	if err != nil {
 		return nil, err
 	}

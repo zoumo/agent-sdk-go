@@ -7,7 +7,8 @@ import (
 )
 
 var antigravityAgentProfile = agentProfile{
-	configKey: "AGENT_REPLAY_ANTIGRAVITY_CONFIG",
+	configKey:                "AGENT_REPLAY_ANTIGRAVITY_CONFIG",
+	macOSLoginKeychainBridge: true,
 	environment: func(root string) map[string]string {
 		return map[string]string{"AGENT_REPLAY_ANTIGRAVITY_CONFIG": filepath.Join(root, "config")}
 	},

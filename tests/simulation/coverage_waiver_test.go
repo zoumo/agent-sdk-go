@@ -454,7 +454,14 @@ func newExecutedWaiverFixture(t *testing.T) executedWaiverFixture {
 	snapshot, err := replay.BehaviorCatalog()
 	require.NoError(t, err)
 	slot, proof := admissionSlot(t, "antigravity", "session.resume-with-context", "")
-	require.NotNil(t, slot.Waiver)
+	if slot.Waiver == nil {
+		waiver := legacyMaterialBackedWaiver()
+		slot.Waiver = &waiver
+		snapshot.Admission.Waivers = append(snapshot.Admission.Waivers, waiver)
+	}
+	originalCatalog := currentBehaviorCatalog
+	currentBehaviorCatalog = func() (*replay.BehaviorCatalogSnapshot, error) { return snapshot, nil }
+	t.Cleanup(func() { currentBehaviorCatalog = originalCatalog })
 	require.True(t, waiverUsesMaterialExecution(slot.BehaviorSelection))
 	official := slot.Binding.BaselineMaterial
 	require.NotNil(t, official)
@@ -519,6 +526,18 @@ func newExecutedWaiverFixture(t *testing.T) executedWaiverFixture {
 		summaryContract: contract,
 		fullContract:    newReportContract(snapshot, executedWaiverRevision, scopeFullMatrix),
 		sdk:             sdkIdentity,
+	}
+}
+
+func legacyMaterialBackedWaiver() replay.BehaviorAdmissionWaiver {
+	return replay.BehaviorAdmissionWaiver{
+		Provider:     "antigravity",
+		BehaviorRef:  replay.BehaviorRef{Case: "session.resume-with-context"},
+		Assertion:    "resume-effort",
+		AgentVersion: "1.6.1",
+		Reason:       "current SDK evidence does not yet prove the material-backed resume effort receipt",
+		Evidence:     "strict siblings pass while the retained material omits the resume-effort observation",
+		RevokeWhen:   "adopt material with a qualified resume-effort receipt",
 	}
 }
 

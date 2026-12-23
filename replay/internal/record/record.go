@@ -82,6 +82,8 @@ func (p recordPolicy) Prepare(ctx context.Context, run lifecycle.RecordContext, 
 	if err := corpus.ValidateAntigravityAuthMode(plan); err != nil {
 		return nil, err
 	}
+	// Official login is scoped to local ordinary-resume, while the managed
+	// native service is reserved for remote-close.
 	if corpus.AntigravityOfficialLogin(plan) && (!run.IsOfficialCapture() || p.remote != nil) {
 		return nil, errors.New("official-login authentication requires a local official capture")
 	}
@@ -171,6 +173,9 @@ func captureNative(ctx context.Context, run lifecycle.RecordContext, command str
 			execution.Home:            "/replay/home", execution.Config: "/replay/config", execution.Tmp: "/replay/tmp",
 			run.FixtureDir(): "/replay/fixture",
 		}
+	}
+	if err := run.ValidateCredentialBridge(); err != nil {
+		return err
 	}
 	captureErr := capture.Run(ctx, capture.Options{
 		PortableAntigravity: portable,

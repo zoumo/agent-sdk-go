@@ -458,7 +458,7 @@ func prepare(o PrepareOptions, beforePublish func(stage, target string) error) (
 			Env:         baseEnvironment(agentType, routeRoot),
 		}
 		if action == "record" {
-			route.RuntimeEnv = environmentNames(privateEnv)
+			route.RuntimeEnv = recordingRuntimeEnvironmentNames(privateEnv)
 			route.Provenance, err = executionProvenance(fixture, action, nil)
 			if err != nil {
 				return nil, err

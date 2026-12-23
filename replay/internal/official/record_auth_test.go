@@ -29,7 +29,7 @@ func TestOfficialRecordPreparesAntigravityLoginBeforeStartingDriver(t *testing.T
 	require.NoError(t, os.WriteFile(cli, []byte(`#!/bin/sh
 case "$1" in
   --version) printf 'fixture-agy 1.0\n'; exit 0 ;;
-  login) exit 0 ;;
+  login) [ ! -L "$HOME/Library/Keychains/login.keychain-db" ] || exit 9; exit 0 ;;
   *) exit 9 ;;
 esac
 `), 0o700))
@@ -46,7 +46,7 @@ exit 0
 	require.NoError(t, os.WriteFile(driver, []byte(driverScript), 0o700))
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 
-	err = Record(t.Context(), RecordOptions{
+	err = Record(lifecycle.WithOfflineKeychain(t.Context(), ""), RecordOptions{
 		FixtureDir: fixtureDir,
 		Command:    cli,
 		Timeout:    10 * time.Second,

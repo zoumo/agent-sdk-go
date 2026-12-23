@@ -212,7 +212,8 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 			}
 		}
 		if provider == "claude" {
-			claudeAuthEnvironment(filepath.Join(root, "config", "settings.json"), env)
+			settingsPath := filepath.Join(root, "config", "settings.json")
+			claudeAuthEnvironment(settingsPath, env)
 			// The selected connection is carried in the isolated process env;
 			// retain the native default model, excluding inherited integrations.
 			if err := filterClaudeConfig(filepath.Join(root, "config", "settings.json")); err != nil {
@@ -289,7 +290,11 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 	}
 	plan["recordingIsolation"] = isolatedRecording
 	// No arbitrary source HOME, dependency installation or SDK version probes.
-	return tool.WriteJSON(filepath.Join(root, "native.env.private.json"), env)
+	persisted := maps.Clone(env)
+	for _, name := range recordingProxyEnvironmentNames {
+		delete(persisted, name)
+	}
+	return tool.WriteJSON(filepath.Join(root, "native.env.private.json"), persisted)
 }
 
 // CopyNativeConfig copies connection and model-routing configuration into the
@@ -299,11 +304,17 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 // callers cannot inject an arbitrary configuration path. Generated catalog
 // references name publishedDestination even when destination is still staging.
 func CopyNativeConfig(provider, destination, publishedDestination, privateDestination string, env map[string]string) error {
+	for _, name := range recordingProxyEnvironmentNames {
+		delete(env, name)
+	}
 	if provider == "pi" {
 		return copyPiConfig(destination, privateDestination, env)
 	}
 	if provider == "antigravity" {
 		for _, key := range nativeEnvironmentNames(provider) {
+			if IsRecordingProxyEnvironmentName(key) {
+				continue
+			}
 			if value, ok := os.LookupEnv(key); ok {
 				env[key] = value
 			}
@@ -314,6 +325,9 @@ func CopyNativeConfig(provider, destination, publishedDestination, privateDestin
 		return errors.New("unsupported provider")
 	}
 	for _, key := range nativeEnvironmentNames(provider) {
+		if IsRecordingProxyEnvironmentName(key) {
+			continue
+		}
 		if value, ok := os.LookupEnv(key); ok {
 			env[key] = value
 		}
@@ -382,6 +396,9 @@ func CopyNativeConfig(provider, destination, publishedDestination, privateDestin
 	}
 	if provider == "claude" {
 		claudeAuthEnvironment(filepath.Join(destination, "settings.json"), env)
+		for _, name := range recordingProxyEnvironmentNames {
+			delete(env, name)
+		}
 		return filterClaudeConfig(filepath.Join(destination, "settings.json"))
 	}
 	if err := codexAuthEnvironment(filepath.Join(destination, "config.toml"), env); err != nil {
@@ -394,10 +411,7 @@ func CopyNativeConfig(provider, destination, publishedDestination, privateDestin
 }
 
 func nativeEnvironmentNames(provider string) []string {
-	names := []string{
-		"HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY",
-		"SSL_CERT_FILE", "SSL_CERT_DIR",
-	}
+	names := append(RecordingProxyEnvironmentNames(), "SSL_CERT_FILE", "SSL_CERT_DIR")
 	switch provider {
 	case "codex":
 		names = append(names,
@@ -427,6 +441,24 @@ func nativeEnvironmentNames(provider string) []string {
 		}
 	}
 	return names
+}
+
+var recordingProxyEnvironmentNames = []string{
+	"HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY",
+	"http_proxy", "https_proxy", "all_proxy", "no_proxy",
+}
+
+// RecordingProxyEnvironmentNames returns the proxy variables forwarded to
+// official recordings by name. Ambient values are read at execution time and
+// are never persisted; explicitly selected configuration is handled separately.
+func RecordingProxyEnvironmentNames() []string {
+	return slices.Clone(recordingProxyEnvironmentNames)
+}
+
+// IsRecordingProxyEnvironmentName reports whether name is an ambient proxy
+// variable forwarded to official recordings.
+func IsRecordingProxyEnvironmentName(name string) bool {
+	return slices.Contains(recordingProxyEnvironmentNames, name)
 }
 
 func copyCodexModelCatalog(sourceConfig, destinationConfig, publishedCatalog string) error {

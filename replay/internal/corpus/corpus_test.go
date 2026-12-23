@@ -310,7 +310,7 @@ func (s *corpusSuite) TestOptionalHistoryPreservesFilesAndRejectsLinks() {
 }
 
 func (s *corpusSuite) TestPublishPathsCannotEscapeOrSelectCredentials() {
-	for _, name := range []string{"../secret", "/absolute", "config/auth.json", "native.env.private.json", "config/settings.json", "stdout.log", "raw/../plan.json", "raw\\auth.json"} {
+	for _, name := range []string{"../secret", "/absolute", "config/auth.json", "native.env.private.json", "runtime.env.private.json", "config/settings.json", "stdout.log", "raw/../plan.json", "raw\\auth.json"} {
 		s.False(corpusPublishable(name), name)
 	}
 	for _, name := range []string{"plan.json", "raw/raw.jsonl", "config/projects/key/session.jsonl", "history-seed/config/sessions/old.jsonl"} {

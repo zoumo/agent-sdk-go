@@ -1,0 +1,45 @@
+{
+  "captureStatus": "complete",
+  "credentialScan": "pass",
+  "files": {
+    "authentication.json": "c3c364067fb261bd93f7e0391f483261209acb52b5a21e20948c7788fcc5cb99",
+    "official-origin.json": "6f22b83ed20b720ad86535758717544eb709c5f39df470ea3aa564937a5d3c9e",
+    "origin/main.json": "354ad939e0aa875892e5fa6d3dc91be5ec84d62919f88cba94e7a61c7d59bdb3",
+    "origin/probe.json": "f3cc3248d6ba55dde309e00cb7c1d70c1bec5857a3d3338ad857cb36997a609c",
+    "plan.json": "a380dd665f840ba715c463e19224bf10572c28ef9571e00d9ed46a2fcf5a4820",
+    "raw/manifest.json": "ae264d4fc4d66399804409b7d93a6e34dbc72b5b45486f6386cd2fb6359fcb33",
+    "raw/raw.jsonl": "eb694a182d96366dbcc8747cae52376c5495557d3226c519dd7fd734fa75dc7b",
+    "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw/transport.json": "dafe9727ccb3a58e338e066472a21ccc5a474f16081bee833e0142814b65d9e3",
+    "remote-probe/raw/manifest.json": "b4ccc1ea11aebd64f8a94cea0a4d68e81ffd9c1c179db1fa23404018395de1f5",
+    "remote-probe/raw/raw.jsonl": "273676d7a3652a4bf55e1ce07655bf9ecf270b8f5c8195234a06b0910ab1c60e",
+    "remote-probe/raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "remote-probe/raw/transport.json": "b04acaa18d439187279cadd94bd003f52f93fc917bcc28eba7290e2d80263dbd",
+    "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+    "source-plan.json": "8c25e59def74e37acec0dc3e885dc4f952ca78a4ac76ab60cfc2c05a24134258"
+  },
+  "materialFormatVersion": 3,
+  "native": {
+    "args": [
+      "acp",
+      "--stdio",
+      "--disable-telemetry"
+    ],
+    "cwd": "/replay/workspace",
+    "executable": "agy",
+    "sha256": "04619c2834a778b93e775558a5468b54d4e8af3b73a9c3d8ac183c12974f52fa",
+    "version": "1.6.2"
+  },
+  "planSHA256": "a380dd665f840ba715c463e19224bf10572c28ef9571e00d9ed46a2fcf5a4820",
+  "provenance": "capture",
+  "proxyVersion": "devel",
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "transport": "stdio-jsonl",
+    "version": 1
+  },
+  "runSHA256": "dafe9727ccb3a58e338e066472a21ccc5a474f16081bee833e0142814b65d9e3",
+  "schemaVersion": 1,
+  "sourcePlanSHA256": "8c25e59def74e37acec0dc3e885dc4f952ca78a4ac76ab60cfc2c05a24134258",
+  "status": "captured"
+}

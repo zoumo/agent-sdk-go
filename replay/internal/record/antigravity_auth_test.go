@@ -81,6 +81,8 @@ type officialLoginFailurePolicy struct {
 	overlayRoot string
 }
 
+func fixtureCredentialBridgeReady() error { return nil }
+
 func (p *officialLoginFailurePolicy) Prepare(ctx context.Context, run lifecycle.RecordContext, track lifecycle.RecordProbeTracker) (tool.Object, error) {
 	p.overlayRoot = run.OverlayRoot()
 	plan := run.Plan()
@@ -91,7 +93,7 @@ func (p *officialLoginFailurePolicy) Prepare(ctx context.Context, run lifecycle.
 		return nil, err
 	}
 	return plan, prepareAntigravityAuthentication(ctx, plan, execution, run.ArtifactRoot(), run.Connection(), true,
-		func() (io.ReadWriteCloser, error) { return &fixtureTerminal{}, nil })
+		func() (io.ReadWriteCloser, error) { return &fixtureTerminal{}, nil }, run.ValidateCredentialBridge)
 }
 
 func (*officialLoginFailurePolicy) Capture(context.Context, lifecycle.RecordContext) error {
@@ -180,7 +182,7 @@ func TestAntigravityOfficialLoginUsesExistingAuthentication(t *testing.T) {
 	err := prepareAntigravityAuthentication(context.Background(), plan, execution, filepath.Join(root, "capture"), "main", true, func() (io.ReadWriteCloser, error) {
 		calls++
 		return nil, errors.New("login must not open")
-	})
+	}, fixtureCredentialBridgeReady)
 	require.NoError(t, err)
 	require.Zero(t, calls)
 	receipt, err := os.ReadFile(filepath.Join(root, "capture", corpus.AntigravityAuthenticationFile))
@@ -194,9 +196,9 @@ func TestAntigravityOfficialLoginPeerVerifiesCurrentStatusWithoutLoggingIn(t *te
 	plan, execution, root := antigravityAuthFixture(t)
 	require.NoError(t, os.WriteFile(filepath.Join(root, "home", "authenticated"), nil, 0o600))
 	capture := filepath.Join(root, "capture")
-	require.NoError(t, prepareAntigravityAuthentication(context.Background(), plan, execution, capture, "main", true, nil))
+	require.NoError(t, prepareAntigravityAuthentication(context.Background(), plan, execution, capture, "main", true, nil, fixtureCredentialBridgeReady))
 	execution.RuntimeEnv["TEST_STATUS_BROKEN"] = "1"
-	err := prepareAntigravityAuthentication(context.Background(), plan, execution, capture, "probe", false, nil)
+	err := prepareAntigravityAuthentication(context.Background(), plan, execution, capture, "probe", false, nil, fixtureCredentialBridgeReady)
 	require.ErrorContains(t, err, "unsupported exit code")
 }
 
@@ -207,7 +209,7 @@ func TestAntigravityOfficialLoginRunsNativeLoginOutsideCapture(t *testing.T) {
 	err := prepareAntigravityAuthentication(context.Background(), plan, execution, filepath.Join(root, "capture"), "main", true, func() (io.ReadWriteCloser, error) {
 		calls++
 		return terminal, nil
-	})
+	}, fixtureCredentialBridgeReady)
 	require.NoError(t, err)
 	require.Equal(t, 1, calls)
 	require.Contains(t, terminal.String(), "fixture interactive output")
@@ -226,7 +228,7 @@ func TestAntigravityOfficialLoginKeepsTheCallersForegroundProcessGroup(t *testin
 	execution.RuntimeEnv["TEST_LOGIN_PGID_FILE"] = pgidPath
 	err := prepareAntigravityAuthentication(context.Background(), plan, execution, filepath.Join(root, "capture"), "main", true, func() (io.ReadWriteCloser, error) {
 		return &fixtureTerminal{}, nil
-	})
+	}, fixtureCredentialBridgeReady)
 	require.NoError(t, err)
 	data, err := os.ReadFile(pgidPath)
 	require.NoError(t, err)
@@ -276,7 +278,7 @@ func TestAntigravityOfficialLoginRequiresTerminalProgressAndReuse(t *testing.T) 
 			if opener == nil {
 				opener = func() (io.ReadWriteCloser, error) { return &fixtureTerminal{}, nil }
 			}
-			err := prepareAntigravityAuthentication(context.Background(), plan, execution, filepath.Join(root, "capture"), "main", true, opener)
+			err := prepareAntigravityAuthentication(context.Background(), plan, execution, filepath.Join(root, "capture"), "main", true, opener, fixtureCredentialBridgeReady)
 			require.ErrorContains(t, err, testCase.err)
 			_, statErr := os.Stat(filepath.Join(root, "capture", corpus.AntigravityAuthenticationFile))
 			require.ErrorIs(t, statErr, os.ErrNotExist)
@@ -288,7 +290,7 @@ func TestAntigravityOfficialLoginRequiresPreparedReceiptForEveryPeer(t *testing.
 	for _, connection := range []string{"main", "probe"} {
 		t.Run(connection, func(t *testing.T) {
 			plan, execution, root := antigravityAuthFixture(t)
-			err := prepareAntigravityAuthentication(context.Background(), plan, execution, filepath.Join(root, "capture"), connection, false, nil)
+			err := prepareAntigravityAuthentication(context.Background(), plan, execution, filepath.Join(root, "capture"), connection, false, nil, fixtureCredentialBridgeReady)
 			require.ErrorContains(t, err, "requires its prepared main authentication receipt")
 			_, statErr := os.Stat(filepath.Join(root, "capture", corpus.AntigravityAuthenticationFile))
 			require.ErrorIs(t, statErr, os.ErrNotExist)
@@ -310,6 +312,7 @@ func TestAntigravityOfficialLoginEnvironmentPreservesIsolationWithoutModelRoutin
 }
 
 func TestOfficialLoginFailureCleansScratchAndAllowsSameFixtureRetry(t *testing.T) {
+	ctx := lifecycle.WithOfflineKeychain(t.Context(), "")
 	fixtureDir := filepath.Join(t.TempDir(), "fixture")
 	_, err := lifecycle.Prepare(lifecycle.PrepareOptions{
 		FixtureDir: fixtureDir,
@@ -340,7 +343,7 @@ exit 26
 `), 0o700))
 
 	for range 2 {
-		official, err := lifecycle.BeginOfficial(fixtureDir, "record")
+		official, err := lifecycle.BeginOfficialWithContext(ctx, fixtureDir, "record")
 		require.NoError(t, err)
 		plan, err := lifecycle.LoadPlan(official.Fixture)
 		require.NoError(t, err)
@@ -350,7 +353,7 @@ exit 26
 		origin, err := official.RecordOrigin()
 		require.NoError(t, err)
 		policy := &officialLoginFailurePolicy{cli: cli}
-		err = lifecycle.PrepareRecord(t.Context(), lifecycle.RecordRequest{
+		err = lifecycle.PrepareRecord(ctx, lifecycle.RecordRequest{
 			FixtureDir: fixtureDir,
 			Connection: "main",
 			Args:       []string{"--fixture-dir", fixtureDir, "--cmd", cli, "--"},

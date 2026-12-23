@@ -169,7 +169,7 @@ func (m *mockTransaction) pass() error {
 	if err := m.restoreRoutes(); err != nil {
 		return ClassifyFailure(FailureClassCleanup, err)
 	}
-	if err := scrubExecutionAuthentication(m.fixture, m.overlayRoot); err != nil {
+	if err := scrubExecutionAuthentication(m.fixture, m.overlayRoot, false); err != nil {
 		return ClassifyFailure(FailureClassCleanup, err)
 	}
 	return updateIndex(m.fixtureDir, func(index *Index) error {
@@ -187,7 +187,7 @@ func (m *mockTransaction) pass() error {
 }
 
 func (m *mockTransaction) fail() error {
-	return failTransaction(m.fixture, m.fixtureDir, "mock", m.execution.ExecutionID, m.overlayRoot, m.restoreRoutes)
+	return failTransaction(m.fixture, m.fixtureDir, "mock", m.execution.ExecutionID, m.overlayRoot, false, m.restoreRoutes)
 }
 
 func (m *mockTransaction) restoreRoutes() error {
@@ -343,7 +343,7 @@ func beginMockTransaction(ctx context.Context, request MockRequest) (transaction
 		if ok || !allocated || run == nil {
 			return
 		}
-		err = errors.Join(err, failTransaction(run.fixture, fixtureDir, "mock", run.execution.ExecutionID, run.overlayRoot, func() error {
+		err = errors.Join(err, failTransaction(run.fixture, fixtureDir, "mock", run.execution.ExecutionID, run.overlayRoot, false, func() error {
 			return restoreRouteSlots(run.fixture, "mock")
 		}))
 	}()
@@ -423,7 +423,7 @@ func beginMockTransaction(ctx context.Context, request MockRequest) (transaction
 			return nil, err
 		}
 		commandArgs := append([]string{"--fixture-dir", fixtureDir, "--connection", request.Connection}, request.NativeArgs...)
-		run, err = createTransactionLocked(fixtureDir, "mock", commandArgs, request.NativeArgs, request.Timeout, request.ProgressFD, current, nil, nil)
+		run, err = createTransactionLocked(nil, fixtureDir, "mock", commandArgs, request.NativeArgs, request.Timeout, request.ProgressFD, current, nil)
 		if err != nil {
 			return nil, err
 		}

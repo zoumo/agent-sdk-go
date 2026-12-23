@@ -2940,10 +2940,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "4fee3c0549b0f0646c869befc86a201ae746b5512e52b0590d72e0853c638324",
+      "adoptionSHA256": "4a01a188d91b63bddc27765752bd9ac650f3df64414a15809d9e93a43ef4d205",
       "caseId": "SDK-CASE-044",
-      "materialSHA256": "d8286e7cf51b00aa834f375b11c1b1c62d88e42be407b103ef4a7dd75a152c4d",
-      "materials": "antigravity/SDK-US-001/SDK-CASE-044/eb51bee622e5434b6c4021db",
+      "materialSHA256": "72e0f1a5f0137d8b620e57e7e5762c2559ec6bb69bb4d486fc814a18b7af3603",
+      "materials": "antigravity/SDK-US-001/SDK-CASE-044/d01442c22e6e44f7479de8c9",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -2952,7 +2952,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-19T09:08:42.643648Z"
+        "qualifiedAt": "2026-12-23T06:22:07.368531Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-001",

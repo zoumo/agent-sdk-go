@@ -133,7 +133,7 @@ func TestOfficialIncompleteRecordRetainsActiveNativeWriter(t *testing.T) {
 		lock, err := actionLock(fixture, true)
 		require.NoError(t, err)
 		defer lock.Close()
-		run, err = createTransactionLocked(fixture, "record", nil, nil, 0, 0, nil, nil, &claim.Origin)
+		run, err = createTransactionLocked(nil, fixture, "record", nil, nil, 0, 0, nil, &claim.Origin)
 		require.NoError(t, err)
 		run.connection = "main"
 		_, err = claimTransactionConnection(fixture, run.execution, run.connection)
@@ -170,6 +170,7 @@ func TestOfficialIncompleteRecordRetainsActiveNativeWriter(t *testing.T) {
 }
 
 func TestOfficialPreparedRecordCanSettleBeforeItsFirstPeer(t *testing.T) {
+	ctx := WithOfflineKeychain(t.Context(), "")
 	fixtureDir := filepath.Join(t.TempDir(), "fixture")
 	_, err := Prepare(PrepareOptions{
 		FixtureDir: fixtureDir,
@@ -179,7 +180,7 @@ func TestOfficialPreparedRecordCanSettleBeforeItsFirstPeer(t *testing.T) {
 		AuthMode:   corpus.AntigravityAuthOfficialLogin,
 	})
 	require.NoError(t, err)
-	official, err := BeginOfficial(fixtureDir, "record")
+	official, err := BeginOfficialWithContext(ctx, fixtureDir, "record")
 	require.NoError(t, err)
 	fixtureDir = official.FixtureDir
 	_, err = official.AuthorizeRecord(tool.DigestBytes([]byte("synthetic driver")), []string{"main", "probe"})
@@ -198,7 +199,7 @@ func TestOfficialPreparedRecordCanSettleBeforeItsFirstPeer(t *testing.T) {
 			return run.Plan(), nil
 		},
 	}
-	require.NoError(t, PrepareRecord(t.Context(), request, policy, origin))
+	require.NoError(t, PrepareRecord(ctx, request, policy, origin))
 	require.NoError(t, official.TrackProcess("driver", "stopped", 123))
 
 	result := tool.Object{

@@ -47,10 +47,18 @@ type RecordPolicy interface {
 // RecordContext is a read-only snapshot of transaction-owned state.
 type RecordContext struct {
 	transactionContext
+	requiresKeychainBridge bool
 }
 
 func (c RecordContext) IsOfficialCapture() bool {
 	return c.execution.Artifact.OfficialOrigin != nil
+}
+
+func (c RecordContext) ValidateCredentialBridge() error {
+	if !c.requiresKeychainBridge {
+		return nil
+	}
+	return c.fixture.validateSystemKeychainBridge(c.execution.Home)
 }
 
 func (c RecordContext) ProcessReceipt() string {
@@ -59,6 +67,7 @@ func (c RecordContext) ProcessReceipt() string {
 
 type recordTransaction struct {
 	lockedTransaction
+	requiresKeychainBridge bool
 }
 
 type recordOpenOptions struct {
@@ -70,7 +79,8 @@ type recordOpenOptions struct {
 
 func (r *recordTransaction) context() RecordContext {
 	return RecordContext{
-		transactionContext: r.transactionContext,
+		transactionContext:     r.transactionContext,
+		requiresKeychainBridge: r.requiresKeychainBridge,
 	}
 }
 
@@ -195,7 +205,7 @@ func (r *recordTransaction) settleConnection(status string) (ready, passed bool,
 
 func (r *recordTransaction) fail() error {
 	return errors.Join(r.restoreFailedRecordSeed(),
-		failTransaction(r.fixture, r.fixtureDir, "record", r.execution.ExecutionID, r.overlayRoot, r.restoreRoutes),
+		failTransaction(r.fixture, r.fixtureDir, "record", r.execution.ExecutionID, r.overlayRoot, r.requiresKeychainBridge, r.restoreRoutes),
 		removeFileIfExists(filepath.Join(r.overlayRoot, recordTargetFile)),
 		removeOfficialLoginScratch(r.fixtureDir, r.execution.ExecutionID, r.overlayRoot, corpus.AntigravityOfficialLogin(r.plan)))
 }
@@ -379,7 +389,7 @@ func (r *recordTransaction) finishPublication() error {
 			}
 		}
 		return errors.New("record execution absent from index")
-	}), r.restoreRoutes(), scrubExecutionAuthentication(r.fixture, r.overlayRoot),
+	}), r.restoreRoutes(), scrubExecutionAuthentication(r.fixture, r.overlayRoot, r.requiresKeychainBridge),
 		removeFileIfExists(filepath.Join(r.overlayRoot, recordTargetFile)), RefreshRoutes(r.fixture),
 		removeOfficialLoginScratch(r.fixtureDir, r.execution.ExecutionID, r.overlayRoot, corpus.AntigravityOfficialLogin(r.plan)))
 }
@@ -400,7 +410,7 @@ func RunRecord(ctx context.Context, request RecordRequest, policy RecordPolicy) 
 	if resultStream != nil {
 		defer resultStream.Close()
 	}
-	run, err := beginRecordTransaction(request)
+	run, err := beginRecordTransaction(ctx, request)
 	if err != nil {
 		return nil, err
 	}
@@ -451,7 +461,7 @@ func PrepareRecord(ctx context.Context, request RecordRequest, policy RecordPoli
 	if request.Connection == "" {
 		request.Connection = "main"
 	}
-	run, err := openRecordTransaction(request, recordOpenOptions{
+	run, err := openRecordTransaction(ctx, request, recordOpenOptions{
 		officialOrigin:        origin,
 		claimConnection:       false,
 		keepAllocationOnError: true,
@@ -473,14 +483,14 @@ func recordStatus(err error) string {
 	return "passed"
 }
 
-func beginRecordTransaction(request RecordRequest) (transaction *recordTransaction, err error) {
-	return openRecordTransaction(request, recordOpenOptions{
+func beginRecordTransaction(ctx context.Context, request RecordRequest) (transaction *recordTransaction, err error) {
+	return openRecordTransaction(ctx, request, recordOpenOptions{
 		claimConnection:        true,
 		allowPendingConnection: true,
 	})
 }
 
-func openRecordTransaction(request RecordRequest, options recordOpenOptions) (transaction *recordTransaction, err error) {
+func openRecordTransaction(ctx context.Context, request RecordRequest, options recordOpenOptions) (transaction *recordTransaction, err error) {
 	fixtureDir, err := CanonicalFixtureDir(request.FixtureDir)
 	if err != nil {
 		return nil, err
@@ -548,6 +558,8 @@ func openRecordTransaction(request RecordRequest, options recordOpenOptions) (tr
 	if !slices.Contains(ConnectionIDs(fixture.Source, plan), request.Connection) {
 		return nil, fmt.Errorf("undeclared record connection %s", request.Connection)
 	}
+	fixture.offlineKeychain, _ = ctx.Value(offlineKeychainKey{}).(*string)
+	requiresKeychainBridge := fixture.systemKeychainBridgeRequired("record", plan, origin)
 	index, err := readIndex(IndexPath(fixtureDir))
 	if err != nil {
 		return nil, err
@@ -563,6 +575,7 @@ func openRecordTransaction(request RecordRequest, options recordOpenOptions) (tr
 			lockedTransaction: lockedTransaction{
 				transactionContext: *run,
 			},
+			requiresKeychainBridge: requiresKeychainBridge,
 		}
 		err = errors.Join(err, aborted.fail())
 	}()
@@ -593,7 +606,7 @@ func openRecordTransaction(request RecordRequest, options recordOpenOptions) (tr
 		if !exclusive {
 			return nil, ErrBusy
 		}
-		run, err = createTransactionLocked(fixtureDir, "record", request.Args, nil, request.Timeout, 0, nil, nil, origin)
+		run, err = createTransactionLocked(fixture.offlineKeychain, fixtureDir, "record", request.Args, nil, request.Timeout, 0, nil, origin)
 		if err != nil {
 			return nil, err
 		}
@@ -658,6 +671,7 @@ func openRecordTransaction(request RecordRequest, options recordOpenOptions) (tr
 			transactionContext: *run,
 			lock:               lock,
 		},
+		requiresKeychainBridge: requiresKeychainBridge,
 	}, nil
 }
 

@@ -1,5 +1,9 @@
 # SDK harness 更新记录
 
+## 2026-12-23
+
+* Antigravity ACP v1 支持区间保持最低 1.6.1，推进最新验证版本到 1.6.2；同步更新原生协议基线、支持列表与录制材料。
+
 ## 2026-12-22
 
 * [统一 Session](modules/agent/design.md) 将后台定向取消移至可选接口 `BackgroundCanceler`。

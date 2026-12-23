@@ -2,7 +2,7 @@
 
 The CLI identifies itself as Antigravity ACP Server and negotiates ACP protocol version 1 over stdio JSON-RPC, with one session per subprocess. The SDK negotiates optional capabilities with the peer. Older recordings remain regression inputs. Validation covers ACP v1 on macOS. [Native protocol](../../harness/modules/antigravity/native-protocol.md) · [Antigravity ACP documentation](https://antigravity.google/docs/ide/extensions/acp)
 
-The macOS arm64 ACP v1 validation baseline is Antigravity CLI `agy acp` 1.6.1. See the [support list](../../docs/agent-support.md) for the tested interval.
+The macOS arm64 ACP v1 validation interval is Antigravity CLI `agy acp` 1.6.1 through 1.6.2. See the [support list](../../docs/agent-support.md) for the tested interval.
 
 ### Earlier releases
 

@@ -19,7 +19,7 @@ tags: [compatibility, replay]
 | Claude Code | 2.1.341 | 2.1.341 | [本地启动](../client/claude/version.go)检查 CLI 版本。[历史数据](../harness/modules/claude/native-protocol.md)按记录格式读取。 |
 | Codex | 0.179.0 | 0.179.0 | 核对实际 [app-server](../harness/modules/codex/native-protocol.md) 身份，按握手协商。0.177.3 是类型生成输入。 |
 | Pi | 1.10.0 | 1.10.0 | [原生 RPC](../harness/modules/pi/native-protocol.md)按协议协商。需要 Session 扩展的操作还检查版本与就绪状态。 |
-| Antigravity | 1.6.1 | 1.6.1 | macOS arm64 上的 [agy acp](../harness/modules/antigravity/native-protocol.md)，协商 ACP v1。 |
+| Antigravity | 1.6.1 | 1.6.2 | macOS arm64 上的 [agy acp](../harness/modules/antigravity/native-protocol.md)，协商 ACP v1。 |
 
 ## 首次基线记录
 

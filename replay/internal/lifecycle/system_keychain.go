@@ -1,6 +1,7 @@
 package lifecycle
 
 import (
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"os"
@@ -60,27 +61,40 @@ func linkSystemKeychainBridge(home, source string) error {
 	if err != nil || !info.Mode().IsRegular() {
 		return errors.New("login keychain bridge source is not an unlinked regular file")
 	}
-	destination, err := ensureUnlinkedDirectory(home, "Library", "Keychains")
+	homeDirectory, exists, err := openUnlinkedSystemDirectory(home)
+	if err != nil || !exists {
+		return errors.New("login keychain bridge home is not an unlinked directory")
+	}
+	defer homeDirectory.close()
+	library, err := homeDirectory.ensureDirectory("Library", 0o700)
 	if err != nil {
 		return fmt.Errorf("login keychain bridge directory: %w", err)
 	}
-	target := filepath.Join(destination, "login.keychain-db")
-	info, err = os.Lstat(target)
-	if os.IsNotExist(err) {
-		if err := os.Symlink(source, target); err != nil {
-			return errors.New("cannot create the login keychain bridge")
+	defer library.close()
+	keychains, err := library.ensureDirectory("Keychains", 0o700)
+	if err != nil {
+		return fmt.Errorf("login keychain bridge directory: %w", err)
+	}
+	defer keychains.close()
+	const target = "login.keychain-db"
+	linked, exists, err := keychains.readSymlink(target)
+	if err == nil && exists {
+		if linked != source {
+			return errors.New("login keychain bridge destination conflicts with another symbolic link")
 		}
 		return nil
 	}
 	if err != nil {
-		return errors.New("cannot inspect the login keychain bridge")
-	}
-	if info.Mode()&os.ModeSymlink == 0 {
 		return errors.New("login keychain bridge destination conflicts with an existing path")
 	}
-	existing, err := os.Readlink(target)
-	if err != nil || existing != source {
-		return errors.New("login keychain bridge destination conflicts with another symbolic link")
+	if err := keychains.symlink(source, target); err != nil {
+		if !errors.Is(err, os.ErrExist) {
+			return errors.New("cannot create the login keychain bridge")
+		}
+		linked, exists, err = keychains.readSymlink(target)
+		if err != nil || !exists || linked != source {
+			return errors.New("login keychain bridge destination conflicts with another symbolic link")
+		}
 	}
 	return nil
 }
@@ -94,27 +108,23 @@ func validateSystemKeychainBridge(home string) error {
 }
 
 func validateSystemKeychainBridgeTarget(home, source string) error {
-	root, err := openUnlinkedHomeRoot(home)
-	if err != nil {
-		return err
-	}
-	defer root.Close()
-	for _, directory := range []string{"Library", "Library/Keychains"} {
-		exists, err := unlinkedRootDirectory(root, directory)
-		if err != nil {
-			return err
-		}
-		if !exists {
-			return errors.New("official login requires the macOS login keychain bridge")
-		}
-	}
-	target := "Library/Keychains/login.keychain-db"
-	info, err := root.Lstat(target)
-	if err != nil || info.Mode()&os.ModeSymlink == 0 {
+	homeDirectory, exists, err := openUnlinkedSystemDirectory(home)
+	if err != nil || !exists {
 		return errors.New("official login requires the macOS login keychain bridge")
 	}
-	existing, err := root.Readlink(target)
-	if err != nil || existing != source {
+	defer homeDirectory.close()
+	library, exists, err := homeDirectory.openDirectory("Library")
+	if err != nil || !exists {
+		return errors.New("official login requires the macOS login keychain bridge")
+	}
+	defer library.close()
+	keychains, exists, err := library.openDirectory("Keychains")
+	if err != nil || !exists {
+		return errors.New("official login requires the macOS login keychain bridge")
+	}
+	defer keychains.close()
+	linked, exists, err := keychains.readSymlink("login.keychain-db")
+	if err != nil || !exists || linked != source {
 		return errors.New("macOS login keychain bridge does not target the account login keychain")
 	}
 	return nil
@@ -142,89 +152,89 @@ func removeSystemKeychainBridgeTarget(home, source string) error {
 	if !filepath.IsAbs(source) || filepath.Clean(source) != source {
 		return errors.New("login keychain bridge source is not a canonical absolute path")
 	}
-	info, err := os.Lstat(home)
-	if os.IsNotExist(err) {
-		return nil
-	}
-	if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+	homeDirectory, exists, err := openUnlinkedSystemDirectory(home)
+	if err != nil {
 		return errors.New("login keychain bridge home is not an unlinked directory")
 	}
-	root, err := openUnlinkedHomeRoot(home)
-	if err != nil {
-		return err
-	}
-	defer root.Close()
-	for _, directory := range []string{"Library", "Library/Keychains"} {
-		exists, err := unlinkedRootDirectory(root, directory)
-		if err != nil {
-			return err
-		}
-		if !exists {
-			return nil
-		}
-	}
-	target := "Library/Keychains/login.keychain-db"
-	info, err = root.Lstat(target)
-	if os.IsNotExist(err) {
+	if !exists {
 		return nil
 	}
-	if err != nil || info.Mode()&os.ModeSymlink == 0 {
+	defer homeDirectory.close()
+	library, exists, err := homeDirectory.openDirectory("Library")
+	if err != nil {
+		return errors.New("login keychain bridge parent is not an unlinked directory")
+	}
+	if !exists {
+		return nil
+	}
+	defer library.close()
+	keychains, exists, err := library.openDirectory("Keychains")
+	if err != nil {
+		return errors.New("login keychain bridge parent is not an unlinked directory")
+	}
+	if !exists {
+		return nil
+	}
+	defer keychains.close()
+	captureName, capture, err := createSystemKeychainCaptureDirectory(keychains)
+	if err != nil {
+		return errors.New("cannot prepare the login keychain bridge cleanup")
+	}
+	defer capture.close()
+	const captureEntry = "entry"
+	if err := keychains.renameEntry("login.keychain-db", capture, captureEntry); err != nil {
+		_ = capture.close()
+		_ = keychains.removeDirectory(captureName)
+		if errors.Is(err, os.ErrNotExist) {
+			return nil
+		}
+		return errors.New("cannot capture the login keychain bridge for cleanup")
+	}
+	if err := removeCapturedSystemKeychainBridge(capture, captureEntry, source); err != nil {
+		restoreErr := capture.renameEntryNoReplace(captureEntry, keychains, "login.keychain-db")
+		if restoreErr != nil {
+			return errors.Join(err, fmt.Errorf("cannot restore the captured destination: %w", restoreErr))
+		}
+		_ = capture.close()
+		_ = keychains.removeDirectory(captureName)
+		return err
+	}
+	if err := capture.close(); err != nil {
+		return errors.New("cannot close the login keychain bridge cleanup directory")
+	}
+	if err := keychains.removeDirectory(captureName); err != nil {
+		return errors.New("cannot finish the login keychain bridge cleanup")
+	}
+	return nil
+}
+
+func removeCapturedSystemKeychainBridge(capture *unlinkedDirectory, name, source string) error {
+	linked, exists, err := capture.readSymlink(name)
+	if err != nil || !exists || linked != source {
 		return errors.New("login keychain bridge cleanup refuses an unexpected destination")
 	}
-	existing, err := root.Readlink(target)
-	if err != nil || existing != source {
-		return errors.New("login keychain bridge cleanup refuses an unexpected symbolic link")
-	}
-	if err := root.Remove(target); err != nil && !os.IsNotExist(err) {
+	if err := capture.unlink(name); err != nil {
 		return errors.New("cannot remove the login keychain bridge")
 	}
 	return nil
 }
 
-func openUnlinkedHomeRoot(home string) (*os.Root, error) {
-	info, err := os.Lstat(home)
-	if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
-		return nil, errors.New("login keychain bridge home is not an unlinked directory")
-	}
-	root, err := os.OpenRoot(home)
-	if err != nil {
-		return nil, errors.New("cannot open the login keychain bridge home")
-	}
-	return root, nil
-}
-
-func unlinkedRootDirectory(root *os.Root, name string) (bool, error) {
-	info, err := root.Lstat(name)
-	if os.IsNotExist(err) {
-		return false, nil
-	}
-	if err != nil {
-		return false, errors.New("cannot inspect the login keychain bridge directory")
-	}
-	if !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
-		return false, errors.New("login keychain bridge parent is not an unlinked directory")
-	}
-	return true, nil
-}
-
-func ensureUnlinkedDirectory(root string, components ...string) (string, error) {
-	path := root
-	info, err := os.Lstat(path)
-	if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
-		return "", errors.New("root is not an unlinked directory")
-	}
-	for _, component := range components {
-		path = filepath.Join(path, component)
-		info, err = os.Lstat(path)
-		if os.IsNotExist(err) {
-			if err := os.Mkdir(path, 0o700); err != nil {
-				return "", errors.New("cannot create a private directory")
-			}
+func createSystemKeychainCaptureDirectory(parent *unlinkedDirectory) (string, *unlinkedDirectory, error) {
+	for range 16 {
+		name := ".login-keychain-cleanup-" + rand.Text()
+		created, err := parent.mkdir(name, 0o700)
+		if err != nil {
+			return "", nil, err
+		}
+		if !created {
 			continue
 		}
-		if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
-			return "", errors.New("path component is not an unlinked directory")
+		capture, exists, err := parent.openDirectory(name)
+		if err != nil || !exists {
+			_ = parent.removeDirectory(name)
+			return "", nil, errors.New("cannot open a private cleanup directory")
 		}
+		return name, capture, nil
 	}
-	return path, nil
+	return "", nil, errors.New("cannot allocate a private cleanup directory")
 }

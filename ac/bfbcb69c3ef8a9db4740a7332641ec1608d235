@@ -1,0 +1,31 @@
+replay/internal/lifecycle/agent.go
+  s_3d697c4b0060fd::t_448099a22a3683 13-19
+replay/internal/lifecycle/system_keychain.go
+  s_3d697c4b0060fd::t_448099a22a3683 19-20
+replay/internal/lifecycle/private_environment.go
+  s_3d697c4b0060fd::t_448099a22a3683 104-105
+replay/internal/lifecycle/agent_antigravity.go
+  s_3d697c4b0060fd::t_448099a22a3683 10-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "acbfbcb69c3ef8a9db4740a7332641ec1608d235",
+  "prompts": {},
+  "sessions": {
+    "s_3d697c4b0060fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a0cc-e8ed-7b20-a9eb-25e6c1f63558",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_448099a22a3683": 10,
+    "t_61536359060b8e": 10,
+    "t_a2b98f865b74f9": 10,
+    "t_def5d2d6219d0c": 10
+  }
+}

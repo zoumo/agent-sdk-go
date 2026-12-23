@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "1cf86f26b9ad9bed32a6ab432590acb4fb5cf2fd",
+  "sourceRevision": "a0ced01dfd8026fda83cad966705c2acf2ca5a62",
   "scope": "local technical candidates; public release not authorized",
-  "indexSHA256": "633b05c8b82f568149da7e956bb0b8c955eb746780d319d6f443aa455df63fad",
+  "indexSHA256": "6618c6199f52731d31e57b792d46df5b4cd6deb6eeda7d0abfd0290d827c0af6",
   "catalog": {
     "bindings.schema.json": "d4f87d1cf755d23380cd1726cc4b74c57090dbe551cff4204d6a5f05184bb19b",
     "bindings/antigravity-media/color-sequence.mp4": "4fbdd8565ed570bae8cab631926b05cc8f4ae2bf4390889bb43da65bb182d1ef",
@@ -14,7 +14,7 @@
     "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
     "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
   },
-  "archiveSHA256": "6878e9a109f4e5226d928e948f59201e7cf4c173001436766e04a35e3e1eb98a",
+  "archiveSHA256": "d27511728e844dfd78f51307545af274eed559b2685a2148caa0ea7e04b67226",
   "coverage": [
     {
       "adoption": "admitted",
@@ -741,11 +741,11 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "4fee3c0549b0f0646c869befc86a201ae746b5512e52b0590d72e0853c638324",
+      "adoptionSHA256": "987ba175be9fd35522fe547a47b4491350fe0e4ff67bf90b3c10b422afe9367e",
       "available": true,
       "caseId": "SDK-CASE-044",
-      "materialSHA256": "d8286e7cf51b00aa834f375b11c1b1c62d88e42be407b103ef4a7dd75a152c4d",
-      "materials": "antigravity/SDK-US-001/SDK-CASE-044/eb51bee622e5434b6c4021db",
+      "materialSHA256": "856e333a84215c40de4dbda53e7d3b2810b9675f86f6f0b685239cd63ce7db94",
+      "materials": "antigravity/SDK-US-001/SDK-CASE-044/5b49c3da7ec7b9c307d1cd57",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -754,7 +754,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-19T09:08:42.643648Z"
+        "qualifiedAt": "2026-12-23T03:32:26.788121Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-001",
@@ -6986,25 +6986,26 @@
       "provider": "antigravity",
       "caseId": "SDK-CASE-044",
       "storyId": "SDK-US-001",
-      "attempt": "eb51bee622e5434b6c4021db",
-      "path": "antigravity/SDK-US-001/SDK-CASE-044/eb51bee622e5434b6c4021db",
+      "attempt": "5b49c3da7ec7b9c307d1cd57",
+      "path": "antigravity/SDK-US-001/SDK-CASE-044/5b49c3da7ec7b9c307d1cd57",
       "files": {
-        "manifest.json": "e0a58a603362ae75d112648e4fcfb4b03e59ee8dfef3748d30bad7115c9beb8d",
-        "material.json": "d8286e7cf51b00aa834f375b11c1b1c62d88e42be407b103ef4a7dd75a152c4d",
-        "official-origin.json": "ae1d8088a36ebdff6509c4b5eb4024f940033d1f08382b614acd299b477ec441",
-        "origin/main.json": "e4cc9cf99aac662f603803671ae8644b53c126ad0a5fad5a07fc81c75e4278ff",
-        "origin/probe.json": "59b8731662a910cee16984518a1d217414cd53f80a54be197258157ffe8c484d",
-        "plan.json": "b91c6646f15c7f9d32fd2e549a90137412ed7b37a8ba8f16d2c0957f4315e9da",
-        "raw/manifest.json": "d41259dde914b2fa00e9f723887d270830c55bef272322c638d0a77e72e96773",
-        "raw/raw.jsonl": "75c7ae92215f12b23beb935b550145f4beb7df2757bc9401b744d0228cd07435",
+        "authentication.json": "c3c364067fb261bd93f7e0391f483261209acb52b5a21e20948c7788fcc5cb99",
+        "manifest.json": "0a467bcf249ff441f5dec49824aa22b046403428f3e6a8469a18e3156770fe13",
+        "material.json": "856e333a84215c40de4dbda53e7d3b2810b9675f86f6f0b685239cd63ce7db94",
+        "official-origin.json": "6f22b83ed20b720ad86535758717544eb709c5f39df470ea3aa564937a5d3c9e",
+        "origin/main.json": "354ad939e0aa875892e5fa6d3dc91be5ec84d62919f88cba94e7a61c7d59bdb3",
+        "origin/probe.json": "f3cc3248d6ba55dde309e00cb7c1d70c1bec5857a3d3338ad857cb36997a609c",
+        "plan.json": "a380dd665f840ba715c463e19224bf10572c28ef9571e00d9ed46a2fcf5a4820",
+        "raw/manifest.json": "ae264d4fc4d66399804409b7d93a6e34dbc72b5b45486f6386cd2fb6359fcb33",
+        "raw/raw.jsonl": "eb694a182d96366dbcc8747cae52376c5495557d3226c519dd7fd734fa75dc7b",
         "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "raw/transport.json": "dbf78ae50b0ede01c205e82f49e05e4fd8227698969661734875d43840ab6b58",
-        "remote-probe/raw/manifest.json": "03cc3a9fd2a3477b8bd501954037a3031fd360887b45f74b7c45360186501de6",
-        "remote-probe/raw/raw.jsonl": "8a2c5dea72f5094ceacdc4c3a1b21467af5528a09311eef2131f261db90c925c",
+        "raw/transport.json": "dafe9727ccb3a58e338e066472a21ccc5a474f16081bee833e0142814b65d9e3",
+        "remote-probe/raw/manifest.json": "b4ccc1ea11aebd64f8a94cea0a4d68e81ffd9c1c179db1fa23404018395de1f5",
+        "remote-probe/raw/raw.jsonl": "273676d7a3652a4bf55e1ce07655bf9ecf270b8f5c8195234a06b0910ab1c60e",
         "remote-probe/raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "remote-probe/raw/transport.json": "39f1ae47e70edb6637b557cfea6c892b4744dd4d7e409d61f9f957bca7e47c52",
+        "remote-probe/raw/transport.json": "b04acaa18d439187279cadd94bd003f52f93fc917bcc28eba7290e2d80263dbd",
         "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
-        "source-plan.json": "d13271dae4dc7714778a13c986e2bdd00dd3967913bcc110cc9454ff62bc2a0f"
+        "source-plan.json": "8c25e59def74e37acec0dc3e885dc4f952ca78a4ac76ab60cfc2c05a24134258"
       },
       "contracts": {
         "bindings/antigravity.json": "b33e8fa36f2320c20b415f98a89a531524bec3dc3ce1dcad7b201d7d972cfc32",
@@ -7017,7 +7018,7 @@
       },
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-19T09:08:42.643648Z"
+        "qualifiedAt": "2026-12-23T03:32:26.788121Z"
       },
       "plan": {
         "args": [
@@ -7025,12 +7026,11 @@
           "--stdio",
           "--disable-telemetry"
         ],
+        "authMode": "official-login",
         "behavior": {
           "case": "session.resume-with-context",
           "provider": "antigravity",
-          "legacyCase": "SDK-CASE-044",
-          "contractVersion": "1.0.0",
-          "admissionSHA256": "8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3"
+          "contractVersion": "1.0.0"
         },
         "case": {
           "id": "SDK-CASE-044",
@@ -7042,18 +7042,19 @@
           "storyId": "SDK-US-001"
         },
         "caseId": "SDK-CASE-044",
-        "cliSHA256": "63c6859a9bd937c73085e416c2edeaecf9e676c5761b0b770e905d71b91dc91e",
-        "cliVersion": "1.6.1",
+        "cliSHA256": "04619c2834a778b93e775558a5468b54d4e8af3b73a9c3d8ac183c12974f52fa",
+        "cliVersion": "1.6.2",
         "driverProfile": "ordinary-resume",
         "historyBindings": [],
-        "model": "gemini-4-neon",
-        "modelBackend": "loopback",
+        "model": "gemini-helium",
+        "modelBackend": "google",
         "project": "/replay/workspace",
         "prompts": [
           "Remember the code marble-river-617. Reply only Ready. Use no tools.",
           "What was the code I asked you to remember? Reply with only that code. Use no tools."
         ],
         "provider": "antigravity",
+        "reasoningEffort": "medium",
         "recordingIsolation": "personal-skills-v1",
         "scenario": {
           "answers": {},
@@ -7085,7 +7086,7 @@
           "requiredRequests": [],
           "storyId": "SDK-US-001"
         },
-        "sourcePlanSHA256": "d13271dae4dc7714778a13c986e2bdd00dd3967913bcc110cc9454ff62bc2a0f",
+        "sourcePlanSHA256": "8c25e59def74e37acec0dc3e885dc4f952ca78a4ac76ab60cfc2c05a24134258",
         "stdinEOFAction": "close",
         "story": "SDK-US-001",
         "storyId": "SDK-US-001"

@@ -16,7 +16,8 @@ import (
 const systemKeychainBridgeKind = "macos-login-keychain"
 
 func systemKeychainBridgeRequired(agentType, action string, plan tool.Object, origin *corpus.OfficialOrigin) bool {
-	return origin != nil && action == "record" && agentType == "antigravity" && corpus.AntigravityOfficialLogin(plan)
+	profile, ok := agentProfiles[agentType]
+	return ok && profile.macOSLoginKeychainBridge && origin != nil && action == "record" && corpus.AntigravityOfficialLogin(plan)
 }
 
 func systemKeychainSourcePath() (string, error) {

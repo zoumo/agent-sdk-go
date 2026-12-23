@@ -101,8 +101,8 @@ func scrubExecutionAuthentication(fixture *Fixture, overlayRoot string, removeKe
 		}
 	}
 	if removeKeychainBridge {
-		if fixture.AgentType != "antigravity" {
-			return errors.Join(append(errs, errors.New("login keychain bridge cleanup requires Antigravity"))...)
+		if !profile.macOSLoginKeychainBridge {
+			return errors.Join(append(errs, errors.New("login keychain bridge cleanup requires a Keychain-capable provider"))...)
 		}
 		errs = append(errs, removeSystemKeychainBridge(filepath.Join(overlayRoot, "home")))
 	}

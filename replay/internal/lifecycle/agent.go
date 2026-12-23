@@ -10,12 +10,13 @@ import (
 )
 
 type agentProfile struct {
-	configKey     string
-	authFiles     []string
-	copyAuthFiles bool
-	environment   func(root string) map[string]string
-	writeConfig   func(root string, plan tool.Object) error
-	protocolCWD   func(plan tool.Object, workspace string) string
+	configKey                string
+	authFiles                []string
+	copyAuthFiles            bool
+	macOSLoginKeychainBridge bool
+	environment              func(root string) map[string]string
+	writeConfig              func(root string, plan tool.Object) error
+	protocolCWD              func(plan tool.Object, workspace string) string
 }
 
 var agentProfiles = map[string]agentProfile{

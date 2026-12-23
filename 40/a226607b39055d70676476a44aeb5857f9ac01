@@ -1,0 +1,28 @@
+replay/internal/native/environment_test.go
+  s_3d697c4b0060fd::t_61536359060b8e 8,307-339
+  s_3d697c4b0060fd::t_02bdd604d90458 340
+replay/internal/native/environment.go
+  s_3d697c4b0060fd::t_a2b98f865b74f9 196,216-220
+  s_3d697c4b0060fd::t_def5d2d6219d0c 299-301
+replay/internal/native/prepare_claude.go
+  s_3d697c4b0060fd::t_def5d2d6219d0c 253-267
+replay/internal/native/process_environment.go
+  s_3d697c4b0060fd::t_def5d2d6219d0c 12,14-24,34-40
+  s_3d697c4b0060fd::t_152169711174a9 41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "40a226607b39055d70676476a44aeb5857f9ac01",
+  "prompts": {},
+  "sessions": {
+    "s_3d697c4b0060fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a0cc-e8ed-7b20-a9eb-25e6c1f63558",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

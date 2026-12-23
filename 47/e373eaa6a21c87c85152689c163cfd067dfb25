@@ -1,0 +1,19 @@
+replay/internal/lifecycle/system_keychain_fs_unix_other.go
+  s_3d697c4b0060fd::t_448099a22a3683 5-6,8-20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "47e373eaa6a21c87c85152689c163cfd067dfb25",
+  "prompts": {},
+  "sessions": {
+    "s_3d697c4b0060fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a0cc-e8ed-7b20-a9eb-25e6c1f63558",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -29,6 +29,16 @@ tags: [compatibility, replay]
 
 [固定索引](../replay/data/index.json)列出 Claude 40、Codex 44、Pi 26、Antigravity 32 份新采集材料及采用摘要。[内置清单](../replay/data/builtin/manifest.json)记录来源提交和文件摘要。常规录制使用 `group/free-worker`，模型切换另用 `group/kimi` 或 `group/glm`。Antigravity 音频、PDF 和视频使用 Gemini 3 Flash Preview。Pi 的思考等级只验证 CLI 设置回执。独立真实入口验证使用 `group/worker` 和受控 MCP 服务。
 
+## 升级记录
+
+### Antigravity [1.6.1, 1.6.2]（2026-12-23）
+
+- 区间保持最低版 1.6.1，将最新验证版从 1.6.1 推进到 1.6.2；不提升下限，无迁移要求。升级原因是隔离 HOME 的官方登录录制需要访问原 macOS 登录 Keychain，用户在 1.6.2 上完成真实录制后要求继续使用 1.6.2。
+- 实际验证身份为 macOS arm64 `agy 1.6.2`（二进制 SHA-256 `04619c2834a778b93e775558a5468b54d4e8af3b73a9c3d8ac183c12974f52fa`）。1.6.1 与 1.6.2 均通过 Antigravity 原生 MCP 受控回环模型矩阵（modern/dual × stdio/HTTP × Open/Resume，共 8 格），覆盖启动、完整轮次、会话恢复和退出。
+- 1.6.2 另以官方登录和 `gemini-helium` 完成 `SDK-CASE-044` 真实录制：main/probe、关闭、指定 effort 恢复、原生 model/effort 回读与续问通过，初始和确认认证状态均为 0 且未触发交互登录，Keychain 桥接校验通过，凭据扫描通过，退出与清理完整。
+- 采用材料为 [d01442c22e6e44f7479de8c9](../replay/data/antigravity/SDK-US-001/SDK-CASE-044/d01442c22e6e44f7479de8c9/material.json)：material `05667b89c464522c02fe4297e3063df9`，materialSHA256 `72e0f1a5f0137d8b620e57e7e5762c2559ec6bb69bb4d486fc814a18b7af3603`，adoptionSHA256 `4a01a188d91b63bddc27765752bd9ac650f3df64414a15809d9e93a43ef4d205`。候选先通过 `official verify` 的严格协议、业务断言、完整消费与清理检查，再显式采用；删除且仅删除 Antigravity 044 的 `resume-effort` waiver，保留 065 的版本化 waiver，Required 48 项、132 条断言不变，旧 1.6.1 材料继续保留。
+- Go SDK 固定录制仿真通过；内置快照为 145 materials / 260 coverage entries，归档大小 2305986 字节，SHA-256 `c205e595c9c969778b35c715d73a2bfa32546c16df4325324a451450aeabc444`。`mise run check` 与定向 race 通过。
+
 Codex 普通命令审批未提供 `decline`。旧 011 曾发送请求未列出的答案，现退出有效集合。历史来源见 [0.166.0 的采集计划](../replay/data/codex/SDK-US-003/SDK-CASE-011/90489a5ad8758b6e97ddb434/plan.json)。[历史准入清单 v1.1](../replay/data/behavior/admission-v1.1.json) 中的 062 单独验证取消命令并结束当前轮次。其他 Provider 仍分别验证拒绝命令。
 
 ## 如何解释区间

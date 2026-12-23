@@ -37,7 +37,10 @@ func TestSystemKeychainBridgeLinksOnlyTheSingleKeychainFile(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, source, linked)
 
-	require.NoError(t, removeSystemKeychainBridge(home))
+	require.NoError(t, validateSystemKeychainBridgeTarget(home, source))
+	require.Error(t, validateSystemKeychainBridgeTarget(home, filepath.Join(filepath.Dir(source), "other.keychain-db")))
+
+	require.NoError(t, removeSystemKeychainBridgeTarget(home, source))
 	require.NoFileExists(t, target)
 	require.FileExists(t, source)
 	contents, err := os.ReadFile(source)
@@ -100,26 +103,66 @@ func TestSystemKeychainBridgeRejectsMissingSourceAndDestinationConflicts(t *test
 func TestSystemKeychainBridgeCleanupDoesNotFollowOrDeleteUnexpectedPaths(t *testing.T) {
 	t.Run("regular destination", func(t *testing.T) {
 		home := t.TempDir()
+		source := filepath.Join(t.TempDir(), "login.keychain-db")
+		require.NoError(t, os.WriteFile(source, []byte("source"), 0o600))
 		target := filepath.Join(home, "Library", "Keychains", "login.keychain-db")
 		require.NoError(t, os.MkdirAll(filepath.Dir(target), 0o700))
 		require.NoError(t, os.WriteFile(target, []byte("preserved"), 0o700))
 
-		require.Error(t, removeSystemKeychainBridge(home))
+		require.Error(t, removeSystemKeychainBridgeTarget(home, source))
 		contents, err := os.ReadFile(target)
+		require.NoError(t, err)
+		require.Equal(t, "preserved", string(contents))
+	})
+
+	t.Run("wrong symlink target", func(t *testing.T) {
+		home := t.TempDir()
+		root := t.TempDir()
+		source := filepath.Join(root, "login.keychain-db")
+		other := filepath.Join(root, "other.keychain-db")
+		require.NoError(t, os.WriteFile(source, []byte("source"), 0o600))
+		require.NoError(t, os.WriteFile(other, []byte("preserved"), 0o600))
+		target := filepath.Join(home, "Library", "Keychains", "login.keychain-db")
+		require.NoError(t, os.MkdirAll(filepath.Dir(target), 0o700))
+		require.NoError(t, os.Symlink(other, target))
+
+		require.Error(t, removeSystemKeychainBridgeTarget(home, source))
+		linked, err := os.Readlink(target)
+		require.NoError(t, err)
+		require.Equal(t, other, linked)
+		contents, err := os.ReadFile(other)
 		require.NoError(t, err)
 		require.Equal(t, "preserved", string(contents))
 	})
 
 	t.Run("parent symlink", func(t *testing.T) {
 		home := t.TempDir()
+		source := filepath.Join(t.TempDir(), "login.keychain-db")
+		require.NoError(t, os.WriteFile(source, []byte("source"), 0o600))
 		outside := t.TempDir()
 		other := filepath.Join(outside, "other")
 		require.NoError(t, os.WriteFile(other, []byte("preserved"), 0o600))
 		require.NoError(t, os.Symlink(other, filepath.Join(outside, "login.keychain-db")))
 		require.NoError(t, os.Symlink(outside, filepath.Join(home, "Library")))
 
-		require.Error(t, removeSystemKeychainBridge(home))
+		require.Error(t, removeSystemKeychainBridgeTarget(home, source))
 		require.FileExists(t, other)
 		require.FileExists(t, filepath.Join(outside, "login.keychain-db"))
 	})
+}
+
+func TestScrubExecutionAuthenticationOnlyRemovesAuthorizedKeychainBridge(t *testing.T) {
+	home := t.TempDir()
+	target := filepath.Join(home, "Library", "Keychains", "login.keychain-db")
+	require.NoError(t, os.MkdirAll(filepath.Dir(target), 0o700))
+	source := filepath.Join(t.TempDir(), "synthetic.keychain-db")
+	require.NoError(t, os.WriteFile(source, []byte("synthetic"), 0o600))
+	require.NoError(t, os.Symlink(source, target))
+
+	fixture := &Fixture{AgentType: "antigravity"}
+	require.NoError(t, scrubExecutionAuthentication(fixture, home, false))
+	linked, err := os.Readlink(target)
+	require.NoError(t, err)
+	require.Equal(t, source, linked)
+	require.FileExists(t, target)
 }

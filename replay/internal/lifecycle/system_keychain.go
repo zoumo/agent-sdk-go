@@ -18,7 +18,7 @@ func systemKeychainBridgeRequired(agentType, action string, plan tool.Object, or
 	return origin != nil && action == "record" && agentType == "antigravity" && corpus.AntigravityOfficialLogin(plan)
 }
 
-func originalSystemKeychainSource() (string, error) {
+func systemKeychainSourcePath() (string, error) {
 	if runtime.GOOS != "darwin" {
 		return "", errors.New("macOS login keychain bridge is unsupported on this system")
 	}
@@ -26,7 +26,14 @@ func originalSystemKeychainSource() (string, error) {
 	if err != nil || account.HomeDir == "" || !filepath.IsAbs(account.HomeDir) {
 		return "", errors.New("cannot resolve the macOS account home for the login keychain bridge")
 	}
-	source := filepath.Join(filepath.Clean(account.HomeDir), "Library", "Keychains", "login.keychain-db")
+	return filepath.Join(filepath.Clean(account.HomeDir), "Library", "Keychains", "login.keychain-db"), nil
+}
+
+func originalSystemKeychainSource() (string, error) {
+	source, err := systemKeychainSourcePath()
+	if err != nil {
+		return "", err
+	}
 	info, err := os.Lstat(source)
 	if err != nil {
 		return "", errors.New("macOS login keychain is unavailable")
@@ -83,12 +90,30 @@ func validateSystemKeychainBridge(home string) error {
 	if err != nil {
 		return err
 	}
-	target := filepath.Join(home, "Library", "Keychains", "login.keychain-db")
-	info, err := os.Lstat(target)
+	return validateSystemKeychainBridgeTarget(home, source)
+}
+
+func validateSystemKeychainBridgeTarget(home, source string) error {
+	root, err := openUnlinkedHomeRoot(home)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	for _, directory := range []string{"Library", "Library/Keychains"} {
+		exists, err := unlinkedRootDirectory(root, directory)
+		if err != nil {
+			return err
+		}
+		if !exists {
+			return errors.New("official login requires the macOS login keychain bridge")
+		}
+	}
+	target := "Library/Keychains/login.keychain-db"
+	info, err := root.Lstat(target)
 	if err != nil || info.Mode()&os.ModeSymlink == 0 {
 		return errors.New("official login requires the macOS login keychain bridge")
 	}
-	existing, err := os.Readlink(target)
+	existing, err := root.Readlink(target)
 	if err != nil || existing != source {
 		return errors.New("macOS login keychain bridge does not target the account login keychain")
 	}
@@ -102,10 +127,21 @@ func systemKeychainBridgeEvidence(fixture *Fixture, execution Execution, plan to
 	if err := validateSystemKeychainBridge(execution.Home); err != nil {
 		return nil, err
 	}
-	return tool.Object{"kind": systemKeychainBridgeKind, "platform": "darwin"}, nil
+	return tool.Object{"kind": systemKeychainBridgeKind, "platform": "darwin", "validated": true}, nil
 }
 
 func removeSystemKeychainBridge(home string) error {
+	source, err := systemKeychainSourcePath()
+	if err != nil {
+		return err
+	}
+	return removeSystemKeychainBridgeTarget(home, source)
+}
+
+func removeSystemKeychainBridgeTarget(home, source string) error {
+	if !filepath.IsAbs(source) || filepath.Clean(source) != source {
+		return errors.New("login keychain bridge source is not a canonical absolute path")
+	}
 	info, err := os.Lstat(home)
 	if os.IsNotExist(err) {
 		return nil
@@ -113,29 +149,62 @@ func removeSystemKeychainBridge(home string) error {
 	if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
 		return errors.New("login keychain bridge home is not an unlinked directory")
 	}
-	path := home
-	for _, component := range []string{"Library", "Keychains"} {
-		path = filepath.Join(path, component)
-		info, err = os.Lstat(path)
-		if os.IsNotExist(err) {
+	root, err := openUnlinkedHomeRoot(home)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	for _, directory := range []string{"Library", "Library/Keychains"} {
+		exists, err := unlinkedRootDirectory(root, directory)
+		if err != nil {
+			return err
+		}
+		if !exists {
 			return nil
 		}
-		if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
-			return errors.New("login keychain bridge cleanup encountered an unlinked path conflict")
-		}
 	}
-	target := filepath.Join(path, "login.keychain-db")
-	info, err = os.Lstat(target)
+	target := "Library/Keychains/login.keychain-db"
+	info, err = root.Lstat(target)
 	if os.IsNotExist(err) {
 		return nil
 	}
 	if err != nil || info.Mode()&os.ModeSymlink == 0 {
 		return errors.New("login keychain bridge cleanup refuses an unexpected destination")
 	}
-	if err := os.Remove(target); err != nil && !os.IsNotExist(err) {
+	existing, err := root.Readlink(target)
+	if err != nil || existing != source {
+		return errors.New("login keychain bridge cleanup refuses an unexpected symbolic link")
+	}
+	if err := root.Remove(target); err != nil && !os.IsNotExist(err) {
 		return errors.New("cannot remove the login keychain bridge")
 	}
 	return nil
+}
+
+func openUnlinkedHomeRoot(home string) (*os.Root, error) {
+	info, err := os.Lstat(home)
+	if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+		return nil, errors.New("login keychain bridge home is not an unlinked directory")
+	}
+	root, err := os.OpenRoot(home)
+	if err != nil {
+		return nil, errors.New("cannot open the login keychain bridge home")
+	}
+	return root, nil
+}
+
+func unlinkedRootDirectory(root *os.Root, name string) (bool, error) {
+	info, err := root.Lstat(name)
+	if os.IsNotExist(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, errors.New("cannot inspect the login keychain bridge directory")
+	}
+	if !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+		return false, errors.New("login keychain bridge parent is not an unlinked directory")
+	}
+	return true, nil
 }
 
 func ensureUnlinkedDirectory(root string, components ...string) (string, error) {

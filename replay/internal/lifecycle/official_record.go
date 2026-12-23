@@ -88,7 +88,7 @@ func (r *OfficialRun) settleIncompleteRecord(indexed *IndexExecution, journal to
 		}
 	}
 	if err := errors.Join(run.restoreFailedRecordSeed(), run.restoreRoutes(),
-		scrubExecutionAuthentication(run.fixture, run.overlayRoot),
+		scrubExecutionAuthentication(run.fixture, run.overlayRoot, systemKeychainBridgeRequired(run.fixture.AgentType, "record", plan, run.execution.Artifact.OfficialOrigin)),
 		removeFileIfExists(filepath.Join(run.overlayRoot, recordTargetFile)),
 		removeOfficialLoginScratch(run.fixtureDir, run.execution.ExecutionID, run.overlayRoot, corpus.AntigravityOfficialLogin(plan))); err != nil {
 		return err

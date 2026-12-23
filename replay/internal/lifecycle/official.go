@@ -384,13 +384,7 @@ func RecordEnvironment(fixture *Fixture) (map[string]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	for _, name := range route.RuntimeEnv {
-		if value, ok := os.LookupEnv(name); ok {
-			env[name] = value
-		} else if value, ok := private[name]; ok {
-			env[name] = value
-		}
-	}
+	applyRuntimeEnvironment(env, route.RuntimeEnv, private)
 	return env, nil
 }
 

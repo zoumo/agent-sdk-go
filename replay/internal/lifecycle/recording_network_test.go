@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 	"github.com/zoumo/agent-sdk-go/replay/internal/corpus"
 )
 
@@ -83,4 +84,44 @@ func TestRecordRuntimeEnvironmentPassesCurrentProxyValues(t *testing.T) {
 	for name := range proxyValues {
 		require.NotContains(t, mockEnv, name)
 	}
+}
+
+func TestPrivateEnvironmentDropsRecordingProxyValues(t *testing.T) {
+	root := t.TempDir()
+	require.NoError(t, writePrivateEnvironment(root, map[string]string{
+		"HTTP_PROXY":       "http://synthetic-http.invalid",
+		"http_proxy":       "http://synthetic-http-lower.invalid",
+		"ALL_PROXY":        "socks5://synthetic-all.invalid",
+		"no_proxy":         ".synthetic.invalid",
+		"SYNTHETIC_SECRET": "synthetic-kept",
+	}))
+	var persisted map[string]string
+	require.NoError(t, tool.ReadJSON(filepath.Join(root, privateEnvironmentName), &persisted))
+	require.Equal(t, map[string]string{"SYNTHETIC_SECRET": "synthetic-kept"}, persisted)
+
+	emptyRoot := t.TempDir()
+	require.NoError(t, writePrivateEnvironment(emptyRoot, map[string]string{"HTTPS_PROXY": "http://synthetic.invalid"}))
+	_, err := os.Stat(filepath.Join(emptyRoot, privateEnvironmentName))
+	require.ErrorIs(t, err, os.ErrNotExist)
+}
+
+func TestRuntimeEnvironmentIgnoresPersistedProxyWhenCurrentEnvironmentAbsent(t *testing.T) {
+	absentProxy := ""
+	for _, name := range recordingProxyEnvironmentNames {
+		if _, present := os.LookupEnv(name); !present {
+			absentProxy = name
+			break
+		}
+	}
+	if absentProxy == "" {
+		t.Skip("all proxy environment variables are set in the test process")
+	}
+
+	env := map[string]string{}
+	applyRuntimeEnvironment(env, []string{absentProxy, "SYNTHETIC_PRIVATE_VALUE"}, map[string]string{
+		absentProxy:               "http://stale-proxy.invalid",
+		"SYNTHETIC_PRIVATE_VALUE": "from-private",
+	})
+	require.NotContains(t, env, absentProxy)
+	require.Equal(t, "from-private", env["SYNTHETIC_PRIVATE_VALUE"])
 }

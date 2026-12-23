@@ -195,9 +195,13 @@ func (r *recordTransaction) settleConnection(status string) (ready, passed bool,
 
 func (r *recordTransaction) fail() error {
 	return errors.Join(r.restoreFailedRecordSeed(),
-		failTransaction(r.fixture, r.fixtureDir, "record", r.execution.ExecutionID, r.overlayRoot, r.restoreRoutes),
+		failTransaction(r.fixture, r.fixtureDir, "record", r.execution.ExecutionID, r.overlayRoot, r.keychainBridgeRequired(), r.restoreRoutes),
 		removeFileIfExists(filepath.Join(r.overlayRoot, recordTargetFile)),
 		removeOfficialLoginScratch(r.fixtureDir, r.execution.ExecutionID, r.overlayRoot, corpus.AntigravityOfficialLogin(r.plan)))
+}
+
+func (r *recordTransaction) keychainBridgeRequired() bool {
+	return systemKeychainBridgeRequired(r.fixture.AgentType, "record", r.plan, r.execution.Artifact.OfficialOrigin)
 }
 
 func (r *recordTransaction) restoreFailedRecordSeed() error {
@@ -379,7 +383,7 @@ func (r *recordTransaction) finishPublication() error {
 			}
 		}
 		return errors.New("record execution absent from index")
-	}), r.restoreRoutes(), scrubExecutionAuthentication(r.fixture, r.overlayRoot),
+	}), r.restoreRoutes(), scrubExecutionAuthentication(r.fixture, r.overlayRoot, r.keychainBridgeRequired()),
 		removeFileIfExists(filepath.Join(r.overlayRoot, recordTargetFile)), RefreshRoutes(r.fixture),
 		removeOfficialLoginScratch(r.fixtureDir, r.execution.ExecutionID, r.overlayRoot, corpus.AntigravityOfficialLogin(r.plan)))
 }

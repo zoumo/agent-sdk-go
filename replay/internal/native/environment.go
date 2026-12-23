@@ -289,7 +289,11 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 	}
 	plan["recordingIsolation"] = isolatedRecording
 	// No arbitrary source HOME, dependency installation or SDK version probes.
-	return tool.WriteJSON(filepath.Join(root, "native.env.private.json"), env)
+	persisted := maps.Clone(env)
+	for _, name := range recordingProxyEnvironmentNames {
+		delete(persisted, name)
+	}
+	return tool.WriteJSON(filepath.Join(root, "native.env.private.json"), persisted)
 }
 
 // CopyNativeConfig copies connection and model-routing configuration into the
@@ -394,10 +398,7 @@ func CopyNativeConfig(provider, destination, publishedDestination, privateDestin
 }
 
 func nativeEnvironmentNames(provider string) []string {
-	names := []string{
-		"HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY",
-		"SSL_CERT_FILE", "SSL_CERT_DIR",
-	}
+	names := append(RecordingProxyEnvironmentNames(), "SSL_CERT_FILE", "SSL_CERT_DIR")
 	switch provider {
 	case "codex":
 		names = append(names,
@@ -427,6 +428,24 @@ func nativeEnvironmentNames(provider string) []string {
 		}
 	}
 	return names
+}
+
+var recordingProxyEnvironmentNames = []string{
+	"HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY",
+	"http_proxy", "https_proxy", "all_proxy", "no_proxy",
+}
+
+// RecordingProxyEnvironmentNames returns the ambient proxy variables forwarded
+// to official recordings by name. Values are read at execution time and are
+// never persisted in fixture or private environment files.
+func RecordingProxyEnvironmentNames() []string {
+	return slices.Clone(recordingProxyEnvironmentNames)
+}
+
+// IsRecordingProxyEnvironmentName reports whether name is an ambient proxy
+// variable forwarded to official recordings.
+func IsRecordingProxyEnvironmentName(name string) bool {
+	return slices.Contains(recordingProxyEnvironmentNames, name)
 }
 
 func copyCodexModelCatalog(sourceConfig, destinationConfig, publishedCatalog string) error {

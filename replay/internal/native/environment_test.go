@@ -274,3 +274,32 @@ printf 'fixture-agy 1.0\n'
 	require.NoError(t, PrepareNative(t.Context(), &Options{CLI: cli, RuntimeEnv: runtimeEnv}, plan, root))
 	require.Equal(t, "fixture-agy 1.0", plan["cliVersion"])
 }
+
+func TestPrepareNativeDoesNotPersistRecordingProxyEnvironment(t *testing.T) {
+	root := t.TempDir()
+	cli := filepath.Join(root, "agy")
+	require.NoError(t, os.WriteFile(cli, []byte("#!/bin/sh\necho fixture-agy 1.0\n"), 0o700))
+	plan := tool.Object{
+		"provider": "antigravity", "caseId": "SDK-CASE-001",
+		"model": "gemini-helium", "project": root,
+		"scenario": tool.Object{"parameters": tool.Object{}},
+	}
+	runtimeEnv := map[string]string{
+		"PATH":              os.Getenv("PATH"),
+		"HOME":              filepath.Join(root, "home"),
+		"TMPDIR":            filepath.Join(root, "tmp"),
+		"HTTP_PROXY":        "http://synthetic-http.invalid",
+		"https_proxy":       "http://synthetic-https.invalid",
+		"ALL_PROXY":         "socks5://synthetic-all.invalid",
+		"no_proxy":          ".synthetic.invalid",
+		"SYNTHETIC_KEEP_ME": "kept",
+	}
+	require.NoError(t, PrepareNative(t.Context(), &Options{CLI: cli, RuntimeEnv: runtimeEnv}, plan, root))
+	var persisted map[string]string
+	require.NoError(t, tool.ReadJSON(filepath.Join(root, "native.env.private.json"), &persisted))
+	for _, name := range recordingProxyEnvironmentNames {
+		require.NotContains(t, persisted, name)
+	}
+	require.Equal(t, "kept", persisted["SYNTHETIC_KEEP_ME"])
+	require.Equal(t, runtimeEnv["HOME"], persisted["HOME"])
+}

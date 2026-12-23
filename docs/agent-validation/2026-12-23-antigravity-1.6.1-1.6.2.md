@@ -8,7 +8,7 @@ tags: [compatibility, antigravity, replay, validation]
 
 # Antigravity 1.6.1 与 1.6.2 升级验证
 
-2026-12-23，macOS arm64。双版本 MCP 矩阵在干净的最终 SDK 提交 `d981f80196ea5751918e6583499fb6d3aa8524b7`（Go 1.27.4）上执行。支持区间和升级决定见[支持列表](../agent-support.md)。
+2026-12-23，macOS arm64。双版本 MCP 矩阵在干净的最终 SDK 提交 `71e8e57047868a712d004ada91b680272bdfadc5`（Go 1.27.4）上执行。支持区间和升级决定见[支持列表](../agent-support.md)。
 
 ## 验证身份
 
@@ -16,6 +16,17 @@ tags: [compatibility, antigravity, replay, validation]
 |---|---|---|---|---|
 | Antigravity | 1.6.1 | `dac8e7543ff4327494157505beac2f0ceb9f4f36c8a2040a7508da451c3c202f` | 与 CLI 入口相同 | 直接执行解压出的 CLI 可执行文件 |
 | Antigravity | 1.6.2 | `04619c2834a778b93e775558a5468b54d4e8af3b73a9c3d8ac183c12974f52fa` | `9c31842f91de3cdf2ea6569debb2d22784ba75cefe0d7fc010c1153be94e2acd` | 入口为 Homebrew 命令包装器，与 `SDK-CASE-044` 材料绑定的 `cliSHA256` 一致；包装器禁用自动更新后执行实际二进制 |
+
+矩阵日志的 `CLI version` 行记录入口摘要。用 `ls -l /opt/homebrew/bin/agy` 核对链接指向 `/opt/homebrew/Caskroom/antigravity-cli/1.6.2,5702762789470208/.homebrew-command-wrappers/agy`，再用 `cat /opt/homebrew/bin/agy` 核对包装器执行行。以下三项输出依次对应上表的 1.6.1 入口、1.6.2 包装器和底层二进制。
+
+```text
+AGY_CLI_DISABLE_AUTO_UPDATE="true" exec "/opt/homebrew/Caskroom/antigravity-cli/1.6.2,5702762789470208/antigravity"  "$@"
+```
+
+```sh
+AGY_CLI=/private/tmp/agy-keychain-evidence-1797998395/agy-1.6.1/antigravity
+shasum -a 256 "$AGY_CLI" /opt/homebrew/bin/agy /opt/homebrew/Caskroom/antigravity-cli/1.6.2,5702762789470208/antigravity
+```
 
 ## 真实 CLI 矩阵
 
@@ -29,7 +40,23 @@ ANTIGRAVITY_E2E_CLI="$AGY_CLI" ANTIGRAVITY_MCP_E2E_VERSION=1.6.1 \
 
 验证 1.6.2 时将 `ANTIGRAVITY_E2E_CLI` 指向表中的 1.6.2 CLI 入口，并将 `ANTIGRAVITY_MCP_E2E_VERSION` 设为 `1.6.2`。该场景使用受控回环 Gemini 模型和 MCP fixture，不调用真实模型服务；覆盖 pure-modern 与 dual 协议 fixture、stdio 与 Streamable HTTP、Open 与 Resume 共八格，检查 fixture 首个方法、协议版本 `2026-07-28`、`tools/call`、返回标记，以及启动、完整轮次、会话恢复和退出。
 
-两端均八格通过，实际输出中的逐格结果和耗时如下（省略测试名与个人路径）：
+### 最终 SDK 提交 `71e8e570`
+
+| 矩阵格 | 1.6.1 | 1.6.2 |
+|---|---|---|
+| `dual/stdio/open` | PASS (0.63s) | PASS (0.56s) |
+| `dual/stdio/resume` | PASS (0.87s) | PASS (0.97s) |
+| `dual/http/open` | PASS (0.45s) | PASS (0.85s) |
+| `dual/http/resume` | PASS (0.69s) | PASS (0.92s) |
+| `modern/stdio/open` | PASS (0.42s) | PASS (0.57s) |
+| `modern/stdio/resume` | PASS (0.74s) | PASS (1.19s) |
+| `modern/http/open` | PASS (0.55s) | PASS (0.59s) |
+| `modern/http/resume` | PASS (0.85s) | PASS (0.83s) |
+| 场景合计 | PASS (5.63s) | PASS (6.92s) |
+| 包运行 | `ok ... 5.796s` | `ok ... 7.130s` |
+| 场景状态 | `status=passed` | `status=passed` |
+
+### 历史矩阵 `d981f80196ea5751918e6583499fb6d3aa8524b7`
 
 | 矩阵格 | 1.6.1 | 1.6.2 |
 |---|---|---|
@@ -55,7 +82,22 @@ ANTIGRAVITY_E2E_CLI="$AGY_CLI" ANTIGRAVITY_MCP_E2E_VERSION=1.6.1 \
 - 九条业务断言全部通过：`same-session`、`continuation-result`、`headless-start`、`absolute-cwd`、`resume-model`、`resume-effort`、`execution-start`、`agent-message`、`execution-end`。其中 `resume-effort` 不再豁免；删除且仅删除 `SDK-CASE-044` 的 `resume-effort` waiver，保留 Antigravity 065 的版本化 `execution-failure` waiver；准入版本为 `2.0.4`，Required 48 项、132 条断言不变。
 - 内置快照保持 145 materials / 260 coverage entries；归档 2305986 字节，SHA-256 `c205e595c9c969778b35c715d73a2bfa32546c16df4325324a451450aeabc444`。
 
+macOS 桥接依赖同一用户在运行期间保持账户目录及 Keychain 路径稳定。启动前复验结束后，CLI 仍按路径访问文件，同一用户并发替换父目录可能改变链接目标。
+
 ## 本轮离线验证
+
+`f5f1f3a3` 三包 race 复现命令及 `../verify3/.artifacts/race-serial.log` 实际结果：
+
+```sh
+GIT_CONFIG_GLOBAL=/dev/null mise exec -- go test -race -p=1 -count=1 \
+  ./replay/internal/lifecycle ./replay/internal/official ./replay/internal/record
+```
+
+```text
+ok  	github.com/zoumo/agent-sdk-go/replay/internal/lifecycle	57.713s
+ok  	github.com/zoumo/agent-sdk-go/replay/internal/official	4.947s
+ok  	github.com/zoumo/agent-sdk-go/replay/internal/record	8.232s
+```
 
 - `f5f1f3a3`（Go 1.27.4）：macOS arm64 和断网 Docker Linux amd64 的三个包定向测试均通过，覆盖 CI 失败用例和恢复的两项测试。合成 Keychain 桥接的四种启动前异常场景通过。
 - `d981f801`：`mise run lint` 报告 0 issues，`mise exec -- go test ./replay/internal/official` 通过。该提交的完整门禁尚未确认。
@@ -68,5 +110,5 @@ ANTIGRAVITY_E2E_CLI="$AGY_CLI" ANTIGRAVITY_MCP_E2E_VERSION=1.6.1 \
 ## 证据边界
 
 - 八格矩阵是使用受控回环模型和 MCP fixture 的真实 CLI 集成验证，不调用真实 Gemini 或 Helium 服务，不替代真实模型服务证据。
-- `SDK-CASE-044` 是使用真实 Helium 模型路由和官方登录的真实录制证据，只覆盖该场景在 Agy 1.6.2 上的采集与采用；1.6.1 端点由八格矩阵和既有回放材料覆盖。
+- 用户指定 Agy 1.6.2 为 `SDK-CASE-044` 录制版本。移除 `resume-effort` 豁免的直接证据来自该版本的官方登录 Helium 录制。1.6.1 的既有录制和八格矩阵均未在恢复时指定推理强度，因此 1.6.1 端点的 `resume-effort` 尚未直接验证。
 - 记录不包含 Keychain 内容、登录凭据、代理值或用户私有配置；验证命令中的 `$AGY_CLI` 由执行环境提供。

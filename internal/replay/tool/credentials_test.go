@@ -55,6 +55,29 @@ func TestProxyEvidence(t *testing.T) {
 	}
 }
 
+func TestNestedProxyBackslashes(t *testing.T) {
+	for _, count := range []int{1, 2} {
+		password := "abc" + strings.Repeat("%5C", count) + "def"
+		secrets := CaptureCredentialsFromEnviron([]string{"HTTPS_PROXY=http://u:" + password + "@proxy.invalid"})
+		plain := "abc" + strings.Repeat("\\", count) + "def"
+		inner, err := json.Marshal(plain)
+		require.NoError(t, err)
+		outer, err := json.Marshal(string(inner))
+		require.NoError(t, err)
+		var log bytes.Buffer
+		writer, flush := secrets.RedactWriter(&log)
+		tail := strings.Repeat(".", 1024)
+		for _, b := range []byte("abc\\xyz " + plain + " " + string(outer) + tail) {
+			_, err := writer.Write([]byte{b})
+			require.NoError(t, err)
+		}
+		const want = "abc\\xyz [REDACTED] \"\\\"[REDACTED]\\\"\""
+		require.True(t, strings.HasPrefix(log.String(), want), "%.80s", log.String())
+		require.NoError(t, flush(false))
+		require.Equal(t, want+tail, log.String())
+	}
+}
+
 func (writer *shortLogWriter) Write(data []byte) (int, error) {
 	return writer.Buffer.Write(data[:min(len(data), 3)])
 }

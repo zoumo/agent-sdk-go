@@ -204,6 +204,20 @@ func (secrets CaptureCredentials) match(buffer []byte, offset int, previous byte
 }
 
 func jsonEncodedPrefix(data []byte, pattern string) (size int, incomplete bool) {
+	size, incomplete = jsonPrefixAtWidth(data, pattern, 2)
+	if !strings.Contains(pattern, "\\") || !bytes.Contains(data, []byte("\\\\")) {
+		return size, incomplete
+	}
+	// Each JSON layer doubles every literal backslash, including adjacent ones.
+	for width := 4; width <= maxEscapeSlashes; width *= 2 {
+		n, partial := jsonPrefixAtWidth(data, pattern, width)
+		size = max(size, n)
+		incomplete = incomplete || partial
+	}
+	return size, incomplete
+}
+
+func jsonPrefixAtWidth(data []byte, pattern string, slashWidth int) (size int, incomplete bool) {
 	offset, matched := 0, 0
 	for offset < len(data) && matched < len(pattern) {
 		if data[offset] != '\\' {
@@ -211,6 +225,19 @@ func jsonEncodedPrefix(data []byte, pattern string) (size int, incomplete bool) 
 				return 0, false
 			}
 			offset++
+			matched++
+			continue
+		}
+		if pattern[matched] == '\\' && slashWidth > 2 {
+			for range slashWidth {
+				if offset == len(data) {
+					return 0, true
+				}
+				if data[offset] != '\\' {
+					return 0, false
+				}
+				offset++
+			}
 			matched++
 			continue
 		}

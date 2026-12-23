@@ -8,7 +8,7 @@ tags: [compatibility, antigravity, replay, validation]
 
 # Antigravity 1.6.1 与 1.6.2 升级验证
 
-2026-12-23，macOS arm64。双版本 MCP 矩阵在干净的最终 SDK 提交 `b4f7612c555cdb76c54c88185beebfcebd1af1c9`（Go 1.27.4）上执行。支持区间和升级决定见[支持列表](../agent-support.md)。
+2026-12-23，macOS arm64。双版本 MCP 矩阵在干净的最终 SDK 提交 `704a6660813c95eaacf094cdc54cb086f4978936`（Go 1.27.4）上执行。支持区间和升级决定见[支持列表](../agent-support.md)。
 
 ## 验证身份
 
@@ -40,20 +40,20 @@ ANTIGRAVITY_E2E_CLI="$AGY_CLI" ANTIGRAVITY_MCP_E2E_VERSION=1.6.1 \
 
 验证 1.6.2 时将 `ANTIGRAVITY_E2E_CLI` 指向表中的 1.6.2 CLI 入口，并将 `ANTIGRAVITY_MCP_E2E_VERSION` 设为 `1.6.2`。该场景使用受控回环 Gemini 模型和 MCP fixture，不调用真实模型服务；覆盖 pure-modern 与 dual 协议 fixture、stdio 与 Streamable HTTP、Open 与 Resume 共八格，检查 fixture 首个方法、协议版本 `2026-07-28`、`tools/call`、返回标记，以及启动、完整轮次、会话恢复和退出。
 
-### 最终 SDK 提交 `b4f7612c`
+### 最终 SDK 提交 `704a6660`
 
 | 矩阵格 | 1.6.1 | 1.6.2 |
 |---|---|---|
-| `dual/stdio/open` | PASS (2.34s) | PASS (0.56s) |
-| `dual/stdio/resume` | PASS (2.52s) | PASS (0.85s) |
-| `dual/http/open` | PASS (1.04s) | PASS (0.51s) |
-| `dual/http/resume` | PASS (1.16s) | PASS (0.88s) |
-| `modern/stdio/open` | PASS (0.82s) | PASS (0.61s) |
-| `modern/stdio/resume` | PASS (1.48s) | PASS (1.01s) |
-| `modern/http/open` | PASS (1.19s) | PASS (0.58s) |
-| `modern/http/resume` | PASS (2.90s) | PASS (0.80s) |
-| 场景合计 | PASS (16.29s) | PASS (6.44s) |
-| 包运行 | `ok ... 16.740s` | `ok ... 6.620s` |
+| `dual/stdio/open` | PASS (0.50s) | PASS (0.40s) |
+| `dual/stdio/resume` | PASS (0.80s) | PASS (0.67s) |
+| `dual/http/open` | PASS (0.45s) | PASS (0.40s) |
+| `dual/http/resume` | PASS (0.71s) | PASS (0.68s) |
+| `modern/stdio/open` | PASS (0.42s) | PASS (0.36s) |
+| `modern/stdio/resume` | PASS (0.70s) | PASS (0.70s) |
+| `modern/http/open` | PASS (0.47s) | PASS (0.39s) |
+| `modern/http/resume` | PASS (0.70s) | PASS (0.73s) |
+| 场景合计 | PASS (5.11s) | PASS (4.55s) |
+| 包运行 | `ok ... 5.566s` | `ok ... 4.794s` |
 | 场景状态 | `status=passed` | `status=passed` |
 
 ### 历史矩阵 `d981f80196ea5751918e6583499fb6d3aa8524b7`
@@ -85,6 +85,8 @@ ANTIGRAVITY_E2E_CLI="$AGY_CLI" ANTIGRAVITY_MCP_E2E_VERSION=1.6.1 \
 macOS 桥接依赖同一用户在运行期间保持账户目录及 Keychain 路径稳定。启动前复验结束后，CLI 仍按路径访问文件，同一用户并发替换父目录可能改变链接目标。
 
 ## 本轮离线验证
+
+在提交 `704a6660` 对应的源码上构建 `agent-replay`，通过 `AGENT_REPLAY_BIN` 指定该二进制。使用合成代理凭据运行 `TestAgentRecordProtectsProxyCredentials` 两轮，每轮 7 项全部通过，包括 `frame-limit` 和 `protocol-limit`。另通过 `fmt:check` 和 `lint`（0 issues）。
 
 `f5f1f3a3` 三包 race 复现命令及 `../verify3/.artifacts/race-serial.log` 实际结果：
 

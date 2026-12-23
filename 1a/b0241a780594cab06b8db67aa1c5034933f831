@@ -1,0 +1,20 @@
+docs/agent-validation/2026-12-23-antigravity-1.6.1-1.6.2.md
+  s_da4b632dac8ef4::t_df70bf127bfd16 11,43,47-56,89
+  s_da4b632dac8ef4::t_9349fa7101022c 90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "1ab0241a780594cab06b8db67aa1c5034933f831",
+  "prompts": {},
+  "sessions": {
+    "s_da4b632dac8ef4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a20b-9cf7-7451-bd86-2b807e258f60",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

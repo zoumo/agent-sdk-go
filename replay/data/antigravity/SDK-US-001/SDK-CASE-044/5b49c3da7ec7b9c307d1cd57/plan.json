@@ -1,0 +1,71 @@
+{
+  "args": [
+    "acp",
+    "--stdio",
+    "--disable-telemetry"
+  ],
+  "authMode": "official-login",
+  "behavior": {
+    "case": "session.resume-with-context",
+    "provider": "antigravity",
+    "contractVersion": "1.0.0"
+  },
+  "case": {
+    "id": "SDK-CASE-044",
+    "outOfScope": [
+      "旧消息回放",
+      "恢复之前的工作或旧请求回答权"
+    ],
+    "scope": "关闭初始 Session 后执行普通 Resume。使用恢复的 Session 提交新输入并验证结果延续先前对话。",
+    "storyId": "SDK-US-001"
+  },
+  "caseId": "SDK-CASE-044",
+  "cliSHA256": "04619c2834a778b93e775558a5468b54d4e8af3b73a9c3d8ac183c12974f52fa",
+  "cliVersion": "1.6.2",
+  "driverProfile": "ordinary-resume",
+  "historyBindings": [],
+  "model": "gemini-helium",
+  "modelBackend": "google",
+  "project": "/replay/workspace",
+  "prompts": [
+    "Remember the code marble-river-617. Reply only Ready. Use no tools.",
+    "What was the code I asked you to remember? Reply with only that code. Use no tools."
+  ],
+  "provider": "antigravity",
+  "reasoningEffort": "medium",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-044",
+      "outOfScope": [
+        "旧消息回放",
+        "恢复之前的工作或旧请求回答权"
+      ],
+      "scope": "关闭初始 Session 后执行普通 Resume。使用恢复的 Session 提交新输入并验证结果延续先前对话。",
+      "storyId": "SDK-US-001"
+    },
+    "caseId": "SDK-CASE-044",
+    "configuration": {},
+    "driverProfile": "ordinary-resume",
+    "files": {},
+    "mode": "live-selected-path",
+    "parameters": {},
+    "prompts": [
+      "Remember the code marble-river-617. Reply only Ready. Use no tools.",
+      "What was the code I asked you to remember? Reply with only that code. Use no tools."
+    ],
+    "provider": "antigravity",
+    "reason": "Antigravity 的普通 Core.Resume 通过 session/resume 恢复原生 Session。 本 case 缺少已验证并采用的官方录制。",
+    "recordingConnections": [
+      "main",
+      "probe"
+    ],
+    "requiredRequests": [],
+    "storyId": "SDK-US-001"
+  },
+  "sourcePlanSHA256": "8c25e59def74e37acec0dc3e885dc4f952ca78a4ac76ab60cfc2c05a24134258",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-001",
+  "storyId": "SDK-US-001"
+}

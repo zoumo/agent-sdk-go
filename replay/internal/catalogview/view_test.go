@@ -419,8 +419,17 @@ func partialWaiverFor(t *testing.T, snapshot *catalog.BehaviorSnapshot) catalog.
 			return waiver
 		}
 	}
-	require.FailNow(t, "partial waiver not found")
-	return catalog.AdmissionWaiver{}
+	waiver := catalog.AdmissionWaiver{
+		Provider:     "antigravity",
+		BehaviorRef:  catalog.BehaviorRef{Case: "session.resume-with-context"},
+		Assertion:    "resume-effort",
+		AgentVersion: "1.6.1",
+		Reason:       "current SDK evidence does not yet prove the material-backed resume effort receipt",
+		Evidence:     "strict siblings pass while the retained material omits the resume-effort observation",
+		RevokeWhen:   "adopt material with a qualified resume-effort receipt",
+	}
+	snapshot.Admission.Waivers = append(snapshot.Admission.Waivers, waiver)
+	return waiver
 }
 
 func partialWaivedRow(t *testing.T, run execution, waiver catalog.AdmissionWaiver) coverageRow {

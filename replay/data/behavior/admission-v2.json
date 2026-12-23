@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "2.0.3",
+  "version": "2.0.4",
   "contractVersion": "1.0.0",
   "requirements": [
     {
@@ -62,38 +62,7 @@
       "reason": "agy ACP 将已启动主轮的上游模型错误作为普通文本返回，最终响应为 end_turn，SDK 未收到结构化错误。",
       "evidence": "agy 1.6.1 ACP，SDK b463cf9b。主轮 read_file 完成后上游 HTTP 400，原生 end_turn、SDK idle 且 Error=nil，同连接 ListSessions 成功。成功对照可复述相同警告。",
       "revokeWhen": "升级或变更 ACP 路径时重验。可交付同一主轮的原生明确失败、SDK 错误和结束时移除此条，恢复严格实证验收。"
-    },
-    {
-      "provider": "antigravity",
-      "case": "session.resume-with-context",
-      "variant": "",
-      "assertion": "resume-effort",
-      "agentVersion": "1.6.1",
-      "reason": "当前正式隔离录制受上游自定义模型路由限制，且隔离环境不继承已有认证，尚无可交付当前 SDK 证明的 resume-effort 原生回执；真实 Helium 已验证原生恢复 effort 路径可用。",
-      "evidence": "agy 1.6.1 旧材料保留并继续执行。agy 1.6.2 在官方登录的真实 Helium 上已验证同 ID session/resume、model 与 medium thought_level 回读及续问。空隔离 HOME/XDG 不继承已有认证，受控自定义模型路由未取得可作为隔离正式录制目标的证明。",
-      "revokeWhen": "当隔离录制能够在不复制或继承既有认证的前提下，证明指定自定义模型路由与可用认证并产出可严格回放、官方验证采用的原生 resume-effort 回执时撤销；升级 agy 或变更认证、路由、恢复协议后先复验。"
     }
   ],
-  "waiverMaterials": [
-    {
-      "provider": "antigravity",
-      "case": "session.resume-with-context",
-      "variant": "",
-      "assertion": "resume-effort",
-      "material": {
-        "materialId": "SDK-CASE-044",
-        "path": "antigravity/SDK-US-001/SDK-CASE-044/eb51bee622e5434b6c4021db",
-        "descriptorSHA256": "d8286e7cf51b00aa834f375b11c1b1c62d88e42be407b103ef4a7dd75a152c4d",
-        "planSHA256": "b91c6646f15c7f9d32fd2e549a90137412ed7b37a8ba8f16d2c0957f4315e9da",
-        "manifestSHA256": "e0a58a603362ae75d112648e4fcfb4b03e59ee8dfef3748d30bad7115c9beb8d",
-        "recordingSHA256": "75c7ae92215f12b23beb935b550145f4beb7df2757bc9401b744d0228cd07435",
-        "verification": "passed",
-        "adoption": "admitted",
-        "qualification": {
-          "method": "official-sdk",
-          "qualifiedAt": "2026-12-19T09:08:42.643648Z"
-        }
-      }
-    }
-  ]
+  "waiverMaterials": []
 }

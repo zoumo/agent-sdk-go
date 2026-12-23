@@ -1,0 +1,9 @@
+{
+  "authMode": "official-login",
+  "confirmedStatus": 0,
+  "initialStatus": 0,
+  "loginInvoked": false,
+  "model": "gemini-helium",
+  "nativeSHA256": "04619c2834a778b93e775558a5468b54d4e8af3b73a9c3d8ac183c12974f52fa",
+  "schemaVersion": 1
+}

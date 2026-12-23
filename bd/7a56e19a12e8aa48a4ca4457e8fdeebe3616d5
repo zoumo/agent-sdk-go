@@ -1,0 +1,41 @@
+replay/internal/record/antigravity_auth_test.go
+  s_3d697c4b0060fd::t_2ac8f892497580 84-85,96,185,199,201,212,231,281,293
+replay/internal/lifecycle/private_environment.go
+  s_3d697c4b0060fd::t_2ac8f892497580 128-134
+replay/internal/record/prepare.go
+  s_3d697c4b0060fd::t_2ac8f892497580 20-23,75-77,92
+replay/internal/lifecycle/execution.go
+  s_3d697c4b0060fd::t_2ac8f892497580 500
+replay/internal/record/record.go
+  s_3d697c4b0060fd::t_2ac8f892497580 85-86,177-178
+  s_3d697c4b0060fd::t_c05650cbc390d1 179
+replay/internal/lifecycle/record_bridge_darwin_test.go
+  s_3d697c4b0060fd::t_2ac8f892497580 1-136
+replay/internal/lifecycle/transaction_allocation_test.go
+  s_3d697c4b0060fd::t_2ac8f892497580 37-64
+replay/internal/record/antigravity_auth.go
+  s_3d697c4b0060fd::t_2ac8f892497580 33,42-47,52,67,88-90,101
+replay/internal/lifecycle/recording_network_test.go
+  s_3d697c4b0060fd::t_2ac8f892497580 142,144-163,165-166,168-173,175-180
+replay/internal/lifecycle/record_transaction.go
+  s_3d697c4b0060fd::t_2ac8f892497580 50,57-63,70,82-83,208,392,561,577,673
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "bd7a56e19a12e8aa48a4ca4457e8fdeebe3616d5",
+  "prompts": {},
+  "sessions": {
+    "s_3d697c4b0060fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a0cc-e8ed-7b20-a9eb-25e6c1f63558",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_2ac8f892497580": 10
+  }
+}

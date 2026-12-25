@@ -206,7 +206,7 @@ func TestPermissionProfileApprovalRoundTrip(t *testing.T) {
 			)
 			frames = append(frames, codexCloseFrames(94, "root-a")...)
 			// This case observes a completed answer write before native resolution.
-			session, stream, releaseResolution := openSessionWithGatedFrame(t, ctx, frames, "serverRequest/resolved")
+			session, stream, releaseResolution := openSessionWithGatedFrame(t, ctx, frames, agent.ToolOptions{}, "serverRequest/resolved")
 			submitInteractionTurn(t, ctx, session)
 			require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 			event := nextInteractionRequested(t, ctx, stream)
@@ -359,7 +359,7 @@ func TestChildInteractionsRetainOriginalAuthority(t *testing.T) {
 			)
 			frames = append(frames, codexCloseFrames(94, "root-a")...)
 			// This case verifies a completed answer write before native resolution.
-			session, stream, releaseResolution := openSessionWithGatedFrame(t, ctx, frames, "serverRequest/resolved")
+			session, stream, releaseResolution := openSessionWithGatedFrame(t, ctx, frames, agent.ToolOptions{}, "serverRequest/resolved")
 
 			submitInteractionTurn(t, ctx, session)
 			require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
@@ -423,7 +423,7 @@ func TestChildSettlementInvalidatesOnlyItsOwnRequest(t *testing.T) {
 				fmt.Sprintf(`<{"method":"serverRequest/resolved","params":{"threadId":%q,"requestId":"other-request"}}`, test.survivor),
 			)
 			frames = append(frames, codexCloseFrames(94, "root-a")...)
-			session, stream, releaseResolution := openSessionWithGatedFrame(t, ctx, frames, `"requestId":"other-request"`)
+			session, stream, releaseResolution := openSessionWithGatedFrame(t, ctx, frames, agent.ToolOptions{}, `"requestId":"other-request"`)
 			submitInteractionTurn(t, ctx, session)
 			require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 			child := nextInteractionRequested(t, ctx, stream)
@@ -1016,7 +1016,7 @@ func TestApprovalClaimsUnknownSubmission(t *testing.T) {
 		`<{"id":95,"result":{"turn":{"id":"turn-a","items":[],"status":"inProgress"}}}`,
 	)
 	frames = append(frames, codexCloseFrames(96, "root-a")...)
-	session, stream, release := openSessionWithGatedFrame(t, ctx, frames, "thread/status/changed")
+	session, stream, release := openSessionWithGatedFrame(t, ctx, frames, agent.ToolOptions{}, "thread/status/changed")
 
 	_, err := session.StartOrSteer(ctx, textInput("run"))
 	require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(err))
@@ -1054,7 +1054,7 @@ func TestApprovalBeforeStartedIsAnswerableOnce(t *testing.T) {
 		`<{"id":93,"result":{}}`,
 	)
 	frames = append(frames, codexCloseFrames(94, "root-a")...)
-	session, stream, release := openSessionWithGatedFrame(t, ctx, frames, "item/commandExecution/requestApproval")
+	session, stream, release := openSessionWithGatedFrame(t, ctx, frames, agent.ToolOptions{}, "item/commandExecution/requestApproval")
 	release()
 
 	request := nextInteractionRequested(t, ctx, stream)
@@ -1090,11 +1090,12 @@ func openSessionWithGatedFrame(
 	t *testing.T,
 	ctx context.Context,
 	frames []string,
+	tools agent.ToolOptions,
 	marker string,
 ) (testSession, agent.EventStream, func()) {
 	t.Helper()
 	var gate *gatedFrameReader
-	session, stream := openControlledInteractionSession(t, ctx, frames, testStreamWrappers{
+	session, stream := openControlledInteractionSessionWithStatus(t, ctx, frames, tools, "passed", false, testStreamWrappers{
 		reader: func(reader io.ReadCloser) io.ReadCloser {
 			gate = newGatedFrameReader(reader, []byte(marker))
 			return gate
@@ -1512,7 +1513,7 @@ func TestOfferedApprovalOptionsRoundTripNativeDecision(t *testing.T) {
 						`<{"method":"serverRequest/resolved","params":{"threadId":"root-a","requestId":"approval"}}`,
 					)
 					frames = append(frames, codexCloseFrames(94, "root-a")...)
-					live, stream, releaseResolution := openSessionWithGatedFrame(t, ctx, frames, "serverRequest/resolved")
+					live, stream, releaseResolution := openSessionWithGatedFrame(t, ctx, frames, agent.ToolOptions{}, "serverRequest/resolved")
 					submitInteractionTurn(t, ctx, live)
 					require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 					requested := nextInteractionRequested(t, ctx, stream)

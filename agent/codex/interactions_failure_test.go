@@ -125,6 +125,7 @@ func TestOutcomeUnknownConsumesInteractionAuthority(t *testing.T) {
 		t,
 		ctx,
 		frames,
+		agent.ToolOptions{},
 		"passed",
 		false,
 		testStreamWrappers{
@@ -748,6 +749,7 @@ func openControlledInteractionSession(
 		t,
 		ctx,
 		frames,
+		agent.ToolOptions{},
 		"passed",
 		false,
 		wrappers,
@@ -758,6 +760,7 @@ func openControlledInteractionSessionWithStatus(
 	t *testing.T,
 	ctx context.Context,
 	frames []string,
+	tools agent.ToolOptions,
 	wantReportStatus string,
 	wantCloseError bool,
 	wrappers testStreamWrappers,
@@ -786,7 +789,8 @@ func openControlledInteractionSessionWithStatus(
 	_, err := provider.Start(ctx)
 	require.NoError(t, err)
 	session, err := provider.Open(ctx, agent.OpenOptions{
-		Cwd: "/synthetic",
+		Cwd:   "/synthetic",
+		Tools: tools,
 	})
 	require.NoError(t, err)
 	t.Cleanup(func() {

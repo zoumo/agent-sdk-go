@@ -148,15 +148,15 @@ func isCommandContinuation(received codex.Received) bool {
 	case "item/completed":
 		data, ok := received.Event.Data.(*codextypes.ItemCompletedNotification)
 		return ok && data.Item.CommandExecution != nil && data.Item.CommandExecution.ID == source.ItemID &&
-			commandFinished(data.Item.CommandExecution.Status)
+			commandFinished(string(data.Item.CommandExecution.Status))
 	default:
 		return false
 	}
 }
 
-func commandFinished(status codextypes.CommandExecutionStatus) bool {
+func commandFinished(status string) bool {
 	switch status {
-	case codextypes.CommandExecutionStatusCompleted, codextypes.CommandExecutionStatusFailed, codextypes.CommandExecutionStatusDeclined:
+	case "completed", "failed", "declined":
 		return true
 	default:
 		return false
@@ -508,19 +508,14 @@ func (s *session) itemStarted(received codex.Received) ([]agent.Event, error) {
 	if !ok {
 		return nil, invalidNativeEvent(received.Event.Method)
 	}
-	item := data.Item
+	item := parseThreadItem(data.Item)
 	switch {
-	case item.UserMessage != nil,
-		item.AgentMessage != nil,
-		item.Reasoning != nil,
-		item.Plan != nil:
+	case item.tool != nil:
+		return s.toolCall(received, data.StartedAtMs, item)
+	case item.nativeType == "userMessage", item.nativeType == "agentMessage", item.nativeType == "reasoning", item.nativeType == "plan":
 		return nil, nil
 	default:
-		tool, known := unifiedCodexTool(item)
-		if !known {
-			return s.itemGap(received, item)
-		}
-		return s.toolCall(received, data.StartedAtMs, tool)
+		return s.unsupportedNativeEvent(received, item.id, item.nativeType, "")
 	}
 }
 
@@ -529,129 +524,50 @@ func (s *session) itemCompleted(received codex.Received) ([]agent.Event, error) 
 	if !ok {
 		return nil, invalidNativeEvent(received.Event.Method)
 	}
-	item := data.Item
-	switch {
-	case item.UserMessage != nil:
-		return s.userMessage(received, data.CompletedAtMs, item.UserMessage)
-	case item.AgentMessage != nil:
-		return s.agentMessage(received, data.CompletedAtMs, item.AgentMessage)
-	case item.Reasoning != nil:
-		return s.reasoningMessage(received, data.CompletedAtMs, item.Reasoning)
-	case item.Plan != nil:
-		return nil, nil
-	default:
-		tool, known := unifiedCodexTool(item)
-		if !known {
-			return s.itemGap(received, item)
-		}
-		return s.toolResult(received, data.CompletedAtMs, tool)
+	item := parseThreadItem(data.Item)
+	if item.tool != nil {
+		return s.toolResult(received, data.CompletedAtMs, item)
 	}
+	return s.completeThreadMessage(received, data.CompletedAtMs, item)
 }
 
-func (s *session) userMessage(
-	received codex.Received,
-	completedAtMs int64,
-	item *codextypes.UserMessageThreadItem,
-) ([]agent.Event, error) {
-	if item.ID == "" || len(item.Content) == 0 {
-		return nil, invalidNativeEvent(received.Event.Method)
-	}
-	content := make([]agent.ContentBlock, 0, len(item.Content))
+func (s *session) completeThreadMessage(received codex.Received, completedAtMs int64, item parsedThreadItem) ([]agent.Event, error) {
 	var events []agent.Event
-	for _, input := range item.Content {
-		if input.Text == nil || len(input.Unknown) != 0 {
-			if len(events) == 0 {
-				events = append(events, s.nativeGap(received, item.ID, "userMessage", userInputType(input)))
-			}
-			continue
+	var payload agent.Payload
+	switch item.nativeType {
+	case "userMessage", "agentMessage":
+		if item.id == "" || len(item.textContent) == 0 && item.unsupportedInput == nil {
+			return nil, invalidNativeEvent(received.Event.Method)
 		}
-		content = append(content, agent.ContentBlock{
-			Text: &agent.ContentBlockText{Text: input.Text.Text},
-		})
+		if item.unsupportedInput != nil {
+			events = append(events, s.nativeGap(received, item.id, item.nativeType, *item.unsupportedInput))
+			if len(item.textContent) == 0 {
+				return events, nil
+			}
+		}
+		payload = item.textMessage()
+	case "reasoning":
+		if item.id == "" {
+			return nil, invalidNativeEvent(received.Event.Method)
+		}
+		parts := item.reasoningSummary.ValueOr(nil)
+		if len(parts) == 0 {
+			parts = item.reasoningContent.ValueOr(nil)
+		}
+		if len(parts) == 0 {
+			return nil, nil
+		}
+		payload = thinkingMessage(item.id, parts)
+	case "plan":
+		return nil, nil
+	default:
+		return s.unsupportedNativeEvent(received, item.id, item.nativeType, "")
 	}
-	if len(content) == 0 {
-		return events, nil
-	}
-	event, err := s.newEvent(
-		received,
-		received.Event.Method,
-		item.ID,
-		agent.UserMessage{MessageID: item.ID, Content: content},
-		unixMilliOrNow(completedAtMs),
-		nil,
-	)
+	event, err := s.newEvent(received, received.Event.Method, item.id, payload, unixMilliOrNow(completedAtMs), nil)
 	if err != nil {
 		return events, err
 	}
 	return append(events, event), nil
-}
-
-func (s *session) agentMessage(
-	received codex.Received,
-	completedAtMs int64,
-	item *codextypes.AgentMessageThreadItem,
-) ([]agent.Event, error) {
-	if item.ID == "" {
-		return nil, invalidNativeEvent(received.Event.Method)
-	}
-	phase := ""
-	if value, present := item.Phase.Get(); present {
-		phase = string(value)
-	}
-	event, err := s.newEvent(
-		received,
-		received.Event.Method,
-		item.ID,
-		agent.AgentMessage{
-			MessageID: item.ID,
-			Content: []agent.ContentBlock{
-				{Text: &agent.ContentBlockText{Text: item.Text}},
-			},
-			Phase: phase,
-		},
-		unixMilliOrNow(completedAtMs),
-		nil,
-	)
-	if err != nil {
-		return nil, err
-	}
-	return []agent.Event{event}, nil
-}
-
-func (s *session) reasoningMessage(
-	received codex.Received,
-	completedAtMs int64,
-	item *codextypes.ReasoningThreadItem,
-) ([]agent.Event, error) {
-	if item.ID == "" {
-		return nil, invalidNativeEvent(received.Event.Method)
-	}
-	parts, present := item.Summary.Get()
-	if !present || len(parts) == 0 {
-		parts, present = item.Content.Get()
-	}
-	if !present || len(parts) == 0 {
-		// Codex can complete a reasoning item without exposing any text.
-		return nil, nil
-	}
-	content := make([]agent.ContentBlock, 0, len(parts))
-	for _, text := range parts {
-		content = append(content, agent.ContentBlock{
-			Text: &agent.ContentBlockText{Text: text},
-		})
-	}
-	event, err := s.newEvent(
-		received,
-		received.Event.Method,
-		item.ID,
-		agent.AgentThinking{MessageID: item.ID, Content: content},
-		unixMilliOrNow(completedAtMs),
-		nil,
-	)
-	if err != nil {
-		return nil, err
-	}
-	return []agent.Event{event}, nil
 }
 
 func (s *session) threadNameUpdated(received codex.Received) ([]agent.Event, error) {
@@ -726,14 +642,6 @@ func (s *session) nativeError(received codex.Received) ([]agent.Event, error) {
 		return nil, err
 	}
 	return []agent.Event{event}, nil
-}
-
-func (s *session) itemGap(
-	received codex.Received,
-	item codextypes.ThreadItem,
-) ([]agent.Event, error) {
-	itemType, itemID := threadItemIdentity(item)
-	return s.unsupportedNativeEvent(received, itemID, itemType, "")
 }
 
 func (s *session) unsupportedNativeEvent(
@@ -916,92 +824,6 @@ func rootStatus(status codextypes.ThreadStatus) (agent.SessionState, string) {
 		return agent.StateUnknown, "systemError"
 	default:
 		return agent.StateUnknown, "unknown"
-	}
-}
-
-func toolStatus(value string) string {
-	switch value {
-	case "inProgress":
-		return "in_progress"
-	case "completed", "failed", "declined":
-		return value
-	default:
-		return "unknown"
-	}
-}
-
-func userInputType(input codextypes.UserInput) string {
-	switch {
-	case input.Image != nil:
-		return string(input.Image.Type)
-	case input.LocalImage != nil:
-		return string(input.LocalImage.Type)
-	case input.Audio != nil:
-		return string(input.Audio.Type)
-	case input.LocalAudio != nil:
-		return string(input.LocalAudio.Type)
-	case input.Skill != nil:
-		return string(input.Skill.Type)
-	case input.Mention != nil:
-		return string(input.Mention.Type)
-	default:
-		var tagged struct {
-			Type string `json:"type"`
-		}
-		_ = json.Unmarshal(input.Unknown, &tagged)
-		return tagged.Type
-	}
-}
-
-func threadItemIdentity(item codextypes.ThreadItem) (string, string) {
-	switch {
-	case item.UserMessage != nil:
-		return "userMessage", item.UserMessage.ID
-	case item.HookPrompt != nil:
-		return "hookPrompt", item.HookPrompt.ID
-	case item.AgentMessage != nil:
-		return "agentMessage", item.AgentMessage.ID
-	case item.FunctionCallOutput != nil:
-		return "functionCallOutput", item.FunctionCallOutput.ID
-	case item.Plan != nil:
-		return "plan", item.Plan.ID
-	case item.Reasoning != nil:
-		return "reasoning", item.Reasoning.ID
-	case item.CommandExecution != nil:
-		return "commandExecution", item.CommandExecution.ID
-	case item.FileChange != nil:
-		return "fileChange", item.FileChange.ID
-	case item.MCPToolCall != nil:
-		return "mcpToolCall", item.MCPToolCall.ID
-	case item.DynamicToolCall != nil:
-		return "dynamicToolCall", item.DynamicToolCall.ID
-	case item.CollabAgentToolCall != nil:
-		return "collabAgentToolCall", item.CollabAgentToolCall.ID
-	case item.SubAgentActivity != nil:
-		return "subAgentActivity", item.SubAgentActivity.ID
-	case item.WebSearch != nil:
-		return "webSearch", item.WebSearch.ID
-	case item.ImageView != nil:
-		return "imageView", item.ImageView.ID
-	case item.Sleep != nil:
-		return "sleep", item.Sleep.ID
-	case item.ImageGeneration != nil:
-		return "imageGeneration", item.ImageGeneration.ID
-	case item.EnteredReviewMode != nil:
-		return "enteredReviewMode", item.EnteredReviewMode.ID
-	case item.ExitedReviewMode != nil:
-		return "exitedReviewMode", item.ExitedReviewMode.ID
-	case item.ContextCompaction != nil:
-		return "contextCompaction", item.ContextCompaction.ID
-	case len(item.Unknown) != 0:
-		var tagged struct {
-			Type string `json:"type"`
-			ID   string `json:"id"`
-		}
-		_ = json.Unmarshal(item.Unknown, &tagged)
-		return tagged.Type, tagged.ID
-	default:
-		return "", ""
 	}
 }
 

@@ -1,0 +1,247 @@
+package agentcodex
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/agent/internal/historyreader"
+	ct "github.com/zoumo/agent-sdk-go/client/codex/types"
+)
+
+func TestThreadItemEntryPoints(t *testing.T) {
+	samples := []struct {
+		id, item, toolName, toolResult string
+	}{
+		{id: "user", item: `{"type":"userMessage","id":"user","content":[{"type":"text","text":"question"}]}`},
+		{id: "reply", item: `{"type":"agentMessage","id":"reply","text":"answer","phase":"final_answer"}`},
+		{id: "think", item: `{"type":"reasoning","id":"think","summary":["thought"]}`},
+		{id: "cmd", item: `{"type":"commandExecution","id":"cmd","command":"run","cwd":"/test","commandActions":[],"status":"completed","aggregatedOutput":"out","exitCode":0,"durationMs":4}`, toolName: "commandExecution", toolResult: `"out"`},
+		{id: "mcp", item: `{"type":"mcpToolCall","id":"mcp","tool":"read","server":"files","arguments":{"n":9007199254740993},"status":"completed","result":{"content":[],"future":9007199254740993},"durationMs":5}`, toolName: "read", toolResult: `{"content":[],"future":9007199254740993}`},
+		{id: "dynamic", item: `{"type":"dynamicToolCall","id":"dynamic","tool":"find","arguments":null,"status":"completed","contentItems":[]}`, toolName: "find", toolResult: `[]`},
+		{id: "exec", item: `{"type":"commandExecution","id":"exec","source":"unifiedExecStartup","command":"run","cwd":"/test","commandActions":[],"status":"completed","aggregatedOutput":""}`, toolName: "exec_command", toolResult: `""`},
+		{id: "extension", item: `{"type":"dynamicToolCall","id":"extension","namespace":"ext_","tool":"find","arguments":[true,null],"status":"completed","contentItems":[{"type":"inputText","text":"result"}]}`, toolName: "ext_find", toolResult: `[{"text":"result","type":"inputText"}]`},
+	}
+
+	var live, compensated, history []agent.Event
+	withCheckpoint(t, func(t *testing.T, run *checkpointRun) {
+		peer := &run.peers[0]
+		for _, sample := range samples {
+			if sample.toolName != "" {
+				started := strings.Replace(sample.item, `"status":"completed"`, `"status":"inProgress"`, 1)
+				peer.notifyLifecycle(t, fmt.Sprintf(`{"method":"item/started","params":{"threadId":"1","turnId":"T3","startedAtMs":1000,"item":%s}}`, started))
+				live = append(live, run.nextEvent(t))
+			}
+			var chunks []agent.Event
+			switch sample.id {
+			case "reply":
+				for _, delta := range []string{"ans", "ans"} {
+					peer.notifyLifecycle(t, fmt.Sprintf(`{"method":"item/agentMessage/delta","params":{"threadId":"1","turnId":"T3","itemId":"reply","delta":%q}}`, delta))
+					chunk := run.nextEvent(t)
+					require.Equal(t, agent.MessageChunk{MessageID: "reply", Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: delta}}}}, chunk.Payload)
+					chunks = append(chunks, chunk)
+				}
+			case "cmd":
+				for _, delta := range []string{"o", "ut"} {
+					peer.notifyLifecycle(t, fmt.Sprintf(`{"method":"item/commandExecution/outputDelta","params":{"threadId":"1","turnId":"T3","itemId":"cmd","delta":%q}}`, delta))
+					chunk := run.nextEvent(t)
+					require.Equal(t, agent.ToolChunkPayload{ToolCallID: "cmd", Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: delta}}}}, chunk.Payload)
+					chunks = append(chunks, chunk)
+				}
+			}
+			peer.notifyItem(t, "1", "T3", "completed", sample.item)
+			complete := run.nextEvent(t)
+			for _, chunk := range chunks {
+				assert.NotEmpty(t, chunk.ItemID)
+				assert.NotEqual(t, complete.ItemID, chunk.ItemID)
+				assert.NotEqual(t, complete.EventID, chunk.EventID)
+			}
+			if len(chunks) == 2 {
+				assert.NotEqual(t, chunks[0].ItemID, chunks[1].ItemID)
+				assert.NotEqual(t, chunks[0].EventID, chunks[1].EventID)
+			}
+			live = append(live, complete)
+		}
+	})
+	withCheckpoint(t, func(t *testing.T, run *checkpointRun) {
+		first, next := &run.peers[0], &run.peers[1]
+		first.notifyItem(t, "1", "T3", "completed", checkpointMessage("anchor"))
+		run.expect(t, "T3", "anchor", agent.EventAgentMessage)
+		require.NoError(t, first.replies.Close())
+		var items []string
+		for _, sample := range samples {
+			items = append(items, strings.TrimSuffix(sample.item, "}")+`,"startedAtMs":1000,"completedAtMs":1234}`)
+		}
+		next.resumePage(t, `{"data":[`+checkpointTurn("T3", items...)+`]}`)
+		for range live {
+			compensated = append(compensated, run.nextEvent(t))
+		}
+	})
+
+	replay := historyreader.Events("1", func(ctx context.Context, consume historyreader.Consume) (agent.ReplayCompletedPayload, error) {
+		scan := newHistoryScan(&replayAttachment{}, consume)
+		for _, sample := range samples {
+			var entry ct.ThreadItemEntry
+			wire := `{"turnId":"T3","startedAtMs":1000,"completedAtMs":1234,"item":` + sample.item + `}`
+			if sample.id == "extension" {
+				wire = `{"turnId":"T3","item":` + strings.TrimSuffix(sample.item, "}") + `,"startedAtMs":1000,"completedAtMs":1234}}`
+			}
+			require.NoError(t, json.Unmarshal([]byte(wire), &entry))
+			require.NoError(t, scan.deliver(ctx, entry, nil))
+		}
+		return agent.ReplayCompletedPayload{Verification: "test"}, nil
+	})
+	_, err := replay(t.Context(), func(event agent.Event) error {
+		history = append(history, event)
+		return nil
+	})
+	require.NoError(t, err)
+	require.Len(t, compensated, len(live))
+	require.Len(t, history, len(live))
+
+	seen := map[string]bool{}
+	index := 0
+	for _, sample := range samples {
+		var call agent.Event
+		if sample.toolName != "" {
+			call = live[index]
+			payload := call.Payload.(agent.ToolCallPayload)
+			require.Equal(t, sample.id, payload.ToolCallID)
+			require.Equal(t, sample.toolName, payload.ToolName)
+			require.Equal(t, "in_progress", payload.Status)
+			assert.Equal(t, time.UnixMilli(1000).UTC(), call.Time)
+			assert.Equal(t, call.Time, compensated[index].Time)
+			assert.Equal(t, time.UnixMilli(1234).UTC(), history[index].Time)
+			for _, event := range []agent.Event{compensated[index], history[index]} {
+				other := event.Payload.(agent.ToolCallPayload)
+				assert.Equal(t, payload.ToolCallID, other.ToolCallID)
+				assert.Equal(t, payload.ToolName, other.ToolName)
+				assert.Equal(t, payload.Provider, other.Provider)
+				assert.Equal(t, payload.Kind, other.Kind)
+				assert.Equal(t, "completed", other.Status)
+				assert.Equal(t, call.ItemID, event.ItemID)
+				requireJSONValueEqual(t, payload.RawInput, other.RawInput)
+			}
+			index++
+		}
+		event := live[index]
+		assert.Equal(t, event.Payload, compensated[index].Payload)
+		if sample.toolName == "" {
+			assert.Equal(t, event.Payload, history[index].Payload)
+		} else {
+			result := event.Payload.(agent.ToolResultPayload)
+			retained := history[index].Payload.(agent.ToolResultPayload)
+			assert.Equal(t, call.ItemID, event.ItemID)
+			assert.Equal(t, sample.id, result.ToolCallID)
+			assert.Equal(t, result.ToolCallID, retained.ToolCallID)
+			assert.Equal(t, result.ToolName, retained.ToolName)
+			assert.Equal(t, result.Provider, retained.Provider)
+			assert.Equal(t, result.Kind, retained.Kind)
+			assert.Equal(t, result.Status, retained.Status)
+			assert.Equal(t, result.Content, retained.Content)
+			assert.Equal(t, result.ExitCode, retained.ExitCode)
+			assert.Equal(t, result.DurationMs, retained.DurationMs)
+			raw, err := json.Marshal(result.RawOutput)
+			require.NoError(t, err)
+			assert.Equal(t, sample.toolResult, string(raw))
+			requireJSONValueEqual(t, result.RawOutput, retained.RawOutput)
+		}
+		assert.Equal(t, event.ItemID, compensated[index].ItemID)
+		assert.Equal(t, event.ItemID, history[index].ItemID)
+		assert.Equal(t, time.UnixMilli(1234).UTC(), event.Time)
+		assert.Equal(t, event.Time, compensated[index].Time)
+		assert.Equal(t, event.Time, history[index].Time)
+		assert.Nil(t, compensated[index].Replay)
+		assert.Equal(t, "thread/resume", compensated[index].Meta["codex"].(map[string]any)["method"])
+		require.NotNil(t, history[index].Replay)
+		assert.Equal(t, sample.id, history[index].Replay.NativeRecordID)
+		index++
+	}
+	for _, events := range [][]agent.Event{live, compensated, history} {
+		for _, event := range events {
+			require.NotEmpty(t, event.EventID)
+			assert.False(t, seen[event.EventID], "reused delivery ID: %s", event.EventID)
+			seen[event.EventID] = true
+		}
+	}
+}
+
+func TestThreadItemRecoveryResultRevisions(t *testing.T) {
+	const command = `{"type":"commandExecution","id":"cmd","command":"run","cwd":"/test","commandActions":[],"status":"completed"`
+	withCheckpoint(t, func(t *testing.T, run *checkpointRun) {
+		first, next := &run.peers[0], &run.peers[1]
+		first.notifyItem(t, "1", "T3", "completed", command+`}`)
+		missing := run.nextEvent(t)
+		require.Nil(t, missing.Payload.(agent.ToolResultPayload).RawOutput)
+
+		require.NoError(t, first.replies.Close())
+		explicitNull := command + `,"aggregatedOutput":null}`
+		next.resumePage(t, `{"data":[`+checkpointTurn("T3", explicitNull)+`]}`)
+		call := run.nextEvent(t)
+		require.Equal(t, agent.EventAgentToolCall, call.Type())
+		retained := run.nextEvent(t)
+		retainedResult := retained.Payload.(agent.ToolResultPayload)
+		require.NotNil(t, retainedResult.RawOutput)
+		assert.Nil(t, *retainedResult.RawOutput)
+		assert.Equal(t, "unavailable", retainedResult.Output.Availability)
+
+		next.notifyItem(t, "1", "T3", "completed", explicitNull)
+		next.notifyItem(t, "1", "T3", "completed", command+`,"aggregatedOutput":""}`)
+		updated := run.nextEvent(t)
+		result := updated.Payload.(agent.ToolResultPayload)
+		require.NotNil(t, result.RawOutput)
+		require.IsType(t, "", *result.RawOutput)
+		assert.Empty(t, *result.RawOutput)
+		assert.Equal(t, "provided", result.Output.Availability)
+		assert.Equal(t, []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: ""}}}, result.Content)
+		for _, event := range []agent.Event{call, retained, updated} {
+			assert.Equal(t, missing.ItemID, event.ItemID)
+			assert.NotEqual(t, missing.EventID, event.EventID)
+		}
+		assert.NotEqual(t, call.EventID, retained.EventID)
+		assert.NotEqual(t, retained.EventID, updated.EventID)
+		assert.Equal(t, call.Payload.(agent.ToolCallPayload).ToolCallID, result.ToolCallID)
+	})
+}
+
+func TestThreadItemRunningSnapshot(t *testing.T) {
+	withCheckpoint(t, func(t *testing.T, run *checkpointRun) {
+		first, next := &run.peers[0], &run.peers[1]
+		first.notifyLifecycle(t, activeStatus)
+		require.Equal(t, agent.StateRunning, run.nextEvent(t).Payload.(agent.StateUpdatePayload).State)
+		first.notifyLifecycle(t, startT3)
+		require.Equal(t, agent.EventSessionStateUpdate, run.nextEvent(t).Type())
+		require.NoError(t, first.replies.Close())
+		const command = `{"type":"commandExecution","id":"cmd","command":"run","cwd":"/test","commandActions":[],"status":"inProgress","aggregatedOutput":"partial"}`
+		const reply = `{"type":"agentMessage","id":"reply","text":"draft","completedAtMs":null}`
+		const thought = `{"type":"reasoning","id":"think","summary":["draft"]}`
+		next.resumeActive(t, `{"data":[{"id":"T3","status":"inProgress","items":[`+command+","+reply+","+thought+`]}]}`)
+		call := run.nextEvent(t).Payload.(agent.ToolCallPayload)
+		assert.Equal(t, "in_progress", call.Status)
+
+		next.notifyItem(t, "1", "T3", "completed", checkpointMessage("marker"))
+		run.expect(t, "T3", "marker", agent.EventAgentMessage)
+		next.notifyItem(t, "1", "T3", "completed", strings.Replace(command, "inProgress", "completed", 1))
+		run.expect(t, "T3", "cmd", agent.EventAgentToolResult)
+		next.notifyItem(t, "1", "T3", "completed", reply)
+		run.expect(t, "T3", "reply", agent.EventAgentMessage)
+		next.notifyItem(t, "1", "T3", "completed", thought)
+		run.expect(t, "T3", "think", agent.EventAgentThinking)
+	})
+}
+
+func requireJSONValueEqual(t *testing.T, left, right any) {
+	t.Helper()
+	expected, err := json.Marshal(left)
+	require.NoError(t, err)
+	actual, err := json.Marshal(right)
+	require.NoError(t, err)
+	assert.Equal(t, string(expected), string(actual))
+}

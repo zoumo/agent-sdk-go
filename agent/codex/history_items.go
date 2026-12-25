@@ -17,163 +17,153 @@ func (s *historyScan) deliver(ctx context.Context, entry ct.ThreadItemEntry, pag
 	if err := ctx.Err(); err != nil || s.consume == nil {
 		return err
 	}
+	item := parseThreadItem(entry.Item)
+	if item.id == "" {
+		return errors.New("missing Codex history item identity")
+	}
 	raw, err := json.Marshal(entry)
 	if err != nil {
 		return err
 	}
-	d := json.NewDecoder(bytes.NewReader(raw))
-	d.UseNumber()
-	var decoded struct {
-		Item map[string]any `json:"item"`
-	}
-	if err := d.Decode(&decoded); err != nil {
-		return err
-	}
-	id, _ := decoded.Item["id"].(string)
-	if id == "" {
-		return errors.New("missing Codex history item identity")
-	}
-	var timestamp *time.Time
-	timeSource := "import_observation"
-	if ms, ok := entry.CompletedAtMs.Get(); ok {
-		timestamp, timeSource = new(time.UnixMilli(ms).UTC()), "completedAtMs"
-	} else if ms, ok := entry.StartedAtMs.Get(); ok {
-		timestamp, timeSource = new(time.UnixMilli(ms).UTC()), "startedAtMs"
-	}
+	timestamp, timeSource := historyItemTime(entry, item.itemHeader)
 	meta := map[string]any{"atomic": false, "scope": agent.HistoryMainSession, "nativeHome": s.source.NativeHome, "timeSource": timeSource}
 	emit := func(p agent.Payload) error {
 		m := maps.Clone(meta)
-		m["codex"] = map[string]any{"turnId": entry.TurnID, "itemId": id}
+		m["codex"] = map[string]any{"turnId": entry.TurnID, "itemId": item.id}
 		m["pagination"] = maps.Clone(pagination)
 		var t *time.Time
 		if timestamp != nil {
 			t = new(*timestamp)
 		}
 		return s.consume(ctx, historyreader.Record{
-			NativeRecordID: id, NativeParentID: entry.TurnID, ItemID: codexItemID("", entry.TurnID, id),
+			NativeRecordID: item.id, NativeParentID: entry.TurnID, ItemID: codexItemID("", entry.TurnID, item.id),
 			Native: bytes.Clone(raw), Time: t, Meta: m, Payload: p,
 		})
 	}
-	item := entry.Item
-	switch {
-	case item.UserMessage != nil:
-		var blocks []agent.ContentBlock
-		for _, input := range item.UserMessage.Content {
-			if input.Text == nil {
-				return errors.New("unsupported retained Codex user content")
-			}
-			blocks = append(blocks, historyText(input.Text.Text))
+	switch item.nativeType {
+	case "userMessage":
+		if item.unsupportedInput != nil {
+			return errors.New("unsupported retained Codex user content")
 		}
-		if len(blocks) == 0 {
+		if len(item.textContent) == 0 {
 			return errors.New("empty retained Codex user content")
 		}
-		return emit(agent.UserMessage{MessageID: id, Content: blocks})
-	case item.AgentMessage != nil:
-		return emit(agent.AgentMessage{MessageID: id, Content: []agent.ContentBlock{historyText(item.AgentMessage.Text)}, Phase: string(item.AgentMessage.Phase.ValueOr(""))})
-	case item.Reasoning != nil:
-		parts := item.Reasoning.Content
+		return emit(item.textMessage())
+	case "agentMessage":
+		return emit(item.textMessage())
+	case "reasoning":
+		parts := item.reasoningContent.ValueOr(nil)
 		meta["reasoningRepresentation"] = "content"
-		if len(parts.ValueOr(nil)) == 0 && item.Reasoning.Summary.IsSet() {
-			parts = item.Reasoning.Summary
+		if len(parts) == 0 && item.reasoningSummary.IsSet() {
+			parts = item.reasoningSummary.ValueOr(nil)
 			meta["reasoningRepresentation"] = "summary"
 		}
-		blocks := []agent.ContentBlock{}
-		for _, part := range parts.ValueOr(nil) {
-			blocks = append(blocks, historyText(part))
+		if len(parts) == 0 {
+			parts = []string{""}
 		}
-		if len(blocks) == 0 {
-			// A retained reasoning item may disclose no text. Keep its identity and raw evidence.
-			blocks = append(blocks, historyText(""))
-		}
-		return emit(agent.AgentThinking{MessageID: id, Content: blocks})
-	case item.ContextCompaction != nil:
+		return emit(thinkingMessage(item.id, parts))
+	case "contextCompaction":
 		s.control = append(s.control, raw)
 		return nil
-	case item.CommandExecution != nil, item.MCPToolCall != nil, item.DynamicToolCall != nil:
-		return emitHistoryTool(item, decoded.Item, emit)
+	case "commandExecution", "mcpToolCall", "dynamicToolCall":
+		return emitHistoryTool(item, emit)
 	default:
 		return errors.New("unsupported retained Codex item")
 	}
 }
 
-func historyText(text string) agent.ContentBlock {
-	return agent.ContentBlock{Text: &agent.ContentBlockText{Text: text}}
+func historyItemTime(entry ct.ThreadItemEntry, item itemHeader) (*time.Time, string) {
+	if ms, ok := entry.CompletedAtMs.Get(); ok {
+		return new(time.UnixMilli(ms).UTC()), "completedAtMs"
+	}
+	if ms, ok := entry.StartedAtMs.Get(); ok {
+		return new(time.UnixMilli(ms).UTC()), "startedAtMs"
+	}
+	if ms, ok := item.completedAtMs.Get(); ok && !entry.CompletedAtMs.IsSet() {
+		return new(time.UnixMilli(ms).UTC()), "completedAtMs"
+	}
+	if ms, ok := item.startedAtMs.Get(); ok && !entry.StartedAtMs.IsSet() {
+		return new(time.UnixMilli(ms).UTC()), "startedAtMs"
+	}
+	return nil, "import_observation"
 }
 
-// History preserves the stored output's three field states and only emits a
-// result when the record contains an actual output. Calls use the stored
-// status, including in-progress and declined.
-func emitHistoryTool(item ct.ThreadItem, fields map[string]any, emit func(agent.Payload) error) error {
-	tool, _ := unifiedCodexTool(item)
-	name, _ := fields["tool"].(string)
-	input := fields["arguments"]
-	outputKey := "result"
-	switch {
-	case item.CommandExecution != nil:
-		name = "commandExecution"
-		input = tool.rawInput
-		outputKey = "aggregatedOutput"
-	case item.DynamicToolCall != nil:
-		if name == "" {
-			name = "dynamicToolCall"
-		}
-		outputKey = "contentItems"
-	case item.MCPToolCall != nil:
-		if name == "" {
-			name = "mcpToolCall"
-		}
-		if fields["error"] != nil {
-			outputKey = "error"
-			tool.resultStatus = "failed"
+func emitHistoryTool(item parsedThreadItem, emit func(agent.Payload) error) error {
+	tool := item.tool
+	name := tool.name
+	if name == "" {
+		name = item.nativeType
+	}
+	input := tool.rawInput
+	if raw, ok := input.(json.RawMessage); ok {
+		var err error
+		input, err = historyJSONValue(raw)
+		if err != nil {
+			return err
 		}
 	}
 	status := nonemptyToolStatus(tool.resultStatus)
-	out, present := fields[outputKey]
+	rawOutput := tool.rawOutput
+	if tool.mcpError != nil {
+		rawOutput = anyValuePointer(*tool.mcpError)
+		if status != "in_progress" {
+			status = "failed"
+		}
+	}
 	coverage := agent.ToolOutput{Availability: "unavailable", Completeness: "unknown"}
-	if fields["truncated"] == true {
+	if tool.truncated {
 		coverage.Completeness = "truncated"
 	}
-	var output *any
-	if present {
-		output = &out
-	}
-	if out != nil {
-		coverage.Availability = "provided"
-	}
 	call := agent.ToolCallPayload{
-		ToolCallID: tool.id, Kind: tool.kind, ToolName: name, Provider: tool.provider,
-		RawInput: input, RawOutput: output, Output: new(coverage),
+		ToolCallID: item.id, Kind: tool.kind, ToolName: name, Provider: tool.provider,
+		RawInput: input, RawOutput: rawOutput, Output: new(coverage),
 		ExitCode: tool.exitCode, DurationMs: tool.durationMs, Status: status,
 	}
-	if out == nil {
+	if rawOutput == nil || *rawOutput == nil {
 		return emit(call)
 	}
-	// Make result values independent before handing the call to user code.
-	result := agent.ToolResultPayload{ToolCallID: tool.id, Kind: tool.kind, ToolName: name, Provider: tool.provider, Output: &coverage, Status: status}
+	coverage.Availability = "provided"
+	*call.Output = coverage
+	result := agent.ToolResultPayload{
+		ToolCallID: item.id, Kind: tool.kind, ToolName: name, Provider: tool.provider,
+		Content: tool.content, Output: &coverage, Status: status,
+	}
 	if tool.exitCode != nil {
 		result.ExitCode = new(*tool.exitCode)
 	}
 	if tool.durationMs != nil {
 		result.DurationMs = new(*tool.durationMs)
 	}
-	if text, ok := out.(string); ok {
-		result.Content = []agent.ContentBlock{historyText(text)}
-		result.RawOutput = new(any(text))
+	if output, ok := (*rawOutput).(string); ok {
+		result.RawOutput = anyValuePointer(output)
 	} else {
-		b, err := json.Marshal(out)
+		encoded, err := json.Marshal(*rawOutput)
 		if err != nil {
 			return err
 		}
-		d := json.NewDecoder(bytes.NewReader(b))
-		d.UseNumber()
-		var detached any
-		if err := d.Decode(&detached); err != nil {
+		callValue, err := historyJSONValue(encoded)
+		if err != nil {
 			return err
 		}
-		result.RawOutput = &detached
+		resultValue, err := historyJSONValue(encoded)
+		if err != nil {
+			return err
+		}
+		call.RawOutput, result.RawOutput = &callValue, &resultValue
 	}
 	if err := emit(call); err != nil {
 		return err
 	}
 	return emit(result)
+}
+
+func historyJSONValue(raw []byte) (any, error) {
+	if len(raw) == 0 {
+		return nil, nil
+	}
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.UseNumber()
+	var value any
+	err := decoder.Decode(&value)
+	return value, err
 }

@@ -195,7 +195,7 @@ func (s *session) recoverAttachment(deliver func(codex.Received) error) error {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	s.cancelRecovery = cancel
-	idle := s.mainTurn.activeTurn == "" && !s.mainTurn.inputBlocked() && len(s.interactions) == 0 &&
+	idle := s.mainTurn.activeTurn == "" && !s.mainTurn.inputBlocked() && s.interactions.Len() == 0 &&
 		s.state != nil && *s.state == agent.StateIdle
 	s.mu.Unlock()
 	if err := s.expireAttachment(); err != nil {
@@ -264,7 +264,7 @@ func (s *session) expireAttachment() error {
 	s.mu.Lock()
 	// Terminal observations are read-only. Keep the last confirmed list until
 	// the replacement attachment can reconcile it.
-	pending := s.clearInteractionsLocked()
+	pending := s.interactions.Take(nil)
 	s.mu.Unlock()
 	s.dynamicCalls = nil
 	return s.pushEvents(s.closedInteractionEvents(pending, agent.InteractionExpired, agent.ErrorReasonNativeRequestEnded, time.Now().UTC()))

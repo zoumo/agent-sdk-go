@@ -111,7 +111,7 @@ func (s *session) publishObserved(received codex.Received, events []agent.Event,
 	if err != nil {
 		return err
 	}
-	if accepted, err := s.stream.TryPublishInteractionBatch(batch, &s.mu, s.markAdmitted); err != nil || !accepted {
+	if accepted, err := s.stream.TryPublishInteractionBatch(batch, &s.mu, s.interactions.Publish); err != nil || !accepted {
 		return err
 	}
 	s.recordObservedCommand(source, batch)
@@ -144,7 +144,7 @@ func (s *session) publishObserved(received codex.Received, events []agent.Event,
 }
 
 func (s *session) publishObservedBatch(source ct.EventIdentity, events []agent.Event) error {
-	accepted, err := s.stream.TryPublishInteractionBatch(events, &s.mu, s.markAdmitted)
+	accepted, err := s.stream.TryPublishInteractionBatch(events, &s.mu, s.interactions.Publish)
 	if err == nil && accepted {
 		s.recordObservedCommand(source, events)
 	}

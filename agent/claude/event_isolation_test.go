@@ -8,9 +8,46 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/agent/internal/eventstream"
 	"github.com/zoumo/agent-sdk-go/agent/internal/interactionledger"
 	"github.com/zoumo/agent-sdk-go/client/claude"
 )
+
+func TestClaudeInteractionAnswerRequiresPublishedRequest(t *testing.T) {
+	s := &session{id: "main", provider: New(Config{}), stream: eventstream.New(eventstream.Hooks{})}
+	t.Cleanup(func() {
+		s.stream.ObservationEnded(nil)
+		<-s.stream.Done()
+	})
+	interaction := &pendingInteraction{kind: agent.InteractionPermission}
+	events, err := s.registerInteraction(interaction, agent.InteractionRequest{
+		Kind: agent.InteractionPermission, ToolCallID: "tool", Title: "test publication gate",
+		Options: []agent.PermissionOption{{OptionID: "deny", Name: "Deny", Kind: agent.PermissionReject, Scope: agent.PermissionScopeOnce}},
+	})
+	require.NoError(t, err)
+	ref := events[1].Payload.(agent.InteractionRequestedPayload).Interaction
+	pending, err := s.PendingInteractions()
+	require.NoError(t, err)
+	require.Empty(t, pending)
+	answer := agent.PermissionAnswer{Outcome: agent.PermissionSelected, OptionID: "deny"}
+	_, err = s.Answer(t.Context(), ref, answer)
+	var failure *agent.Error
+	require.ErrorAs(t, err, &failure)
+	require.Equal(t, agent.ErrorReasonInvalidInteractionRef, failure.Reason)
+
+	stream, err := s.Events()
+	require.NoError(t, err)
+	require.NoError(t, s.pushEvents(events))
+	_, err = stream.Next(t.Context())
+	require.NoError(t, err)
+	event, err := stream.Next(t.Context())
+	require.NoError(t, err)
+	require.Equal(t, ref, event.Payload.(agent.InteractionRequestedPayload).Interaction)
+	_, err = s.Answer(t.Context(), ref, answer)
+	require.Error(t, err)
+	require.ErrorAs(t, err, &failure)
+	require.NotEqual(t, agent.ErrorReasonInvalidInteractionRef, failure.Reason)
+}
 
 func TestChildFramesDoNotSettleMainUsage(t *testing.T) {
 	for _, childFrame := range []struct {
@@ -64,9 +101,9 @@ func TestChildFramesDoNotSettleMainUsage(t *testing.T) {
 }
 
 func TestPermissionStateEventDoesNotAliasSession(t *testing.T) {
-	s := &session{id: "main", interactionLedger: interactionledger.New("test-")}
+	s := &session{id: "main", interactions: interactionledger.NewRegistry[*pendingInteraction]("test-")}
 	s.updateState(agent.StateRunning)
-	events, err := s.registerInteraction(&pendingInteraction{requestID: "req"}, agent.InteractionRequest{
+	events, err := s.registerInteraction(&pendingInteraction{}, agent.InteractionRequest{
 		Kind: agent.InteractionPermission, ToolCallID: "tool", Title: "test",
 		Options: []agent.PermissionOption{{OptionID: "deny", Name: "Deny", Kind: agent.PermissionReject, Scope: agent.PermissionScopeOnce}},
 	})

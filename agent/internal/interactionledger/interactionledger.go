@@ -1,6 +1,5 @@
 // Package interactionledger owns adapter-neutral interaction authority state.
-// It allocates opaque references and stores no native request, handle, reply
-// callback, or reference-to-adapter lookup.
+// Protocol-specific data and native I/O stay with the adapters.
 package interactionledger
 
 import (
@@ -10,9 +9,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/internal/uuidv4"
 )
 
-// Ledger allocates an interaction reference and registration sequence for one
-// Session. Its reference prefix is only presentation; the ledger never resolves
-// a reference back to adapter state.
+// Ledger allocates references for adapters not using Registry.
 type Ledger struct {
 	mu       sync.Mutex
 	prefix   string
@@ -26,7 +23,7 @@ func New(prefix string) *Ledger {
 
 // Allocate returns an opaque reference and the next registration sequence.
 func (l *Ledger) Allocate() (agent.InteractionRef, uint64, error) {
-	value, err := uuidv4.New()
+	ref, err := newReference(l.prefix)
 	if err != nil {
 		return "", 0, err
 	}
@@ -34,7 +31,15 @@ func (l *Ledger) Allocate() (agent.InteractionRef, uint64, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	l.sequence++
-	return agent.InteractionRef(l.prefix + value), l.sequence, nil
+	return ref, l.sequence, nil
+}
+
+func newReference(prefix string) (agent.InteractionRef, error) {
+	value, err := uuidv4.New()
+	if err != nil {
+		return "", err
+	}
+	return agent.InteractionRef(prefix + value), nil
 }
 
 // State is the adapter-neutral authority phase of one interaction.

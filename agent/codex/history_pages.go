@@ -151,7 +151,7 @@ func (s *historyScan) toBoundary(ctx context.Context, cursor string) error {
 func (s *historyScan) itemPages(ctx context.Context, turn ct.Optional[string], pagination map[string]any, boundary *ct.ThreadItemEntry) error {
 	var boundaryID string
 	if boundary != nil {
-		_, boundaryID = threadItemIdentity(boundary.Item)
+		boundaryID = parseThreadItem(boundary.Item).id
 		if boundaryID == "" {
 			return errors.New("codex: resume cursor item has no identity")
 		}
@@ -175,8 +175,7 @@ func (s *historyScan) itemPages(ctx context.Context, turn ct.Optional[string], p
 			}
 			reached := false
 			if boundary != nil && entry.TurnID == boundary.TurnID {
-				_, id := threadItemIdentity(entry.Item)
-				reached = id == boundaryID
+				reached = parseThreadItem(entry.Item).id == boundaryID
 				if reached && !reflect.DeepEqual(entry, *boundary) {
 					return errors.New("codex: resume boundary item changed during history read")
 				}

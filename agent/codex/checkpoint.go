@@ -273,19 +273,19 @@ func (s *session) compensate(ctx context.Context, client *codex.Client, response
 			s.overlap.candidate.advance(turn.ID, s.overlap.delivered)
 			s.overlap.turns[turn.ID] = true
 		}
-		for _, item := range turn.Items {
+		for _, native := range turn.Items {
 			if err := ctx.Err(); err != nil {
 				return err
 			}
 			if err := client.Err(); err != nil {
 				return err
 			}
-			_, id := threadItemIdentity(item)
-			source := ct.EventIdentity{ThreadID: s.id, TurnID: turn.ID, ItemID: id}
+			item := parseThreadItem(native)
+			source := ct.EventIdentity{ThreadID: s.id, TurnID: turn.ID, ItemID: item.id}
 			projection := projector
 			key := toolIdentityKey{threadID: source.ThreadID, turnID: source.TurnID, itemID: source.ItemID}
-			observedCommand := item.CommandExecution != nil && s.pendingCommand(key)
-			if turn.commandsOnly && (!observedCommand || !commandFinished(item.CommandExecution.Status)) {
+			observedCommand := item.nativeType == "commandExecution" && s.pendingCommand(key)
+			if turn.commandsOnly && (!observedCommand || !commandFinished(item.tool.resultStatus)) {
 				continue
 			}
 			if observedCommand {
@@ -309,38 +309,31 @@ func (s *session) compensate(ctx context.Context, client *codex.Client, response
 	return nil
 }
 
-func (s *session) retainedItem(source ct.EventIdentity, item ct.ThreadItem, turn retainedTurn) ([]agent.Event, error) {
-	raw, err := json.Marshal(item)
-	if err != nil {
-		return nil, err
-	}
-	var timing struct {
-		Started   int64 `json:"startedAtMs"`
-		Completed int64 `json:"completedAtMs"`
-	}
-	if err := json.Unmarshal(raw, &timing); err != nil {
-		return nil, err
-	}
+func (s *session) retainedItem(source ct.EventIdentity, item parsedThreadItem, turn retainedTurn) ([]agent.Event, error) {
 	received := codex.Received{Source: source, Event: &ct.Event{Method: turn.method}}
-	if tool, known := unifiedCodexTool(item); known {
+	completedAtMs := item.completedAtMs.ValueOr(0)
+	maybeRunning := turn.Status == ct.TurnStatusInProgress && completedAtMs == 0
+	if tool := item.tool; tool != nil {
 		var call []agent.Event
-		if !turn.commandsOnly && item.FunctionCallOutput == nil {
-			call, err = s.toolCall(received, timing.Started, tool)
+		var err error
+		if !turn.commandsOnly && item.nativeType != "functionCallOutput" {
+			call, err = s.toolCall(received, item.startedAtMs.ValueOr(0), item)
 		}
 		if err != nil || tool.resultStatus == "in_progress" {
 			return call, err
 		}
-		if turn.Status == ct.TurnStatusInProgress && timing.Completed == 0 {
-			if item.ImageView != nil || item.Sleep != nil || item.WebSearch != nil && tool.rawOutput == nil || tool.resultStatus == "unknown" {
+		if maybeRunning {
+			if item.nativeType == "imageView" || item.nativeType == "sleep" ||
+				item.nativeType == "webSearch" && (tool.rawOutput == nil || *tool.rawOutput == nil) ||
+				tool.resultStatus == "unknown" {
 				return call, nil
 			}
 		}
-		result, err := s.toolResult(received, timing.Completed, tool)
+		result, err := s.toolResult(received, completedAtMs, item)
 		return append(call, result...), err
 	}
-	if turn.Status == ct.TurnStatusInProgress && timing.Completed == 0 && (item.AgentMessage != nil || item.Reasoning != nil) {
+	if maybeRunning && (item.nativeType == "agentMessage" || item.nativeType == "reasoning") {
 		return nil, nil
 	}
-	received.Event.Data = &ct.ItemCompletedNotification{Item: item, CompletedAtMs: timing.Completed}
-	return s.itemCompleted(received)
+	return s.completeThreadMessage(received, completedAtMs, item)
 }

@@ -1,6 +1,7 @@
 package agentcodex
 
 import (
+	"bytes"
 	"fmt"
 
 	"github.com/zoumo/agent-sdk-go/agent"
@@ -9,7 +10,6 @@ import (
 )
 
 type unifiedToolItem struct {
-	id           string
 	kind         agent.ToolKind
 	name         string
 	provider     agent.ToolProvider
@@ -18,10 +18,10 @@ type unifiedToolItem struct {
 	resultStatus string
 	rawInput     any
 	rawOutput    *any
+	truncated    bool
 	content      []agent.ContentBlock
 	exitCode     *int32
 	durationMs   *float64
-	output       *agent.ToolOutput
 	meta         map[string]any
 }
 
@@ -40,17 +40,18 @@ type toolIdentity struct {
 func (s *session) toolCall(
 	received codex.Received,
 	startedAtMs int64,
-	tool unifiedToolItem,
+	item parsedThreadItem,
 ) ([]agent.Event, error) {
-	if tool.id == "" {
+	tool := *item.tool
+	if item.id == "" {
 		return nil, invalidNativeEvent(received.Event.Method)
 	}
 	event, err := s.newEvent(
 		received,
 		received.Event.Method,
-		tool.id,
+		item.id,
 		agent.ToolCallPayload{
-			ToolCallID: tool.id,
+			ToolCallID: item.id,
 			Kind:       tool.kind,
 			ToolName:   tool.name,
 			Provider:   tool.provider,
@@ -67,7 +68,7 @@ func (s *session) toolCall(
 	if err != nil {
 		return nil, err
 	}
-	key := toolIdentityKey{threadID: received.Source.ThreadID, turnID: received.Source.TurnID, itemID: tool.id}
+	key := toolIdentityKey{threadID: received.Source.ThreadID, turnID: received.Source.TurnID, itemID: item.id}
 	if (key.threadID != s.id || tool.kind != agent.ToolKindExecute) && !s.pendingCommand(key) {
 		s.rememberToolIdentity(key, toolIdentity{kind: tool.kind, toolName: tool.name, provider: tool.provider})
 	}
@@ -77,12 +78,13 @@ func (s *session) toolCall(
 func (s *session) toolResult(
 	received codex.Received,
 	completedAtMs int64,
-	tool unifiedToolItem,
+	item parsedThreadItem,
 ) ([]agent.Event, error) {
-	if tool.id == "" {
+	tool := *item.tool
+	if item.id == "" {
 		return nil, invalidNativeEvent(received.Event.Method)
 	}
-	key := toolIdentityKey{threadID: received.Source.ThreadID, turnID: received.Source.TurnID, itemID: tool.id}
+	key := toolIdentityKey{threadID: received.Source.ThreadID, turnID: received.Source.TurnID, itemID: item.id}
 	identity, remembered := s.lookupToolIdentity(key)
 	// A different native item type cannot borrow or consume a main-thread command identity.
 	mainThread := key.threadID == s.id
@@ -99,16 +101,16 @@ func (s *session) toolResult(
 		value := tool.rawInput
 		rawInput = &value
 	}
-	output := tool.output
-	if output == nil {
-		output = unavailableToolOutput()
+	output := unavailableToolOutput()
+	if tool.rawOutput != nil && *tool.rawOutput != nil {
+		output = providedToolOutput()
 	}
 	event, err := s.newEvent(
 		received,
 		received.Event.Method,
-		tool.id,
+		item.id,
 		agent.ToolResultPayload{
-			ToolCallID: tool.id,
+			ToolCallID: item.id,
 			Kind:       tool.kind,
 			ToolName:   tool.name,
 			Provider:   tool.provider,
@@ -149,38 +151,10 @@ func (s *session) forgetToolIdentity(key toolIdentityKey) {
 	delete(s.toolIdentities, key)
 }
 
-func unifiedCodexTool(item codextypes.ThreadItem) (unifiedToolItem, bool) {
-	switch {
-	case item.CommandExecution != nil:
-		return commandTool(item.CommandExecution), true
-	case item.FileChange != nil:
-		return fileChangeTool(item.FileChange), true
-	case item.FunctionCallOutput != nil:
-		return functionTool(item.FunctionCallOutput), true
-	case item.MCPToolCall != nil:
-		return mcpTool(item.MCPToolCall), true
-	case item.DynamicToolCall != nil:
-		return dynamicTool(item.DynamicToolCall), true
-	case item.CollabAgentToolCall != nil:
-		return collabTool(item.CollabAgentToolCall), true
-	case item.WebSearch != nil:
-		return webSearchTool(item.WebSearch), true
-	case item.ImageView != nil:
-		return imageViewTool(item.ImageView), true
-	case item.Sleep != nil:
-		return sleepTool(item.Sleep), true
-	case item.ImageGeneration != nil:
-		return imageGenerationTool(item.ImageGeneration), true
-	default:
-		return unifiedToolItem{}, false
-	}
-}
-
 func commandTool(item *codextypes.CommandExecutionThreadItem) unifiedToolItem {
 	duration := optionalFloat(item.DurationMs)
 	exitCode := optionalInt32(item.ExitCode)
 	tool := unifiedToolItem{
-		id:           item.ID,
 		kind:         agent.ToolKindExecute,
 		name:         commandToolName(item),
 		provider:     agent.ToolProviderAgent,
@@ -193,14 +167,11 @@ func commandTool(item *codextypes.CommandExecutionThreadItem) unifiedToolItem {
 		},
 		exitCode:   exitCode,
 		durationMs: duration,
-		output:     unavailableToolOutput(),
+		rawOutput:  optionalToolOutput(item.AggregatedOutput),
+		truncated:  truncatedOutput(item.UnknownFields["truncated"]),
 	}
 	if value, present := item.AggregatedOutput.Get(); present {
-		tool.rawOutput = anyValuePointer(value)
-		tool.content = []agent.ContentBlock{
-			{Text: &agent.ContentBlockText{Text: value}},
-		}
-		tool.output = providedToolOutput()
+		tool.content = []agent.ContentBlock{textBlock(value)}
 	}
 	return tool
 }
@@ -220,33 +191,28 @@ func commandToolName(item *codextypes.CommandExecutionThreadItem) string {
 
 func fileChangeTool(item *codextypes.FileChangeThreadItem) unifiedToolItem {
 	return unifiedToolItem{
-		id:           item.ID,
 		kind:         agent.ToolKindEdit,
 		name:         "fileChange",
 		provider:     agent.ToolProviderAgent,
 		callStatus:   toolStatus(string(item.Status)),
 		resultStatus: toolStatus(string(item.Status)),
 		rawInput:     map[string]any{"changes": item.Changes},
-		output:       unavailableToolOutput(),
 	}
 }
 
 func functionTool(item *codextypes.FunctionCallOutputThreadItem) unifiedToolItem {
 	return unifiedToolItem{
-		id:           item.ID,
 		kind:         agent.ToolKindOther,
 		name:         flattenedToolName(item.Namespace, item.Name),
 		provider:     agent.ToolProviderDynamic,
 		callStatus:   "in_progress",
 		resultStatus: "completed",
 		rawOutput:    anyValuePointer(item.Output),
-		output:       providedToolOutput(),
 	}
 }
 
 func mcpTool(item *codextypes.MCPToolCallThreadItem) unifiedToolItem {
 	tool := unifiedToolItem{
-		id:           item.ID,
 		kind:         agent.ToolKindOther,
 		name:         item.Tool,
 		provider:     mcpToolProvider(item.Server),
@@ -255,21 +221,17 @@ func mcpTool(item *codextypes.MCPToolCallThreadItem) unifiedToolItem {
 		resultStatus: toolStatus(string(item.Status)),
 		rawInput:     item.Arguments,
 		durationMs:   optionalFloat(item.DurationMs),
-		output:       unavailableToolOutput(),
+		rawOutput:    optionalToolOutput(item.Result),
+		truncated:    truncatedOutput(item.UnknownFields["truncated"]),
 	}
-	if result, present := item.Result.Get(); present {
-		tool.rawOutput = anyValuePointer(result)
-		tool.output = providedToolOutput()
-	} else if itemError, present := item.Error.Get(); present {
+	if itemError, present := item.Error.Get(); present {
 		tool.rawOutput = anyValuePointer(itemError)
-		tool.output = providedToolOutput()
 	}
 	return tool
 }
 
 func dynamicTool(item *codextypes.DynamicToolCallThreadItem) unifiedToolItem {
-	tool := unifiedToolItem{
-		id:           item.ID,
+	return unifiedToolItem{
 		kind:         agent.ToolKindOther,
 		name:         flattenedToolName(item.Namespace, item.Tool),
 		provider:     agent.ToolProviderDynamic,
@@ -278,13 +240,9 @@ func dynamicTool(item *codextypes.DynamicToolCallThreadItem) unifiedToolItem {
 		resultStatus: toolStatus(string(item.Status)),
 		rawInput:     item.Arguments,
 		durationMs:   optionalFloat(item.DurationMs),
-		output:       unavailableToolOutput(),
+		rawOutput:    optionalToolOutput(item.ContentItems),
+		truncated:    truncatedOutput(item.UnknownFields["truncated"]),
 	}
-	if content, present := item.ContentItems.Get(); present {
-		tool.rawOutput = anyValuePointer(content)
-		tool.output = providedToolOutput()
-	}
-	return tool
 }
 
 func collabTool(item *codextypes.CollabAgentToolCallThreadItem) unifiedToolItem {
@@ -304,7 +262,6 @@ func collabTool(item *codextypes.CollabAgentToolCallThreadItem) unifiedToolItem 
 		rawInput["reasoningEffort"] = value
 	}
 	return unifiedToolItem{
-		id:           item.ID,
 		kind:         agent.ToolKindOther,
 		name:         string(item.Tool),
 		provider:     agent.ToolProviderAgent,
@@ -312,7 +269,6 @@ func collabTool(item *codextypes.CollabAgentToolCallThreadItem) unifiedToolItem 
 		resultStatus: toolStatus(string(item.Status)),
 		rawInput:     rawInput,
 		rawOutput:    anyValuePointer(item.AgentsStates),
-		output:       providedToolOutput(),
 		meta: map[string]any{
 			"agentReceiverThreadIds": append([]string(nil), item.ReceiverThreadIDs...),
 			"agentSenderThreadId":    item.SenderThreadID,
@@ -328,7 +284,6 @@ func webSearchTool(item *codextypes.WebSearchThreadItem) unifiedToolItem {
 		rawInput["action"] = action
 	}
 	tool := unifiedToolItem{
-		id:           item.ID,
 		kind:         agent.ToolKindSearch,
 		name:         "webSearch",
 		provider:     agent.ToolProviderAgent,
@@ -336,18 +291,13 @@ func webSearchTool(item *codextypes.WebSearchThreadItem) unifiedToolItem {
 		callStatus:   "in_progress",
 		resultStatus: "completed",
 		rawInput:     rawInput,
-		output:       unavailableToolOutput(),
-	}
-	if results, present := item.Results.Get(); present {
-		tool.rawOutput = anyValuePointer(results)
-		tool.output = providedToolOutput()
+		rawOutput:    optionalToolOutput(item.Results),
 	}
 	return tool
 }
 
 func imageViewTool(item *codextypes.ImageViewThreadItem) unifiedToolItem {
 	return unifiedToolItem{
-		id:           item.ID,
 		kind:         agent.ToolKindRead,
 		name:         "view_image",
 		provider:     agent.ToolProviderAgent,
@@ -355,13 +305,11 @@ func imageViewTool(item *codextypes.ImageViewThreadItem) unifiedToolItem {
 		callStatus:   "in_progress",
 		resultStatus: "completed",
 		rawInput:     map[string]any{"path": item.Path},
-		output:       unavailableToolOutput(),
 	}
 }
 
 func sleepTool(item *codextypes.SleepThreadItem) unifiedToolItem {
 	return unifiedToolItem{
-		id:           item.ID,
 		kind:         agent.ToolKindOther,
 		name:         "sleep",
 		provider:     agent.ToolProviderAgent,
@@ -369,7 +317,6 @@ func sleepTool(item *codextypes.SleepThreadItem) unifiedToolItem {
 		callStatus:   "in_progress",
 		resultStatus: "completed",
 		rawInput:     map[string]any{"durationMs": item.DurationMs},
-		output:       unavailableToolOutput(),
 	}
 }
 
@@ -384,7 +331,6 @@ func imageGenerationTool(item *codextypes.ImageGenerationThreadItem) unifiedTool
 		rawInput["transparentBackground"] = transparent
 	}
 	tool := unifiedToolItem{
-		id:           item.ID,
 		kind:         agent.ToolKindOther,
 		name:         "imageGeneration",
 		provider:     agent.ToolProviderAgent,
@@ -392,14 +338,11 @@ func imageGenerationTool(item *codextypes.ImageGenerationThreadItem) unifiedTool
 		callStatus:   toolStatus(item.Status),
 		resultStatus: toolStatus(item.Status),
 		rawInput:     rawInput,
-		output:       unavailableToolOutput(),
 	}
 	if failure, present := item.Failure.Get(); present {
 		tool.rawOutput = anyValuePointer(failure)
-		tool.output = providedToolOutput()
 	} else if result, present := item.Result.Get(); present && result != "" {
 		tool.rawOutput = anyValuePointer(result)
-		tool.output = providedToolOutput()
 	}
 	return tool
 }
@@ -435,6 +378,20 @@ func optionalInt32(value codextypes.Optional[int32]) *int32 {
 	return &result
 }
 
+func optionalToolOutput[T any](field codextypes.Optional[T]) *any {
+	if value, present := field.Get(); present {
+		return anyValuePointer(value)
+	}
+	if field.IsNull() {
+		return anyValuePointer(nil)
+	}
+	return nil
+}
+
+func truncatedOutput(raw []byte) bool {
+	return bytes.Equal(bytes.TrimSpace(raw), []byte("true"))
+}
+
 func anyValuePointer(value any) *any {
 	return new(value)
 }
@@ -458,4 +415,15 @@ func nonemptyToolStatus(status string) string {
 		return "unknown"
 	}
 	return status
+}
+
+func toolStatus(value string) string {
+	switch value {
+	case "inProgress":
+		return "in_progress"
+	case "completed", "failed", "declined":
+		return value
+	default:
+		return "unknown"
+	}
 }

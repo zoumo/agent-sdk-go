@@ -1,7 +1,11 @@
 id = "sessionrecovery"
-commit = "30035114def7c8a60ecf7ee96ef4669443bef51d"
+commit = "f2a6b12708816510b4e79afd9dc7abb9afabbbf6"
 directories = []
-files = ["agent/codex/archive.go", "agent/codex/history.go", "agent/codex/session_recovery.go", "agent/codex/checkpoint.go", "agent/codex/core.go", "agent/codex/session.go", "agent/internal/corelease/corelease.go", "agent/internal/eventstream/replay.go", "client/codex/session_observation.go"]
+files = [
+  "agent/codex/archive.go", "agent/codex/history.go", "agent/codex/session_recovery.go", "agent/codex/checkpoint.go",
+  "agent/codex/thread_items.go", "agent/codex/tools.go", "agent/codex/core.go", "agent/codex/session.go",
+  "agent/internal/corelease/corelease.go", "agent/internal/eventstream/replay.go", "client/codex/session_observation.go",
+]
 module = "SessionRecovery"
 rules = ["SingleOwner", "LeaseClean", "IdentityBound", "ReplayBound", "ControlGate", "NoImplicitInput", "GenerationIsolation", "ReleaseOnce", "ArchiveGate"]
 witnesses = ["witnessOwnerConflict", "witnessArchive", "witnessReplay", "witnessControl", "witnessGeneration", "witnessRelease"]
@@ -15,7 +19,9 @@ tests = ["TestResumeWithReplayFinalMetadataFailure", "TestResumeWithReplayReject
 "agent/codex/archive.go" = "f964d0dc5691163c6bf3494f85021cb5588fb1b542173544ea0dbab54d1b35bf"
 "agent/codex/history.go" = "daa0152f95dc02f3f6ba23a6f69f418242e583eab5b76980d7976929972da02c"
 "agent/codex/session_recovery.go" = "d2f2731f6f149a20d9c11c8d742d06e68c4634578a66a32a35ae1830f61230a2"
-"agent/codex/checkpoint.go" = "f6434bf298301205beb2d0e1634aa9805b11729023fe3706fd015fd30cf9afa4"
+"agent/codex/checkpoint.go" = "c9f04d830b110557ed60645342adc01fcc775548d2f524e3e3dff2d8e3cc2192"
+"agent/codex/thread_items.go" = "237bfaddf8119dc274e3e90c11a7a2127cc64177c976dcec413b7526f2761676"
+"agent/codex/tools.go" = "afa0992f97c87a28f1a1f4749e93700ac2af2900b7c1f84eb74afb81fe8e22b8"
 "agent/codex/core.go" = "2c5d2b3821cb1ecc73a143f4ff485b80422aee2097fd0fb8cac8c1aaa35c19e4"
 "agent/codex/session.go" = "c66a9cf4af9aaf25aa2a68c37cc07e29f238ac9a9787638c3a0255750278149a"
 "agent/internal/corelease/corelease.go" = "361cd0ac5e72df7bf124b5b82a92d80f7c5d8d6bfd85e1c24f87d3b31bf20f96"

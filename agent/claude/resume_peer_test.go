@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -322,7 +321,7 @@ func runClaudeResumePeer(scenarioPath string, args []string) int {
 		if _, err := replaceFrame.WriteString(os.Stdout, frame); err != nil {
 			return err
 		}
-		_, err := io.WriteString(os.Stdout, "\n")
+		_, err := os.Stdout.WriteString("\n")
 		return err
 	}
 	statusRequestID := ""

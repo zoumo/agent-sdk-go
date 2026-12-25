@@ -161,6 +161,25 @@ func (s *Session) Stats(ctx context.Context) (SessionStats, error) {
 	return stats, nil
 }
 
+// ProbeAvailableModels lists models in an ephemeral RPC process and reaps it
+// before returning. Pi still loads extensions that can register models.
+// Only Command, Args, Cwd, Env and Stderr from launch apply.
+func ProbeAvailableModels(ctx context.Context, launch Options) ([]json.RawMessage, error) {
+	native, err := open(ctx, Options{
+		Command: launch.Command, Args: launch.Args, Cwd: launch.Cwd, Env: launch.Env, Stderr: launch.Stderr,
+		NoTools:   true,
+		ExtraArgs: []string{"--no-mcp", "--no-skills", "--no-context-files"},
+	}, true)
+	if err != nil {
+		return nil, err
+	}
+	models, err := native.AvailableModels(ctx)
+	if err := errors.Join(err, native.CloseAndDiscard()); err != nil {
+		return nil, err
+	}
+	return models, nil
+}
+
 // AvailableModels reads the configured models as complete native model objects.
 func (s *Session) AvailableModels(ctx context.Context) ([]json.RawMessage, error) {
 	var data struct {

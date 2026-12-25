@@ -48,6 +48,32 @@ Claude、Pi 和 Antigravity 在 `Start` 静态校验环境声明，引用文件�
 
 `Start` 与 `Stop` 对共享资源的获取和释放串行生效。打开或恢复失败时，须先清理已取得的原生资源，再解除该操作对 Core 停止的约束。成功时，先登记 Session，再允许观察任务归还占用。即使子进程在初始化后立即退出，也能结清这次登记。关闭一个 Session 不停止其他 Session。
 
+### 模型发现
+
+已启动的 Core 可以实现可选的 [`ModelLister`](core.tsp)。Go 调用方通过接口断言调用 `ListModels(ctx, ListModelsOptions) (ModelCatalog, error)`；不扩充 `Core`、`Session` 或 `Capabilities`。唯一选项是 `Refresh`，没有 cwd、会话 ID 或配置覆盖。发现使用本 Core 的原生运行环境，不创建业务 Session、不向模型发送 prompt，也不以静态列表或 Provider 目录替代原生结果。
+
+成功时返回 `models` 数组；原生明确返回空列表时，成功结果为 `[]`，不是缺失或 `null`。ID 保留原生选择语义；名称、描述、默认项和推理强度只依据原生证据，不根据列表顺序或名称推断。失败不返回部分目录。
+
+| 适配器 | 原生来源及边界 |
+| --- | --- |
+| Codex | 借用当前 app-server 连接，沿 `model/list` 的游标读完所有页，过滤隐藏项；重复 ID 保留首项。游标无效、重复或达到分页上限仍未结束时整次失败。 |
+| Claude | 使用短命的 stream-json 进程发送 `list_models` 控制请求，不持久化会话、启用 hook 或加载外部 MCP 配置；额外启动参数不用于探测。过滤禁用项，保留原生选择器的 `default` 项及明确支持的强度。 |
+| Pi | 在隔离的 `--no-session` 临时 RPC 进程读取 `get_available_models`；按 [Pi 选模规则](../pi/native-protocol.md#模型发现与初始选择)返回可直接用于初始配置的 ID，只采用原生声明可推理模型的非空、非 null 强度映射，不设默认模型。 |
+| Antigravity | 在隔离工作目录及暂存配置中启动 ACP，初始化后只发 `session/new`；不附着业务会话、不发送 prompt。使用 `availableModels` 和 `currentModelId`；只有模型选择与当前模型一致时才为该模型投影 `thought_level`。结束后回收进程和暂存目录，不写配置来源。 |
+| OpenCode | 借用已连接或托管的 OpenCode Server，读取有效 location 的 `/api/model`，仅保留启用的聊天模型（兼容未返回类型），以 `providerID/modelID` 作为 ID。非空目录查询 `/api/model/default`；默认项明确为空或该路由明确不支持时不标默认。变体与默认变体取自原生数据。 |
+
+每个 Core 只保存最近一次成功快照，包括成功空列表。不设 TTL，不跨 Core 共享，不持久化。普通查询命中时返回独立深副本，即使刷新正在进行；`Refresh=true` 绕过快照。需要探测的并发调用共享同一次原生探测，只有成功才原子替换快照。失败不覆盖旧快照，发起刷新的调用仍收到错误。
+
+命中也须通过 Core 生命周期接纳；未启动、停止中、已停止或当前连接不可用时遵循该 Core 的既有错误语义。调用方取消或到期返回自身上下文错误，不取消其他等待者。最后一名等待者离开才取消探测；下一次需要原生探测的调用须等前一次完成清理，不能接收被放弃的结果。探测占用 Core 资源直到清理完成，期间 `Stop` 按在途操作规则拒绝；接纳停止后清除快照。
+
+原生明确不支持所需操作时返回 `unsupported` / `list_models_unsupported`；探测失败或原生结果缺失、损坏时返回 `unavailable` / `list_models_unavailable`，保留原生错误链。OpenCode 两个模型端点的原生 `LocationNotFoundError` 不是路由不支持，冷查和刷新均返回 `unavailable`；刷新失败仍保留旧快照。
+
+#### 模型发现验收
+
+1. 对五个适配器使用受控原生对端，核对请求、选择 ID 和原生元数据；确认未发送 prompt，未创建或附着业务 Session。核对分页、明确空结果、缺失或损坏结果、原生明确不支持与 OpenCode 两个端点的 location 404。
+2. 分别在未启动、已启动、成功停止后调用；验证成功空结果可缓存、返回值和强度数组与快照隔离、并发探测只启动一次、刷新错误不污染最近成功结果。
+3. 让一个等待者取消而其他调用仍成功，再让最后一个等待者退出；验证探测取消、资源完整回收、其间禁止重叠探测或停止 Core。核对临时进程和目录清理、外部连接不被临时查询关闭。
+
 ### 打开失败的证据
 
 `Open`、`Resume`、`ResumeWithReplay` 失败且未返回 Session 时，调用方从 [OpenFailure](core.tsp) 分别判断本次资源归属和恢复材料。字段缺失或为假均表示未证实。保留原有错误分类、原因和可追溯的错误链。`released` 只确认本次尝试未取得资源或已完成清理，不证明原生操作结果、已交付所有输出或重试安全。返回 Session 后仍按该对象的关闭、输出和进程合同验收。

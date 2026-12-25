@@ -62,6 +62,36 @@ interface Core {
   wait(): void | OperationError;
 }
 
+/** 已启动 Core 的可选能力，不创建业务 Session 或发送 prompt。 */
+interface ModelLister {
+  listModels(options: ListModelsOptions): ModelCatalog | OperationError;
+}
+
+model ListModelsOptions {
+  /** 缺省为 false；刷新失败不替换上次成功的快照。 */
+  refresh?: boolean;
+}
+
+model ModelCatalog {
+  /** 成功时必有数组，无可用模型时返回空数组。 */
+  models: Model[];
+}
+
+model Model {
+  /** 原生运行时接受的模型选择 ID。 */
+  id: NonEmptyString;
+  name?: string;
+  description?: string;
+  isDefault?: boolean;
+  reasoningEfforts?: ReasoningEffort[];
+  defaultReasoningEffort?: NonEmptyString;
+}
+
+model ReasoningEffort {
+  id: NonEmptyString;
+  description?: string;
+}
+
 /** 可选的恢复能力。成功后调用方拥有本次附着。连接恢复期间与 resume 同样拒绝。 */
 interface ReplayCore {
   resumeWithReplay(options: ResumeOptions): ReplaySession | OpenFailure;

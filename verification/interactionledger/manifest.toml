@@ -1,5 +1,5 @@
 id = "interactionledger"
-commit = "12536644e3e13fbf9cc0f2e6a82a3c18551f79aa"
+commit = "7ca799b8a28698d3fc76df425653f69ead8d2aa7"
 directories = ["agent/internal/interactionledger", "agent/codex", "agent/claude", "agent/internal/eventenvelope"]
 files = [
   "agent/interaction.go", "agent/payloads.go", "agent/internal/eventstream/eventstream.go", "internal/uuidv4/uuid.go",
@@ -85,12 +85,14 @@ existing = { test = "TestClaudeNotSentWithCanceledNativeRequestConsumesAuthority
 replay = { test = "TestFormalInteractionLedgerClaudeIsolation", pattern = 'native cancel revoked a different request: peer received=0 closures=2 .*Reason:native_cancel' }
 
 [sources]
+"agent/codex/models.go" = "538ae17daa55a5cce486dae6f73e5533bf788517ce8b29ebfa617ba47d9db6c7"
+"agent/claude/models.go" = "45752b9a86084940fca6120827e5348b95f644f84116878d1cebbbc97fa8a025"
 "agent/internal/eventstream/eventstream.go" = "1073a3027699493213e2d3032f548ea78c16e80d3f578fb5abbf2ff2353ac31b"
 "internal/uuidv4/uuid.go" = "8603e5c1a78a7000e8a5f14379c56794c202e62b7906b6fb7ec3366454d9a50e"
 "agent/claude/blocks.go" = "b1d60bc9f4e205b895471751418c7f929e7a94119139ff3534d18eb9ac7a263f"
 "agent/claude/config.go" = "53c2d498151403d771797c9829ca5dc80d6eefc85cf71b1f5e70a739ebed8ab0"
 "agent/claude/context_sampling.go" = "01624650bb31e306f176a8b9bc230e4a6ee9819f5ff87a15338ba22e3e9be221"
-"agent/claude/core.go" = "15cfcfd1148450eaff9eeafe7e2c81ffe8f8af19c05b699055991f0987f34ab6"
+"agent/claude/core.go" = "04e3e0b54bf91c2f844b4593132fdf73d496edb3c8316069136b19110fd105ed"
 "agent/claude/doc.go" = "9cd0c065193992e1fcb5d2ae4998197ca7d06a6264676e5be31885aa2c209e24"
 "agent/claude/dynamic_tools.go" = "7c47d87f3b25f9ab8874bb7e17f16a36f6b41c5cca7b7ecff972f9f4f76e6d0e"
 "agent/claude/elicitation.go" = "8dc52de1062ba5bd5f6fa5a7148eebfe1eb0bfc1b977c1c59b5f2fc089904fdc"
@@ -116,7 +118,7 @@ replay = { test = "TestFormalInteractionLedgerClaudeIsolation", pattern = 'nativ
 "agent/codex/bridge.go" = "a34e5978216de5f43a13c86801d231e4ecc5364d7f789623689857cedda195da"
 "agent/codex/checkpoint.go" = "c9f04d830b110557ed60645342adc01fcc775548d2f524e3e3dff2d8e3cc2192"
 "agent/codex/config.go" = "c770b2414c85d481f4ba925399f811cb9c869a9ae041b55f2d377f26ce9bd929"
-"agent/codex/core.go" = "2c5d2b3821cb1ecc73a143f4ff485b80422aee2097fd0fb8cac8c1aaa35c19e4"
+"agent/codex/core.go" = "b4ebfab181074c745bcab9c3bb940b86fe5f538ea79083a70a6b996884dfc78e"
 "agent/codex/doc.go" = "b56e827ef918156c4f8787fad9eabe8caab9c3dc7e7e82bfaebb452928d7ef76"
 "agent/codex/dynamic_tools.go" = "e427ab716f5cf2321eac656cbe79c00b75cfcd3668cad18f967ee5df5297be31"
 "agent/codex/error_reasons.go" = "6573a1b79441539c008e8a2ffda24df3e4130527d493efd769c212570ec39050"

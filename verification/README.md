@@ -56,7 +56,9 @@ export TLA2TOOLS="$tools/tla2tools.jar" LEAN_SYSROOT="$tools/lean"
 
 ## 维护复核点
 
-产品复核提交见各场景的清单。跨场景变更见[前后台拆分复核](session-background-work-review.md)、[原生事件复核](native-event-source-review.md)和 [Codex ThreadItem 复核](codex-threaditem-source-review.md)。
+产品复核提交见各场景的清单。跨场景变更见[前后台拆分复核](session-background-work-review.md)、[原生事件复核](native-event-source-review.md)、[Codex ThreadItem 复核](codex-threaditem-source-review.md)和[模型发现源码复核](runtime-model-discovery-source-review.md)。
+
+合入 main `03f10ca766c0df011438b639b461cf1ce20283de` 后，EventStream、Input、InteractionLedger、Interrupt 和 SessionRecovery 保留两边的源码覆盖。清单的 `commit` 记录模型发现复核点 `7ca799b8`；ThreadItem 复核点 `12536644e3e13fbf9cc0f2e6a82a3c18551f79aa` 的文件与摘要同时保留。ThreadItem 投影与 Core 的模型目录只读探测不共享受审状态；清单摘要核对合并树，模型、重放与变异判据不变。
 
 1. 先保留旧清单执行验证。`directories` 枚举各目录直属的非测试 Go 文件，`files` 补充单个文件。对比当前文件集合和 SHA-256，包括未提交改动。`commit` 只用于追溯，浅克隆也能复验。内容相同不能证明模型与实现等价。
 2. 从复核提交起查阅 `git log --full-history -p -M`、未提交差异、设计和调用方。追踪范围外的新增写入、移动和适配器回调。若 squash 后原提交不可用，查找清单一致的落地提交并记录依据。

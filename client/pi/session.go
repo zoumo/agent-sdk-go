@@ -81,6 +81,21 @@ func attach(ctx context.Context, input io.WriteCloser, output io.ReadCloser, exp
 		}
 		return nil, errors.New("pi: both protocol streams are required")
 	}
+	s := startRPC(ctx, input, output, proc)
+	state, err := s.State(ctx)
+	if err == nil && expectedID != "" && state.SessionID != expectedID {
+		err = fmt.Errorf("pi: expected session %q, got %q", expectedID, state.SessionID)
+	}
+	if err != nil {
+		s.BeginCleanup()
+		_ = s.CloseAndDiscard()
+		return nil, err
+	}
+	s.id = state.SessionID
+	return s, nil
+}
+
+func startRPC(ctx context.Context, input io.WriteCloser, output io.ReadCloser, proc *process) *Session {
 	s := &Session{
 		input:       input,
 		decodeEvent: pirpc.FromContext(ctx) != nil,
@@ -93,17 +108,7 @@ func attach(ctx context.Context, input io.WriteCloser, output io.ReadCloser, exp
 	}
 	s.writeToken <- struct{}{}
 	go s.read()
-	state, err := s.State(ctx)
-	if err == nil && expectedID != "" && state.SessionID != expectedID {
-		err = fmt.Errorf("pi: expected session %q, got %q", expectedID, state.SessionID)
-	}
-	if err != nil {
-		s.BeginCleanup()
-		_ = s.CloseAndDiscard()
-		return nil, err
-	}
-	s.id = state.SessionID
-	return s, nil
+	return s
 }
 
 func (s *Session) ID() string            { return s.id }

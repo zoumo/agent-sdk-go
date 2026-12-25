@@ -9,6 +9,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/agent/internal/corelease"
+	"github.com/zoumo/agent-sdk-go/agent/internal/modelcatalog"
 	"github.com/zoumo/agent-sdk-go/agent/internal/telemetry"
 	"github.com/zoumo/agent-sdk-go/client/claude"
 	"github.com/zoumo/agent-sdk-go/internal/claudecontrol"
@@ -30,6 +31,7 @@ type Core struct {
 	newSessionID    func() (string, error)
 	newSubmissionID func() (string, error)
 	leases          *corelease.Core[struct{}, *session]
+	models          modelcatalog.Cache
 }
 
 type streamOpen struct {
@@ -53,7 +55,10 @@ func New(config Config) *Core {
 		func(context.Context) (struct{}, error) {
 			return struct{}{}, nativeOperationError("start", core.config.Launch.Env.Validate())
 		},
-		nil,
+		func(context.Context, struct{}) error {
+			core.models.Clear()
+			return nil
+		},
 	)
 	return core
 }
@@ -66,7 +71,7 @@ func (p *Core) Start(ctx context.Context) (agent.Capabilities, error) {
 	return capabilities, err
 }
 
-// Stop rejects shutdown while any session is opening or open.
+// Stop rejects shutdown while an operation is using the Core or a session is open.
 func (p *Core) Stop(ctx context.Context) error {
 	ctx, observation := p.telemetry.Begin(ctx, telemetry.Stop)
 	reused, err := p.leases.Stop(ctx)

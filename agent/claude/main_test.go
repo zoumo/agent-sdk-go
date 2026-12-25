@@ -9,6 +9,9 @@ import (
 )
 
 func TestMain(m *testing.M) {
+	if directory := os.Getenv(claudeModelPeerEnv); directory != "" {
+		os.Exit(runClaudeModelPeer(directory))
+	}
 	if scenario := os.Getenv(claudeResumePeerEnv); scenario != "" {
 		os.Exit(runClaudeResumePeer(scenario, os.Args[1:]))
 	}

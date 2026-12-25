@@ -376,7 +376,8 @@ func TestResumeWithReplayToolEvidenceAndBackpressure(t *testing.T) {
 		wrap(`{"type":"reasoning","id":"think","summary":["summary"],"content":["full"]}`),
 		command("absent", ""), command("null", `,"aggregatedOutput":null`),
 		wrap(`{"type":"mcpToolCall","id":"mcp","tool":"read","server":"files","arguments":{"n":9007199254740993},"status":"completed","error":{"message":"saved error"}}`),
-		wrap(`{"type":"dynamicToolCall","id":"dynamic","tool":"find","arguments":null,"status":"inProgress","contentItems":[]}`))
+		wrap(`{"type":"dynamicToolCall","id":"dynamic","tool":"find","arguments":null,"status":"inProgress","contentItems":[]}`),
+		wrap(`{"type":"mcpToolCall","id":"mcp-both","tool":"read","server":"files","arguments":{},"status":"failed","result":{"content":[],"partial":true},"error":{"message":"saved error"},"truncated":true}`))
 	for range 2 {
 		p.rpc("thread/turns/list", turnParams, historyPage("null", historyTurn))
 		p.rpc("thread/items/list", turnItemsParams, page)
@@ -423,7 +424,7 @@ func TestResumeWithReplayToolEvidenceAndBackpressure(t *testing.T) {
 	close(release)
 	out := <-done
 	require.NoError(t, out.err)
-	require.Len(t, out.records, 8)
+	require.Len(t, out.records, 10)
 	assert.Len(t, out.result.Meta["controlRecords"], 1)
 	assert.Equal(t, agent.EventUserMessage, out.records[0].Type())
 	thought := out.records[1]
@@ -444,6 +445,12 @@ func TestResumeWithReplayToolEvidenceAndBackpressure(t *testing.T) {
 	assert.Equal(t, agent.ToolProviderDynamic, dynamic.Provider)
 	assert.Equal(t, "in_progress", dynamic.Status)
 	assert.Equal(t, []any{}, *dynamic.RawOutput)
+	mcpBoth := out.records[9].Payload.(agent.ToolResultPayload)
+	assert.Equal(t, "failed", mcpBoth.Status)
+	require.NotNil(t, mcpBoth.RawOutput)
+	assert.Equal(t, map[string]any{"message": "saved error"}, *mcpBoth.RawOutput)
+	assert.Equal(t, &agent.ToolOutput{Availability: "provided", Completeness: "truncated"}, mcpBoth.Output)
+	assert.Contains(t, string(out.records[9].Replay.Native), `"partial":true`)
 }
 
 func TestResumeWithReplayRejectsChangedSourceAndReleasesAttachment(t *testing.T) {

@@ -104,11 +104,8 @@ func emitHistoryTool(item parsedThreadItem, emit func(agent.Payload) error) erro
 	}
 	status := nonemptyToolStatus(tool.resultStatus)
 	rawOutput := tool.rawOutput
-	if tool.mcpError != nil {
-		rawOutput = anyValuePointer(*tool.mcpError)
-		if status != "in_progress" {
-			status = "failed"
-		}
+	if tool.hasMCPError && status != "in_progress" {
+		status = "failed"
 	}
 	coverage := agent.ToolOutput{Availability: "unavailable", Completeness: "unknown"}
 	if tool.truncated {

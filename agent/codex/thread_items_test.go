@@ -18,16 +18,28 @@ import (
 
 func TestThreadItemEntryPoints(t *testing.T) {
 	samples := []struct {
-		id, item, toolName, toolResult string
+		id, item, toolName, toolResult, toolStatus string
+		historyCompleteness                        string
 	}{
 		{id: "user", item: `{"type":"userMessage","id":"user","content":[{"type":"text","text":"question"}]}`},
 		{id: "reply", item: `{"type":"agentMessage","id":"reply","text":"answer","phase":"final_answer"}`},
 		{id: "think", item: `{"type":"reasoning","id":"think","summary":["thought"]}`},
 		{id: "cmd", item: `{"type":"commandExecution","id":"cmd","command":"run","cwd":"/test","commandActions":[],"status":"completed","aggregatedOutput":"out","exitCode":0,"durationMs":4}`, toolName: "commandExecution", toolResult: `"out"`},
 		{id: "mcp", item: `{"type":"mcpToolCall","id":"mcp","tool":"read","server":"files","arguments":{"n":9007199254740993},"status":"completed","result":{"content":[],"future":9007199254740993},"durationMs":5}`, toolName: "read", toolResult: `{"content":[],"future":9007199254740993}`},
+		{id: "mcp-both", item: `{"type":"mcpToolCall","id":"mcp-both","tool":"read","server":"files","arguments":{},"status":"failed","result":{"content":[],"partial":true},"error":{"message":"saved error"},"truncated":true}`, toolName: "read", toolResult: `{"message":"saved error"}`, toolStatus: "failed", historyCompleteness: "truncated"},
+		{id: "mcp-error", item: `{"type":"mcpToolCall","id":"mcp-error","tool":"read","server":"files","arguments":{},"status":"failed","result":null,"error":{"message":"saved error"}}`, toolName: "read", toolResult: `{"message":"saved error"}`, toolStatus: "failed"},
+		{id: "mcp-result", item: `{"type":"mcpToolCall","id":"mcp-result","tool":"read","server":"files","arguments":{},"status":"failed","result":{"content":[]},"error":null}`, toolName: "read", toolResult: `{"content":[]}`, toolStatus: "failed"},
 		{id: "dynamic", item: `{"type":"dynamicToolCall","id":"dynamic","tool":"find","arguments":null,"status":"completed","contentItems":[]}`, toolName: "find", toolResult: `[]`},
 		{id: "exec", item: `{"type":"commandExecution","id":"exec","source":"unifiedExecStartup","command":"run","cwd":"/test","commandActions":[],"status":"completed","aggregatedOutput":""}`, toolName: "exec_command", toolResult: `""`},
 		{id: "extension", item: `{"type":"dynamicToolCall","id":"extension","namespace":"ext_","tool":"find","arguments":[true,null],"status":"completed","contentItems":[{"type":"inputText","text":"result"}]}`, toolName: "ext_find", toolResult: `[{"text":"result","type":"inputText"}]`},
+	}
+	for index := range samples {
+		if samples[index].toolStatus == "" {
+			samples[index].toolStatus = "completed"
+		}
+		if samples[index].historyCompleteness == "" {
+			samples[index].historyCompleteness = "unknown"
+		}
 	}
 
 	var live, compensated, history []agent.Event
@@ -35,7 +47,7 @@ func TestThreadItemEntryPoints(t *testing.T) {
 		peer := &run.peers[0]
 		for _, sample := range samples {
 			if sample.toolName != "" {
-				started := strings.Replace(sample.item, `"status":"completed"`, `"status":"inProgress"`, 1)
+				started := strings.Replace(sample.item, `"status":"`+sample.toolStatus+`"`, `"status":"inProgress"`, 1)
 				peer.notifyLifecycle(t, fmt.Sprintf(`{"method":"item/started","params":{"threadId":"1","turnId":"T3","startedAtMs":1000,"item":%s}}`, started))
 				live = append(live, run.nextEvent(t))
 			}
@@ -125,7 +137,7 @@ func TestThreadItemEntryPoints(t *testing.T) {
 				assert.Equal(t, payload.ToolName, other.ToolName)
 				assert.Equal(t, payload.Provider, other.Provider)
 				assert.Equal(t, payload.Kind, other.Kind)
-				assert.Equal(t, "completed", other.Status)
+				assert.Equal(t, sample.toolStatus, other.Status)
 				assert.Equal(t, call.ItemID, event.ItemID)
 				requireJSONValueEqual(t, payload.RawInput, other.RawInput)
 			}
@@ -144,7 +156,14 @@ func TestThreadItemEntryPoints(t *testing.T) {
 			assert.Equal(t, result.ToolName, retained.ToolName)
 			assert.Equal(t, result.Provider, retained.Provider)
 			assert.Equal(t, result.Kind, retained.Kind)
+			assert.Equal(t, sample.toolStatus, result.Status)
 			assert.Equal(t, result.Status, retained.Status)
+			require.NotNil(t, retained.Output)
+			assert.Equal(t, "provided", retained.Output.Availability)
+			assert.Equal(t, sample.historyCompleteness, retained.Output.Completeness)
+			historyCall := history[index-1].Payload.(agent.ToolCallPayload)
+			assert.Equal(t, retained.Output, historyCall.Output)
+			requireJSONValueEqual(t, retained.RawOutput, historyCall.RawOutput)
 			assert.Equal(t, result.Content, retained.Content)
 			assert.Equal(t, result.ExitCode, retained.ExitCode)
 			assert.Equal(t, result.DurationMs, retained.DurationMs)
@@ -162,6 +181,10 @@ func TestThreadItemEntryPoints(t *testing.T) {
 		assert.Equal(t, "thread/resume", compensated[index].Meta["codex"].(map[string]any)["method"])
 		require.NotNil(t, history[index].Replay)
 		assert.Equal(t, sample.id, history[index].Replay.NativeRecordID)
+		if sample.id == "mcp-both" {
+			assert.Contains(t, string(history[index].Replay.Native), `"partial":true`)
+			assert.Contains(t, string(history[index].Replay.Native), `"message":"saved error"`)
+		}
 		index++
 	}
 	for _, events := range [][]agent.Event{live, compensated, history} {

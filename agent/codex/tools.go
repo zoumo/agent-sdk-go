@@ -18,7 +18,7 @@ type unifiedToolItem struct {
 	resultStatus string
 	rawInput     any
 	rawOutput    *any
-	mcpError     *codextypes.MCPToolCallError
+	hasMCPError  bool
 	truncated    bool
 	content      []agent.ContentBlock
 	exitCode     *int32
@@ -102,12 +102,8 @@ func (s *session) toolResult(
 		value := tool.rawInput
 		rawInput = &value
 	}
-	rawOutput := tool.rawOutput
-	if (rawOutput == nil || *rawOutput == nil) && tool.mcpError != nil {
-		rawOutput = anyValuePointer(*tool.mcpError)
-	}
 	output := unavailableToolOutput()
-	if rawOutput != nil && *rawOutput != nil {
+	if tool.rawOutput != nil && *tool.rawOutput != nil {
 		output = providedToolOutput()
 	}
 	event, err := s.newEvent(
@@ -121,7 +117,7 @@ func (s *session) toolResult(
 			Provider:   tool.provider,
 			Title:      tool.title,
 			RawInput:   rawInput,
-			RawOutput:  rawOutput,
+			RawOutput:  tool.rawOutput,
 			Content:    tool.content,
 			ExitCode:   tool.exitCode,
 			DurationMs: tool.durationMs,
@@ -230,7 +226,8 @@ func mcpTool(item *codextypes.MCPToolCallThreadItem) unifiedToolItem {
 		truncated:    truncatedOutput(item.UnknownFields["truncated"]),
 	}
 	if itemError, present := item.Error.Get(); present {
-		tool.mcpError = new(itemError)
+		tool.rawOutput = anyValuePointer(itemError)
+		tool.hasMCPError = true
 	}
 	return tool
 }

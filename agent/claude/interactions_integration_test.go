@@ -2,7 +2,11 @@ package agentclaude_test
 
 import (
 	"context"
+	"encoding/json"
 	"io"
+	"os"
+	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -435,6 +439,87 @@ func TestClaudeInteractionRefsAreSessionScopedAndOpaque(t *testing.T) {
 	require.NoError(t, first.Close(ctx))
 	require.NoError(t, second.Close(ctx))
 	require.NoError(t, provider.Stop(ctx))
+}
+
+func TestClaudeResumeRetiresOldInteractionDespiteNativeIDReuse(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+	defer cancel()
+	cwd, err := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, err)
+	configDir := newResumeConfigDir(t)
+	const sessionID = claudeResumePeerSessionID
+	const nativeID = "permission-reused"
+	transcript := writeResumeTranscript(t, configDir, resumeProjectKey(t, cwd), sessionID, cwd)
+	running := strings.TrimPrefix(claudeStateFrame(sessionID, "running", "2026-11-07T14:18:00Z"), "<")
+	request := strings.TrimPrefix(claudePermissionRequestFrame(nativeID, "Read", "read-tool", `{"file_path":"a.txt"}`), "<")
+	late := strings.TrimPrefix(claudePermissionRequestFrame("late", "Read", "late-tool", `{"file_path":"b.txt"}`), "<")
+	firstPeer := newClaudeResumePeer(t, claudeResumePeerScenario{
+		CWD: cwd, TranscriptPath: transcript,
+		BeforeInput: []string{resumeInitFrame(t, sessionID, cwd)},
+		TurnFrames:  [][]string{{running, request}},
+	})
+	firstProvider := newResumeProvider(t, firstPeer.CLIPath, firstPeer.Env, configDir, 3*time.Second)
+	agentclaude.SetSessionIDGeneratorForTest(firstProvider, func() (string, error) { return sessionID, nil })
+	first, err := firstProvider.Open(ctx, agent.OpenOptions{Cwd: cwd})
+	require.NoError(t, err)
+	closeSessionOnCleanup(t, first)
+	firstStream, err := first.Events()
+	require.NoError(t, err)
+	_, err = first.StartOrSteer(ctx, agent.Input{
+		Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "run"}}},
+	})
+	require.NoError(t, err)
+	nextRequest := func(stream agent.EventStream, seeError func(agent.SessionErrorPayload)) agent.InteractionRequestedPayload {
+		t.Helper()
+		for {
+			switch payload := nextEvent(t, ctx, stream).Payload.(type) {
+			case agent.InteractionRequestedPayload:
+				return payload
+			case agent.SessionErrorPayload:
+				if seeError != nil {
+					seeError(payload)
+				}
+			}
+		}
+	}
+	old := nextRequest(firstStream, nil)
+	require.NoError(t, first.Close(ctx))
+	require.Equal(t, old.Interaction, nextClaudeInteractionClosed(t, ctx, firstStream).Interaction)
+
+	secondPeer := newClaudeResumePeer(t, claudeResumePeerScenario{
+		CWD: cwd, TranscriptPath: transcript,
+		Frames:      []string{resumeInitFrame(t, sessionID, cwd)},
+		AfterStatus: []string{late, running, request},
+	})
+	secondProvider := newResumeProvider(t, secondPeer.CLIPath, secondPeer.Env, configDir, 3*time.Second)
+	resumed, err := secondProvider.Resume(ctx, agent.ResumeOptions{
+		SessionID: sessionID, OpenOptions: agent.OpenOptions{Cwd: cwd},
+	})
+	require.NoError(t, err)
+	closeSessionOnCleanup(t, resumed)
+	stream, err := resumed.Events()
+	require.NoError(t, err)
+	var reasons []string
+	fresh := nextRequest(stream, func(payload agent.SessionErrorPayload) { reasons = append(reasons, payload.Reason) })
+	require.Contains(t, reasons, "interaction_attribution_unknown")
+	require.Equal(t, old.Request.ToolCallID, fresh.Request.ToolCallID)
+	require.NotEqual(t, old.Interaction, fresh.Interaction)
+	require.Equal(t, fresh, onlyPendingInteraction(t, resumed).Payload)
+	answer := agent.PermissionAnswer{Outcome: agent.PermissionSelected, OptionID: "allow-once"}
+	_, err = resumed.Answer(ctx, old.Interaction, answer)
+	require.Equal(t, agent.ErrorInvalidArgument, agent.CodeOf(err))
+	receipt, err := resumed.Answer(ctx, fresh.Interaction, answer)
+	require.NoError(t, err)
+	require.Equal(t, new(true), receipt.Acceptance.Sent)
+	require.NoError(t, resumed.Close(ctx))
+
+	data, err := os.ReadFile(secondPeer.Observation)
+	require.NoError(t, err)
+	var observation claudeResumePeerObservation
+	require.NoError(t, json.Unmarshal(data, &observation))
+	require.Len(t, observation.Responses, 2)
+	require.Contains(t, string(observation.Responses[0]), `"request_id":"late"`)
+	require.Contains(t, string(observation.Responses[1]), `"request_id":"permission-reused"`)
 }
 
 func TestClaudeFormAnswerOutcomes(t *testing.T) {

@@ -52,9 +52,7 @@ type session struct {
 	mainTurn mainTurnOwnership
 	state    *agent.SessionState
 
-	interactions      map[agent.InteractionRef]*pendingInteraction
-	requestRefs       map[string]agent.InteractionRef
-	interactionLedger *interactionledger.Ledger
+	interactions interactionledger.Registry[*pendingInteraction]
 
 	parentMu sync.RWMutex
 	parents  map[string]string
@@ -82,14 +80,12 @@ func newSession(
 			Envelope:  eventenvelope.Envelope{SessionID: native.ThreadID()},
 			AgentType: "codex", Disabled: disableNativeEvents, ReportGap: provider.telemetry.RecordMappingGap,
 		},
-		native:            native,
-		tools:             tools,
-		interactions:      make(map[agent.InteractionRef]*pendingInteraction),
-		requestRefs:       make(map[string]agent.InteractionRef),
-		interactionLedger: interactionledger.New("codex-"),
-		parents:           make(map[string]string),
-		toolIdentities:    make(map[toolIdentityKey]toolIdentity),
-		dynamicTools:      dynamicTools,
+		native:         native,
+		tools:          tools,
+		interactions:   interactionledger.NewRegistry[*pendingInteraction]("codex-"),
+		parents:        make(map[string]string),
+		toolIdentities: make(map[toolIdentityKey]toolIdentity),
+		dynamicTools:   dynamicTools,
 	}
 	if response, ok := native.ResumeResponse(); ok {
 		state, _ := rootStatus(response.Thread.Status)
@@ -574,13 +570,7 @@ func (s *session) deliverReceived(received codex.Received, stop context.CancelCa
 }
 
 func (s *session) pushEvents(events []agent.Event) error {
-	return s.stream.PublishInteractionBatch(events, &s.mu, s.markAdmitted)
-}
-
-func (s *session) markAdmitted(ref agent.InteractionRef) {
-	if interaction := s.interactions[ref]; interaction != nil {
-		interaction.admitted = true
-	}
+	return s.stream.PublishInteractionBatch(events, &s.mu, s.interactions.Publish)
 }
 
 func (s *session) closeForOperations() []*pendingInteraction {
@@ -591,7 +581,7 @@ func (s *session) closeForOperations() []*pendingInteraction {
 	if s.cancelRecovery != nil {
 		s.cancelRecovery()
 	}
-	return s.clearInteractionsLocked()
+	return s.interactions.Take(nil)
 }
 
 func sessionTerminationError(cause error) error {

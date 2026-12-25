@@ -13,10 +13,10 @@ import (
 
 func TestInteractionSettlementWaitsForAdmittedAnswer(t *testing.T) {
 	interaction := &pendingInteraction{}
-	require.True(t, interaction.slot.Claim())
+	require.True(t, interaction.Claim())
 	settled := make(chan interactionledger.Result, 1)
 	go func() {
-		settled <- interaction.slot.Resolve(
+		settled <- interaction.Resolve(
 			interactionledger.Result{
 				Outcome: agent.InteractionCancelled,
 				Reason:  agent.ErrorReasonSessionClosed,
@@ -31,7 +31,7 @@ func TestInteractionSettlementWaitsForAdmittedAnswer(t *testing.T) {
 	case <-time.After(20 * time.Millisecond):
 	}
 
-	require.True(t, interaction.slot.CompleteSent(agent.InteractionAnswered))
+	require.True(t, interaction.CompleteSent(agent.InteractionAnswered))
 
 	select {
 	case got := <-settled:
@@ -82,9 +82,9 @@ func TestInteractionSettlementPreservesUnknownAnswerOutcome(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			interaction := &pendingInteraction{}
 			if test.prepare != nil {
-				test.prepare(&interaction.slot)
+				test.prepare(&interaction.Slot)
 			}
-			result := interaction.slot.Resolve(
+			result := interaction.Resolve(
 				interactionledger.Result{
 					Outcome: agent.InteractionExpired,
 					Reason:  "turn_completed",

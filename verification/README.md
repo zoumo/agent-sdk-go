@@ -73,6 +73,12 @@ export TLA2TOOLS="$tools/tla2tools.jar" LEAN_SYSROOT="$tools/lean"
 
 复核点 `099f593adac01f2bb64200a558c926158ae7055e` 对照 `098c6f0b` 补查了[历史枚举结束时的元数据核对](../agent/codex/history_pages.go)，并将该文件纳入 EventStream 清单。[元数据读取](../agent/codex/history.go)统一映射回放三次读取的错误。最后一次失败仍由 [readReplay](../agent/internal/eventstream/replay.go) 在锁内记录首错，交付止于已读历史前缀。模型的 `FirstError` 约束重复读取的结果，错误分类、公开消息和底层原因由[拒绝与超时用例](../agent/codex/history_timing_test.go)核对。此次改动只改变读取错误的表示，Input、InteractionLedger 和 Interrupt 的准入与结算沿用原边界。
 
+### 共享交互登记表复核
+
+#246 将两端的交互登记、发布门槛和有序撤销迁入 [Registry](../agent/internal/interactionledger/registry.go)。[InteractionLedger 映射](interactionledger/README.md#临界区与证据)的领取、锁外派发、未发重试和结算结果不变，A5 仍模拟把单项取消误作批量取消。
+
+EventStream 的批次接纳和回放排序未变，接纳回调仍与 Session 共锁；Input 的提交、注入和重复 Idle 判据不变；Interrupt 的中断目标和回执未变；SessionRecovery 在同一关闭或代次交接点耗尽旧引用，引用数量检查仍包括已登记未发布的请求。这四项仅同步实际复核路径和源码摘要，不改变各模型判据。
+
 ## 新增场景
 
 在 [requiredCases](cmd/verify-formal/manifest.go) 登记 ID，值为必审 Lean 目标列表，无 Lean 时填 `nil`。同步更新上表和 [覆盖测试](cmd/verify-formal/coverage_test.go) 的预期 ID。参考 [CoreLease 清单](corelease/manifest.toml) 和[定向任务](../mise-tasks/verify/formal/corelease)，创建 `verification/<ID>/manifest.toml` 和可执行的 `mise-tasks/verify/formal/<ID>`，定向任务只替换 `-case` 参数。总入口检查 `verification/` 下除 `cmd` 外每个子目录，登记项、目录名和清单 ID 必须一一对应。无需修改 CI 或新增技能。

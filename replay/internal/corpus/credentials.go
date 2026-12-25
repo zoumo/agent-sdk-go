@@ -2,12 +2,15 @@ package corpus
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 
+	"github.com/zoumo/agent-sdk-go/internal/claudeconfig"
 	"github.com/zoumo/agent-sdk-go/internal/codexconfig"
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 )
@@ -108,6 +111,8 @@ func ScanPiCaptureCredentials(root, config string, env map[string]string) (strin
 }
 
 func scanCaptureCredentials(root, config, privateConfig string, env map[string]string, secrets, modelAliases []string, modelSections map[string]string, plan tool.Object, includeHistory bool) (string, error) {
+	headerSecrets := claudeHeaderCredentials(env[claudeconfig.CustomHeadersEnv])
+	secrets = append(secrets, headerSecrets...)
 	for key, value := range env {
 		if value != "" && (strings.Contains(key, "TOKEN") || strings.Contains(key, "KEY")) {
 			secrets = append(secrets, value)
@@ -154,7 +159,7 @@ func scanCaptureCredentials(root, config, privateConfig string, env map[string]s
 			return "unavailable", err
 		}
 		for _, path := range paths {
-			if err := checkCredentialValues(path, root, secrets, modelAliases, modelSections); errors.Is(err, errCaptureCredentials) {
+			if err := checkCredentialValues(path, root, secrets, headerSecrets, modelAliases, modelSections); errors.Is(err, errCaptureCredentials) {
 				return "quarantined", err
 			} else if err != nil {
 				return "unavailable", err
@@ -177,7 +182,7 @@ func scanCaptureCredentials(root, config, privateConfig string, env map[string]s
 			if err != nil || !entry.Type().IsRegular() {
 				return err
 			}
-			return checkCredentialValues(path, root, secrets, modelAliases, modelSections)
+			return checkCredentialValues(path, root, secrets, headerSecrets, modelAliases, modelSections)
 		})
 		if errors.Is(err, errCaptureCredentials) {
 			return "quarantined", err
@@ -191,7 +196,50 @@ func scanCaptureCredentials(root, config, privateConfig string, env map[string]s
 
 var errCaptureCredentials = errors.New("capture contains selected credentials; private evidence quarantined")
 
-func checkCredentialValues(path, root string, secrets, modelAliases []string, modelSections map[string]string) error {
+func claudeHeaderCredentials(headers string) []string {
+	if strings.TrimSpace(headers) == "" {
+		return nil
+	}
+	secrets := []string{headers}
+	for line := range strings.SplitSeq(headers, "\n") {
+		name, value, ok := strings.Cut(line, ":")
+		if value = strings.TrimSpace(value); ok && strings.TrimSpace(name) != "" && value != "" {
+			secrets = append(secrets, value)
+		}
+	}
+	return secrets
+}
+
+var jsonStringLiteral = regexp.MustCompile(`"(?:[^"\\\x00-\x1f]|\\[^\x00-\x1f])*"`)
+
+func containsJSONEscapedCredential(data []byte, secrets []string) bool {
+	if !bytes.ContainsRune(data, '\\') {
+		return false
+	}
+	for len(data) > 0 {
+		match := jsonStringLiteral.FindIndex(data)
+		if match == nil {
+			return false
+		}
+		literal := data[match[0]:match[1]]
+		data = data[match[1]:]
+		if !bytes.ContainsRune(literal, '\\') {
+			continue
+		}
+		var decoded string
+		if json.Unmarshal(literal, &decoded) != nil {
+			continue
+		}
+		for _, secret := range secrets {
+			if strings.Contains(decoded, secret) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func checkCredentialValues(path, root string, secrets, escapedSecrets, modelAliases []string, modelSections map[string]string) error {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return err
@@ -200,6 +248,9 @@ func checkCredentialValues(path, root string, secrets, modelAliases []string, mo
 		if bytes.Contains(data, []byte(secret)) {
 			return errCaptureCredentials
 		}
+	}
+	if len(escapedSecrets) > 0 && containsJSONEscapedCredential(data, escapedSecrets) {
+		return errCaptureCredentials
 	}
 	rel, err := filepath.Rel(root, path)
 	if err != nil {

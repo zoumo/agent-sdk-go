@@ -116,6 +116,9 @@ client_claude_components=(./client/claude
   TestExternalMCPRejectsInvalidConfigurationBeforeLaunch
   TestExternalMCPValidationDoesNotExposeSecretValues TestAppendSystemPromptArguments
   TestDisallowedToolsUseNativeOption TestDisallowedToolsOmittedWhenEmpty
+  TestPrepareIndependentConfigHomeConcurrent TestPrepareIndependentConfigHomeMissingSource
+  TestPrepareIndependentConfigHomeUsesUserHomeFallback TestPrepareIndependentConfigHomeRejectsLinkedAndNonRegularInput
+  TestPrepareIndependentConfigHomeRollsBackRejectingMalformedSettings
   TestResumeStagingRejectsExcessEventsAndBytes
 )
 client_codex_components=(./client/codex
@@ -148,7 +151,7 @@ go_components() {
     "${client_claude_components[@]}" "${client_codex_components[@]}" "${simulation_components[@]}"
   offline_go_test "$offline_test_timeout" ./agent
   offline_go_test "$offline_test_timeout" ./agent/internal/... ./client/internal/... \
-    ./client/antigravity ./client/claude/types ./client/codex/types ./internal/queue ./internal/uuidv4 ./tests/simulation/driver
+    ./client/antigravity ./client/claude/types ./client/codex/types ./internal/confighome ./internal/queue ./internal/uuidv4 ./tests/simulation/driver
   offline_go_test "$offline_test_timeout" ./mcp ./processenv
   offline_go_test_selected "$offline_test_timeout" -run "${simulation_components[@]}"
   offline_go_test_selected "$offline_test_timeout" -run "${agent_claude_components[@]}"

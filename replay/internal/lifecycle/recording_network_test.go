@@ -180,7 +180,7 @@ func TestRuntimeEnvironmentIgnoresPersistedProxyWhenCurrentEnvironmentAbsent(t *
 	require.NoError(t, os.Unsetenv(absentProxy))
 
 	env := map[string]string{}
-	applyRuntimeEnvironment(env, []string{absentProxy, "SYNTHETIC_PRIVATE_VALUE"}, map[string]string{
+	applyRuntimeEnvironment("antigravity", env, []string{absentProxy, "SYNTHETIC_PRIVATE_VALUE"}, map[string]string{
 		absentProxy:               "http://stale-proxy.invalid",
 		"SYNTHETIC_PRIVATE_VALUE": "from-private",
 	})

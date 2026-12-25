@@ -18,6 +18,8 @@ import (
 
 	"github.com/pelletier/go-toml/v2"
 
+	"github.com/zoumo/agent-sdk-go/internal/claudeconfig"
+	"github.com/zoumo/agent-sdk-go/internal/confighome"
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 	"github.com/zoumo/agent-sdk-go/replay/internal/corpus"
 	"github.com/zoumo/agent-sdk-go/replay/internal/protocol"
@@ -64,6 +66,8 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 	probe.Dir = root
 	if isolatedFailure || corpus.AntigravityOfficialLogin(plan) {
 		probe.Env = []string{"PATH=" + o.RuntimeEnv["PATH"], "HOME=" + o.RuntimeEnv["HOME"], "TMPDIR=" + o.RuntimeEnv["TMPDIR"]}
+	} else if plan["provider"] == "claude" {
+		probe.Env = confighome.Entries(claudeProcessEnvironment(root))
 	}
 	var trackingErr error
 	track := func(state string, pid int) error {
@@ -187,20 +191,26 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 	if isolatedFailure || len(o.RuntimeEnv) > 0 {
 		maps.Copy(env, o.RuntimeEnv)
 	} else {
-		for _, key := range nativeEnvironmentNames(provider) {
-			if v, ok := os.LookupEnv(key); ok {
-				env[key] = v
-			}
+		env = confighome.Select(nativeEnvironmentNames(provider), os.LookupEnv)
+	}
+	if !isolatedFailure && o.Config != "" && provider == "claude" {
+		target := filepath.Join(root, "config")
+		selected, err := claudeconfig.Import(o.Config, claudeconfig.Targets{Config: target, Private: target}, env, claudeconfig.SettingsFirst)
+		if err != nil {
+			return err
+		}
+		for _, name := range claudeconfig.EnvironmentNames() {
+			delete(env, name)
+		}
+		maps.Copy(env, selected)
+		if len(o.RuntimeEnv) > 0 {
+			o.RuntimeEnv = env
 		}
 	}
-	if !isolatedFailure && o.Config != "" && provider != "pi" {
-		files := []string{"config.toml", "auth.json"}
-		if provider == "claude" {
-			files = []string{"settings.json", ".credentials.json"}
-		}
+	if !isolatedFailure && o.Config != "" && provider != "pi" && provider != "claude" {
 		configSource := filepath.Join(o.Config, "config.toml")
 		configTarget := filepath.Join(root, "config", "config.toml")
-		for _, name := range files {
+		for _, name := range []string{"config.toml", "auth.json"} {
 			source := filepath.Join(o.Config, name)
 			if _, e := os.Stat(source); os.IsNotExist(e) {
 				continue
@@ -211,24 +221,14 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 				return err
 			}
 		}
-		if provider == "claude" {
-			settingsPath := filepath.Join(root, "config", "settings.json")
-			claudeAuthEnvironment(settingsPath, env)
-			// The selected connection is carried in the isolated process env;
-			// retain the native default model, excluding inherited integrations.
-			if err := filterClaudeConfig(filepath.Join(root, "config", "settings.json")); err != nil {
-				return err
-			}
-		} else {
-			if err := filterCodexConfig(filepath.Join(root, "config", "config.toml")); err != nil {
-				return err
-			}
-			if err := codexAuthEnvironment(filepath.Join(root, "config", "config.toml"), env); err != nil {
-				return err
-			}
-			if err := copyCodexModelCatalog(configSource, configTarget, filepath.Join(root, "config", "model-catalog.json")); err != nil {
-				return err
-			}
+		if err := filterCodexConfig(configTarget); err != nil {
+			return err
+		}
+		if err := codexAuthEnvironment(configTarget, env); err != nil {
+			return err
+		}
+		if err := copyCodexModelCatalog(configSource, configTarget, filepath.Join(root, "config", "model-catalog.json")); err != nil {
+			return err
 		}
 	}
 	if provider == "codex" && params["nativeFileTool"] == "apply_patch" {
@@ -290,9 +290,9 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 	}
 	plan["recordingIsolation"] = isolatedRecording
 	// No arbitrary source HOME, dependency installation or SDK version probes.
-	persisted := maps.Clone(env)
-	for _, name := range recordingProxyEnvironmentNames {
-		delete(persisted, name)
+	persisted := confighome.WithoutProxies(env)
+	if provider == "claude" {
+		return confighome.WriteJSON(root, "native.env.private.json", persisted)
 	}
 	return tool.WriteJSON(filepath.Join(root, "native.env.private.json"), persisted)
 }
@@ -324,6 +324,23 @@ func CopyNativeConfig(provider, destination, publishedDestination, privateDestin
 	if provider != "codex" && provider != "claude" {
 		return errors.New("unsupported provider")
 	}
+	if provider == "claude" {
+		source, err := claudeconfig.Source()
+		if err != nil {
+			return err
+		}
+		if err := os.MkdirAll(destination, 0o700); err != nil {
+			return err
+		}
+		parent := confighome.Select(claudeconfig.EnvironmentNames(), os.LookupEnv)
+		targets := claudeconfig.Targets{Config: destination, Private: privateDestination}
+		selected, err := claudeconfig.Import(source, targets, parent, claudeconfig.SettingsFirst)
+		if err != nil {
+			return err
+		}
+		maps.Copy(env, selected)
+		return nil
+	}
 	for _, key := range nativeEnvironmentNames(provider) {
 		if IsRecordingProxyEnvironmentName(key) {
 			continue
@@ -333,9 +350,6 @@ func CopyNativeConfig(provider, destination, publishedDestination, privateDestin
 		}
 	}
 	name, fallback := "CODEX_HOME", ".codex"
-	if provider == "claude" {
-		name, fallback = "CLAUDE_CONFIG_DIR", ".claude"
-	}
 	source, found := os.LookupEnv(name)
 	if found {
 		if !filepath.IsAbs(source) {
@@ -362,9 +376,6 @@ func CopyNativeConfig(provider, destination, publishedDestination, privateDestin
 		return err
 	}
 	configFile, authFile := "config.toml", "auth.json"
-	if provider == "claude" {
-		configFile, authFile = "settings.json", ".credentials.json"
-	}
 	configSource := filepath.Join(source, configFile)
 	from := configSource
 	info, err = os.Lstat(from)
@@ -394,13 +405,6 @@ func CopyNativeConfig(provider, destination, publishedDestination, privateDestin
 			return err
 		}
 	}
-	if provider == "claude" {
-		claudeAuthEnvironment(filepath.Join(destination, "settings.json"), env)
-		for _, name := range recordingProxyEnvironmentNames {
-			delete(env, name)
-		}
-		return filterClaudeConfig(filepath.Join(destination, "settings.json"))
-	}
 	if err := codexAuthEnvironment(filepath.Join(destination, "config.toml"), env); err != nil {
 		return err
 	}
@@ -422,43 +426,24 @@ func nativeEnvironmentNames(provider string) []string {
 	case "pi":
 		names = append(names, "OPENAI_API_KEY", "OPENAI_BASE_URL", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "DEEPSEEK_API_KEY")
 	case "claude":
-		names = append(names,
-			"ANTHROPIC_BASE_URL", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_API_KEY",
-			"ANTHROPIC_CUSTOM_HEADERS", "CLAUDE_CODE_OAUTH_TOKEN",
-			"ANTHROPIC_MODEL", "ANTHROPIC_DEFAULT_SONNET_MODEL",
-			"ANTHROPIC_DEFAULT_OPUS_MODEL", "ANTHROPIC_DEFAULT_HAIKU_MODEL",
-			"ANTHROPIC_DEFAULT_FABLE_MODEL", "ANTHROPIC_SMALL_FAST_MODEL",
-			"CLAUDE_CODE_SUBAGENT_MODEL", "CLAUDE_CODE_AUTO_MODE_MODEL",
-			"CLAUDE_CODE_EFFORT_LEVEL", "CLAUDE_CODE_MAX_CONTEXT_TOKENS",
-			"CLAUDE_CODE_AUTO_COMPACT_WINDOW", "CLAUDE_CODE_MAX_OUTPUT_TOKENS",
-			"CLAUDE_CODE_MODEL_CAPABILITIES", "CLAUDE_CODE_AUTO_MODE_SERVER",
-			"CLAUDE_CODE_DISABLE_EXPLORE_INHERIT_CAP", "ENABLE_TOOL_SEARCH",
-		)
-		for _, tier := range []string{"OPUS", "SONNET", "HAIKU", "FABLE"} {
-			for _, suffix := range []string{"_NAME", "_DESCRIPTION", "_SUPPORTED_CAPABILITIES"} {
-				names = append(names, "ANTHROPIC_DEFAULT_"+tier+"_MODEL"+suffix)
-			}
-		}
+		return append(RecordingProxyEnvironmentNames(), claudeconfig.EnvironmentNames()...)
 	}
 	return names
 }
 
-var recordingProxyEnvironmentNames = []string{
-	"HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY",
-	"http_proxy", "https_proxy", "all_proxy", "no_proxy",
-}
+var recordingProxyEnvironmentNames = confighome.ProxyNames()
 
 // RecordingProxyEnvironmentNames returns the proxy variables forwarded to
 // official recordings by name. Ambient values are read at execution time and
 // are never persisted; explicitly selected configuration is handled separately.
 func RecordingProxyEnvironmentNames() []string {
-	return slices.Clone(recordingProxyEnvironmentNames)
+	return confighome.ProxyNames()
 }
 
 // IsRecordingProxyEnvironmentName reports whether name is an ambient proxy
 // variable forwarded to official recordings.
 func IsRecordingProxyEnvironmentName(name string) bool {
-	return slices.Contains(recordingProxyEnvironmentNames, name)
+	return confighome.IsProxy(name)
 }
 
 func copyCodexModelCatalog(sourceConfig, destinationConfig, publishedCatalog string) error {

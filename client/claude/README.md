@@ -149,6 +149,13 @@ Set `SessionOptions.ReceiveElicitation` to receive standalone MCP `elicitation` 
 
 [Native input and configuration](../../harness/modules/client/session.md#interface-原生输入与配置) · [Unified session options](../../harness/modules/agent/session-options.md#本地工具与追加指令)
 
+`claude.PrepareIndependentConfigHome()` copies allowlisted model settings and
+authentication from `CLAUDE_CONFIG_DIR` (or `$HOME/.claude`) into a new private
+directory. Use it as the child process's `CLAUDE_CONFIG_DIR` in an explicitly
+controlled environment and `defer os.RemoveAll(dir)` after checking the error.
+It does not change the parent environment or import tools, hooks, or trust
+settings. For an empty configuration, create a temporary directory directly.
+
 ## Child observation
 
 Confirmed `local_agent` `task_started`, `tool_use_id` alias, `agent_id`, and `parent_task_id` records build the child membership and parent graph (defaults `MaxNodes` 4096, `MaxDepth` 32; cycles/conflicts are rejected without revoking confirmed membership). Set `SessionOptions.ChildDetailPolicy: claude.ChildDetailSuppress` at `Open` (including `ResumeID`) to omit reviewed pure child detail while keeping mixed, unknown, tool, permission, and terminal frames intact—neither redaction nor token-cost control. [Child detail contract](../../harness/modules/client/child-observation.md#child-detail-可选子详细事件交付)

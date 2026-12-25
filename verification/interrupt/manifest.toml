@@ -1,5 +1,5 @@
 id = "interrupt"
-commit = "f2a6b12708816510b4e79afd9dc7abb9afabbbf6"
+commit = "d9e49b88a998e2bc566d172c8cba69a5d7db705b"
 directories = [
   "agent/internal/interrupt", "agent/codex", "agent/claude", "internal/claudecontrol",
   "client/codex", "client/claude",
@@ -64,9 +64,9 @@ tests = [
 "agent/codex/dynamic_tools.go" = "e427ab716f5cf2321eac656cbe79c00b75cfcd3668cad18f967ee5df5297be31"
 "agent/codex/error_reasons.go" = "6573a1b79441539c008e8a2ffda24df3e4130527d493efd769c212570ec39050"
 "agent/codex/errors.go" = "26a3ba24560ef07aa4c974821e8c84993850bcf1f2b14097e7e82dba8777be8f"
-"agent/codex/events.go" = "7cc15a5341aa75cb4844e7eda00f8a9cf6b6fea7fb362616ac9c6462910e112a"
+"agent/codex/events.go" = "b4ccb4fed455aa602d3c8563aac14a22db2d30032f9bb65b253c16631c36b6db"
 "agent/codex/history.go" = "daa0152f95dc02f3f6ba23a6f69f418242e583eab5b76980d7976929972da02c"
-"agent/codex/history_items.go" = "32271693f6c521ebd72ab4f93e22c9482a38d2a64a6ea471a9d6e303ad329cbc"
+"agent/codex/history_items.go" = "41e5a92fb1fe57539c004a8477ca9a834ac8e7a587cd37e7a8f5f1697bbdc4a7"
 "agent/codex/history_pages.go" = "c8f353fb3a7ba049b8e350e68c4af59bd2c0bde33343fdf27341d1a8e2fcb69d"
 "agent/codex/inject.go" = "eeaa90cc8b1811a7faf4d56a1c5e1cc88a121d22332e6b66eb79bf9f332d4675"
 "agent/codex/input.go" = "a9a55f9c14343d9ab168934907476831df0c6b7f4610e389ccb2c3c749f1f656"
@@ -81,8 +81,8 @@ tests = [
 "agent/codex/session_recovery.go" = "d2f2731f6f149a20d9c11c8d742d06e68c4634578a66a32a35ae1830f61230a2"
 "agent/codex/thread_features.go" = "e002fd045a55d03402410ee2bc7320195e3b1cb2fed78dc3e54466e07fd3367c"
 "agent/codex/title.go" = "729e5c4c84b5ea631888871d4801a4cbde68bec363ad70918fdb42257f8c0cdb"
-"agent/codex/thread_items.go" = "237bfaddf8119dc274e3e90c11a7a2127cc64177c976dcec413b7526f2761676"
-"agent/codex/tools.go" = "afa0992f97c87a28f1a1f4749e93700ac2af2900b7c1f84eb74afb81fe8e22b8"
+"agent/codex/thread_items.go" = "fe6ace18f6dc791efcd557a830900dffcf606f19f86a4b218cbed3a07a6e0229"
+"agent/codex/tools.go" = "46f11aef7b681697f7fbe27f6c49c2760509c4e873e26319e945529da34ab1f7"
 "agent/errors.go" = "53efbe794f8e49c63e98e8b78ab37095bc8e4944fbc8c6bd524aa3edf85829ee"
 "agent/internal/interrupt/attempt.go" = "03b489ef3140853efe5539b93809b078a4088f49060349bbc9233006281fd987"
 "agent/session.go" = "04e2fdd10adcf923a8bb952d27ce735db8da4ce2eef39f36b0767cacb30985a7"

@@ -12,4 +12,23 @@
 
 Input、InteractionLedger、Interrupt 已枚举 `agent/codex` 直属生产文件，故在摘要表新增 `thread_items.go`，无需新增目录或重复文件选择。测试文件不属于生产源码清单。CoreLease、Background、OpenCode 的文件集合与摘要不变。模型、Lean 证明、重放选择、变异和校验器均未更改。
 
-Codex schema 的 `mcpToolCall.result` 和 `error` 各自可省略或为 null，没有互斥限制。共享映射选择非空 `error` 作为输出，优先保留失败诊断并沿用历史优先级；没有非空错误时原样保留 `result` 的缺失、null 或值。实时仍按原生阶段报告状态，历史保留已有的非运行错误状态与完整性规则，原生历史信封仍保留两个字段。[三入口对照](../agent/codex/thread_items_test.go)和[公开历史回放用例](../agent/codex/history_test.go)检查失败状态、单字段回退、原文及截断。该合成样本不证明真实 CLI 会发送双字段。
+Codex schema 的 `mcpToolCall.result` 和 `error` 各自可省略或为 null，没有互斥限制。共享映射选择非 null 的 `error` 作为输出，优先保留诊断；否则原样保留 `result` 的缺失、null 或值。历史信封仍保留两个字段及完整性标记。该合成样本不证明真实 CLI 会发送双字段。
+
+## 三入口投影一致性返工
+
+产品复核点 `d9e49b88a998e2bc566d172c8cba69a5d7db705b`，返工基点 `75e951898370ca0ec01ec1eb7932de8777ad2fb7`。保留旧清单运行 `TestFormalResults`，下述五个场景均在现有条目的摘要检查处报告 `review required`，无增删文件或模型反例。
+
+按[历史复用、补偿和工具状态契约](../harness/modules/agent/events.md)，三入口使用同一完整 payload 规则，状态取原生阶段，不以输出内容推断业务成功。显式历史的两处可见变化：
+
+1. Reasoning 不再优先正文。[共享解析](../agent/codex/thread_items.go)沿用实时和补偿规则：非空 `summary` 数组优先（包括 `[""]`），否则选 `content`，`reasoningRepresentation` 也取所选来源。双空时实时与补偿仍省略完整消息，历史仍发空白占位，来源按回落规则记为 `content`。原生信封保留两字段；两种增量仍独立按序发送。
+2. MCP 历史调用及结果不再因存在 `error` 被改写成 `failed`。例如原生 `completed` 仍显示 `completed`，错误对象仍是输出；原生 `failed` 保持失败。错误优先、null 回退、历史完整性及运行中补偿只发调用均不变。
+
+| 场景 | 本次源码复核 |
+| --- | --- |
+| EventStream | [实时完成](../agent/codex/events.go)与[历史投影](../agent/codex/history_items.go)消费同一套思考正文；历史 MCP 状态来自[工具映射](../agent/codex/tools.go)。变更发生在构造批次和记录时，不改变首错、接纳次序、回放完成标记或容量算法。容量仍按投影后的完整信封计费。 |
+| Input | 实时改动限于完成思考的载荷，MCP 状态仍不作为 Turn 或前台输入证据。未触及原生 turn/status 通知、`beginSubmit`、`beginInject` 或回执锁边界。 |
+| InteractionLedger | 更新只产出 `AgentThinking` 和工具业务载荷，不含回答引用。批次接纳、请求登记、`serverRequest/resolved`、派发和结算不变，历史内容不取得回答权。 |
+| Interrupt | MCP 输出有诊断不构成原生中断或工作终态证据；未触及 Attempt、原生派发或工作代次。旧命令的匹配和完成条件不变。 |
+| SessionRecovery | 已覆盖的共享解析与工具映射只改变思考字段的归属，保留 MCP 的原生状态。[补偿](../agent/codex/checkpoint.go)仍按完成时间和运行状态过滤，并按同一坐标和完整 payload 核对修订。实时与历史消费端的调整不介入线程核对、`EnableReplay`、控制门禁、租约释放或代次隔离，无需扩大本清单。 |
+
+仅更新五份现有清单的产品复核点及对应文件摘要；范围、模型、Lean 证明、重放与故障判据均不变。选择优先级本身由[三入口回归](../agent/codex/thread_items_test.go)和[公开历史回放](../agent/codex/history_test.go)检查，不由模型证明。

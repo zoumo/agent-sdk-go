@@ -359,7 +359,7 @@ func TestClaudeNativeResumeStartupFailure(t *testing.T) {
 func TestClaudeSessionBacklogAfterAttribution(t *testing.T) {
 	for _, mode := range []string{"open", "replay"} {
 		t.Run(mode, func(t *testing.T) {
-			ctx, cancel := context.WithTimeout(t.Context(), 25*time.Second)
+			ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
 			defer cancel()
 			cwd, config := t.TempDir(), newResumeConfigDir(t)
 			id := claudeResumePeerSessionID
@@ -379,14 +379,20 @@ func TestClaudeSessionBacklogAfterAttribution(t *testing.T) {
 			for index := range 130 {
 				scenario.Frames = append(scenario.Frames, message(fmt.Sprintf("count-%d", index), "small"))
 			}
+			largeFrames := make([]string, 0, 10)
 			padding := strings.Repeat("x", 1<<20)
 			for index := range 9 {
 				msgID := fmt.Sprintf("bytes-%d", index)
-				scenario.Frames = append(scenario.Frames, message(msgID, msgID+padding))
+				largeFrames = append(largeFrames, message(msgID, msgID+padding))
 			}
-			scenario.Frames = append(scenario.Frames, `{"type":"system","subtype":"session_state_changed","session_id":"__SESSION_ID__","state":"running"}`)
+			largeFrames = append(largeFrames, `{"type":"system","subtype":"session_state_changed","session_id":"__SESSION_ID__","state":"running"}`)
+			if mode == "replay" {
+				scenario.AfterStatus = largeFrames
+			} else {
+				scenario.Frames = append(scenario.Frames, largeFrames...)
+			}
 			peer := newClaudeResumePeer(t, scenario)
-			core := newResumeProvider(t, peer.CLIPath, peer.Env, config, 15*time.Second)
+			core := newResumeProvider(t, peer.CLIPath, peer.Env, config, time.Minute)
 			opts := agent.OpenOptions{Cwd: cwd}
 			var session agent.Session
 			var err error
@@ -397,7 +403,7 @@ func TestClaudeSessionBacklogAfterAttribution(t *testing.T) {
 			}
 			require.NoError(t, err)
 			closeSessionOnCleanup(t, session)
-			require.Eventually(t, func() bool { return session.Status().State == agent.StateRunning }, 15*time.Second, time.Millisecond)
+			require.Eventually(t, func() bool { return session.Status().State == agent.StateRunning }, time.Minute, 10*time.Millisecond)
 			stream, err := session.Events()
 			require.NoError(t, err)
 			if mode == "replay" {

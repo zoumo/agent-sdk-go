@@ -305,7 +305,7 @@ func prepare(o PrepareOptions, beforePublish func(stage, target string) error) (
 	baselineEnv := baseEnvironment(agentType, baseline)
 	privateEnv := map[string]string{}
 	switch {
-	case (agentType == "claude" || agentType == "pi" || agentType == "antigravity") && !spec.routes["record"]:
+	case (agentType == "claude" || agentType == "codex" || agentType == "pi" || agentType == "antigravity") && !spec.routes["record"]:
 	case corpus.AntigravityOfficialLogin(spec.plan):
 		// Official login owns its authentication state. Do not discover or
 		// retain caller-native configuration in the fixture preparation.

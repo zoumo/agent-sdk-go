@@ -7,6 +7,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/internal/antigravityconfig"
 	"github.com/zoumo/agent-sdk-go/internal/claudeconfig"
+	"github.com/zoumo/agent-sdk-go/internal/codexconfig"
 	"github.com/zoumo/agent-sdk-go/internal/confighome"
 	"github.com/zoumo/agent-sdk-go/internal/piconfig"
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
@@ -15,6 +16,15 @@ import (
 
 func claudeProcessEnvironment(root string) map[string]string {
 	env := claudeconfig.ProcessDefaults(filepath.Join(root, "config"))
+	env["PATH"] = os.Getenv("PATH")
+	env["HOME"] = filepath.Join(root, "home")
+	env["TMPDIR"] = filepath.Join(root, "tmp")
+	env["LANG"] = "C.UTF-8"
+	return env
+}
+
+func codexProcessEnvironment(root string) map[string]string {
+	env := codexconfig.ProcessDefaults(filepath.Join(root, "config"))
 	env["PATH"] = os.Getenv("PATH")
 	env["HOME"] = filepath.Join(root, "home")
 	env["TMPDIR"] = filepath.Join(root, "tmp")
@@ -52,7 +62,7 @@ func nativeEnvironment(o Options, plan tool.Object) ([]string, error) {
 	} else {
 		env = map[string]string{"PATH": os.Getenv("PATH"), "HOME": tool.Str(plan["home"]), "TMPDIR": filepath.Join(tool.Str(plan["root"]), "tmp"), "LANG": "C.UTF-8"}
 		if tool.Str(plan["provider"]) == "codex" {
-			env["CODEX_HOME"] = tool.Str(plan["config"])
+			maps.Copy(env, codexconfig.ProcessDefaults(tool.Str(plan["config"])))
 		} else if plan["provider"] == "pi" || plan["provider"] == "antigravity" {
 			env = piAntigravityProcessDefaults(plan, tool.Str(plan["root"]))
 		} else if plan["provider"] == "claude" {
@@ -69,6 +79,10 @@ func nativeEnvironment(o Options, plan tool.Object) ([]string, error) {
 			switch plan["provider"] {
 			case "claude":
 				if !claudeconfig.IsEnvironmentName(name) {
+					continue
+				}
+			case "codex":
+				if !codexconfig.AllowedEnvironmentName(name) {
 					continue
 				}
 			case "pi":

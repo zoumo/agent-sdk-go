@@ -15,10 +15,11 @@ import (
 
 	codex "github.com/zoumo/agent-sdk-go/client/codex"
 	"github.com/zoumo/agent-sdk-go/client/codex/types"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 // This test spends at most two turn/start attempts and never retries a write.
-// It inherits normal CLI login; no credentials or raw payloads are logged.
+// It uses isolated model configuration; no credentials or raw payloads are logged.
 type StdioLifecycleHistorySuite struct {
 	suite.Suite
 	executable string
@@ -48,6 +49,7 @@ func (s *StdioLifecycleHistorySuite) TestLifecycle() {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
 	cwd := t.TempDir()
+	env := processenv.Complete(liveEnvironment(t))
 	var attempts, unexpected atomic.Int32
 	defer func() {
 		t.Logf("turn_start_attempts=%d remaining_global_budget=%d unexpected_requests=%d", attempts.Load(), 9-attempts.Load(), unexpected.Load())
@@ -56,7 +58,7 @@ func (s *StdioLifecycleHistorySuite) TestLifecycle() {
 		initCtx, stop := context.WithTimeout(ctx, 60*time.Second)
 		defer stop()
 		c, err := codex.NewStdio(initCtx, codex.StdioOptions{
-			Executable: executable, Args: []string{"app-server"}, Dir: cwd,
+			Executable: executable, Args: []string{"app-server"}, Dir: cwd, Env: env,
 			Initialize: types.InitializeParams{ClientInfo: types.ClientInfo{Name: "sdk-e2e-stdio", Version: "1"}},
 		})
 		require.NoError(t, err,
@@ -201,7 +203,7 @@ func (s *StdioLifecycleHistorySuite) TestLifecycle() {
 		}
 	}
 	c := open()
-	session, err := codex.Open(ctx, codex.SessionOptions{Client: c, Thread: types.ThreadStartParams{Cwd: types.Some(cwd), Ephemeral: types.Some(false), Sandbox: types.Some(types.SandboxModeReadOnly)}})
+	session, err := codex.Open(ctx, codex.SessionOptions{Client: c, Thread: types.ThreadStartParams{Cwd: types.Some(cwd), Ephemeral: types.Some(false), Sandbox: types.Some(types.SandboxModeReadOnly), ApprovalPolicy: types.Some(types.AskForApproval{Value: new(types.ApprovalPolicyOnRequest)})}})
 	require.NoError(t, err,
 		"thread/start failed; no replay: %T", err)
 

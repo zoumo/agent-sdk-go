@@ -6,7 +6,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
-	"fmt"
 	"maps"
 	"net"
 	"net/url"
@@ -16,10 +15,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/pelletier/go-toml/v2"
-
 	"github.com/zoumo/agent-sdk-go/internal/antigravityconfig"
 	"github.com/zoumo/agent-sdk-go/internal/claudeconfig"
+	"github.com/zoumo/agent-sdk-go/internal/codexconfig"
 	"github.com/zoumo/agent-sdk-go/internal/confighome"
 	"github.com/zoumo/agent-sdk-go/internal/piconfig"
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
@@ -70,6 +68,8 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 		probe.Env = []string{"PATH=" + o.RuntimeEnv["PATH"], "HOME=" + o.RuntimeEnv["HOME"], "TMPDIR=" + o.RuntimeEnv["TMPDIR"]}
 	} else if plan["provider"] == "claude" {
 		probe.Env = confighome.Entries(claudeProcessEnvironment(root))
+	} else if plan["provider"] == "codex" {
+		probe.Env = confighome.Entries(codexProcessEnvironment(root))
 	} else if plan["provider"] == "pi" || plan["provider"] == "antigravity" {
 		probe.Env = confighome.Entries(piAntigravityProcessDefaults(plan, root))
 	}
@@ -194,7 +194,7 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 	env := map[string]string{}
 	if isolatedFailure || len(o.RuntimeEnv) > 0 {
 		maps.Copy(env, o.RuntimeEnv)
-	} else {
+	} else if provider != "codex" {
 		env = confighome.Select(nativeEnvironmentNames(provider), os.LookupEnv)
 	}
 	if !isolatedFailure && o.Config != "" && provider == "claude" {
@@ -212,27 +212,26 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 		}
 	}
 	if !isolatedFailure && o.Config != "" && provider == "codex" {
-		configSource := filepath.Join(o.Config, "config.toml")
-		configTarget := filepath.Join(root, "config", "config.toml")
-		for _, name := range []string{"config.toml", "auth.json"} {
-			source := filepath.Join(o.Config, name)
-			if _, e := os.Stat(source); os.IsNotExist(e) {
-				continue
-			} else if e != nil {
-				return e
-			}
-			if err := tool.CopyFile(source, filepath.Join(root, "config", name)); err != nil {
-				return err
+		target := filepath.Join(root, "config")
+		lookup := os.LookupEnv
+		if len(o.RuntimeEnv) > 0 {
+			lookup = func(name string) (string, bool) {
+				value, found := env[name]
+				return value, found
 			}
 		}
-		if err := filterCodexConfig(configTarget); err != nil {
+		selected, err := codexconfig.Import(o.Config, codexconfig.Targets{Config: target, Published: target, Private: target}, lookup)
+		if err != nil {
 			return err
 		}
-		if err := codexAuthEnvironment(configTarget, env); err != nil {
-			return err
+		for name := range env {
+			if codexconfig.AllowedEnvironmentName(name) {
+				delete(env, name)
+			}
 		}
-		if err := copyCodexModelCatalog(configSource, configTarget, filepath.Join(root, "config", "model-catalog.json")); err != nil {
-			return err
+		maps.Copy(env, selected)
+		if len(o.RuntimeEnv) > 0 {
+			o.RuntimeEnv = env
 		}
 	}
 	if provider == "codex" && params["nativeFileTool"] == "apply_patch" {
@@ -298,7 +297,7 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 	plan["recordingIsolation"] = isolatedRecording
 	// No arbitrary source HOME, dependency installation or SDK version probes.
 	persisted := confighome.WithoutProxies(env)
-	if provider == "claude" || provider == "pi" || provider == "antigravity" {
+	if provider == "claude" || provider == "codex" || provider == "pi" || provider == "antigravity" {
 		return confighome.WriteJSON(root, "native.env.private.json", persisted)
 	}
 	return tool.WriteJSON(filepath.Join(root, "native.env.private.json"), persisted)
@@ -306,7 +305,7 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 
 // CopyNativeConfig copies connection and model-routing configuration into the
 // visible config directory. Authentication files stay in privateDestination so
-// an execution overlay can link them for one record run without retaining them.
+// an execution overlay can install them for one record run without retaining them.
 // The source is discovered from the standard environment or HOME location;
 // callers cannot inject an arbitrary configuration path. Generated catalog
 // references name publishedDestination even when destination is still staging.
@@ -345,86 +344,22 @@ func CopyNativeConfig(provider, destination, publishedDestination, privateDestin
 		maps.Copy(env, selected)
 		return nil
 	}
-	for _, key := range nativeEnvironmentNames(provider) {
-		if IsRecordingProxyEnvironmentName(key) {
-			continue
-		}
-		if value, ok := os.LookupEnv(key); ok {
-			env[key] = value
-		}
-	}
-	name, fallback := "CODEX_HOME", ".codex"
-	source, found := os.LookupEnv(name)
-	if found {
-		if !filepath.IsAbs(source) {
-			return fmt.Errorf("%s must be an absolute path", name)
-		}
-	} else {
-		home, err := os.UserHomeDir()
-		if err != nil {
-			return err
-		}
-		source = filepath.Join(home, fallback)
-	}
-	info, err := os.Lstat(source)
-	if os.IsNotExist(err) {
-		return os.MkdirAll(destination, 0o700)
-	}
+	source, err := codexconfig.Source()
 	if err != nil {
 		return err
 	}
-	if !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
-		return fmt.Errorf("native configuration source is not an unlinked directory: %s", source)
-	}
-	if err := os.MkdirAll(destination, 0o700); err != nil {
+	targets := codexconfig.Targets{Config: destination, Published: publishedDestination, Private: privateDestination}
+	selected, err := codexconfig.Import(source, targets, os.LookupEnv)
+	if err != nil {
 		return err
 	}
-	configFile, authFile := "config.toml", "auth.json"
-	configSource := filepath.Join(source, configFile)
-	from := configSource
-	info, err = os.Lstat(from)
-	if os.IsNotExist(err) {
-		info = nil
-	} else if err != nil {
-		return err
-	} else if !info.Mode().IsRegular() {
-		return fmt.Errorf("native configuration file is not regular: %s", from)
-	}
-	if info != nil {
-		if err := tool.CopyFile(from, filepath.Join(destination, configFile)); err != nil {
-			return err
-		}
-	}
-	from = filepath.Join(source, authFile)
-	info, err = os.Lstat(from)
-	if os.IsNotExist(err) {
-		info = nil
-	} else if err != nil {
-		return err
-	} else if !info.Mode().IsRegular() {
-		return fmt.Errorf("native authentication file is not regular: %s", from)
-	}
-	if info != nil {
-		if err := tool.CopyFile(from, filepath.Join(privateDestination, authFile)); err != nil {
-			return err
-		}
-	}
-	if err := codexAuthEnvironment(filepath.Join(destination, "config.toml"), env); err != nil {
-		return err
-	}
-	if err := filterCodexConfig(filepath.Join(destination, "config.toml")); err != nil {
-		return err
-	}
-	return copyCodexModelCatalog(configSource, filepath.Join(destination, "config.toml"), filepath.Join(publishedDestination, "model-catalog.json"))
+	maps.Copy(env, selected)
+	return nil
 }
 
 func nativeEnvironmentNames(provider string) []string {
 	names := append(RecordingProxyEnvironmentNames(), "SSL_CERT_FILE", "SSL_CERT_DIR")
 	switch provider {
-	case "codex":
-		names = append(names,
-			"OPENAI_API_KEY", "OPENAI_BASE_URL", "CODEX_API_KEY",
-		)
 	case "antigravity":
 		return append(RecordingProxyEnvironmentNames(), antigravityconfig.EnvironmentNames()...)
 	case "pi":
@@ -448,54 +383,6 @@ func RecordingProxyEnvironmentNames() []string {
 // variable forwarded to official recordings.
 func IsRecordingProxyEnvironmentName(name string) bool {
 	return confighome.IsProxy(name)
-}
-
-func copyCodexModelCatalog(sourceConfig, destinationConfig, publishedCatalog string) error {
-	var source struct {
-		Catalog string `toml:"model_catalog_json"`
-	}
-	data, err := os.ReadFile(sourceConfig)
-	if os.IsNotExist(err) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	if err := toml.Unmarshal(data, &source); err != nil {
-		return err
-	}
-	if source.Catalog == "" {
-		return nil
-	}
-	catalog := source.Catalog
-	if !filepath.IsAbs(catalog) {
-		catalog = filepath.Join(filepath.Dir(sourceConfig), catalog)
-	}
-	info, err := os.Lstat(catalog)
-	if err != nil {
-		return fmt.Errorf("codex model catalog: %w", err)
-	}
-	if !info.Mode().IsRegular() {
-		return fmt.Errorf("codex model catalog is not a regular file: %s", catalog)
-	}
-	target := filepath.Join(filepath.Dir(destinationConfig), "model-catalog.json")
-	if err := tool.CopyFile(catalog, target); err != nil {
-		return err
-	}
-	var destination tool.Object
-	data, err = os.ReadFile(destinationConfig)
-	if err != nil {
-		return err
-	}
-	if err := toml.Unmarshal(data, &destination); err != nil {
-		return err
-	}
-	destination["model_catalog_json"] = publishedCatalog
-	data, err = toml.Marshal(destination)
-	if err != nil {
-		return err
-	}
-	return os.WriteFile(destinationConfig, data, 0o600)
 }
 
 func scrubNative(root string) error {

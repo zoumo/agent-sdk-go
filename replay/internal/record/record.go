@@ -459,7 +459,12 @@ func writeCaptureManifest(root, provider, config string, env map[string]string, 
 		return nil, err
 	}
 	scanCredentials := corpus.ScanCaptureCredentialsWithEnvironment
-	if provider == "pi" {
+	switch provider {
+	case "codex":
+		scanCredentials = func(root string, env map[string]string) (string, error) {
+			return corpus.ScanCodexCaptureCredentials(root, config, config, env)
+		}
+	case "pi":
 		scanCredentials = func(root string, env map[string]string) (string, error) {
 			return corpus.ScanPiCaptureCredentials(root, config, env)
 		}

@@ -8,6 +8,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/internal/antigravityconfig"
 	"github.com/zoumo/agent-sdk-go/internal/claudeconfig"
+	"github.com/zoumo/agent-sdk-go/internal/codexconfig"
 	"github.com/zoumo/agent-sdk-go/internal/confighome"
 	"github.com/zoumo/agent-sdk-go/internal/piconfig"
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
@@ -48,6 +49,13 @@ func prepareExecutionAuthentication(fixture *Fixture, action, root string) error
 	if action != "record" {
 		return nil
 	}
+	if fixture.AgentType == "codex" {
+		source := filepath.Join(fixture.ResourceRoot, "private-config")
+		if err := codexconfig.RestorePrivateConfig(source, config); err != nil {
+			return err
+		}
+		return codexconfig.CopyPrivateAuth(source, config)
+	}
 	for _, name := range profile.authFiles {
 		source := filepath.Join(fixture.ResourceRoot, "private-config", name)
 		info, err := os.Lstat(source)
@@ -83,6 +91,12 @@ func scrubExecutionAuthentication(fixture *Fixture, overlayRoot string, removeKe
 	var errs []error
 	for _, name := range profile.authFiles {
 		if err := os.RemoveAll(filepath.Join(overlayRoot, "config", name)); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	if fixture.AgentType == "codex" {
+		errs = append(errs, codexconfig.ScrubInlineAuth(filepath.Join(overlayRoot, "config")))
+		if err := os.Remove(filepath.Join(overlayRoot, "native.env.private.json")); err != nil && !os.IsNotExist(err) {
 			errs = append(errs, err)
 		}
 	}
@@ -122,8 +136,9 @@ func applyRuntimeEnvironment(provider string, env map[string]string, names []str
 			}
 			continue
 		}
-		if provider == "pi" || provider == "antigravity" {
-			allowed := provider == "pi" && piconfig.IsEnvironmentName(name) ||
+		if provider == "codex" || provider == "pi" || provider == "antigravity" {
+			allowed := provider == "codex" && codexconfig.AllowedEnvironmentName(name) ||
+				provider == "pi" && piconfig.IsEnvironmentName(name) ||
 				provider == "antigravity" && antigravityconfig.IsEnvironmentName(name)
 			if value, ok := private[name]; ok && allowed {
 				env[name] = value

@@ -123,6 +123,7 @@ client_claude_components=(./client/claude
 )
 client_codex_components=(./client/codex
   TestLineFrameReadContract TestLineFrameWriteContract TestPublicAPIConfiguration
+  TestCodexIndependentConfigHome TestCodexConfigHomeWriteFailurePeer
   TestTraceContextHelpers
 )
 # The simulation harness stays in component integration. The system scenarios

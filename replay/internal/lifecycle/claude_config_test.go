@@ -17,7 +17,7 @@ func TestClaudePreparedConfigKeepsSelectedConnectionInRecordOnly(t *testing.T) {
 		t.Skip("the controlled CLI uses /bin/sh")
 	}
 	source := t.TempDir()
-	settings := `{"model":"synthetic-model","env":{"ANTHROPIC_BASE_URL":"https://selected.invalid","ANTHROPIC_API_KEY":"selected-key","HTTPS_PROXY":"http://saved.invalid","HOME":"/outside","NODE_OPTIONS":"forbidden"},"hooks":{}}`
+	settings := `{"model":"synthetic-model","env":{"ANTHROPIC_BASE_URL":"https://selected.invalid","ANTHROPIC_API_KEY":"selected-key","ANTHROPIC_CUSTOM_HEADERS":"X-Fake: selected-header","HTTPS_PROXY":"http://saved.invalid","HOME":"/outside","NODE_OPTIONS":"forbidden"},"hooks":{}}`
 	credentials := `{"accessToken":"synthetic-private-file"}`
 	require.NoError(t, os.WriteFile(filepath.Join(source, "settings.json"), []byte(settings), 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(source, ".credentials.json"), []byte(credentials), 0o600))
@@ -60,7 +60,7 @@ func TestClaudePreparedConfigKeepsSelectedConnectionInRecordOnly(t *testing.T) {
 	}
 	descriptor, err := os.ReadFile(FixturePath(fixture.dir))
 	require.NoError(t, err)
-	for _, secret := range []string{"selected-key", "selected.invalid", "parent-key", "synthetic-private-file", "http://preparation.invalid", "http://saved.invalid"} {
+	for _, secret := range []string{"selected-key", "selected.invalid", "selected-header", "parent-key", "synthetic-private-file", "http://preparation.invalid", "http://saved.invalid"} {
 		require.NotContains(t, string(descriptor), secret)
 	}
 
@@ -72,6 +72,7 @@ func TestClaudePreparedConfigKeepsSelectedConnectionInRecordOnly(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "https://selected.invalid", stable["ANTHROPIC_BASE_URL"])
 	require.Equal(t, "selected-key", stable["ANTHROPIC_API_KEY"])
+	require.Equal(t, "X-Fake: selected-header", stable["ANTHROPIC_CUSTOM_HEADERS"])
 
 	agent := filepath.Join(t.TempDir(), "fake-claude")
 	require.NoError(t, os.WriteFile(agent, []byte(`#!/bin/sh
@@ -90,7 +91,7 @@ fi
 		got, err := cmd.Output()
 		require.NoError(t, err)
 		if action == "record" {
-			require.Equal(t, "https://selected.invalid\nselected-key\n\n\n\n\nhttp://runtime.invalid\n"+credentials, string(got))
+			require.Equal(t, "https://selected.invalid\nselected-key\n\n\nX-Fake: selected-header\n\nhttp://runtime.invalid\n"+credentials, string(got))
 			require.NoError(t, os.WriteFile(filepath.Join(root, "config", ".credentials.json"), []byte("execution-only update"), 0o600))
 		} else {
 			require.Equal(t, "\n\n\n\n\n\n\n", string(got))

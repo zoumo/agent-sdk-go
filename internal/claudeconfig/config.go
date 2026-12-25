@@ -11,13 +11,14 @@ import (
 )
 
 const (
-	ConfigEnv       = "CLAUDE_CONFIG_DIR"
-	CredentialsFile = ".credentials.json"
-	baseURL         = "ANTHROPIC_BASE_URL"
+	ConfigEnv        = "CLAUDE_CONFIG_DIR"
+	CredentialsFile  = ".credentials.json"
+	CustomHeadersEnv = "ANTHROPIC_CUSTOM_HEADERS"
+	baseURL          = "ANTHROPIC_BASE_URL"
 )
 
 var credentialNames = []string{
-	"ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_API_KEY", "ANTHROPIC_CUSTOM_HEADERS", "CLAUDE_CODE_OAUTH_TOKEN",
+	"ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_API_KEY", CustomHeadersEnv, "CLAUDE_CODE_OAUTH_TOKEN",
 }
 
 var environmentNames = func() []string {

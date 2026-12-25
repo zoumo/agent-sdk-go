@@ -1,7 +1,7 @@
 id = "corelease"
-commit = "3d2f6cf243d0a6b3cc44f220333b19b37860929d"
-directories = ["agent/internal/corelease"]
-files = ["agent/codex/archive.go", "agent/codex/core.go"]
+commit = "7ca799b8a28698d3fc76df425653f69ead8d2aa7"
+directories = ["agent/internal/corelease", "agent/internal/modelcatalog"]
+files = ["agent/codex/archive.go", "agent/codex/core.go", "agent/codex/models.go"]
 module = "CoreLease"
 rules = ["NoEarlyStop", "NoLiveStop", "ReleaseOnce", "Terminal"]
 witnesses = [
@@ -25,8 +25,10 @@ tests = [
 ]
 
 [sources]
+"agent/codex/models.go" = "538ae17daa55a5cce486dae6f73e5533bf788517ce8b29ebfa617ba47d9db6c7"
+"agent/internal/modelcatalog/cache.go" = "9b65539bad7210efd316a35349358d30fb614098ada01e2c47eb2d50f8c6ee57"
 "agent/codex/archive.go" = "f964d0dc5691163c6bf3494f85021cb5588fb1b542173544ea0dbab54d1b35bf"
-"agent/codex/core.go" = "2c5d2b3821cb1ecc73a143f4ff485b80422aee2097fd0fb8cac8c1aaa35c19e4"
+"agent/codex/core.go" = "b4ebfab181074c745bcab9c3bb940b86fe5f538ea79083a70a6b996884dfc78e"
 "agent/internal/corelease/connection.go" = "9a30d2885148ba629a980ddecb08baaaa1b2ccbab95d4471b454879e2b3e7dc1"
 "agent/internal/corelease/corelease.go" = "361cd0ac5e72df7bf124b5b82a92d80f7c5d8d6bfd85e1c24f87d3b31bf20f96"
 

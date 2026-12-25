@@ -56,6 +56,8 @@ export TLA2TOOLS="$tools/tla2tools.jar" LEAN_SYSROOT="$tools/lean"
 
 ## 维护复核点
 
+运行时模型发现对原有性质的影响见[模型发现源码复核](runtime-model-discovery-source-review.md)。
+
 产品复核提交见各场景的清单。跨场景变更见[前后台拆分复核](session-background-work-review.md)和[原生事件复核](native-event-source-review.md)。
 
 1. 先保留旧清单执行验证。`directories` 枚举各目录直属的非测试 Go 文件，`files` 补充单个文件。对比当前文件集合和 SHA-256，包括未提交改动。`commit` 只用于追溯，浅克隆也能复验。内容相同不能证明模型与实现等价。

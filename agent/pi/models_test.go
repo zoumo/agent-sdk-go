@@ -86,16 +86,22 @@ func TestPiListModelsSelectorsRoundTrip(t *testing.T) {
 			{ID: "beta/org/shared", Name: "Beta shared"},
 			{ID: "alpha/org/shared", Name: "Alpha shared"},
 			{ID: "beta/only-beta", Name: "Beta only"},
+			{ID: "openrouter/org/shared", Name: "OpenRouter shared"},
 		}},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(t.Context(), 8*time.Second)
 			defer cancel()
 			core, peer := newModelProbeWithProvider(t, test.provider)
+			var additional string
+			if test.provider != "" {
+				additional = `,{"provider":"alpha/org","id":"shared","name":"Nested provider"}`
+			}
 			peer.reply(t, `"success":true,"data":{"models":[`+
 				`{"provider":"beta","id":"org/shared","name":"Beta shared"},`+
 				`{"provider":"alpha","id":"org/shared","name":"Alpha shared"},`+
-				`{"provider":"beta","id":"only-beta","name":"Beta only"}]}`)
+				`{"provider":"beta","id":"only-beta","name":"Beta only"},`+
+				`{"provider":"openrouter","id":"org/shared","name":"OpenRouter shared"}`+additional+`]}`)
 			_, err := core.Start(ctx)
 			require.NoError(t, err)
 			catalog, err := core.ListModels(ctx, agent.ListModelsOptions{})
@@ -109,6 +115,51 @@ func TestPiListModelsSelectorsRoundTrip(t *testing.T) {
 				require.NoError(t, session.Close(ctx))
 			}
 			assert.Equal(t, 1, peer.count(t, "requests"))
+			require.NoError(t, core.Stop(ctx))
+		})
+	}
+}
+
+func TestPiListModelsRejectsUnsafeQualifiedSelectors(t *testing.T) {
+	const narrowModel = `{"provider":"alpha","id":"org/shared"}`
+	for _, test := range []struct {
+		name string
+		rows string
+	}{
+		{"same qualified reference", narrowModel + `,{"provider":"alpha/org","id":"shared"}`},
+		{"longer provider with another model", `{"provider":"ALPHA/ORG","id":"other"},` + narrowModel},
+		{"case-folded model collision", `{"provider":"alpha","id":"Shared"},{"provider":"alpha","id":"shared"}`},
+		{"case-folded provider collision", `{"provider":"alpha","id":"shared"},{"provider":"ALPHA","id":"other"}`},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 8*time.Second)
+			defer cancel()
+			core, peer := newModelProbe(t)
+			_, err := core.Start(ctx)
+			require.NoError(t, err)
+			options := agent.ListModelsOptions{}
+			unsafe := `"success":true,"data":{"models":[` + test.rows + `]}`
+			assertUnavailable := func(options agent.ListModelsOptions) {
+				catalog, err := core.ListModels(ctx, options)
+				var failure *agent.Error
+				require.ErrorAs(t, err, &failure)
+				assert.Equal(t, agent.ErrorUnavailable, failure.Code)
+				assert.Equal(t, agent.ErrorReasonListModelsUnavailable, failure.Reason)
+				assert.Nil(t, catalog.Models)
+			}
+			peer.reply(t, unsafe)
+			assertUnavailable(options)
+			peer.reply(t, `"success":true,"data":{"models":[{"provider":"alpha/org","id":"other"}]}`)
+			safe, err := core.ListModels(ctx, options)
+			require.NoError(t, err)
+			require.Equal(t, []agent.Model{{ID: "alpha/org/other"}}, safe.Models)
+			peer.reply(t, unsafe)
+			assertUnavailable(agent.ListModelsOptions{Refresh: true})
+			cached, err := core.ListModels(ctx, options)
+			require.NoError(t, err)
+			assert.Equal(t, safe, cached)
+			assert.Equal(t, 3, peer.count(t, "requests"))
+			assert.Equal(t, 3, peer.count(t, "releases"))
 			require.NoError(t, core.Stop(ctx))
 		})
 	}
@@ -391,9 +442,10 @@ func serveModelSelection(args []string) int {
 		return 21
 	}
 	selected := map[string]string{
-		"alpha/org/shared": "Alpha shared",
-		"beta/org/shared":  "Beta shared",
-		"beta/only-beta":   "Beta only",
+		"alpha/org/shared":      "Alpha shared",
+		"beta/org/shared":       "Beta shared",
+		"beta/only-beta":        "Beta only",
+		"openrouter/org/shared": "OpenRouter shared",
 	}[selector]
 	if selected == "" {
 		return 22

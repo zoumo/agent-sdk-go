@@ -17,8 +17,8 @@ import (
 var _ agent.ModelLister = (*Core)(nil)
 
 // ListModels discovers Pi's configured models without opening a business Session.
-// Returned IDs can be passed to OpenOptions.Config.Model as-is: a model ID
-// when Config.Provider is set, or a Pi provider/model reference otherwise.
+// Returned IDs are model IDs when Config.Provider is set, or Pi provider/model
+// references checked against the available catalog otherwise.
 func (p *Core) ListModels(ctx context.Context, options agent.ListModelsOptions) (agent.ModelCatalog, error) {
 	return modelcatalog.List(ctx, &p.models, p.leases, options, p.probeModels)
 }
@@ -49,6 +49,8 @@ func (p *Core) probeModels(ctx context.Context, _ struct{}) (agent.ModelCatalog,
 		return agent.ModelCatalog{}, modelcatalog.Unavailable(err)
 	}
 	models := make([]agent.Model, 0, len(rows))
+	providers := make(map[string]string)
+	selectors := make(map[string]string)
 	for _, row := range rows {
 		var native nativeModel
 		if err := json.Unmarshal(row, &native); err != nil {
@@ -66,6 +68,16 @@ func (p *Core) probeModels(ctx context.Context, _ struct{}) (agent.ModelCatalog,
 		selector := native.ID
 		if p.config.Provider == "" {
 			selector = native.Provider + "/" + native.ID
+			providerKey := strings.ToLower(strings.TrimSpace(native.Provider))
+			selectorKey := strings.ToLower(strings.TrimSpace(selector))
+			if existing, ok := providers[providerKey]; ok && existing != native.Provider {
+				return agent.ModelCatalog{}, modelcatalog.Unavailable(errors.New("get_available_models: ambiguous model provider"))
+			}
+			if _, ok := selectors[selectorKey]; ok {
+				return agent.ModelCatalog{}, modelcatalog.Unavailable(errors.New("get_available_models: ambiguous model selector"))
+			}
+			providers[providerKey] = native.Provider
+			selectors[selectorKey] = providerKey
 		}
 		model := agent.Model{ID: selector, Name: native.Name, Description: native.Label}
 		if native.Reasoning {
@@ -76,6 +88,17 @@ func (p *Core) probeModels(ctx context.Context, _ struct{}) (agent.ModelCatalog,
 			}
 		}
 		models = append(models, model)
+	}
+	for selector, provider := range selectors {
+		for index := range len(selector) - 1 {
+			if selector[index] != '/' {
+				continue
+			}
+			prefix := strings.TrimSpace(selector[:index])
+			if _, known := providers[prefix]; known && len(prefix) > len(provider) {
+				return agent.ModelCatalog{}, modelcatalog.Unavailable(errors.New("get_available_models: model selector has a longer provider prefix"))
+			}
+		}
 	}
 	return agent.ModelCatalog{Models: models}, nil
 }

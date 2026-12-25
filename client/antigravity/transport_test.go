@@ -59,17 +59,13 @@ func TestInboundLimits(t *testing.T) {
 			err:    ErrFrameTooLarge,
 		},
 		{
-			name:   "one frame exceeds pending bytes",
-			limits: Limits{MaxFrameBytes: 512, MaxPendingBytes: 75},
-			write:  func(p *testPeer) { p.notify(`{"sessionId":"test-session","update":{"sessionUpdate":"future_event"}}`) },
-			err:    ErrInboundOverflow,
-		},
-		{
-			name:   "slow receiver",
-			limits: Limits{MaxPendingFrames: 2},
+			name:   "unanswered request exceeds pending bytes",
+			limits: Limits{MaxFrameBytes: 4096, MaxPendingBytes: 75},
 			write: func(p *testPeer) {
-				for i := range 3 {
-					p.notify(fmt.Sprintf(`{"sessionId":"test-session","update":{"sessionUpdate":"future_event","sequence":%d}}`, i))
+				params := samples(p.t, "wire2")["session/request_permission"]
+				_, err := fmt.Fprintf(p.conn, "{\"jsonrpc\":\"2.0\",\"id\":41,\"method\":\"session/request_permission\",\"params\":%s}\n", params)
+				if err != nil {
+					require.ErrorIs(p.t, err, io.ErrClosedPipe)
 				}
 			},
 			err: ErrInboundOverflow,
@@ -423,33 +419,77 @@ func TestUpdatePromptErrorWireOrder(t *testing.T) {
 	}
 }
 
-func TestUpdateByteBudget(t *testing.T) {
-	raw := `{ "jsonrpc":"2.0", "method":"session/update", "extra":42, "params":{"sessionId":"test-session","update":{"sessionUpdate":"future"}} }`
-	for _, delta := range []int{0, -1} {
-		t.Run(fmt.Sprintf("delta=%d", delta), func(t *testing.T) {
-			c, peer, ctx := attachPeer(t, ConnectionOptions{Limits: Limits{MaxPendingBytes: 2*len(raw) + delta}})
-			peer.raw(raw)
-			peer.raw(raw)
-			if delta == 0 {
-				for range 2 {
-					ev, err := c.Receive(ctx)
-					require.NoError(t, err)
-					assert.Equal(t, raw, string(ev.Raw))
-				}
-				return
+func TestLiveBacklogDoesNotConsumeRequestOrResponseBudget(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		limits Limits
+		extra  string
+	}{
+		{"frames", Limits{MaxPendingFrames: 1}, ""},
+		{"bytes", Limits{MaxPendingFrames: 8, MaxPendingBytes: 1024}, strings.Repeat("x", 400)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c, peer, ctx := attachObservingPeer(t, true, tc.limits)
+			var want []string
+			for index := range 3 {
+				params := fmt.Sprintf(`{"sessionId":"test-session","update":{"sessionUpdate":"future_event","sequence":%d,"extra":%q}}`, index, tc.extra)
+				want = append(want, peer.notify(params))
 			}
+			request := fmt.Sprintf(`{"jsonrpc":"2.0","id":41,"method":"session/request_permission","params":%s}`, samples(t, "wire2")["session/request_permission"])
+			peer.raw(request)
+			want = append(want, request)
+			mode := async(func() (Response, error) { return c.SetSessionMode(ctx, testSession, "default") })
+			modeCall := peer.read(setSessionModeMethod)
+			if tc.limits.MaxPendingFrames == 1 {
+				_, err := c.SetSessionMode(ctx, testSession, "default")
+				require.ErrorIs(t, err, ErrTooManyCalls)
+			}
+			modeRaw := peer.reply(modeCall, `{}`)
+			require.NoError(t, await(t, ctx, mode).err)
+			want = append(want, modeRaw)
+			require.NoError(t, c.Err())
+			for _, raw := range want {
+				event, err := c.Receive(ctx)
+				require.NoError(t, err)
+				require.Equal(t, raw, string(event.Raw))
+				if raw == request {
+					require.NotNil(t, event.Permission)
+					require.NoError(t, event.Permission.AllowOnce())
+					reply := peer.read("")
+					require.Equal(t, "41", string(reply.ID))
+					require.Nil(t, reply.Error)
+					require.NoError(t, event.Permission.WaitSent(ctx))
+				}
+			}
+			last := peer.notify(`{"sessionId":"test-session","update":{"sessionUpdate":"future_event","sequence":4}}`)
+			require.NoError(t, peer.conn.Close())
 			await(t, ctx, c.Done())
-			require.ErrorIs(t, c.Err(), ErrInboundOverflow)
-			ev, err := c.Receive(ctx)
+			select {
+			case <-c.eventsDrained:
+				t.Fatal("disconnect discarded a queued event")
+			default:
+			}
+			event, err := c.Receive(ctx)
 			require.NoError(t, err)
-			assert.Equal(t, raw, string(ev.Raw))
+			require.Equal(t, last, string(event.Raw))
 			_, err = c.Receive(ctx)
-			require.ErrorIs(t, err, ErrInboundOverflow)
+			require.ErrorIs(t, err, ErrDisconnected)
+			await(t, ctx, c.eventsDrained)
 			assert.Empty(t, c.transport.inByToken)
 			assert.Empty(t, c.transport.inByID)
-			assert.Zero(t, c.eventBudget)
+			assert.Zero(t, c.transport.requests)
+			assert.Zero(t, c.transport.responses)
 		})
 	}
+}
+
+func TestRPCResponseByteBudget(t *testing.T) {
+	c, peer, ctx := attachPeer(t, ConnectionOptions{Limits: Limits{MaxFrameBytes: 512, MaxPendingBytes: 75}})
+	initialized := async(func() (InitializeResponse, error) { return c.Initialize(ctx, nil) })
+	peer.reply(peer.read("initialize"), fmt.Sprintf(`{"protocolVersion":1,"extra":%q}`, strings.Repeat("x", 80)))
+	require.ErrorIs(t, await(t, ctx, initialized).err, ErrInboundOverflow)
+	await(t, ctx, c.Done())
+	require.ErrorIs(t, c.Err(), ErrInboundOverflow)
 }
 
 func TestInvalidSessionUpdate(t *testing.T) {
@@ -475,11 +515,11 @@ func TestSessionObservationCancelsQueuedPermission(t *testing.T) {
 	params := string(samples(t, "wire2")["session/request_permission"])
 	request := fmt.Sprintf(`{ "jsonrpc":"2.0", "id":%s, "method":"session/request_permission", "params": %s }`, id, params)
 	for _, tc := range []struct {
-		name     string
-		native   bool
-		bytes    int
-		cancel   string
-		overflow bool
+		name      string
+		native    bool
+		bytes     int
+		cancel    string
+		unmatched bool
 	}{
 		{"business only", false, len(request) + len(cancel), cancel, false},
 		{"native at byte limit", true, len(request) + len(cancel), cancel, false},
@@ -492,14 +532,8 @@ func TestSessionObservationCancelsQueuedPermission(t *testing.T) {
 				c, peer, ctx := attachObservingPeer(t, tc.native, limits)
 				peer.raw(request)
 				peer.raw(tc.cancel)
-				if tc.overflow {
-					await(t, ctx, c.Done())
-					event, err := c.Receive(ctx)
-					require.NoError(t, err)
-					require.Equal(t, request, string(event.Raw))
-					_, err = c.Receive(ctx)
-					require.ErrorIs(t, err, ErrInboundOverflow)
-					return
+				if tc.unmatched {
+					peer.raw(cancel)
 				}
 
 				// Leave both dispatch and delivery slots occupied until the peer
@@ -516,6 +550,11 @@ func TestSessionObservationCancelsQueuedPermission(t *testing.T) {
 				require.ErrorIs(t, event.Permission.AllowOnce(), ErrInteractionResolved)
 				require.ErrorIs(t, event.Permission.WaitSent(ctx), ErrInteractionResolved)
 				if tc.native {
+					if tc.unmatched {
+						unmatched, err := c.Receive(ctx)
+						require.NoError(t, err)
+						require.Equal(t, tc.cancel, string(unmatched.Raw))
+					}
 					event, err = c.Receive(ctx)
 					require.NoError(t, err)
 					require.Truef(t, bytes.Equal([]byte(cancel), event.Raw), "unexpected cancel frame %s", event.Raw)
@@ -529,19 +568,11 @@ func TestSessionObservationCancelsQueuedPermission(t *testing.T) {
 	}
 }
 
-func TestSessionObservationConfigRepliesWithFullQueue(t *testing.T) {
-	for _, tc := range []struct {
-		name       string
-		native     bool
-		addControl bool
-	}{
-		{"business overflow with observation off", false, false},
-		{"business overflow with observation on", true, false},
-		{"control reserve exhausted", true, true},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
+func TestSessionObservationConfigRepliesWithBacklog(t *testing.T) {
+	for _, native := range []bool{false, true} {
+		t.Run(fmt.Sprintf("native=%t", native), func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
-				c, peer, ctx := attachObservingPeer(t, tc.native, Limits{MaxPendingFrames: 1})
+				c, peer, ctx := attachObservingPeer(t, native, Limits{MaxPendingFrames: 1})
 
 				update := peer.notify(`{"sessionId":"test-session","update":{"sessionUpdate":"future_event"}}`)
 				mode := async(func() (Response, error) { return c.SetSessionMode(ctx, testSession, "default") })
@@ -550,16 +581,7 @@ func TestSessionObservationConfigRepliesWithFullQueue(t *testing.T) {
 				require.NoError(t, modeReply.err)
 				require.Equal(t, modeRaw, string(modeReply.result.Raw))
 				require.NoError(t, c.Err())
-				event, err := c.Receive(ctx)
-				require.NoError(t, err)
-				require.Equal(t, update, string(event.Raw))
-				if tc.native {
-					event, err = c.Receive(ctx)
-					require.NoError(t, err)
-					require.Equal(t, modeRaw, string(event.Raw))
-				}
-
-				update = peer.notify(`{"sessionId":"test-session","update":{"sessionUpdate":"future_event","sequence":2}}`)
+				next := peer.notify(`{"sessionId":"test-session","update":{"sessionUpdate":"future_event","sequence":2}}`)
 				config := async(func() (ConfigResponse, error) {
 					return c.SetSessionConfigOption(ctx, testSession, "model", "sample")
 				})
@@ -569,23 +591,19 @@ func TestSessionObservationConfigRepliesWithFullQueue(t *testing.T) {
 				require.Equal(t, configRaw, string(configReply.result.Raw))
 				require.NoError(t, c.Err())
 
-				if tc.addControl {
-					go func() { _, _ = c.SetSessionMode(ctx, testSession, "default") }()
-					peer.reply(peer.read(setSessionModeMethod), `{}`)
-				} else {
-					peer.notify(`{"sessionId":"test-session","update":{"sessionUpdate":"future_event","sequence":3}}`)
+				last := peer.notify(`{"sessionId":"test-session","update":{"sessionUpdate":"future_event","sequence":3}}`)
+				want := []string{update, next, last}
+				if native {
+					want = []string{update, modeRaw, next, configRaw, last}
 				}
-				await(t, ctx, c.Done())
-				event, err = c.Receive(ctx)
-				require.NoError(t, err)
-				require.Equal(t, update, string(event.Raw))
-				if tc.native {
+				for _, raw := range want {
 					event, err := c.Receive(ctx)
 					require.NoError(t, err)
-					require.Equal(t, configRaw, string(event.Raw))
+					require.Equal(t, raw, string(event.Raw))
 				}
-				_, err = c.Receive(ctx)
-				require.ErrorIs(t, err, ErrInboundOverflow)
+				require.NoError(t, c.Close())
+				_, err := c.Receive(ctx)
+				require.ErrorIs(t, err, ErrClosed)
 			})
 		})
 	}

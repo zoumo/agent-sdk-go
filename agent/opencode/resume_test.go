@@ -1,12 +1,15 @@
 package agentopencode_test
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"path"
+	"strconv"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -301,25 +304,67 @@ func TestResumeCleanupAndInstructionOmission(t *testing.T) {
 
 func TestSlowConsumerIsolated(t *testing.T) {
 	ctx, p, c := start(t)
-	slow, err := c.Open(ctx, agent.OpenOptions{Cwd: "/remote"})
+	opts := agent.OpenOptions{Cwd: "/remote", DisableNativeEvents: true}
+	slow, err := c.Open(ctx, opts)
 	require.NoError(t, err)
-	fast, err := c.Open(ctx, agent.OpenOptions{Cwd: "/remote", DisableNativeEvents: true})
+	t.Cleanup(func() { require.NoError(t, slow.Close(ctx)) })
+	reader, err := slow.Events()
+	require.NoError(t, err)
+	fast, err := c.Open(ctx, opts)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = fast.Close(ctx) })
-	for i := range 4100 {
+	const unread = 4100
+	for index := range unread {
 		select {
-		case p.frames <- fmt.Sprintf(`{"id":"e%d","type":"session.text.delta","data":{"sessionID":%q,"assistantMessageID":"m","delta":"x"}}`, i, slow.ID()):
+		case p.frames <- backlogDelta(slow.ID(), index):
 		case <-ctx.Done():
 			t.Fatal(ctx.Err())
 		}
 	}
-	require.Equal(t, agent.ErrorResourceExhausted, agent.CodeOf(slow.Wait(ctx)))
+	p.frames <- fmt.Sprintf(`{"id":"slow-run","type":"session.execution.started","data":{"sessionID":%q}}`, slow.ID())
 	events, err := fast.Events()
 	require.NoError(t, err)
 	p.frames <- fmt.Sprintf(`{"id":"run","type":"session.execution.started","data":{"sessionID":%q}}`, fast.ID())
 	e, err := events.Next(ctx)
 	require.NoError(t, err)
+	require.Equal(t, fast.ID(), e.SessionID)
 	require.Equal(t, agent.StateRunning, e.Payload.(agent.StateUpdatePayload).State)
+	receipt, err := fast.StartOrSteer(ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "still responsive"}}}})
+	require.NoError(t, err)
+	require.Equal(t, agent.InputApplied, receipt.Result)
+	require.Eventually(t, func() bool { return slow.Status().State == agent.StateRunning }, 5*time.Second, time.Millisecond)
+	close(p.frames)
+	cause := slow.Wait(ctx)
+	var terminated *agent.Error
+	require.ErrorAs(t, cause, &terminated)
+	require.Equal(t, agent.ErrorReasonCoreTerminated, terminated.Reason)
+	drainBacklog(t, ctx, reader, slow.ID(), unread)
+	marker, err := reader.Next(ctx)
+	require.NoError(t, err)
+	require.Equal(t, agent.StateRunning, marker.Payload.(agent.StateUpdatePayload).State)
+	_, err = reader.Next(ctx)
+	require.ErrorIs(t, err, cause)
+}
+
+func backlogDelta(sessionID string, index int) string {
+	return fmt.Sprintf(`{"id":"backlog-%d","type":"session.text.delta","created":11,"data":{"sessionID":%q,"assistantMessageID":"message-%d","delta":%q}}`, index, sessionID, index, strconv.Itoa(index))
+}
+
+func drainBacklog(t *testing.T, ctx context.Context, reader agent.EventStream, sessionID string, count int) {
+	t.Helper()
+	seen := make(map[string]bool, count)
+	for index := range count {
+		event, err := reader.Next(ctx)
+		require.NoError(t, err)
+		require.Equal(t, sessionID, event.SessionID)
+		require.IsType(t, agent.MessageChunk{}, event.Payload)
+		chunk := event.Payload.(agent.MessageChunk)
+		require.Equal(t, fmt.Sprintf("message-%d", index), chunk.MessageID)
+		require.Equal(t, strconv.Itoa(index), chunk.Content[0].Text.Text)
+		require.NotEmpty(t, event.EventID)
+		require.False(t, seen[event.EventID])
+		seen[event.EventID] = true
+	}
 }
 
 func TestResumeMergesBufferedEvents(t *testing.T) {
@@ -340,6 +385,7 @@ func TestResumeMergesBufferedEvents(t *testing.T) {
 	}
 	childChecked := false
 	permission := `{"id":"perm","sessionID":"ses_saved","action":"probe","resources":["demo"]}`
+	const queued = 300
 	p.control = func(w http.ResponseWriter, r *http.Request) {
 		if path.Base(r.URL.Path) != "permission" {
 			snapshot(w, r)
@@ -363,9 +409,18 @@ func TestResumeMergesBufferedEvents(t *testing.T) {
 		for range 2 {
 			p.frames <- `{"id":"live","created":11,"type":"session.text.delta","data":{"sessionID":"ses_saved","assistantMessageID":"new","delta":"live"}}`
 		}
-		p.frames <- fmt.Sprintf(`{"id":"barrier","type":"session.execution.started","data":{"sessionID":%q}}`, barrier.ID())
-		_, err := events.Next(ctx)
+		for index := range queued {
+			p.frames <- backlogDelta(info.ID, index)
+		}
+		p.frames <- backlogDelta(barrier.ID(), queued)
+		frame, err := events.Next(ctx)
+		if assert.NoError(t, err) {
+			assert.Equal(t, barrier.ID(), frame.SessionID)
+			assert.Equal(t, fmt.Sprintf("message-%d", queued), frame.Payload.(agent.MessageChunk).MessageID)
+		}
+		receipt, err := barrier.Interrupt(ctx, agent.InterruptOptions{})
 		assert.NoError(t, err)
+		assert.Equal(t, agent.InterruptNoActiveWork, receipt.Result)
 		fmt.Fprintf(w, `{"data":[%s]}`, permission)
 	}
 	p.mu.Unlock()
@@ -393,6 +448,7 @@ func TestResumeMergesBufferedEvents(t *testing.T) {
 	require.NoError(t, err)
 	require.IsType(t, agent.MessageChunk{}, e.Payload)
 	require.Equal(t, "live", e.Payload.(agent.MessageChunk).Content[0].Text.Text)
+	drainBacklog(t, ctx, reader, s.ID(), queued)
 	e, err = reader.Next(ctx)
 	require.NoError(t, err)
 	require.Equal(t, req.Interaction, e.Payload.(agent.InteractionClosedPayload).Interaction)

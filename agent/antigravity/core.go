@@ -151,6 +151,10 @@ func (c *Core) open(ctx context.Context, opts agent.OpenOptions, resumeID *strin
 	}
 	if err != nil {
 		_ = client.Close()
+		drainNativeEvents(client)
+		if session != nil {
+			session.stream.Discard()
+		}
 		return nil, err
 	}
 	return session, nil
@@ -220,7 +224,7 @@ func (c *Core) openNative(
 	caps := capabilities(autoReview, initialized.AgentCapabilities.Prompt.Audio)
 	session := newSession(c, client, attached.SessionID, caps, disableNativeEvents) //nolint:contextcheck // Exit observation runs for the Session lifetime.
 	if err := session.observeStartupReply(ctx, attached.Raw, resumeID != nil); err != nil {
-		return nil, err
+		return session, err
 	}
 
 	mode := ""
@@ -229,17 +233,17 @@ func (c *Core) openNative(
 		mode = "default"
 	case agent.PermissionPresetAutoReview:
 		if !autoReview {
-			return nil, unsupported("permission_preset_unsupported", "Antigravity did not offer auto mode")
+			return session, unsupported("permission_preset_unsupported", "Antigravity did not offer auto mode")
 		}
 		mode = "auto"
 	}
 	if mode != "" {
 		response, err := client.SetSessionMode(ctx, attached.SessionID, mode)
 		if err != nil {
-			return nil, operationError("set_mode", response.Sent, err)
+			return session, operationError("set_mode", response.Sent, err)
 		}
 		if err := session.observeStartupReply(ctx, response.Raw, false); err != nil {
-			return nil, err
+			return session, err
 		}
 	}
 	return session, nil

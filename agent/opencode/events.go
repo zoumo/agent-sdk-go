@@ -37,34 +37,25 @@ func owner(e *opencode.Event) string {
 	return id
 }
 
-func backlogError() error {
-	return &agent.Error{Code: agent.ErrorResourceExhausted, Reason: "session_event_backlog", Message: "session event delivery interrupted"}
-}
-
 func (s *session) observe() {
 	s.stream.ObservationEnded(s.receive())
 }
 
 func (s *session) receive() error {
 	for {
-		select {
-		case <-s.lifetime.Done():
-			if cause := s.terminationCause(); !errors.Is(cause, context.Canceled) {
+		event, err := s.incoming.Pop(s.lifetime)
+		if err != nil {
+			if s.lifetime.Err() != nil {
+				cause := s.terminationCause()
+				if errors.Is(cause, context.Canceled) {
+					return nil
+				}
 				return cause
 			}
-			return nil
-		case <-s.conn.done:
-			// The single SSE reader has stopped. Deliver frames already routed to us.
-			for len(s.incoming) > 0 {
-				if err := s.publish(s.lifetime, <-s.incoming); err != nil {
-					return err
-				}
-			}
-			return s.conn.cause
-		case e := <-s.incoming:
-			if err := s.publish(s.lifetime, e); err != nil {
-				return err
-			}
+			return err
+		}
+		if err := s.publish(s.lifetime, event); err != nil {
+			return err
 		}
 	}
 }
@@ -123,14 +114,10 @@ func (s *session) publishBatch(e *opencode.Event, id string, raw json.RawMessage
 			events[i].Meta = s.childMeta(id)
 		}
 	}
-	// Bound unread delivery independently of the SSE reader's per-session buffer.
 	return s.deliver(events)
 }
 
 func (s *session) deliver(events []agent.Event) error {
-	if s.pending.Add(int64(len(events))) > 4096 {
-		return backlogError()
-	}
 	err := s.stream.PublishInteractionBatch(events, &s.mu, func(ref agent.InteractionRef) {
 		s.requests[ref].admitted = true
 	})

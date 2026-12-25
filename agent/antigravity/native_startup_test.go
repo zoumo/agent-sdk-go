@@ -3,7 +3,9 @@ package antigravity_test
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
+	"io"
 	"strings"
 	"testing"
 
@@ -106,8 +108,7 @@ func TestNativeStartupFailureReleasesConnection(t *testing.T) {
 		cause  error
 	}{
 		{"canceled", native.Limits{MaxPendingFrames: 1}, true, context.Canceled},
-		{"frame backlog", native.Limits{MaxPendingFrames: 1}, false, native.ErrInboundOverflow},
-		{"byte backlog", native.Limits{MaxPendingBytes: 512}, false, native.ErrInboundOverflow},
+		{"single oversized frame", native.Limits{MaxFrameBytes: 512}, false, native.ErrFrameTooLarge},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			core, launches, ctx := newConfiguredProvider(t, false, adapter.Config{Limits: tc.limits})
@@ -129,9 +130,10 @@ func TestNativeStartupFailureReleasesConnection(t *testing.T) {
 			if tc.cancel {
 				cancel()
 			} else {
-				raw := fmt.Sprintf(`{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":%q,"update":{"sessionUpdate":"future_extension","value":%q}}}`, sessionID, strings.Repeat("a", 200))
-				for range 2 {
-					p.raw(t, raw)
+				raw := fmt.Sprintf(`{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":%q,"update":{"sessionUpdate":"future_extension","value":%q}}}`, sessionID, strings.Repeat("a", 600))
+				err := p.write(json.RawMessage(raw))
+				if err != nil {
+					require.ErrorIs(t, err, io.ErrClosedPipe)
 				}
 			}
 			select {
@@ -146,6 +148,95 @@ func TestNativeStartupFailureReleasesConnection(t *testing.T) {
 			case <-ctx.Done():
 				t.Fatal("peer remained open after startup failed")
 			}
+		})
+	}
+}
+
+func TestNativeStartupAndObservationDrainLiveBacklog(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		limits  native.Limits
+		padding string
+	}{
+		{"frames", native.Limits{MaxPendingFrames: 1}, ""},
+		{"bytes", native.Limits{MaxPendingFrames: 32, MaxPendingBytes: 512}, strings.Repeat("x", 150)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			core, launches, ctx := newConfiguredProvider(t, false, adapter.Config{Limits: tc.limits})
+			_, err := core.Start(ctx)
+			require.NoError(t, err)
+			type result struct {
+				session agent.Session
+				err     error
+			}
+			out := make(chan result, 1)
+			opts := agent.OpenOptions{Cwd: t.TempDir(), Config: agent.SessionConfig{Model: "test-model"}}
+			go func() {
+				session, err := core.Open(ctx, opts)
+				out <- result{session, err}
+			}()
+			p := nextLaunch(t, ctx, launches).peer
+			p.next(t, ctx, "initialize")
+			p.next(t, ctx, "session/new")
+			config := p.next(t, ctx, "session/set_config_option")
+			var want []string
+			send := func(phase string) {
+				for index := range 4 {
+					text := fmt.Sprintf("%s-%d-%s", phase, index, tc.padding)
+					want = append(want, text)
+					p.update(t, map[string]any{
+						"sessionUpdate": "agent_message_chunk", "content": map[string]string{"type": "text", "text": text},
+					})
+				}
+			}
+			send("startup")
+			p.raw(t, fmt.Sprintf(`{"jsonrpc":"2.0","id":%s,"result":{"configOptions":[]}}`, config.ID))
+			var session agent.Session
+			select {
+			case got := <-out:
+				require.NoError(t, got.err)
+				session = got.session
+			case <-ctx.Done():
+				t.Fatal(ctx.Err())
+			}
+			t.Cleanup(func() { _ = session.Close(ctx) })
+			stream, err := session.Events()
+			require.NoError(t, err)
+			send("live")
+			receipt, err := session.StartOrSteer(ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "responsive"}}}})
+			require.NoError(t, err)
+			require.Equal(t, agent.InputApplied, receipt.Result)
+			prompt := p.next(t, ctx, "session/prompt")
+			reply := fmt.Sprintf(`{"jsonrpc":"2.0","id":%s,"result":{"stopReason":"end_turn"}}`, prompt.ID)
+			p.raw(t, reply)
+			var texts []string
+			var ids []string
+			foundReply := false
+			for !foundReply {
+				event, err := stream.Next(ctx)
+				require.NoError(t, err)
+				require.Equal(t, session.ID(), event.SessionID)
+				if event.Native != nil && bytes.Equal(event.Native.Raw, []byte(reply)) {
+					foundReply = true
+				}
+				if chunk, ok := event.Payload.(agent.MessageChunk); ok {
+					texts = append(texts, chunk.Content[0].Text.Text)
+					require.NotContains(t, ids, event.EventID)
+					ids = append(ids, event.EventID)
+				}
+			}
+			require.Equal(t, want, texts)
+			require.NoError(t, session.Close(ctx))
+			for {
+				event, err := stream.Next(ctx)
+				if err != nil {
+					require.ErrorIs(t, err, io.EOF)
+					break
+				}
+				require.NotEqual(t, agent.EventAgentMessageChunk, event.Type())
+			}
+			require.NoError(t, session.Wait(ctx))
+			require.NoError(t, core.Stop(ctx))
 		})
 	}
 }

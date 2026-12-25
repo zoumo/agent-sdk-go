@@ -74,7 +74,6 @@ type Session struct {
 
 	observeLiveGaps   bool
 	captureLiveFrames bool
-	resumeStaging     resumeStaging
 	admissionStopped  bool
 	writesLostSeen    bool
 }
@@ -160,10 +159,6 @@ func newSession(o Options) (*Session, error) {
 // configureLiveProjection runs before either transport starts the native reader.
 func (s *Session) configureLiveProjection(ctx context.Context) {
 	s.observeLiveGaps, s.captureLiveFrames = claudecontrol.LiveProjection(ctx)
-	if s.observeLiveGaps && s.requestedID != "" {
-		s.resumeStaging.active = true
-		s.resumeStaging.business.events = s.fifo.Stats().Items
-	}
 }
 
 // confirmClaimedRoot fixes the identity reported by claim_session and commits
@@ -464,62 +459,18 @@ func (s *Session) acceptWritesLost(event Event) error {
 	return s.deliver([]Received{record}, nil)
 }
 
-const (
-	maxResumeBusinessEvents    = 128
-	maxResumeObservationEvents = 1024
-	maxResumeStagedBytes       = 4 << 20 // Per budget.
-)
-
-type resumeBudget struct {
-	events int
-	bytes  int
-}
-
-func (b *resumeBudget) add(size, eventLimit int) error {
-	if b.events >= eventLimit {
-		return &ResourceLimitError{Resource: claudecontrol.ResumeStaging, Limit: eventLimit}
-	}
-	if size > maxResumeStagedBytes-b.bytes {
-		return &ResourceLimitError{Resource: claudecontrol.ResumeStaging, Limit: maxResumeStagedBytes}
-	}
-	b.events++
-	b.bytes += size
-	return nil
-}
-
-type resumeStaging struct {
-	active                bool
-	business, observation resumeBudget
-}
-
 // deliver commits one frame's records while mu is held. A terminal admission
 // error may accompany an offending native frame that must remain drainable.
 func (s *Session) deliver(records []Received, admissionErr error) error {
 	items := make([]queue.Item[Received], 0, len(records))
-	staging := s.resumeStaging
 	for _, r := range records {
 		size := len(r.Raw)
 		if r.Event != nil {
 			size = max(size, len(r.Event.Raw))
 		}
-		if staging.active {
-			// The adapter awaits identity before draining the FIFO. Bound
-			// both classes on admission without changing their order.
-			budget, eventLimit := &staging.business, maxResumeBusinessEvents
-			switch r.Kind {
-			case claudecontrol.LiveConsumed, claudecontrol.LiveUnmapped:
-				budget, eventLimit = &staging.observation, maxResumeObservationEvents
-			}
-			if err := budget.add(size, eventLimit); err != nil {
-				return err
-			}
-		}
 		items = append(items, queue.Item[Received]{Value: r, Bytes: int64(size)})
 	}
 	err := s.fifo.PushBatch(items)
-	if err == nil {
-		s.resumeStaging = staging
-	}
 	if admissionErr != nil {
 		return admissionErr
 	}

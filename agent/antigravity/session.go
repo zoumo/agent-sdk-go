@@ -191,15 +191,24 @@ func (s *session) observe() {
 		}
 		if err := s.project(event); err != nil {
 			s.deliveryErr = operationError("event_delivery", false, err)
+			s.client.BeginClose()
+			drainNativeEvents(s.client)
 			s.stream.ObservationEnded(s.deliveryErr)
 			return
 		}
 	}
 }
 
+func drainNativeEvents(client *native.Client) {
+	for {
+		if _, err := client.Receive(context.Background()); err != nil {
+			return
+		}
+	}
+}
+
 // observeStartupReply projects the ready prefix through the matched reply
-// before issuing another startup RPC. Each prefix fits the existing native
-// budgets, and the finite sequence of startup calls bounds the total prefix.
+// before issuing another startup RPC.
 // The lifetime observer takes over only after the lease is registered.
 func (s *session) observeStartupReply(ctx context.Context, raw json.RawMessage, resuming bool) error {
 	for {

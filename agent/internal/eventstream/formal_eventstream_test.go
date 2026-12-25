@@ -65,13 +65,7 @@ func openFormalStream(t *testing.T, read eventstream.ReplayRead, hooks eventstre
 		case <-ctx.Done():
 			t.Fatal("stream cleanup deadline")
 		}
-		for range 1026 {
-			if _, err := reader.Next(ctx); err != nil {
-				require.NotErrorIs(t, err, context.DeadlineExceeded)
-				return
-			}
-		}
-		t.Fatal("stream did not drain")
+		reader.(agent.DiscardableEventStream).Discard()
 	})
 	return formalStream{Stream: stream, reader: reader, ctx: ctx}
 }
@@ -281,7 +275,7 @@ func TestFormalEventStreamFirstError(t *testing.T) {
 }
 
 func TestFormalEventStreamFailure(t *testing.T) {
-	for _, mode := range []string{"read", "convert", "cancel", "close", "observer", "overflow"} {
+	for _, mode := range []string{"read", "convert", "cancel", "close", "observer", "encode"} {
 		t.Run(mode, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				cause := errors.New("history unavailable")
@@ -319,8 +313,10 @@ func TestFormalEventStreamFailure(t *testing.T) {
 					stream.closeSession(t)
 				case "observer":
 					stream.ObservationEnded(nil)
-				case "overflow":
-					require.NoError(t, stream.Publish(formalBatch(1024)))
+				case "encode":
+					malformed := formalLive(3)
+					malformed.Native = &agent.NativeEvent{AgentType: "codex", Raw: json.RawMessage("{")}
+					require.NoError(t, stream.Publish([]agent.Event{formalLive(2), malformed}))
 				}
 				result := formalWait(t, stream.ctx, pending)
 				formalWait(t, stream.ctx, stopped)
@@ -336,8 +332,9 @@ func TestFormalEventStreamFailure(t *testing.T) {
 					assertAgentReason(t, result.err, agent.ErrorClosed, agent.ErrorReasonSessionClosed)
 				case "observer":
 					assertAgentReason(t, result.err, agent.ErrorUnavailable, agent.ErrorReasonReplayInterrupted)
-				case "overflow":
-					assertAgentReason(t, result.err, agent.ErrorUnavailable, agent.ErrorReasonReplayBufferOverflow)
+				case "encode":
+					require.ErrorAs(t, result.err, new(*json.MarshalerError))
+					require.Same(t, stream.ReplayDeliveryErr(), result.err)
 				}
 				stream.ObservationEnded(errors.New("second failure"))
 				stream.terminal(t, result.err)
@@ -365,33 +362,41 @@ func formalBytes(t *testing.T, events []agent.Event) int {
 	return total
 }
 
-func TestFormalEventStreamCapacity(t *testing.T) {
-	const maxBytes = 16 << 20
+func TestFormalEventStreamUnboundedAdmission(t *testing.T) {
+	const formerBytes = 16 << 20
 	for _, test := range []struct {
-		name     string
-		count    int
-		bytes    int
-		split    bool
-		overflow bool
+		name  string
+		count int
+		bytes int
+		split bool
 	}{
-		{"CountExact", 1024, 0, false, false},
-		{"CountCumulative", 1024, 0, true, false},
-		{"CountOver", 1025, 0, true, true},
-		{"BytesExact", 2, maxBytes, false, false},
-		{"BytesCumulative", 3, maxBytes, true, false},
-		{"BytesOver", 3, maxBytes + 1, true, true},
+		{"CountSingleBatch", 1025, 0, false},
+		{"CountCumulative", 1025, 0, true},
+		{"BytesSingleBatch", 2, formerBytes + 1, false},
+		{"BytesCumulative", 3, formerBytes + 1, true},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			stream := openFormalStream(t, formalEmpty, eventstream.Hooks{})
+			history := formalHistory(1)
+			stream := openFormalStream(t, func(_ context.Context, emit func(agent.Event) error) (agent.Event, error) {
+				return replayMarker(), emit(history)
+			}, eventstream.Hooks{})
+			stream.expect(t, history)
 			events := append([]agent.Event{formalLive(1)}, formalBatch(test.count-1)...)
 			if test.bytes != 0 {
 				events[1].Native = &agent.NativeEvent{AgentType: "codex", Raw: json.RawMessage(`{"padding":""}`)}
 				padding := strings.Repeat("a", test.bytes-formalBytes(t, events))
-				events[1].Native.Raw = json.RawMessage(`{"padding":"` + padding + `"}`)
+				target := events[1].Native
+				if test.split {
+					events[0].Native = &agent.NativeEvent{AgentType: "codex", Raw: target.Raw}
+					padding = strings.Repeat("a", test.bytes-formalBytes(t, events))
+					events[0].Native.Raw = json.RawMessage(`{"padding":"` + padding[:len(padding)/2] + `"}`)
+					padding = padding[len(padding)/2:]
+				}
+				target.Raw = json.RawMessage(`{"padding":"` + padding + `"}`)
 				require.Equal(t, test.bytes, formalBytes(t, events))
 				require.Less(t, len(events), 1024)
 			} else {
-				require.Less(t, formalBytes(t, events), maxBytes)
+				require.Less(t, formalBytes(t, events), formerBytes)
 			}
 			batch := events
 			if test.split {
@@ -401,16 +406,7 @@ func TestFormalEventStreamCapacity(t *testing.T) {
 			}
 			accepted, publishErr := stream.TryPublishInteractionBatch(batch, nil, nil)
 			require.NoError(t, publishErr)
-			if test.overflow {
-				require.False(t, accepted)
-				got, err := stream.reader.Next(stream.ctx)
-				require.Empty(t, got)
-				assertAgentReason(t, err, agent.ErrorUnavailable, "replay_buffer_overflow")
-				require.Same(t, stream.ReplayDeliveryErr(), err)
-				stream.terminal(t, err)
-				return
-			}
-			require.NoErrorf(t, stream.ReplayDeliveryErr(), "rejected exact boundary %s", test.name)
+			require.NoErrorf(t, stream.ReplayDeliveryErr(), "rejected valid live batch %s", test.name)
 			require.True(t, accepted)
 			stream.expect(t, replayMarker())
 			stream.ObservationEnded(nil)

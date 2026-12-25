@@ -338,9 +338,6 @@ func (p *Core) openNativeSession(
 	if err != nil {
 		_, released := errors.AsType[*claude.OpenReleasedError](err)
 		cause := permissionOpenError(err)
-		if isResumeStagingLimit(err) {
-			cause = resumeStagingError()
-		}
 		if errors.Is(err, claude.ErrResumeRejected) {
 			cause = resumeRejectedError()
 		}
@@ -354,9 +351,6 @@ func (p *Core) openNativeSession(
 		err := permissions.confirm(checkContext, native)
 		cancel()
 		if err != nil {
-			if isResumeStagingLimit(native.Err()) {
-				return nil, abortResumeAfterFailure(native, resumeStagingError())
-			}
 			if errors.Is(err, claude.ErrResumeRejected) || errors.Is(native.Err(), claude.ErrResumeRejected) {
 				return nil, abortResumeAfterFailure(native, resumeRejectedError())
 			}
@@ -384,9 +378,6 @@ func (p *Core) openNativeSession(
 		cancelInit()
 	}
 	if err != nil {
-		if isResumeStagingLimit(err) || isResumeStagingLimit(native.Err()) {
-			err = resumeStagingError()
-		}
 		return nil, abortResumeAfterFailure(native, err)
 	}
 	if resume != nil {
@@ -521,20 +512,6 @@ func waitForInitContext(
 		timeout = defaultInitializeWait
 	}
 	return context.WithTimeout(ctx, timeout)
-}
-
-func isResumeStagingLimit(err error) bool {
-	limit, ok := errors.AsType[*claude.ResourceLimitError](err)
-	return ok && limit.Resource == claudecontrol.ResumeStaging
-}
-
-func resumeStagingError() error {
-	return adapterError(
-		agent.ErrorResourceExhausted,
-		ErrorReasonInitializeBufferExhausted,
-		"Claude init staging exceeded its limit",
-		nil,
-	)
 }
 
 func abortAfterOpenFailure(native *claude.Session, cause error) error {

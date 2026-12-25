@@ -101,6 +101,10 @@ func (f *stderrForwarder) finish(err error) {
 // Open starts one local Pi RPC process. Its lifetime belongs to Session;
 // cancellation of ctx after the initial handshake does not stop it.
 func Open(ctx context.Context, options Options) (*Session, error) {
+	return open(ctx, options, false)
+}
+
+func open(ctx context.Context, options Options, modelProbe bool) (*Session, error) {
 	if ctx == nil {
 		return nil, errors.New("pi: nil context")
 	}
@@ -126,6 +130,9 @@ func Open(ctx context.Context, options Options) (*Session, error) {
 	args, err := options.arguments(env)
 	if err != nil {
 		return nil, err
+	}
+	if modelProbe {
+		args = append(args, "--no-session")
 	}
 	command := options.Command
 	if command == "" {
@@ -203,6 +210,9 @@ func Open(ctx context.Context, options Options) (*Session, error) {
 		go proc.stderr.forward(options.Stderr)
 	}
 	promptFile = "" // the process owns the prompt source through resource reloads
+	if modelProbe {
+		return startRPC(ctx, input, output, proc), nil
+	}
 	return attach(ctx, input, output, options.ResumeID, proc)
 }
 

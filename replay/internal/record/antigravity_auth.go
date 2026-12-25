@@ -4,12 +4,12 @@ import (
 	"context"
 	"errors"
 	"io"
-	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"time"
 
+	"github.com/zoumo/agent-sdk-go/internal/antigravityconfig"
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 	"github.com/zoumo/agent-sdk-go/replay/internal/corpus"
 	"github.com/zoumo/agent-sdk-go/replay/internal/lifecycle"
@@ -19,13 +19,6 @@ type antigravityTerminalOpener func() (io.ReadWriteCloser, error)
 
 func openAntigravityLoginTerminal() (io.ReadWriteCloser, error) {
 	return os.OpenFile("/dev/tty", os.O_RDWR, 0)
-}
-
-func antigravityOfficialLoginEnvironment(values map[string]string) map[string]string {
-	filtered := maps.Clone(values)
-	delete(filtered, "GEMINI_API_KEY")
-	delete(filtered, "GOOGLE_GEMINI_BASE_URL")
-	return filtered
 }
 
 // prepareAntigravityAuthentication runs only before an official capture. The
@@ -38,7 +31,7 @@ func prepareAntigravityAuthentication(ctx context.Context, plan tool.Object, exe
 		return nil
 	}
 	cli := tool.Str(plan["cli"])
-	environment := antigravityOfficialLoginEnvironment(execution.RuntimeEnv)
+	environment := antigravityconfig.WithoutGeminiAuthentication(execution.RuntimeEnv)
 	status := func() (int, error) {
 		if err := validateBridge(); err != nil {
 			return 0, err

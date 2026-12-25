@@ -32,12 +32,25 @@ func liveProject(t *testing.T) (context.Context, string, string, []string) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	t.Cleanup(cancel)
-	home := t.TempDir()
+	source := t.TempDir()
+	const config = `{"providers":{"magpie":{"package":"@ai-sdk/openai-compatible","settings":{"baseURL":"http://127.0.0.1:3425/v1","apiKey":"local"},"models":{"group/free-worker":{"name":"free-worker","capabilities":{"tools":true}}}}},"model":"magpie/group/free-worker"}`
+	require.NoError(t, os.WriteFile(filepath.Join(source, "opencode.json"), []byte(config), 0o600))
+	t.Setenv("OPENCODE_CONFIG_DIR", source)
+	t.Setenv("OPENCODE_CONFIG", "")
+	t.Setenv("OPENCODE_CONFIG_CONTENT", "")
+	t.Setenv("OPENCODE_DB", "")
+	t.Setenv("XDG_DATA_HOME", t.TempDir())
+	home, err := opencode.PrepareIndependentConfigHome()
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, os.RemoveAll(home)) })
 	dir := filepath.Join(home, "project")
 	require.NoError(t, os.Mkdir(dir, 0o700))
-	const config = `{"providers":{"magpie":{"package":"@ai-sdk/openai-compatible","settings":{"baseURL":"http://127.0.0.1:3425/v1","apiKey":"local"},"models":{"group/free-worker":{"name":"free-worker","capabilities":{"tools":true}}}}},"model":"magpie/group/free-worker"}`
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "opencode.json"), []byte(config), 0o600))
-	return ctx, bin, dir, []string{"HOME=" + home, "TMPDIR=" + home, "PATH=/usr/bin:/bin"}
+	return ctx, bin, dir, []string{
+		"HOME=" + home, "USERPROFILE=" + home, "TMPDIR=" + home, "PATH=/usr/bin:/bin",
+		"XDG_CONFIG_HOME=" + filepath.Join(home, ".config"), "XDG_DATA_HOME=" + filepath.Join(home, ".local", "share"),
+		"XDG_CACHE_HOME=" + filepath.Join(home, ".cache"), "XDG_STATE_HOME=" + filepath.Join(home, ".local", "state"),
+		"OPENCODE_CONFIG_PROJECT_DISABLE=1",
+	}
 }
 
 func requireReply(t *testing.T, ctx context.Context, s agent.Session, want string) {

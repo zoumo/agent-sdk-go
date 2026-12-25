@@ -15,9 +15,11 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/zoumo/agent-sdk-go/internal/antigravityconfig"
 	"github.com/zoumo/agent-sdk-go/internal/claudeconfig"
 	"github.com/zoumo/agent-sdk-go/internal/codexconfig"
 	"github.com/zoumo/agent-sdk-go/internal/confighome"
+	"github.com/zoumo/agent-sdk-go/internal/piconfig"
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 	"github.com/zoumo/agent-sdk-go/replay/internal/corpus"
 	"github.com/zoumo/agent-sdk-go/replay/internal/protocol"
@@ -68,6 +70,8 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 		probe.Env = confighome.Entries(claudeProcessEnvironment(root))
 	} else if plan["provider"] == "codex" {
 		probe.Env = confighome.Entries(codexProcessEnvironment(root))
+	} else if plan["provider"] == "pi" || plan["provider"] == "antigravity" {
+		probe.Env = confighome.Entries(piAntigravityProcessDefaults(plan, root))
 	}
 	var trackingErr error
 	track := func(state string, pid int) error {
@@ -256,6 +260,9 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 		}
 	}
 	if provider == "antigravity" {
+		if corpus.AntigravityOfficialLogin(plan) {
+			env = antigravityconfig.WithoutGeminiAuthentication(env)
+		}
 		if plan["caseId"] == "SDK-CASE-044" && profile == "ordinary-resume" {
 			// The official driver sets and reads back this effort on the resume connection.
 			plan["reasoningEffort"] = "medium"
@@ -276,7 +283,7 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 			return err
 		}
 		plan["modelBackend"] = "google"
-		if endpoint := env["GOOGLE_GEMINI_BASE_URL"]; endpoint != "" {
+		if endpoint := env[antigravityconfig.Endpoint]; endpoint != "" {
 			parsed, err := url.Parse(endpoint)
 			if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Hostname() == "" {
 				return errors.New("invalid Antigravity model endpoint")
@@ -290,7 +297,7 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 	plan["recordingIsolation"] = isolatedRecording
 	// No arbitrary source HOME, dependency installation or SDK version probes.
 	persisted := confighome.WithoutProxies(env)
-	if provider == "claude" || provider == "codex" {
+	if provider == "claude" || provider == "codex" || provider == "pi" || provider == "antigravity" {
 		return confighome.WriteJSON(root, "native.env.private.json", persisted)
 	}
 	return tool.WriteJSON(filepath.Join(root, "native.env.private.json"), persisted)
@@ -307,17 +314,14 @@ func CopyNativeConfig(provider, destination, publishedDestination, privateDestin
 		delete(env, name)
 	}
 	if provider == "pi" {
-		return copyPiConfig(destination, privateDestination, env)
+		if err := os.MkdirAll(destination, 0o700); err != nil {
+			return err
+		}
+		maps.Copy(env, confighome.Select(piconfig.EnvironmentNames(), os.LookupEnv))
+		return piconfig.Import(privateDestination)
 	}
 	if provider == "antigravity" {
-		for _, key := range nativeEnvironmentNames(provider) {
-			if IsRecordingProxyEnvironmentName(key) {
-				continue
-			}
-			if value, ok := os.LookupEnv(key); ok {
-				env[key] = value
-			}
-		}
+		maps.Copy(env, confighome.Select(antigravityconfig.EnvironmentNames(), os.LookupEnv))
 		return os.MkdirAll(destination, 0o700)
 	}
 	if provider != "codex" && provider != "claude" {
@@ -357,9 +361,9 @@ func nativeEnvironmentNames(provider string) []string {
 	names := append(RecordingProxyEnvironmentNames(), "SSL_CERT_FILE", "SSL_CERT_DIR")
 	switch provider {
 	case "antigravity":
-		names = append(names, "GEMINI_API_KEY", "GOOGLE_GEMINI_BASE_URL")
+		return append(RecordingProxyEnvironmentNames(), antigravityconfig.EnvironmentNames()...)
 	case "pi":
-		names = append(names, "OPENAI_API_KEY", "OPENAI_BASE_URL", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "DEEPSEEK_API_KEY")
+		return append(RecordingProxyEnvironmentNames(), piconfig.EnvironmentNames()...)
 	case "claude":
 		return append(RecordingProxyEnvironmentNames(), claudeconfig.EnvironmentNames()...)
 	}

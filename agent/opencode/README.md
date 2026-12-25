@@ -17,6 +17,30 @@ go run ./agent/examples/opencode -connect http://127.0.0.1:4096 -cwd /absolute/p
 - `Config.Connect` 接受 `agentopencode.Endpoint(url)` 返回的指针。远端使用 HTTPS，回环地址也支持 HTTP。示例从 `OPENCODE_SERVER_PASSWORD` 读取 Basic 认证密码。外部服务由宿主管理。
 - 两种入口都支持省略 `-resume` 创建会话，或指定 ID 恢复。跨进程恢复要求服务能读取同一份原生会话存储。示例只处理单轮文本，遇到交互请求会退出。需要处理审批或表单时，从唯一的 Events 消费者取得新引用并调用 Session.Answer。
 
+## 本地独立配置
+
+`client/opencode.PrepareIndependentConfigHome()` 只准备磁盘并返回一个新的私有 HOME。用
+`processenv.Complete` 设置 `LaunchOptions.Env`：将 `HOME`（Windows 上也设 `USERPROFILE`）指向返回目录，
+分别将 `XDG_CONFIG_HOME`、`XDG_DATA_HOME`、`XDG_CACHE_HOME`、`XDG_STATE_HOME` 指向其中的
+`.config`、`.local/share`、`.cache`、`.local/state`。只加入子进程需要的系统变量（如 Windows 的
+`SYSTEMROOT`），不要转发宿主 `OPENCODE_CONFIG*`、`OPENCODE_DB`、模型认证或代理变量。使用
+`OPENCODE_CONFIG_PROJECT_DISABLE=1` 避免项目配置重定向已导入的认证；本地服务仍受系统管理配置约束，
+请在受信任的系统和项目中运行。显式设置本次 Session 所需的工具权限。先停止 Core，再用 `os.RemoveAll(home)`
+清理整个目录。空白启动可自行创建空 HOME；默认本地启动及远端 HTTP 均不会隐式调用准备函数。
+
+- 按顺序读取 `OPENCODE_CONFIG_DIR`（否则为 XDG config 下的 `opencode`）里的 `opencode.json`、
+  `opencode.jsonc`、由 `OPENCODE_CONFIG` 指定的绝对路径及 `OPENCODE_CONFIG_CONTENT`。
+  仅写出默认模型、模型基本定义、支持的内置 provider 包、HTTP(S) `baseURL`、`apiKey` 和 provider headers。
+  显式 `providers.<id>.env` 及配置中的 `{env:VAR}` 认证引用在准备时解析，不转发对应环境变量；
+  不读取 `{file:…}` 引用，不导入插件、工作区配置、信任、权限或会话。
+  更换端点或 provider 包清除原认证；未知路由或按模型另设路由时不继承该 provider 的认证。
+- 旧版 `$XDG_DATA_HOME/opencode/auth.json`（默认 `~/.local/share/opencode/auth.json`）仅在该数据目录
+  只含此文件且未指定 `OPENCODE_DB` 时使用。仅导入路由和认证均未覆盖的 Anthropic、Google、OpenAI、
+  OpenRouter 的旧式 `api` key，不导入 OAuth、well-known 或无法确定目标的 key。
+- OpenCode 2.6.4 仅在空数据库初始化时读取旧文件；轮换、切换账号或注销更新 SQLite，不更新旧文件。
+  不读、复制或查询含会话和认证的 SQLite，不自动调用可能启动服务且会列出全部凭据的 `auth export`。
+  仅在数据库中存在的认证不迁移；请用显式 provider 配置提供已确认的端点和当前 key，或在独立服务内重新登录。
+
 ## 表单归属
 
 OpenCode 2.6.4 将 MCP 提问绑定到 Location 下的 `global`，缺少实际调用会话的标识。即使已关闭内置 `question` 工具，MCP 仍可发起提问。SDK 仅向同目录内注册该服务的附着发送 `session.error`（`mcp_elicitation_unattributed`），省略原文和回答引用。请在对应 Location 的原生客户端处理请求。

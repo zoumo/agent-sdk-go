@@ -376,7 +376,7 @@ func TestResumeWithReplayToolEvidenceAndBackpressure(t *testing.T) {
 		wrap(`{"type":"reasoning","id":"think","summary":["summary"],"content":["full"]}`),
 		command("absent", ""), command("null", `,"aggregatedOutput":null`),
 		wrap(`{"type":"mcpToolCall","id":"mcp","tool":"","server":"files","arguments":{"n":9007199254740993},"status":"completed","error":{"message":"saved error"}}`),
-		wrap(`{"type":"dynamicToolCall","id":"dynamic","tool":"","arguments":null,"status":"inProgress","contentItems":[]}`),
+		wrap(`{"type":"dynamicToolCall","id":"dynamic","tool":"","arguments":{"n":9007199254740993},"status":"inProgress","contentItems":[]}`),
 		wrap(`{"type":"mcpToolCall","id":"mcp-both","tool":"read","server":"files","arguments":{},"status":"failed","result":{"content":[],"partial":true},"error":{"message":"saved error"},"truncated":true}`),
 		wrap(`{"type":"reasoning","id":"think-empty","summary":[],"content":[]}`))
 	for range 2 {
@@ -461,10 +461,12 @@ func TestResumeWithReplayToolEvidenceAndBackpressure(t *testing.T) {
 	assert.Equal(t, dynamicCall.ToolName, dynamic.ToolName)
 	assert.Equal(t, dynamicCall.ToolCallID, dynamic.ToolCallID)
 	assert.Equal(t, out.records[6].ItemID, out.records[7].ItemID)
+	assert.Equal(t, json.Number("9007199254740993"), dynamicCall.RawInput.(map[string]any)["n"])
 	assert.Equal(t, agent.ToolProviderDynamic, dynamic.Provider)
 	assert.Equal(t, "in_progress", dynamic.Status)
 	assert.Equal(t, []any{}, *dynamic.RawOutput)
 	assert.Contains(t, string(out.records[7].Replay.Native), `"tool":""`)
+	assert.Contains(t, string(out.records[7].Replay.Native), `"n":9007199254740993`)
 	mcpBoth := out.records[9].Payload.(agent.ToolResultPayload)
 	assert.Equal(t, "failed", mcpBoth.Status)
 	require.NotNil(t, mcpBoth.RawOutput)

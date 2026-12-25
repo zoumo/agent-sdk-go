@@ -46,7 +46,7 @@ func TestThreadItemEntryPoints(t *testing.T) {
 func TestThreadItemEmptyToolNames(t *testing.T) {
 	for _, sample := range []threadItemSample{
 		{id: "unnamed", item: `{"type":"mcpToolCall","id":"unnamed","tool":"","server":"files","arguments":{},"status":"completed","result":{"content":[]}}`, toolName: "mcpToolCall", toolResult: `{"content":[]}`},
-		{id: "unnamed", item: `{"type":"dynamicToolCall","id":"unnamed","tool":"","arguments":{},"status":"completed","contentItems":[]}`, toolName: "dynamicToolCall", toolResult: `[]`},
+		{id: "unnamed", item: `{"type":"dynamicToolCall","id":"unnamed","tool":"","arguments":{"n":9007199254740993},"status":"completed","contentItems":[]}`, toolName: "dynamicToolCall", toolResult: `[]`},
 	} {
 		t.Run(sample.toolName, func(t *testing.T) {
 			checkThreadItemEntryPoints(t, []threadItemSample{sample})

@@ -16,6 +16,7 @@ files = [
   "agent/codex/session_recovery.go",
   "agent/codex/background_terminals.go",
   "agent/codex/events.go",
+  "agent/codex/history_items.go", "agent/codex/thread_items.go", "agent/codex/tools.go",
   "agent/claude/background.go",
   "agent/claude/elicitation.go",
   "agent/claude/events.go",
@@ -68,15 +69,18 @@ tests = [
 "agent/claude/session.go" = "3881f5c85c41ee8e0005ad06a4f7e3d9dac01f8f35a7a78a80a4ad5d3182fe48"
 "agent/codex/history.go" = "daa0152f95dc02f3f6ba23a6f69f418242e583eab5b76980d7976929972da02c"
 "agent/codex/session.go" = "c66a9cf4af9aaf25aa2a68c37cc07e29f238ac9a9787638c3a0255750278149a"
-"agent/codex/history_pages.go" = "37107622a2aafd12fc27dad68abcefd4e1d84d48caf4ce1c4b6c61fb5585237a"
+"agent/codex/history_pages.go" = "c8f353fb3a7ba049b8e350e68c4af59bd2c0bde33343fdf27341d1a8e2fcb69d"
 "agent/pi/core.go" = "a9e66bb380854740f210572bbc9ee249fdf4c2ad49d348a52c38c7f6dc1cd59b"
 "agent/pi/session.go" = "fac9e5ba76d83a134fba47b1ea3f097e6be7d34f41e80bef6c5257970c1ee4dd"
 "agent/claude/background.go" = "bebe8a7929ff29c95848528756996c1e1579b16a050621df422c554bd1b852b8"
 "agent/claude/elicitation.go" = "8dc52de1062ba5bd5f6fa5a7148eebfe1eb0bfc1b977c1c59b5f2fc089904fdc"
 "agent/claude/events.go" = "1313096881fdf9b9ae4cc8864e6394273644995749a4b3660992b75b0ab1831a"
 "agent/codex/background_terminals.go" = "6c30efe15989cc65e121f9e7a632e82515875af16997a87c61cd5821eb771ed0"
-"agent/codex/checkpoint.go" = "f6434bf298301205beb2d0e1634aa9805b11729023fe3706fd015fd30cf9afa4"
-"agent/codex/events.go" = "7d0b55f34aa822490e030deae25f601c4825cb9d93792c9e628d88618f140e8f"
+"agent/codex/checkpoint.go" = "c9f04d830b110557ed60645342adc01fcc775548d2f524e3e3dff2d8e3cc2192"
+"agent/codex/events.go" = "b4ccb4fed455aa602d3c8563aac14a22db2d30032f9bb65b253c16631c36b6db"
+"agent/codex/history_items.go" = "c71df5ebd5f53a1dd495be2fc395fd51a63845d227e82deba9c3b515d1a3b343"
+"agent/codex/thread_items.go" = "f39f0fe98d215edb0721b23abf1aa0ed27cc6f9103c82936c86b1bb16f432402"
+"agent/codex/tools.go" = "46f11aef7b681697f7fbe27f6c49c2760509c4e873e26319e945529da34ab1f7"
 "agent/codex/session_recovery.go" = "d2f2731f6f149a20d9c11c8d742d06e68c4634578a66a32a35ae1830f61230a2"
 "agent/internal/sessionstatus/background.go" = "a00fe53011ba769ebda2faf31cac1e474745ab7a22ffd1b60eb23253ad994bc6"
 "agent/pi/events.go" = "cac10569e36c5e3915a71b9be9b897d4be040ef7494f19376e414da5a278873a"

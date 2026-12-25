@@ -1,5 +1,9 @@
 # SDK harness 更新记录
 
+## 2026-12-26
+
+* [模型发现](modules/agent/design.md#模型发现)定义可选 Core `ModelLister` 的五适配器原生路径、快照和取消语义、失败与验收；[TypeSpec](modules/agent/core.tsp)同步查询选项和目录值类型。
+
 ## 2026-12-23
 
 * Antigravity ACP v1 支持区间保持最低 1.6.1，推进最新验证版本到 1.6.2；同步更新原生协议基线、支持列表与录制材料。

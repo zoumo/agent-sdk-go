@@ -89,6 +89,8 @@ Pi 的 `ToolOptions.Elicitation` 有录制兼容特例：省略时不挂载合�
 
 ### B 组可选接口
 
+Codex、Claude、Pi、Antigravity 和 OpenCode 的 Core 都实现可选的 [`ModelLister`](design.md#模型发现)；接口存在不保证当前原生运行时支持查询。OpenCode 的条目仅说明模型发现，不扩展本表其他能力的承诺。
+
 | 接口 | Codex | Claude | Pi | Antigravity |
 | --- | --- | --- | --- | --- |
 | `ReplayCore` | ✓ | ✓ | ✓ | ✗ |

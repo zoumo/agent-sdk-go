@@ -423,7 +423,7 @@ func TestChildSettlementInvalidatesOnlyItsOwnRequest(t *testing.T) {
 				fmt.Sprintf(`<{"method":"serverRequest/resolved","params":{"threadId":%q,"requestId":"other-request"}}`, test.survivor),
 			)
 			frames = append(frames, codexCloseFrames(94, "root-a")...)
-			session, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{})
+			session, stream, releaseResolution := openSessionWithGatedFrame(t, ctx, frames, `"requestId":"other-request"`)
 			submitInteractionTurn(t, ctx, session)
 			require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 			child := nextInteractionRequested(t, ctx, stream)
@@ -432,6 +432,8 @@ func TestChildSettlementInvalidatesOnlyItsOwnRequest(t *testing.T) {
 			require.Equal(t, child.Interaction, closed.Interaction)
 			require.Equal(t, test.outcome, closed.Outcome)
 			require.Equal(t, agent.StateIdle, session.Status().State)
+			pending := payloadOf[agent.InteractionRequestedPayload](t, onlyPendingInteraction(t, session))
+			require.Equal(t, other.Interaction, pending.Interaction)
 			answer := agent.FormAnswer{Outcome: agent.FormAccept, Content: map[string]any{"answers": map[string]any{"choice": map[string]any{"answers": []any{"A"}}}}}
 			_, err := session.Answer(ctx, child.Interaction, answer)
 			require.Error(t, err)
@@ -439,7 +441,12 @@ func TestChildSettlementInvalidatesOnlyItsOwnRequest(t *testing.T) {
 			receipt, err := session.Answer(ctx, other.Interaction, answer)
 			require.NoError(t, err)
 			require.Equal(t, new(true), receipt.Acceptance.Sent)
-			require.Equal(t, other.Interaction, nextInteractionClosed(t, ctx, stream).Interaction)
+			releaseResolution()
+			require.Equal(t, agent.InteractionClosedPayload{
+				Interaction: other.Interaction,
+				Outcome:     agent.InteractionAnswered,
+				Reason:      "native_resolved",
+			}, nextInteractionClosed(t, ctx, stream))
 		})
 	}
 }
@@ -1505,7 +1512,7 @@ func TestOfferedApprovalOptionsRoundTripNativeDecision(t *testing.T) {
 						`<{"method":"serverRequest/resolved","params":{"threadId":"root-a","requestId":"approval"}}`,
 					)
 					frames = append(frames, codexCloseFrames(94, "root-a")...)
-					live, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{})
+					live, stream, releaseResolution := openSessionWithGatedFrame(t, ctx, frames, "serverRequest/resolved")
 					submitInteractionTurn(t, ctx, live)
 					require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 					requested := nextInteractionRequested(t, ctx, stream)
@@ -1525,6 +1532,7 @@ func TestOfferedApprovalOptionsRoundTripNativeDecision(t *testing.T) {
 					require.NoError(t, err)
 					require.NotNil(t, receipt.Acceptance.Sent)
 					assert.True(t, *receipt.Acceptance.Sent)
+					releaseResolution()
 					closed := nextInteractionClosed(t, ctx, stream)
 					assert.Equal(t, requested.Interaction, closed.Interaction)
 					assert.Equal(t, "native_resolved", closed.Reason)

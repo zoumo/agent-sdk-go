@@ -1,5 +1,5 @@
 id = "interactionledger"
-commit = "d9e49b88a998e2bc566d172c8cba69a5d7db705b"
+commit = "12536644e3e13fbf9cc0f2e6a82a3c18551f79aa"
 directories = ["agent/internal/interactionledger", "agent/codex", "agent/claude", "agent/internal/eventenvelope"]
 files = [
   "agent/interaction.go", "agent/payloads.go", "agent/internal/eventstream/eventstream.go", "internal/uuidv4/uuid.go",
@@ -123,7 +123,7 @@ replay = { test = "TestFormalInteractionLedgerClaudeIsolation", pattern = 'nativ
 "agent/codex/errors.go" = "26a3ba24560ef07aa4c974821e8c84993850bcf1f2b14097e7e82dba8777be8f"
 "agent/codex/events.go" = "b4ccb4fed455aa602d3c8563aac14a22db2d30032f9bb65b253c16631c36b6db"
 "agent/codex/history.go" = "daa0152f95dc02f3f6ba23a6f69f418242e583eab5b76980d7976929972da02c"
-"agent/codex/history_items.go" = "41e5a92fb1fe57539c004a8477ca9a834ac8e7a587cd37e7a8f5f1697bbdc4a7"
+"agent/codex/history_items.go" = "c71df5ebd5f53a1dd495be2fc395fd51a63845d227e82deba9c3b515d1a3b343"
 "agent/codex/history_pages.go" = "c8f353fb3a7ba049b8e350e68c4af59bd2c0bde33343fdf27341d1a8e2fcb69d"
 "agent/codex/inject.go" = "eeaa90cc8b1811a7faf4d56a1c5e1cc88a121d22332e6b66eb79bf9f332d4675"
 "agent/codex/input.go" = "a9a55f9c14343d9ab168934907476831df0c6b7f4610e389ccb2c3c749f1f656"
@@ -138,7 +138,7 @@ replay = { test = "TestFormalInteractionLedgerClaudeIsolation", pattern = 'nativ
 "agent/codex/session_recovery.go" = "d2f2731f6f149a20d9c11c8d742d06e68c4634578a66a32a35ae1830f61230a2"
 "agent/codex/thread_features.go" = "e002fd045a55d03402410ee2bc7320195e3b1cb2fed78dc3e54466e07fd3367c"
 "agent/codex/title.go" = "729e5c4c84b5ea631888871d4801a4cbde68bec363ad70918fdb42257f8c0cdb"
-"agent/codex/thread_items.go" = "fe6ace18f6dc791efcd557a830900dffcf606f19f86a4b218cbed3a07a6e0229"
+"agent/codex/thread_items.go" = "f39f0fe98d215edb0721b23abf1aa0ed27cc6f9103c82936c86b1bb16f432402"
 "agent/codex/tools.go" = "46f11aef7b681697f7fbe27f6c49c2760509c4e873e26319e945529da34ab1f7"
 "agent/interaction.go" = "f81994e1cb76f670d60c1f99e8e1b70c2d46cffb9dadb67c8810622f323af310"
 "agent/internal/interactionledger/interactionledger.go" = "90a549584a09c2b4c6a90faf50e2d232f6b690420e5802f1a0f4441aa9510d55"

@@ -32,3 +32,19 @@ Codex schema 的 `mcpToolCall.result` 和 `error` 各自可省略或为 null，�
 | SessionRecovery | 已覆盖的共享解析与工具映射只改变思考字段的归属，保留 MCP 的原生状态。[补偿](../agent/codex/checkpoint.go)仍按完成时间和运行状态过滤，并按同一坐标和完整 payload 核对修订。实时与历史消费端的调整不介入线程核对、`EnableReplay`、控制门禁、租约释放或代次隔离，无需扩大本清单。 |
 
 仅更新五份现有清单的产品复核点及对应文件摘要；范围、模型、Lean 证明、重放与故障判据均不变。选择优先级本身由[三入口回归](../agent/codex/thread_items_test.go)和[公开历史回放](../agent/codex/history_test.go)检查，不由模型证明。
+
+## 工具空名回退
+
+产品复核点 `12536644e3e13fbf9cc0f2e6a82a3c18551f79aa`，PR #251 评审基点 `ba1ef293022bfaf81edf27eeb039ea0e4a7adbd5`。保留旧清单运行 `TestFormalResults`，五场景因下述文件的摘要变化报告 `review required`；无源码覆盖范围变化。
+
+[工具身份契约](../harness/modules/agent/events.md#事件与-payload)要求非空工具名称，末级回退到原生类型。空 MCP tool 和无 namespace 的空动态 tool 可以被原生解码；旧实时和补偿信封拒绝空名，历史却已回退。现在由[共享解析](../agent/codex/thread_items.go)在现有显式名称、枚举映射或 namespace 拼接为空时回退原生类型，历史删除专有回退。正常名称和拼接顺序、历史原文、工具状态和输出不变。同样可为空的 functionCallOutput、collabAgentToolCall 复用此规则，不扩大历史支持范围。
+
+| 场景 | 本次源码复核 |
+| --- | --- |
+| EventStream | 修正信封构造前的工具载荷。可解码的空名通知现在交付业务事件，不再触发转换失败；既有批次接纳、原始信封计费、回放顺序与首错处理不变。 |
+| Input | 工具名不参与前台 Turn、提交与注入准入、派发或回执结算。 |
+| InteractionLedger | 回退发生于业务调用/结果，不登记请求或创建回答引用，批次接纳及回答权不变。 |
+| Interrupt | 回退不改变 kind、原生工作坐标、命令匹配、代次或 Attempt 状态。 |
+| SessionRecovery | 已覆盖的共享解析让空名工具可以通过补偿信封校验；补偿仍按原生状态过滤运行中结果、按已有坐标核对。线程核对、控制门禁、代次和租约边界不变。 |
+
+EventStream、Input、InteractionLedger、Interrupt 更新 `thread_items.go` 与 `history_items.go`；SessionRecovery 更新 `thread_items.go`，历史仅删除已经迁入共享解析的回退。模型、Lean 证明、重放选择与故障判据不变。名称、原文、关联、运行中交付语义由[三入口回归](../agent/codex/thread_items_test.go)及[公开回放](../agent/codex/history_test.go)验证。

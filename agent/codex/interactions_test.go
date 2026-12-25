@@ -3,6 +3,7 @@ package agentcodex_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"strings"
@@ -1153,7 +1154,7 @@ func requireInteractionStreamEnd(t *testing.T, ctx context.Context, session agen
 	require.NoError(t, session.Close(ctx))
 	for {
 		event, err := stream.Next(ctx)
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			return
 		}
 		require.NoError(t, err)

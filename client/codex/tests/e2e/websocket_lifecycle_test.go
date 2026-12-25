@@ -26,7 +26,7 @@ import (
 
 // This opt-in spends at most two turn/start attempts and never retries a write.
 // It owns one isolated authenticated loopback server; Close owns only each socket.
-// It inherits normal CLI login; no credentials or raw payloads are logged.
+// It uses isolated model configuration; no credentials or raw payloads are logged.
 type WebSocketLifecycleHistorySuite struct {
 	suite.Suite
 	executable string
@@ -87,6 +87,7 @@ func (s *WebSocketLifecycleHistorySuite) TestLifecycle() {
 	endpoint := "ws://" + address
 	server := exec.CommandContext(t.Context(), executable, "app-server", "--listen", endpoint, "--ws-auth", "capability-token", "--ws-token-file", tokenPath)
 	server.Dir = cwd
+	server.Env = liveEnvironment(t)
 	server.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	server.Stdout, server.Stderr = io.Discard, io.Discard
 	{
@@ -318,7 +319,7 @@ func (s *WebSocketLifecycleHistorySuite) TestLifecycle() {
 		}
 	}
 	c := open()
-	session, err := codex.Open(ctx, codex.SessionOptions{Client: c, Thread: types.ThreadStartParams{Cwd: types.Some(cwd), Ephemeral: types.Some(false), Sandbox: types.Some(types.SandboxModeReadOnly)}})
+	session, err := codex.Open(ctx, codex.SessionOptions{Client: c, Thread: types.ThreadStartParams{Cwd: types.Some(cwd), Ephemeral: types.Some(false), Sandbox: types.Some(types.SandboxModeReadOnly), ApprovalPolicy: types.Some(types.AskForApproval{Value: new(types.ApprovalPolicyOnRequest)})}})
 	require.NoError(t, err,
 		"thread/start failed; no replay: %T", err)
 

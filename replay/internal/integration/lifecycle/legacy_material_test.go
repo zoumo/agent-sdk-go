@@ -34,6 +34,7 @@ func TestLegacyDescriptorlessImportMocksAndExportsWithoutSource(t *testing.T) {
 	require.NoFileExists(t, filepath.Join(current.Path, "material.json"))
 
 	require.NoError(t, os.RemoveAll(source))
+	t.Setenv("CODEX_HOME", "relative-host-config-must-not-be-read")
 	opened, err := agenttestify.Open(fixtureDir)
 	require.NoError(t, err)
 	inputReader, inputWriter, err := os.Pipe()
@@ -59,6 +60,7 @@ func TestLegacyDescriptorlessImportMocksAndExportsWithoutSource(t *testing.T) {
 	require.Equal(t, sourceHashes, legacyHashes(t, exported))
 
 	reimportedDir := filepath.Join(root, "reimported")
+	t.Setenv("CODEX_HOME", config)
 	reimported, err := lifecycle.Prepare(lifecycle.PrepareOptions{FixtureDir: reimportedDir, Recording: exported})
 	require.NoError(t, err)
 	reimportedMaterial, present, err := lifecycle.CurrentArtifact(reimportedDir, reimported)

@@ -65,6 +65,11 @@ func prepareCodexIsolation(root string, plan tool.Object) error {
 		if codexPersonalInputOverride(config) {
 			return errors.New("codex recording isolation: personal discovery or instruction override")
 		}
+		for _, key := range []string{"model_provider", "model_providers", "openai_base_url", "chatgpt_base_url", "cli_auth_credentials_store"} {
+			if _, ok := config[key]; ok {
+				return errors.New("codex recording isolation: credential routing override")
+			}
+		}
 		if path, ok := config["model_catalog_json"]; ok {
 			if path != filepath.Join(root, "config", "file-tool-model.json") {
 				return errors.New("codex recording isolation: external model catalog")
@@ -267,136 +272,4 @@ func prepareCodexChildFixture(root string, backgroundGate bool) error {
 		return err
 	}
 	return nil
-}
-
-// Select only variables referenced by the active native provider. A real TOML
-// parser handles table and inline-table forms without a new config language.
-func codexAuthEnvironment(path string, env map[string]string) error {
-	data, err := os.ReadFile(path)
-	if os.IsNotExist(err) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	var config struct {
-		Provider  string `toml:"model_provider"`
-		Providers map[string]struct {
-			EnvKey  string            `toml:"env_key"`
-			Headers map[string]string `toml:"env_http_headers"`
-		} `toml:"model_providers"`
-	}
-	if err := toml.Unmarshal(data, &config); err != nil {
-		return fmt.Errorf("selected Codex config: %w", err)
-	}
-	selected := config.Providers[config.Provider]
-	names := []string{selected.EnvKey}
-	for _, name := range selected.Headers {
-		names = append(names, name)
-	}
-	for _, name := range names {
-		if codexReservedCredentialEnvironment(name) {
-			return errors.New("codex recording isolation: reserved credential environment")
-		}
-		if value, ok := os.LookupEnv(name); name != "" && ok {
-			env[name] = value
-		}
-	}
-	return nil
-}
-
-// Provider header/key references are not permission to override process setup.
-// Keep custom credential names, but reserve discovery and executable-loader
-// namespaces even when the referenced variable is currently unset.
-func codexReservedCredentialEnvironment(name string) bool {
-	name = strings.ToUpper(name)
-	if name == "CODEX_API_KEY" {
-		return false
-	}
-	switch name {
-	case "HOME", "USERPROFILE", "HOMEDRIVE", "HOMEPATH", "APPDATA", "LOCALAPPDATA", "PROGRAMDATA",
-		"PATH", "PATHEXT", "PWD", "OLDPWD", "TMP", "TEMP", "TMPDIR",
-		"SHELL", "COMSPEC", "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR",
-		"ENV", "BASH_ENV", "BASHOPTS", "SHELLOPTS", "ZDOTDIR", "FPATH", "CDPATH", "IFS", "PS4", "PROMPT_COMMAND",
-		"LANG", "LANGUAGE", "LOCPATH", "GCONV_PATH", "TERMINFO", "TERMINFO_DIRS":
-		return true
-	}
-	for _, prefix := range []string{"CODEX_", "CLAUDE_", "XDG_", "AGENT_SDK_", "AGENT_REPLAY_", "LD_", "DYLD_", "LC_", "NODE_", "NPM_", "PYTHON", "RUBY", "GEM_", "PERL", "GIT_"} {
-		if strings.HasPrefix(name, prefix) {
-			return true
-		}
-	}
-	return false
-}
-
-// Only connection and model-routing selection crosses into the isolated
-// configuration. User projects, hooks, tools and instructions are not case
-// materials.
-func filterCodexConfig(path string) error {
-	data, err := os.ReadFile(path)
-	if os.IsNotExist(err) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	var source tool.Object
-	if err := toml.Unmarshal(data, &source); err != nil {
-		return err
-	}
-	selected := tool.Object{}
-	for _, key := range []string{
-		"model", "model_provider", "model_reasoning_effort", "openai_base_url", "model_catalog_json",
-	} {
-		if value, ok := source[key]; ok {
-			selected[key] = value
-		}
-	}
-	if agents := tool.Obj(source["agents"]); agents != nil {
-		models := tool.Object{}
-		for _, key := range []string{"default_subagent_model", "default_subagent_reasoning_effort"} {
-			if value, ok := agents[key]; ok {
-				models[key] = value
-			}
-		}
-		if len(models) > 0 {
-			selected["agents"] = models
-		}
-	}
-	if memories := tool.Obj(source["memories"]); memories != nil {
-		models := tool.Object{}
-		for _, key := range []string{"extract_model", "consolidation_model"} {
-			if value, ok := memories[key]; ok {
-				models[key] = value
-			}
-		}
-		if len(models) > 0 {
-			selected["memories"] = models
-		}
-	}
-	if desktop := tool.Obj(source["desktop"]); desktop != nil {
-		if value, ok := desktop["enabled-reasoning-efforts"]; ok {
-			selected["desktop"] = tool.Object{"enabled-reasoning-efforts": value}
-		}
-	}
-	provider := tool.Str(source["model_provider"])
-	if provider != "" {
-		fields := tool.Obj(tool.Obj(source["model_providers"])[provider])
-		connection := tool.Object{}
-		for _, key := range []string{
-			"name", "base_url", "env_key", "wire_api", "requires_openai_auth",
-			"experimental_bearer_token", "http_headers", "env_http_headers",
-			"supports_websockets", "capabilities",
-		} {
-			if value, ok := fields[key]; ok {
-				connection[key] = value
-			}
-		}
-		selected["model_providers"] = tool.Object{provider: connection}
-	}
-	filtered, err := toml.Marshal(selected)
-	if err != nil {
-		return err
-	}
-	return os.WriteFile(path, filtered, 0o600)
 }

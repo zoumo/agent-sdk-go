@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"github.com/zoumo/agent-sdk-go/internal/claudeconfig"
+	"github.com/zoumo/agent-sdk-go/internal/codexconfig"
 	"github.com/zoumo/agent-sdk-go/internal/confighome"
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 	"github.com/zoumo/agent-sdk-go/replay/internal/native"
@@ -46,6 +47,13 @@ func prepareExecutionAuthentication(fixture *Fixture, action, root string) error
 	if action != "record" {
 		return nil
 	}
+	if fixture.AgentType == "codex" {
+		source := filepath.Join(fixture.ResourceRoot, "private-config")
+		if err := codexconfig.RestorePrivateConfig(source, config); err != nil {
+			return err
+		}
+		return codexconfig.CopyPrivateAuth(source, config)
+	}
 	for _, name := range profile.authFiles {
 		source := filepath.Join(fixture.ResourceRoot, "private-config", name)
 		info, err := os.Lstat(source)
@@ -84,6 +92,12 @@ func scrubExecutionAuthentication(fixture *Fixture, overlayRoot string, removeKe
 			errs = append(errs, err)
 		}
 	}
+	if fixture.AgentType == "codex" {
+		errs = append(errs, codexconfig.ScrubInlineAuth(filepath.Join(overlayRoot, "config")))
+		if err := os.Remove(filepath.Join(overlayRoot, "native.env.private.json")); err != nil && !os.IsNotExist(err) {
+			errs = append(errs, err)
+		}
+	}
 	if removeKeychainBridge {
 		if !profile.macOSLoginKeychainBridge {
 			return errors.Join(append(errs, errors.New("login keychain bridge cleanup requires a Keychain-capable provider"))...)
@@ -116,6 +130,12 @@ func applyRuntimeEnvironment(provider string, env map[string]string, names []str
 		}
 		if provider == "claude" {
 			if value, ok := private[name]; ok && claudeconfig.IsEnvironmentName(name) {
+				env[name] = value
+			}
+			continue
+		}
+		if provider == "codex" {
+			if value, ok := private[name]; ok && codexconfig.AllowedEnvironmentName(name) {
 				env[name] = value
 			}
 			continue

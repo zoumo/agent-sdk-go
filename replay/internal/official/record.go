@@ -321,7 +321,13 @@ func Record(ctx context.Context, o RecordOptions) (runErr error) {
 
 			// The parent report is produced after material closure. Apply the
 			// capture credential check at its driver-run evidence location.
-			scan, scanErr := corpus.ScanCaptureCredentialsWithPlan(root, plan, env)
+			var scan string
+			var scanErr error
+			if fixture.AgentType == "codex" {
+				scan, scanErr = corpus.ScanCodexCaptureCredentials(root, fixture.Config, lifecycle.PrivateConfigRoot(o.FixtureDir), env)
+			} else {
+				scan, scanErr = corpus.ScanCaptureCredentialsWithPlan(root, plan, env)
+			}
 			result["credentialScan"] = scan
 			return errors.Join(inspectErr, scanErr)
 		},

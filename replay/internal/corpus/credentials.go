@@ -8,8 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/pelletier/go-toml/v2"
-
+	"github.com/zoumo/agent-sdk-go/internal/codexconfig"
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 )
 
@@ -30,13 +29,23 @@ func ScanCaptureCredentialsWithEnvironment(root string, env map[string]string) (
 	if err := tool.ReadJSON(filepath.Join(root, "plan.json"), &plan); err != nil && !os.IsNotExist(err) {
 		return "unavailable", err
 	}
-	return scanCaptureCredentials(root, env, nil, nil, nil, plan, false)
+	config := filepath.Join(root, "config")
+	return scanCaptureCredentials(root, config, config, env, nil, nil, nil, plan, false)
 }
 
 // ScanCaptureCredentialsWithPlan applies plan-specific evidence rules before
 // package publication, when the plan is still held by the recording caller.
 func ScanCaptureCredentialsWithPlan(root string, plan tool.Object, env map[string]string) (string, error) {
-	return scanCaptureCredentials(root, env, nil, nil, nil, plan, false)
+	config := filepath.Join(root, "config")
+	return scanCaptureCredentials(root, config, config, env, nil, nil, nil, plan, false)
+}
+
+func ScanCodexCaptureCredentials(root, config, privateConfig string, env map[string]string) (string, error) {
+	secrets, err := codexconfig.PrivateCredentialValues(privateConfig)
+	if err != nil {
+		return "unavailable", err
+	}
+	return scanCaptureCredentials(root, config, privateConfig, env, secrets, nil, nil, nil, false)
 }
 
 // ScanPiCaptureCredentials also checks saved session history for credentials
@@ -94,10 +103,11 @@ func ScanPiCaptureCredentials(root, config string, env map[string]string) (strin
 	if err := tool.ReadJSON(filepath.Join(root, "plan.json"), &plan); err != nil && !os.IsNotExist(err) {
 		return "unavailable", err
 	}
-	return scanCaptureCredentials(root, env, secrets, modelAliases, piPlannedModelSection(plan, models), plan, true)
+	defaultConfig := filepath.Join(root, "config")
+	return scanCaptureCredentials(root, defaultConfig, defaultConfig, env, secrets, modelAliases, piPlannedModelSection(plan, models), plan, true)
 }
 
-func scanCaptureCredentials(root string, env map[string]string, secrets, modelAliases []string, modelSections map[string]string, plan tool.Object, includeHistory bool) (string, error) {
+func scanCaptureCredentials(root, config, privateConfig string, env map[string]string, secrets, modelAliases []string, modelSections map[string]string, plan tool.Object, includeHistory bool) (string, error) {
 	for key, value := range env {
 		if value != "" && (strings.Contains(key, "TOKEN") || strings.Contains(key, "KEY")) {
 			secrets = append(secrets, value)
@@ -120,35 +130,21 @@ func scanCaptureCredentials(root string, env map[string]string, secrets, modelAl
 			}
 		}
 	}
-	for _, name := range []string{"config/auth.json", "config/.credentials.json"} {
+	for _, name := range []string{codexconfig.AuthFile, ".credentials.json"} {
 		var value tool.Object
-		if err := tool.ReadJSON(filepath.Join(root, name), &value); err == nil {
+		if err := tool.ReadJSON(filepath.Join(privateConfig, name), &value); err == nil {
 			credentials(value)
 		} else if !os.IsNotExist(err) {
 			return "unavailable", err
 		}
 	}
-	data, err := os.ReadFile(filepath.Join(root, "config", "config.toml"))
+	data, err := os.ReadFile(filepath.Join(config, codexconfig.ConfigFile))
 	if err == nil {
-		var config tool.Object
-		if err := toml.Unmarshal(data, &config); err != nil {
+		values, err := codexconfig.CredentialValues(data, env)
+		if err != nil {
 			return "unavailable", err
 		}
-		provider := tool.Obj(tool.Obj(config["model_providers"])[tool.Str(config["model_provider"])])
-		names := []string{tool.Str(provider["env_key"])}
-		for _, value := range tool.Obj(provider["env_http_headers"]) {
-			names = append(names, tool.Str(value))
-		}
-		for _, name := range names {
-			if env[name] != "" {
-				secrets = append(secrets, env[name])
-			}
-		}
-		for _, value := range tool.Obj(provider["http_headers"]) {
-			if tool.Str(value) != "" {
-				secrets = append(secrets, tool.Str(value))
-			}
-		}
+		secrets = append(secrets, values...)
 	} else if !os.IsNotExist(err) {
 		return "unavailable", err
 	}

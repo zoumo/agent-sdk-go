@@ -49,7 +49,7 @@ func TestE2EGates(t *testing.T) {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		cmd := exec.CommandContext(ctx, executable, "-test.v", "-test.run=^TestWebSocketLifecycleHistory$")
-		cmd.Env = []string{"CODEX_E2E_WEBSOCKET=1", "CODEX_E2E_CLI=" + filepath.Join(t.TempDir(), "missing-cli"), "CI=", "PATH=", "GORACE=atexit_sleep_ms=0"}
+		cmd.Env = []string{"CODEX_E2E_WEBSOCKET=1", "CODEX_E2E_CLI=" + filepath.Join(t.TempDir(), "missing-cli"), "CI=", "HOME=" + t.TempDir(), "PATH=", "GORACE=atexit_sleep_ms=0"}
 		output, err := cmd.CombinedOutput()
 		require.NoError(t, ctx.Err())
 		require.Error(t, err, "a deliberately missing CLI must fail to start")

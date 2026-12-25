@@ -15,10 +15,11 @@ import (
 
 	codex "github.com/zoumo/agent-sdk-go/client/codex"
 	"github.com/zoumo/agent-sdk-go/client/codex/types"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 // This independent opt-in spends at most five attempts, with no write replay.
-// Read-only sandbox and inherited approval policy are never weakened.
+// The read-only sandbox and on-request approval policy are explicit.
 type StdioInteractionsInterruptSuite struct {
 	suite.Suite
 	executable string
@@ -53,7 +54,7 @@ func (s *StdioInteractionsInterruptSuite) TestLifecycle() {
 	}()
 	cwd := t.TempDir()
 	initCtx, stop := context.WithTimeout(ctx, 60*time.Second)
-	c, err := codex.NewStdio(initCtx, codex.StdioOptions{Executable: executable, Args: []string{"app-server"}, Dir: cwd, Initialize: types.InitializeParams{ClientInfo: types.ClientInfo{Name: "sdk-e2e-interactions", Version: "1"}, Capabilities: types.Some(types.InitializeCapabilities{ExperimentalAPI: types.Some(true)})}})
+	c, err := codex.NewStdio(initCtx, codex.StdioOptions{Executable: executable, Args: []string{"app-server"}, Dir: cwd, Env: processenv.Complete(liveEnvironment(t)), Initialize: types.InitializeParams{ClientInfo: types.ClientInfo{Name: "sdk-e2e-interactions", Version: "1"}, Capabilities: types.Some(types.InitializeCapabilities{ExperimentalAPI: types.Some(true)})}})
 	stop()
 	require.NoError(t, err,
 		"initialize failed: %T; payload withheld", err)
@@ -84,7 +85,7 @@ func (s *StdioInteractionsInterruptSuite) TestLifecycle() {
 			t.Log("scenario=user-input environment-blocked: plan mode not advertised; no turn dispatched")
 			continue
 		}
-		session, e := codex.Open(ctx, codex.SessionOptions{Client: c, Thread: types.ThreadStartParams{Cwd: types.Some(cwd), Sandbox: types.Some(types.SandboxModeReadOnly), Ephemeral: types.Some(true)}})
+		session, e := codex.Open(ctx, codex.SessionOptions{Client: c, Thread: types.ThreadStartParams{Cwd: types.Some(cwd), Sandbox: types.Some(types.SandboxModeReadOnly), ApprovalPolicy: types.Some(types.AskForApproval{Value: new(types.ApprovalPolicyOnRequest)}), Ephemeral: types.Some(true)}})
 		require.NoError(t, e,
 			"thread/start failed: %T", e)
 
@@ -100,7 +101,7 @@ func (s *StdioInteractionsInterruptSuite) TestLifecycle() {
 				policy = string(v)
 			}
 		}
-		t.Logf("scenario=%s native thread created read-only; inherited approval_policy=%s", sc.name, policy)
+		t.Logf("scenario=%s native thread created read-only; approval_policy=%s", sc.name, policy)
 
 		p := codex.Input{Input: []types.UserInput{{Text: new(types.TextUserInput{Text: sc.prompt})}}}
 		if sc.name == "user-input" {

@@ -108,3 +108,16 @@ export TLA2TOOLS="$tools/tla2tools.jar" LEAN_SYSROOT="$tools/lean"
 | Interrupt | 采样代次和列表序号各自独立。后台停止控制只针对任务，前台目标选择、Attempt 复用、等待者取消和迟到回执仍按原工作代次核对。 |
 
 上述模型沿用原搜索上界、证明、重放和故障对照。模型之外的列表新鲜度与原文字节由[终端测试](../agent/codex/background_terminals_test.go)覆盖，凭证隔离见[快照测试](../agent/internal/sessionstatus/background_test.go)，异常响应后刷新、迟到样本和关闭见[采样测试](../agent/claude/context_sampling_integration_test.go)。
+
+## 独立配置目录复核
+
+复核点 `efdfe228fe8af707c3299c4b4fa7e73053872d4b`，对照 `ee14d24285afbac0a07772a13baadfcc8d7ca2ca`。当前仓库缺少原清单复核提交对象；落地提交 `7f39922dee63da0673c84b5b594a9a5851444470` 到对照基点，两场景的已审范围和验证文件无差异。旧清单在四个新增文件处阻断对应场景，未进入模型或重放。
+
+| 新增文件 | 与验证边界的关系 |
+|---|---|
+| [Claude 配置入口](../client/claude/config_home.go) | 委托 [`claudeconfig.Prepare(DiskOnly)`](../internal/claudeconfig/config.go)，只筛选并写入磁盘配置和凭据。显式准备不触及前台中断目标、Attempt、写门或回执。 |
+| [Codex 配置入口](../client/codex/config_home.go) | 委托 [`codexconfig.Prepare(nil)`](../internal/codexconfig/config.go)，复制所选路由、模型目录和文件认证，不改调用进程环境，不进入控制 RPC、Turn 代次或恢复交接。 |
+| [OpenCode 配置入口](../client/opencode/config_home.go) | 筛选本地配置及认证，经 [`confighome`](../internal/confighome/files.go) 写入私有目录，失败回滚。调用方显式传入本地启动环境并负责清理；默认 Launch 和远程 Connect 均不隐式准备。不改变 owner、子进程或 control/SSE 资源的获取和释放，也不触及 Session 代次。 |
+| [OpenCode JSONC](../client/opencode/config_jsonc.go) | 仅由配置导入调用，在解码前移除注释和尾逗号；不参与原生响应解码、迟到响应接纳或恢复。 |
+
+保留原模型、性质、上界、假设、重放和变异；只登记原扫描目录中的四个文件。委托路径只作源码复核，不把配置筛选、凭据路由、文件系统准备或真实 Agent 行为算入形式验证覆盖。

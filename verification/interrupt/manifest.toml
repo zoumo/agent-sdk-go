@@ -1,5 +1,5 @@
 id = "interrupt"
-commit = "f2def165a544dcecdb5d68e466318461ef9599ef"
+commit = "efdfe228fe8af707c3299c4b4fa7e73053872d4b"
 directories = [
   "agent/internal/interrupt", "agent/codex", "agent/claude", "internal/claudecontrol",
   "client/codex", "client/claude",
@@ -87,6 +87,7 @@ tests = [
 "agent/session.go" = "04e2fdd10adcf923a8bb952d27ce735db8da4ce2eef39f36b0767cacb30985a7"
 "client/claude/child_detail.go" = "7325c926383fe2ff8770f328b78a5d0a19d07cf22d6a931987344f15fc6d54aa"
 "client/claude/client.go" = "066b027002f0f11f623e7e66e2b87f518b5b079912acf9fe621deb92d4ced58b"
+"client/claude/config_home.go" = "ba650e7ebe9322fe3b8aaa63ef139d5f6bed9533bd3c640c81f533b369db2c49"
 "client/claude/context_summary.go" = "128e672614f146edc4a6a84261464da965178bc0407523f97e9bb625008b9af9"
 "client/claude/derived_events.go" = "36c9506692c47ed0b4d7dcbaaf2a6dc398038c5991bd969b028c277a1fdb733e"
 "client/claude/doc.go" = "bb7292c6c9f0cc8f3a08baabdb4632801d77c1c90ed3014aa83528a4c79b9b73"
@@ -130,6 +131,7 @@ tests = [
 "client/claude/trace.go" = "72bf1ee4b1d2efbdb29e7dc63562da609a1a0e30dadbbce75f22923e2d525ce3"
 "client/claude/version.go" = "cc6397597dbeb07f91f59d50fbaa8bbae4b9948f74f58b49b8ec230c0e74f38c"
 "client/codex/client.go" = "b8807ef1e2b4c14e80d29b876fffed3a17e213c317eb316216c84e25be4541c4"
+"client/codex/config_home.go" = "1492dc171cce2a3a3e8a3efd43a35b1077e5f211df6106df608ad367ec6ee04d"
 "client/codex/environment.go" = "8758b42375357932b7b32db43d885ebfd2a3aed6e891514660ea68949a8b2a2a"
 "client/codex/errors.go" = "a457a17243186c058527e80b895df26856e14b656d4340ab822e6e4c7d3e0b2e"
 "client/codex/frame_transport.go" = "a6656e466f2882aa9e8f47e4743928464ed8ff876420258148b2aa8162f91aad"

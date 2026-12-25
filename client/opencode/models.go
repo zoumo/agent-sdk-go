@@ -19,7 +19,7 @@ type ModelInfo struct {
 	} `json:"experimental"`
 }
 
-func (client *Client) ListModels(ctx context.Context) ([]ModelInfo, error) {
+func (c *Client) ListModels(ctx context.Context) ([]ModelInfo, error) {
 	var response struct {
 		Location LocationPublicRef `json:"location"`
 		Data     []struct {
@@ -28,8 +28,8 @@ func (client *Client) ListModels(ctx context.Context) ([]ModelInfo, error) {
 			Type    string `json:"type"`
 		} `json:"data"`
 	}
-	err := client.call(ctx, &response, func(ctx context.Context) (*http.Response, error) {
-		return client.api.ModelList(ctx, nil)
+	err := c.call(ctx, &response, func(ctx context.Context) (*http.Response, error) {
+		return c.api.ModelList(ctx, nil)
 	})
 	if err != nil {
 		return nil, err
@@ -55,13 +55,13 @@ func (client *Client) ListModels(ctx context.Context) ([]ModelInfo, error) {
 	return models, nil
 }
 
-func (client *Client) DefaultModel(ctx context.Context) (*ModelRef, error) {
+func (c *Client) DefaultModel(ctx context.Context) (*ModelRef, error) {
 	var response struct {
 		Location LocationPublicRef `json:"location"`
 		Data     json.RawMessage   `json:"data"`
 	}
-	err := client.call(ctx, &response, func(ctx context.Context) (*http.Response, error) {
-		return client.api.ModelDefault(ctx, nil)
+	err := c.call(ctx, &response, func(ctx context.Context) (*http.Response, error) {
+		return c.api.ModelDefault(ctx, nil)
 	})
 	if err != nil {
 		return nil, err

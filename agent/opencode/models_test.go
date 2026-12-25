@@ -26,8 +26,10 @@ const modelListResponse = `{"location":{"directory":"/effective"},"data":[
   {"providerID":"configured","id":"image","type":"image","enabled":true}
 ]}`
 
-const defaultModelResponse = `{"location":{"directory":"/effective"},"data":{"providerID":"configured","id":"org/chat"}}`
-const emptyModelResponse = `{"location":{"directory":"/effective"},"data":[]}`
+const (
+	defaultModelResponse = `{"location":{"directory":"/effective"},"data":{"providerID":"configured","id":"org/chat"}}`
+	emptyModelResponse   = `{"location":{"directory":"/effective"},"data":[]}`
+)
 
 func requireModelError(test *testing.T, err error, code agent.ErrorCode, reason string) {
 	test.Helper()
@@ -96,8 +98,10 @@ func TestListModelsSnapshot(test *testing.T) {
 	require.Zero(test, listings.Load())
 
 	expected := []agent.Model{
-		{ID: "configured/org/chat", Name: "Configured Chat", IsDefault: true,
-			ReasoningEfforts: []agent.ReasoningEffort{{ID: "low"}, {ID: "high"}}, DefaultReasoningEffort: "high"},
+		{
+			ID: "configured/org/chat", Name: "Configured Chat", IsDefault: true,
+			ReasoningEfforts: []agent.ReasoningEffort{{ID: "low"}, {ID: "high"}}, DefaultReasoningEffort: "high",
+		},
 		{ID: "other/org/chat", Name: "Other Chat", ReasoningEfforts: []agent.ReasoningEffort{{ID: "custom"}}},
 	}
 	snapshot, err := core.ListModels(ctx, agent.ListModelsOptions{})

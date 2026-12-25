@@ -12,8 +12,8 @@ import (
 
 var _ agent.ModelLister = (*Core)(nil)
 
-func (core *Core) ListModels(ctx context.Context, opts agent.ListModelsOptions) (agent.ModelCatalog, error) {
-	return modelcatalog.List(ctx, &core.models, core.leases, opts, probeModels)
+func (c *Core) ListModels(ctx context.Context, opts agent.ListModelsOptions) (agent.ModelCatalog, error) {
+	return modelcatalog.List(ctx, &c.models, c.leases, opts, probeModels)
 }
 
 func probeModels(ctx context.Context, conn *connection) (agent.ModelCatalog, error) {

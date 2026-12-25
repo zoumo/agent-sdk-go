@@ -1,5 +1,5 @@
 id = "interactionledger"
-commit = "f2def165a544dcecdb5d68e466318461ef9599ef"
+commit = "98cc44ff0ab2911b4f9c098a7f73bc8d7c0b5415"
 directories = ["agent/internal/interactionledger", "agent/codex", "agent/claude", "agent/internal/eventenvelope"]
 files = [
   "agent/interaction.go", "agent/payloads.go", "agent/internal/eventstream/eventstream.go", "internal/uuidv4/uuid.go",
@@ -85,12 +85,12 @@ existing = { test = "TestClaudeNotSentWithCanceledNativeRequestConsumesAuthority
 replay = { test = "TestFormalInteractionLedgerClaudeIsolation", pattern = 'native cancel revoked a different request: peer received=0 closures=2 .*Reason:native_cancel' }
 
 [sources]
-"agent/internal/eventstream/eventstream.go" = "1073a3027699493213e2d3032f548ea78c16e80d3f578fb5abbf2ff2353ac31b"
+"agent/internal/eventstream/eventstream.go" = "3061dea30135f6641df6fea906f7ebca20cc77f38e55842a5c54faa7e7515f40"
 "internal/uuidv4/uuid.go" = "8603e5c1a78a7000e8a5f14379c56794c202e62b7906b6fb7ec3366454d9a50e"
 "agent/claude/blocks.go" = "b1d60bc9f4e205b895471751418c7f929e7a94119139ff3534d18eb9ac7a263f"
 "agent/claude/config.go" = "53c2d498151403d771797c9829ca5dc80d6eefc85cf71b1f5e70a739ebed8ab0"
 "agent/claude/context_sampling.go" = "01624650bb31e306f176a8b9bc230e4a6ee9819f5ff87a15338ba22e3e9be221"
-"agent/claude/core.go" = "15cfcfd1148450eaff9eeafe7e2c81ffe8f8af19c05b699055991f0987f34ab6"
+"agent/claude/core.go" = "385a69ae31766511666b747ab73877b67313d988279a564b42c3285b12380087"
 "agent/claude/doc.go" = "9cd0c065193992e1fcb5d2ae4998197ca7d06a6264676e5be31885aa2c209e24"
 "agent/claude/dynamic_tools.go" = "7c47d87f3b25f9ab8874bb7e17f16a36f6b41c5cca7b7ecff972f9f4f76e6d0e"
 "agent/claude/elicitation.go" = "8dc52de1062ba5bd5f6fa5a7148eebfe1eb0bfc1b977c1c59b5f2fc089904fdc"
@@ -145,7 +145,7 @@ replay = { test = "TestFormalInteractionLedgerClaudeIsolation", pattern = 'nativ
 "client/claude/client.go" = "066b027002f0f11f623e7e66e2b87f518b5b079912acf9fe621deb92d4ced58b"
 "client/claude/errors.go" = "9f46837eb105d1c807dfdc3d9f9cf6faf1f716dcc53121d465849340caf992aa"
 "client/claude/permissions.go" = "365808ab5d9b2a27bc9c2d50952e804faee1e7abf246ed1479cbb5a2d1ec6606"
-"client/claude/session.go" = "91092b4d7300c3609f060d954f76c221a3643216acd5dd788c27dc8305fcd739"
+"client/claude/session.go" = "06d11bc093df844d18bbf67bf38f5cc5ef18fa5ba6bb4cffb9f218629c05655d"
 "client/claude/session_admission.go" = "7c04a1eb8462485015f810ee9bef468168cd31564c0895289f64a061041d8341"
 "client/claude/session_requests.go" = "e92a316047be73ecb65ba9cef55f11a970e8a82923502c21ec821f86dc48ef41"
 "client/codex/client.go" = "b8807ef1e2b4c14e80d29b876fffed3a17e213c317eb316216c84e25be4541c4"

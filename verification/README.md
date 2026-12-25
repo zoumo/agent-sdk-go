@@ -63,6 +63,12 @@ export TLA2TOOLS="$tools/tla2tools.jar" LEAN_SYSROOT="$tools/lean"
 3. 无关改动记录理由。模型漂移时更新映射、正反例与重放。契约调整先核对独立判据，记录旧承诺、新承诺和依据。真实缺陷保留路径和影响。无法判断时保留原复核点并阻塞。
 4. 确认产品提交后人工更新清单的覆盖范围、`sources` 和 `commit`，复跑正常入口及故障对照。验证命令不会刷新摘要。
 
+### 实时队列复核
+
+[ADR 0015](../harness/adr/0015-unbounded-live-event-fifo.md) 适用于复核点 `98cc44ff0ab2911b4f9c098a7f73bc8d7c0b5415`。显式回放仍按历史、标记、实时交接并保留首错；EventStream 改为核对有效实时批次不被积压上限拒绝，E5/E6 分别恢复旧条数、字节限制。OpenCode 生命周期仍保留独立附着和终止释放，清单新增动态 FIFO 源码，积压交付由独立 Go 回归覆盖。
+
+Claude 移除恢复 FIFO 的配额后，`claim_session` 仍在原生 ID/CWD 核验前限制尚未归属的原始帧。FIFO 接纳不改变输入许可、中断目标或交互回答权，Input、Interrupt、InteractionLedger 的模型判据不变。SessionRecovery 的显式回放使用相同交接逻辑，不改变恢复与关闭判据。
+
 ### Codex 显式恢复与归档复核
 
 复核点 `7d78767e5c8649885d0abfa0c1cc9fd82c146a67` 包含 `114f7489` 的按 ID 归档。对照 `1bc7b4c8` 的源码清单，原 Session 归档操作迁至 [archive.go](../agent/codex/archive.go)，Input、Interrupt 和 InteractionLedger 增列该文件。归档 RPC 沿用原生所有权检查，独立于用户输入、打断和交互回答。显式恢复在 CoreLease 的 Open 回调内完成配置校验、读取和按需解档，附着前失败释放预留，附着后身份冲突走原有 AbortWithRelease。EventStream 的回放基准改用解档返回的主线程，历史枚举和实时批次交接仍在身份核对后进行。[定向用例](../agent/codex/archive_test.go)检查单次输入、拒绝与身份冲突、回放来源和附着清理。五个模型沿用既有判据。

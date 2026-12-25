@@ -6,8 +6,10 @@ import (
 	"path/filepath"
 	"slices"
 
+	"github.com/zoumo/agent-sdk-go/internal/antigravityconfig"
 	"github.com/zoumo/agent-sdk-go/internal/claudeconfig"
 	"github.com/zoumo/agent-sdk-go/internal/confighome"
+	"github.com/zoumo/agent-sdk-go/internal/piconfig"
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 	"github.com/zoumo/agent-sdk-go/replay/internal/native"
 )
@@ -116,6 +118,14 @@ func applyRuntimeEnvironment(provider string, env map[string]string, names []str
 		}
 		if provider == "claude" {
 			if value, ok := private[name]; ok && claudeconfig.IsEnvironmentName(name) {
+				env[name] = value
+			}
+			continue
+		}
+		if provider == "pi" || provider == "antigravity" {
+			allowed := provider == "pi" && piconfig.IsEnvironmentName(name) ||
+				provider == "antigravity" && antigravityconfig.IsEnvironmentName(name)
+			if value, ok := private[name]; ok && allowed {
 				env[name] = value
 			}
 			continue

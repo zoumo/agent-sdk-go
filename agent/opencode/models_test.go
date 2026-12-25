@@ -151,8 +151,9 @@ func TestListModelsResponseErrors(test *testing.T) {
 		reason string
 		code   agent.ErrorCode
 	}{
-		{name: "missing route", status: http.StatusNotFound, reason: agent.ErrorReasonListModelsUnsupported, code: agent.ErrorUnsupported},
+		{name: "ambiguous not found", status: http.StatusNotFound, reason: agent.ErrorReasonListModelsUnavailable, code: agent.ErrorUnavailable},
 		{name: "unsupported method", status: http.StatusMethodNotAllowed, reason: agent.ErrorReasonListModelsUnsupported, code: agent.ErrorUnsupported},
+		{name: "not implemented", status: http.StatusNotImplemented, reason: agent.ErrorReasonListModelsUnsupported, code: agent.ErrorUnsupported},
 		{name: "access rejected", status: http.StatusUnauthorized, reason: agent.ErrorReasonListModelsUnavailable, code: agent.ErrorUnavailable},
 		{name: "legacy response", body: `{"providers":[]}`, reason: agent.ErrorReasonListModelsUnavailable, code: agent.ErrorUnavailable},
 		{name: "null catalog", body: `{"location":{"directory":"/effective"},"data":null}`, reason: agent.ErrorReasonListModelsUnavailable, code: agent.ErrorUnavailable},
@@ -176,8 +177,53 @@ func TestListModelsResponseErrors(test *testing.T) {
 	}
 }
 
+func TestListModelsLocationNotFound(test *testing.T) {
+	for _, failedRoute := range []string{"/api/model", "/api/model/default"} {
+		test.Run(failedRoute, func(test *testing.T) {
+			var missingLocation atomic.Bool
+			missingLocation.Store(true)
+			endpoint := modelEndpoint(test, func(writer http.ResponseWriter, request *http.Request) {
+				if request.URL.Path == failedRoute && missingLocation.Load() {
+					writer.WriteHeader(http.StatusNotFound)
+					fmt.Fprint(writer, `{"_tag":"LocationNotFoundError","location":{"directory":"/effective"},"message":"location no longer exists"}`)
+					return
+				}
+				if request.URL.Path == "/api/model/default" {
+					fmt.Fprint(writer, defaultModelResponse)
+					return
+				}
+				fmt.Fprint(writer, modelListResponse)
+			})
+			core := agentopencode.New(agentopencode.Config{Connect: endpoint})
+			test.Cleanup(func() { _ = core.Stop(context.Background()) })
+			ctx := test.Context()
+			_, err := core.Start(ctx)
+			require.NoError(test, err)
+
+			catalog, err := core.ListModels(ctx, agent.ListModelsOptions{})
+			requireModelError(test, err, agent.ErrorUnavailable, agent.ErrorReasonListModelsUnavailable)
+			require.Equal(test, agent.ModelCatalog{}, catalog)
+			require.NotContains(test, err.Error(), "location no longer exists")
+
+			missingLocation.Store(false)
+			snapshot, err := core.ListModels(ctx, agent.ListModelsOptions{})
+			require.NoError(test, err)
+			require.Len(test, snapshot.Models, 2)
+			require.True(test, snapshot.Models[0].IsDefault)
+
+			missingLocation.Store(true)
+			catalog, err = core.ListModels(ctx, agent.ListModelsOptions{Refresh: true})
+			requireModelError(test, err, agent.ErrorUnavailable, agent.ErrorReasonListModelsUnavailable)
+			require.Equal(test, agent.ModelCatalog{}, catalog)
+			catalog, err = core.ListModels(ctx, agent.ListModelsOptions{})
+			require.NoError(test, err)
+			require.Equal(test, snapshot, catalog)
+		})
+	}
+}
+
 func TestListModelsWithoutDefault(test *testing.T) {
-	for _, status := range []int{http.StatusOK, http.StatusNotFound} {
+	for _, status := range []int{http.StatusOK, http.StatusNotImplemented} {
 		test.Run(http.StatusText(status), func(test *testing.T) {
 			endpoint := modelEndpoint(test, func(writer http.ResponseWriter, request *http.Request) {
 				if request.URL.Path == "/api/model/default" {

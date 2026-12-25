@@ -5,8 +5,19 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/zoumo/agent-sdk-go/internal/claudeconfig"
+	"github.com/zoumo/agent-sdk-go/internal/confighome"
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 )
+
+func claudeProcessEnvironment(root string) map[string]string {
+	env := claudeconfig.ProcessDefaults(filepath.Join(root, "config"))
+	env["PATH"] = os.Getenv("PATH")
+	env["HOME"] = filepath.Join(root, "home")
+	env["TMPDIR"] = filepath.Join(root, "tmp")
+	env["LANG"] = "C.UTF-8"
+	return env
+}
 
 func nativeEnvironment(o Options, plan tool.Object) ([]string, error) {
 	env := map[string]string{}
@@ -19,19 +30,15 @@ func nativeEnvironment(o Options, plan tool.Object) ([]string, error) {
 		} else if plan["provider"] == "pi" {
 			env["PI_CODING_AGENT_DIR"] = tool.Str(plan["config"])
 		} else if plan["provider"] == "claude" {
-			env["CLAUDE_CONFIG_DIR"] = tool.Str(plan["config"])
-			env["CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS"] = "1"
-			env["DISABLE_AUTOUPDATER"] = "1"
+			maps.Copy(env, claudeconfig.ProcessDefaults(tool.Str(plan["config"])))
 		}
-		if _, err := os.Stat(filepath.Join(tool.Str(plan["root"]), "native.env.private.json")); err == nil {
-			var selected map[string]string
-			if err := tool.ReadJSON(filepath.Join(tool.Str(plan["root"]), "native.env.private.json"), &selected); err != nil {
-				return nil, err
-			}
-			for name, value := range selected {
-				if !IsRecordingProxyEnvironmentName(name) {
-					env[name] = value
-				}
+		var selected map[string]string
+		if err := confighome.ReadPrivateJSON(tool.Str(plan["root"]), "native.env.private.json", &selected); err != nil {
+			return nil, err
+		}
+		for name, value := range selected {
+			if !IsRecordingProxyEnvironmentName(name) && (plan["provider"] != "claude" || claudeconfig.IsEnvironmentName(name)) {
+				env[name] = value
 			}
 		}
 	}
@@ -43,9 +50,5 @@ func nativeEnvironment(o Options, plan tool.Object) ([]string, error) {
 			env[name] = value
 		}
 	}
-	var out []string
-	for k, v := range env {
-		out = append(out, k+"="+v)
-	}
-	return out, nil
+	return confighome.Entries(env), nil
 }

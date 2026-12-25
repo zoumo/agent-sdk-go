@@ -19,6 +19,8 @@ for shared in client/internal/lineage internal/queue internal/testsupport/mockte
     done
   done <<< "$imports"
 done
+config_home_deps=$(go list -deps -f '{{if not .Standard}}{{.ImportPath}}{{end}}' ./internal/confighome ./internal/claudeconfig | sed '/^$/d')
+test "$config_home_deps" = "$module/internal/confighome"$'\n'"$module/internal/claudeconfig"
 for native in codex claude; do
   # Deliberately omit -test: native data packages may use the standard library,
   # shared JSON validation, and the Claude MCP contract. Test libraries belong

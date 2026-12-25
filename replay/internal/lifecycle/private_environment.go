@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"slices"
 
+	"github.com/zoumo/agent-sdk-go/internal/claudeconfig"
+	"github.com/zoumo/agent-sdk-go/internal/confighome"
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 	"github.com/zoumo/agent-sdk-go/replay/internal/native"
 )
@@ -15,33 +17,16 @@ const privateEnvironmentName = "runtime.env.private.json"
 var recordingProxyEnvironmentNames = native.RecordingProxyEnvironmentNames()
 
 func writePrivateEnvironment(root string, values map[string]string) error {
-	persisted := make(map[string]string, len(values))
-	for name, value := range values {
-		if native.IsRecordingProxyEnvironmentName(name) {
-			continue
-		}
-		persisted[name] = value
-	}
+	persisted := confighome.WithoutProxies(values)
 	if len(persisted) == 0 {
 		return nil
 	}
-	return tool.WriteJSON(filepath.Join(root, privateEnvironmentName), persisted)
+	return confighome.WriteJSON(root, privateEnvironmentName, persisted)
 }
 
 func readPrivateEnvironment(root string) (map[string]string, error) {
-	path := filepath.Join(root, privateEnvironmentName)
-	info, err := os.Lstat(path)
-	if os.IsNotExist(err) {
-		return map[string]string{}, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	if !info.Mode().IsRegular() || info.Mode().Perm()&0o077 != 0 {
-		return nil, errors.New("private runtime environment must be a private regular file")
-	}
-	var values map[string]string
-	if err := tool.ReadJSON(path, &values); err != nil {
+	values := map[string]string{}
+	if err := confighome.ReadPrivateJSON(root, privateEnvironmentName, &values); err != nil {
 		return nil, err
 	}
 	return values, nil
@@ -78,7 +63,6 @@ func prepareExecutionAuthentication(fixture *Fixture, action, root string) error
 		}
 		target := filepath.Join(config, name)
 		if profile.copyAuthFiles {
-			// Pi can update its auth store. Keep those writes in this execution.
 			if err := tool.CopyFile(source, target); err != nil {
 				return err
 			}
@@ -124,16 +108,16 @@ func recordingRuntimeEnvironmentNames(private map[string]string) []string {
 	return slices.Compact(names)
 }
 
-func applyRuntimeEnvironment(env map[string]string, names []string, private map[string]string) {
-	for _, name := range recordingProxyEnvironmentNames {
-		if value, ok := os.LookupEnv(name); ok {
-			env[name] = value
-		} else {
-			delete(env, name)
-		}
-	}
+func applyRuntimeEnvironment(provider string, env map[string]string, names []string, private map[string]string) {
+	confighome.ApplyCurrentProxies(env)
 	for _, name := range names {
 		if native.IsRecordingProxyEnvironmentName(name) {
+			continue
+		}
+		if provider == "claude" {
+			if value, ok := private[name]; ok && claudeconfig.IsEnvironmentName(name) {
+				env[name] = value
+			}
 			continue
 		}
 		if value, ok := os.LookupEnv(name); ok {
@@ -155,6 +139,6 @@ func executionRuntimeEnvironment(fixture *Fixture, action, root string) (map[str
 	if err != nil {
 		return nil, err
 	}
-	applyRuntimeEnvironment(env, fixture.Routes[action].RuntimeEnv, private)
+	applyRuntimeEnvironment(fixture.AgentType, env, fixture.Routes[action].RuntimeEnv, private)
 	return env, nil
 }

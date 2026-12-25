@@ -27,6 +27,10 @@ const recordExecutionTimeout = "30s"
 // The installed tool, environment preparation and recording proxy are real.
 func recordDriverSubstitute(args []string) int {
 	status := args[0]
+	diagnostic := ""
+	if value, ok := strings.CutPrefix(status, "credential-report:"); ok {
+		diagnostic, status = value, "passed"
+	}
 	if status == "hang" {
 		time.Sleep(time.Minute)
 		return 9
@@ -98,7 +102,11 @@ func recordDriverSubstitute(args []string) int {
 		"tmp":       os.Getenv("TMPDIR"),
 	}
 	sdk := syntheticSDK(provider)
-	if tool.WriteJSON(filepath.Join(runtime.Output, "report.json"), tool.Object{"provider": plan["provider"], "caseId": plan["caseId"], "storyId": plan["storyId"], "status": status, "branchStatus": status, "captureStatus": "complete", "officialSDK": sdk, "observed": observed}) != nil {
+	report := tool.Object{"provider": plan["provider"], "caseId": plan["caseId"], "storyId": plan["storyId"], "status": status, "branchStatus": status, "captureStatus": "complete", "officialSDK": sdk, "observed": observed}
+	if diagnostic != "" {
+		report["diagnostic"] = diagnostic
+	}
+	if tool.WriteJSON(filepath.Join(runtime.Output, "report.json"), report) != nil {
 		return 6
 	}
 	if tool.WriteJSON(filepath.Join(runtime.Output, "result.json"), tool.Object{"status": status, "message": "synthetic-only", "sdk": sdk}) != nil {
@@ -148,6 +156,11 @@ type preparedRecord struct {
 
 func recordProcess(t *testing.T, provider, status, native string) *preparedRecord {
 	t.Helper()
+	return recordProcessWithConfig(t, provider, status, native, nil)
+}
+
+func recordProcessWithConfig(t *testing.T, provider, status, native string, configure func(string)) *preparedRecord {
+	t.Helper()
 	bin := t.TempDir()
 	self, err := os.Executable()
 	require.NoError(t, err)
@@ -167,6 +180,9 @@ func recordProcess(t *testing.T, provider, status, native string) *preparedRecor
 	require.NoError(t, os.WriteFile(cli, append(script[:len(script)-1], []byte(" \"$@\"\n")...), 0o700))
 	config := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(config, "AGENTS.md"), []byte("personal instructions must not be copied"), 0o600))
+	if configure != nil {
+		configure(config)
+	}
 	home := t.TempDir()
 	configKey := "CODEX_HOME"
 	if provider == "claude" {

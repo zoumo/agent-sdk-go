@@ -116,6 +116,9 @@ func Record(ctx context.Context, o RecordOptions) (runErr error) {
 	if err := os.MkdirAll(filepath.Join(private, "tmp"), 0o700); err != nil {
 		return err
 	}
+	if fixture.AgentType == "claude" {
+		defer func() { runErr = errors.Join(runErr, activity.ClearClaudeCredentials()) }()
+	}
 	if caseID := tool.Str(plan["caseId"]); corpus.IsPiExtensionCase(fixture.AgentType, caseID) {
 		if o.URL != "" {
 			return errors.New("recording a Pi extension requires a local executable")
@@ -292,6 +295,7 @@ func Record(ctx context.Context, o RecordOptions) (runErr error) {
 		}
 		return nil
 	}
+	quarantineDriverEvidence := false
 	run, driverErr := runDriver(ctx, driverRunOptions{
 		Activity:   activity,
 		Driver:     driver,
@@ -323,9 +327,23 @@ func Record(ctx context.Context, o RecordOptions) (runErr error) {
 			// capture credential check at its driver-run evidence location.
 			var scan string
 			var scanErr error
-			if fixture.AgentType == "codex" {
+			switch fixture.AgentType {
+			case "claude":
+				values, err := activity.ClaudeCredentials(ids)
+				if err != nil {
+					scan, scanErr = "unavailable", err
+				} else {
+					sources := corpus.ClaudeCredentialSources{PreparedConfig: lifecycle.PrivateConfigRoot(o.FixtureDir), SavedValues: values}
+					scan, scanErr = corpus.ScanClaudeCaptureCredentials(root, sources, env)
+				}
+				quarantineDriverEvidence = scanErr != nil
+				if quarantineDriverEvidence {
+					result["credentialScan"] = scan
+					return scanErr
+				}
+			case "codex":
 				scan, scanErr = corpus.ScanCodexCaptureCredentials(root, fixture.Config, lifecycle.PrivateConfigRoot(o.FixtureDir), env)
-			} else {
+			default:
 				scan, scanErr = corpus.ScanCaptureCredentialsWithPlan(root, plan, env)
 			}
 			result["credentialScan"] = scan
@@ -342,6 +360,15 @@ func Record(ctx context.Context, o RecordOptions) (runErr error) {
 	result["driverProcess"] = process
 	if run.ProcessGroupFailed {
 		result["cleanupComplete"] = false
+	} else if quarantineDriverEvidence {
+		if err := os.Rename(root, filepath.Join(private, "quarantined")); err != nil {
+			result["cleanupComplete"] = false
+			return errors.Join(runErr, err)
+		}
+		if err := os.Mkdir(root, 0o700); err != nil {
+			result["cleanupComplete"] = false
+			return errors.Join(runErr, err)
+		}
 	}
 
 	return runErr

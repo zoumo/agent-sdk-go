@@ -1,5 +1,5 @@
 id = "eventstream"
-commit = "f2def165a544dcecdb5d68e466318461ef9599ef"
+commit = "98cc44ff0ab2911b4f9c098a7f73bc8d7c0b5415"
 directories = [
   "agent/internal/eventstream", "internal/queue", "agent/internal/historyreader",
   "agent/internal/eventenvelope",
@@ -27,10 +27,10 @@ files = [
   "internal/claudecontrol/context.go",
 ]
 module = "EventStream"
-rules = ["OrderedPrefix", "FirstError", "Capacity"]
+rules = ["OrderedPrefix", "FirstError", "StageAdmission"]
 witnesses = [
   "NeverEmpty", "NeverHandoff", "NeverResumed", "NeverTwoErrors",
-  "NeverCountOverflow", "NeverByteOverflow",
+  "NeverCountBacklog", "NeverByteBacklog",
 ]
 packages = ["agent/internal/eventstream"]
 replay_files = ["agent/internal/eventstream/formal_eventstream_test.go"]
@@ -42,15 +42,15 @@ tests = [
   "TestFormalEventStreamFirstError", "TestFormalEventStreamFailure/read",
   "TestFormalEventStreamFailure/convert", "TestFormalEventStreamFailure/cancel",
   "TestFormalEventStreamFailure/close", "TestFormalEventStreamFailure/observer",
-  "TestFormalEventStreamFailure/overflow", "TestFormalEventStreamCapacity/CountExact",
-  "TestFormalEventStreamCapacity/CountCumulative", "TestFormalEventStreamCapacity/BytesCumulative",
-  "TestFormalEventStreamCapacity/CountOver", "TestFormalEventStreamCapacity/BytesExact",
-  "TestFormalEventStreamCapacity/BytesOver",
+  "TestFormalEventStreamFailure/encode", "TestFormalEventStreamUnboundedAdmission/CountSingleBatch",
+  "TestFormalEventStreamUnboundedAdmission/CountCumulative",
+  "TestFormalEventStreamUnboundedAdmission/BytesSingleBatch",
+  "TestFormalEventStreamUnboundedAdmission/BytesCumulative",
 ]
 
 [sources]
-"agent/internal/eventstream/eventstream.go" = "1073a3027699493213e2d3032f548ea78c16e80d3f578fb5abbf2ff2353ac31b"
-"agent/internal/eventstream/replay.go" = "aed1d1f489f432f5e07d28e918b5d0e070fa76fe47159c111a47466616a808b6"
+"agent/internal/eventstream/eventstream.go" = "3061dea30135f6641df6fea906f7ebca20cc77f38e55842a5c54faa7e7515f40"
+"agent/internal/eventstream/replay.go" = "8bff9649f382721bcf4a96a2f574a4e22b94d4736eae92babb97fed689a435f6"
 "internal/queue/queue.go" = "33ce090eb9369bdb2f131a11faee07f1fb11d7acebb0f9064e986e2e5cd4811d"
 "agent/internal/historyreader/reader.go" = "e2a9e8e2b79b62f02742940487798697e6fd44f4844412af3bf6d0be13fdbc53"
 "agent/internal/eventenvelope/envelope.go" = "6838bc41437df0ba6df3c413200ef7330d9bce130b8dc0933932987e6f518b76"
@@ -82,20 +82,20 @@ tests = [
 "agent/pi/events.go" = "cac10569e36c5e3915a71b9be9b897d4be040ef7494f19376e414da5a278873a"
 "agent/status.go" = "435918b8bcdb4ff3639cb66f7699f8b49b55eee22e61bd00290a00f1b55432e4"
 "agent/claude/context_sampling.go" = "01624650bb31e306f176a8b9bc230e4a6ee9819f5ff87a15338ba22e3e9be221"
-"agent/claude/core.go" = "15cfcfd1148450eaff9eeafe7e2c81ffe8f8af19c05b699055991f0987f34ab6"
+"agent/claude/core.go" = "385a69ae31766511666b747ab73877b67313d988279a564b42c3285b12380087"
 "agent/claude/resume.go" = "cf293ca6c66d9b6d7df442502a3fa8ae57c82ad10ba05c32a2b40cd4dc530959"
 "agent/claude/session_config.go" = "f7afe4da83202d3d282c4995a41c79f8cfa403c7e6ea4556872f81ce92e017b6"
 "agent/internal/eventenvelope/interaction.go" = "8aff58967552487e1ee1afff340415a8b49364d9a4532ea7a3db12831aa64233"
 "agent/internal/eventenvelope/native.go" = "2d9d5c27fed4f8f54b4dab20fded151639bd9d29c350d6663610003349d0cc1b"
 "client/claude/client.go" = "066b027002f0f11f623e7e66e2b87f518b5b079912acf9fe621deb92d4ced58b"
 "client/claude/context_summary.go" = "128e672614f146edc4a6a84261464da965178bc0407523f97e9bb625008b9af9"
-"client/claude/session.go" = "91092b4d7300c3609f060d954f76c221a3643216acd5dd788c27dc8305fcd739"
+"client/claude/session.go" = "06d11bc093df844d18bbf67bf38f5cc5ef18fa5ba6bb4cffb9f218629c05655d"
 "client/claude/session_claim.go" = "c4dc5be8a32c5516d93fcd7c5d8d02856eb430c0da0a0f671896c4462541d26c"
 "client/claude/session_config.go" = "41acd097970c860c111997a4ca7ae94f4220758eb375c3f69bcc3435daaffce7"
-"client/claude/session_identity.go" = "f38bbec7a3183d4d9bce5bf4163ea9e4027853464de765746e4733d75d80dbd1"
+"client/claude/session_identity.go" = "f0401219264d527ab3607de099b20e7aad69aa1428e0c21a88748d711f9b65dc"
 "client/claude/stream.go" = "a8947729571ddf36ac254673eb6e1fbe5b78ca8f0048f9ab7c9ca3a7d3f2c6a0"
 "internal/pirpc/fields.go" = "04c7680e1fa6170187bc4e18258cd81995a6331236c53efc650e66b2b814a19b"
-"internal/claudecontrol/context.go" = "775b83b7cbe27c746c9b808a3e53479e1bbe4146abeda22add16665f4fd1a6b2"
+"internal/claudecontrol/context.go" = "d4b21db90262abd11a8c14baa11c84ced6069c09465ee7c42a51a78d709befc8"
 
 [[mutations]]
 id = "E1"
@@ -136,14 +136,29 @@ existing = { test = "TestReplayFailureDiscardsEarlyLiveAndKeepsDeliveredPrefix/c
 
 [[mutations]]
 id = "E5"
-rule = "Capacity"
+rule = "StageAdmission"
 source = "agent/internal/eventstream/replay.go"
-edits = [["len(events) > replayLiveLimit-len(r.live)", "len(events) >= replayLiveLimit-len(r.live)"]]
-replay = { test = "TestFormalEventStreamCapacity/CountExact", pattern = 'early live events exceeded the replay buffer limit[\s\S]*rejected exact boundary CountExact' }
+edits = [["r.live = append(r.live, events...)", """if len(r.live)+len(events) > 1024 {
+            r.failDelivery(errors.New("former replay live event count exceeded"))
+            return true, false
+        }
+        r.live = append(r.live, events...)"""]]
+replay = { test = "TestFormalEventStreamUnboundedAdmission/CountSingleBatch", pattern = 'rejected valid live batch CountSingleBatch' }
 
 [[mutations]]
 id = "E6"
-rule = "Capacity"
+rule = "StageAdmission"
 source = "agent/internal/eventstream/replay.go"
-edits = [["len(encoded) > replayLiveBytes-r.liveBytes", "len(encoded) >= replayLiveBytes-r.liveBytes"]]
-replay = { test = "TestFormalEventStreamCapacity/BytesExact", pattern = 'early live events exceeded the replay buffer limit[\s\S]*rejected exact boundary BytesExact' }
+edits = [["r.live = append(r.live, events...)", """total := 0
+        for _, batch := range [][]agent.Event{r.live, events} {
+            for _, event := range batch {
+                encoded, _ := json.Marshal(event)
+                total += len(encoded)
+            }
+        }
+        if total > 16<<20 {
+            r.failDelivery(errors.New("former replay live event bytes exceeded"))
+            return true, false
+        }
+        r.live = append(r.live, events...)"""]]
+replay = { test = "TestFormalEventStreamUnboundedAdmission/BytesCumulative", pattern = 'rejected valid live batch BytesCumulative' }

@@ -11,11 +11,6 @@ import (
 	"github.com/zoumo/agent-sdk-go/internal/queue"
 )
 
-const (
-	replayLiveLimit = 1024
-	replayLiveBytes = 16 << 20
-)
-
 // ReplayRead emits retained events before returning the completion event.
 type ReplayRead func(context.Context, func(agent.Event) error) (agent.Event, error)
 
@@ -30,7 +25,6 @@ type replay struct {
 	advance         chan struct{}
 	awaitingAdvance bool
 	live            []agent.Event
-	liveBytes       int
 	deliveryErr     error
 	completed       bool
 	err             error
@@ -71,31 +65,14 @@ func (s *Stream) stageReplayLive(events []agent.Event) (staged, accepted bool) {
 	if r.err != nil {
 		return true, false
 	}
-	if len(events) > replayLiveLimit-len(r.live) {
-		r.overflow()
-		return true, false
-	}
 	for _, event := range events {
-		encoded, err := json.Marshal(event)
-		if err != nil {
+		if _, err := json.Marshal(event); err != nil {
 			r.failDelivery(err)
 			return true, false
 		}
-		if len(encoded) > replayLiveBytes-r.liveBytes {
-			r.overflow()
-			return true, false
-		}
-		r.liveBytes += len(encoded)
 	}
 	r.live = append(r.live, events...)
 	return true, true
-}
-
-func (r *replay) overflow() {
-	r.failDelivery(&agent.Error{
-		Code: agent.ErrorUnavailable, Reason: agent.ErrorReasonReplayBufferOverflow,
-		Message: "early live events exceeded the replay buffer limit",
-	})
 }
 
 func (r *replay) failDelivery(err error) {

@@ -234,7 +234,7 @@ func TestClaudeNativeUnmappedDiagnostics(t *testing.T) {
 }
 
 func TestClaudeNativeResumeStartupCapacity(t *testing.T) {
-	for _, count := range []int{128, 129, 257} {
+	for _, count := range []int{128, 129, 1025} {
 		t.Run(strconv.Itoa(count), func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 			defer cancel()
@@ -254,7 +254,7 @@ func TestClaudeNativeResumeStartupCapacity(t *testing.T) {
 					current = append(current, command)
 				}
 				kind := "keep_alive"
-				if count == 257 && i%2 == 0 {
+				if count > 1024 && i%2 == 0 {
 					kind = "x_extension"
 				}
 				raw := fmt.Sprintf(`{"type":%q,"sequence":%d}`, kind, i)
@@ -333,74 +333,127 @@ func TestClaudeNativeResumeStartupCapacity(t *testing.T) {
 }
 
 func TestClaudeNativeResumeStartupFailure(t *testing.T) {
-	const keepAlive = `{"type":"keep_alive"}`
-	for _, test := range []struct {
-		name         string
-		frames       []string
-		status       string
-		wantEnabled  string
-		wantDisabled string
-	}{
-		{
-			name: "invalid identity", frames: slices.Repeat([]string{keepAlive}, 257), status: `{}`,
-			wantEnabled: agentclaude.ErrorReasonResumeIdentityMismatch, wantDisabled: agentclaude.ErrorReasonResumeIdentityMismatch,
-		},
-		{
-			name: "business event limit",
-			frames: append(slices.Repeat([]string{keepAlive}, 257), slices.Repeat([]string{
-				`{"type":"system","subtype":"init","session_id":"__SESSION_ID__","cwd":"__CWD__","claude_code_version":"2.1.341"}`,
-			}, 128)...),
-			wantEnabled: agentclaude.ErrorReasonInitializeBufferExhausted, wantDisabled: agentclaude.ErrorReasonInitializeBufferExhausted,
-		},
-		{
-			name: "diagnostic event limit", frames: slices.Repeat([]string{`{"type":"x_extension"}`}, 1025),
-			wantEnabled: agentclaude.ErrorReasonInitializeBufferExhausted, wantDisabled: agentclaude.ErrorReasonInitializeBufferExhausted,
-		},
-		{
-			name: "native event limit", frames: slices.Repeat([]string{keepAlive}, 1025),
-			wantEnabled: agentclaude.ErrorReasonInitializeBufferExhausted,
-		},
-		{
-			name: "native byte limit", frames: slices.Repeat([]string{
-				`{"type":"keep_alive","padding":"` + strings.Repeat("a", 1<<20) + `"}`,
-			}, 4),
-			wantEnabled: agentclaude.ErrorReasonInitializeBufferExhausted,
-		},
-	} {
-		for _, disabled := range []bool{false, true} {
-			t.Run(fmt.Sprintf("%s/disabled=%t", test.name, disabled), func(t *testing.T) {
-				ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
-				defer cancel()
-				cwd, config := t.TempDir(), newResumeConfigDir(t)
-				id := claudeResumePeerSessionID
-				writeResumeTranscript(t, config, resumeProjectKey(t, cwd), id, cwd)
-				peer := newClaudeResumePeer(t, claudeResumePeerScenario{CWD: cwd, Frames: test.frames, StatusResponse: test.status})
-				core := newResumeProvider(t, peer.CLIPath, peer.Env, config, 3*time.Second)
-				session, err := core.Resume(ctx, agent.ResumeOptions{SessionID: id, OpenOptions: agent.OpenOptions{Cwd: cwd, DisableNativeEvents: disabled}})
-				reason := test.wantEnabled
-				if disabled {
-					reason = test.wantDisabled
+	for _, disabled := range []bool{false, true} {
+		t.Run(fmt.Sprintf("disabled=%t", disabled), func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+			defer cancel()
+			cwd, config := t.TempDir(), newResumeConfigDir(t)
+			id := claudeResumePeerSessionID
+			writeResumeTranscript(t, config, resumeProjectKey(t, cwd), id, cwd)
+			frames := slices.Repeat([]string{`{"type":"keep_alive","session_id":"__SESSION_ID__"}`}, 1025)
+			frames = append(frames, `{"type":"system","subtype":"init","session_id":"__SESSION_ID__","cwd":"__CWD__","claude_code_version":"2.1.341","slash_commands":["private"]}`)
+			peer := newClaudeResumePeer(t, claudeResumePeerScenario{CWD: cwd, Frames: frames, StatusResponse: `{}`})
+			core := newResumeProvider(t, peer.CLIPath, peer.Env, config, 3*time.Second)
+			session, err := core.Resume(ctx, agent.ResumeOptions{SessionID: id, OpenOptions: agent.OpenOptions{Cwd: cwd, DisableNativeEvents: disabled}})
+			require.Nil(t, session)
+			var detail *agent.Error
+			require.ErrorAs(t, err, &detail)
+			require.Equal(t, agentclaude.ErrorReasonResumeIdentityMismatch, detail.Reason)
+			var failure *agent.OpenFailure
+			require.ErrorAs(t, err, &failure)
+			require.True(t, failure.Released)
+		})
+	}
+}
+
+func TestClaudeSessionBacklogAfterAttribution(t *testing.T) {
+	for _, mode := range []string{"open", "replay"} {
+		t.Run(mode, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
+			defer cancel()
+			cwd, config := t.TempDir(), newResumeConfigDir(t)
+			id := claudeResumePeerSessionID
+			source := strings.NewReplacer("SID", id, `"CWD"`, jsonString(t, cwd)).Replace(retainedRoot) + "\n"
+			writeResumeSource(t, config, resumeProjectKey(t, cwd), id, source)
+			var want []string
+			textByID := make(map[string]string)
+			largeByID := make(map[string]string)
+			message := func(msgID, text string) string {
+				want = append(want, msgID)
+				textByID[msgID] = text
+				return fmt.Sprintf(`{"type":"assistant","session_id":%q,"message":{"id":%q,"content":[{"type":"text","apiBlockIndex":0,"text":%q}]}}`, id, msgID, text)
+			}
+			scenario := claudeResumePeerScenario{CWD: cwd, FramePadding: 1 << 20}
+			if mode == "open" {
+				scenario.BeforeClaimReply = []string{message("claim-1", "first"), message("claim-2", "second")}
+			}
+			for index := range 130 {
+				scenario.Frames = append(scenario.Frames, message(fmt.Sprintf("count-%d", index), "small"))
+			}
+			largeFrames := make([]string, 0, 10)
+			for index := range 9 {
+				msgID := fmt.Sprintf("bytes-%d", index)
+				frame := strings.TrimSuffix(message(msgID, msgID), "}") + `,"padding":"__FRAME_PADDING__"}`
+				largeByID[msgID] = frame
+				largeFrames = append(largeFrames, frame)
+			}
+			largeFrames = append(largeFrames, `{"type":"system","subtype":"session_state_changed","session_id":"__SESSION_ID__","state":"running"}`)
+			if mode == "replay" {
+				scenario.AfterStatus = largeFrames
+			} else {
+				scenario.Frames = append(scenario.Frames, largeFrames...)
+			}
+			peer := newClaudeResumePeer(t, scenario)
+			core := newResumeProvider(t, peer.CLIPath, peer.Env, config, time.Minute)
+			opts := agent.OpenOptions{Cwd: cwd}
+			var session agent.Session
+			var err error
+			if mode == "replay" {
+				session, err = core.ResumeWithReplay(ctx, agent.ResumeOptions{SessionID: id, OpenOptions: opts})
+			} else {
+				session, err = core.Open(ctx, opts)
+			}
+			require.NoError(t, err)
+			closeSessionOnCleanup(t, session)
+			require.Eventually(t, func() bool { return session.Status().State == agent.StateRunning }, time.Minute, 10*time.Millisecond)
+			stream, err := session.Events()
+			require.NoError(t, err)
+			if mode == "replay" {
+				retained := nextRawEvent(t, ctx, stream)
+				require.Equal(t, agent.EventUserMessage, retained.Type())
+				require.NotNil(t, retained.Replay)
+				require.Equal(t, "root", retained.Replay.NativeRecordID)
+				require.Equal(t, agent.EventReplayCompleted, nextRawEvent(t, ctx, stream).Type())
+			}
+			var messages []string
+			ids := make(map[string]bool)
+			padding := strings.Repeat("x", scenario.FramePadding)
+			for {
+				event := nextRawEvent(t, ctx, stream)
+				require.Equal(t, id, event.SessionID)
+				if event.Type() == agent.EventSessionStateUpdate {
+					require.Equal(t, agent.StateRunning, event.Payload.(agent.StateUpdatePayload).State)
+					break
 				}
-				if reason == "" {
-					require.NoError(t, err)
-					closeSessionOnCleanup(t, session)
-					stream, err := session.Events()
-					require.NoError(t, err)
-					requireStartupForwardingGap(t, ctx, stream)
-					require.NoError(t, session.Close(ctx))
-					_, err = stream.Next(ctx)
+				if msg, ok := event.Payload.(agent.AgentMessage); ok {
+					require.False(t, ids[event.EventID])
+					ids[event.EventID] = true
+					msgID, ok := strings.CutSuffix(msg.MessageID, ":0")
+					require.True(t, ok, "unexpected message identity %s", msg.MessageID)
+					messages = append(messages, msgID)
+					if msg.Content[0].Text.Text != textByID[msgID] {
+						t.Fatalf("text for %s changed", msgID)
+					}
+					if frame, large := largeByID[msgID]; large {
+						require.NotNil(t, event.Native)
+						if string(event.Native.Raw) != strings.Replace(frame, "__FRAME_PADDING__", padding, 1) {
+							t.Fatalf("raw frame for %s changed", msgID)
+						}
+					}
+				}
+			}
+			require.Equal(t, want, messages)
+			require.NoError(t, session.Close(ctx))
+			for {
+				event, err := stream.Next(ctx)
+				if err != nil {
 					require.ErrorIs(t, err, io.EOF)
-				} else {
-					require.Nil(t, session)
-					var detail *agent.Error
-					require.ErrorAs(t, err, &detail)
-					require.Equal(t, reason, detail.Reason)
-					var failure *agent.OpenFailure
-					require.ErrorAs(t, err, &failure)
-					require.True(t, failure.Released)
+					break
 				}
-			})
-		}
+				require.NotEqual(t, agent.EventAgentMessage, event.Type(), "unexpected message after the sentinel")
+			}
+			require.NoError(t, session.Wait(ctx))
+		})
 	}
 }
 

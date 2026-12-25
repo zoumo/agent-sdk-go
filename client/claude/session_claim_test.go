@@ -149,6 +149,12 @@ func TestStreamClaimValidatesBindingAndPreservesOptions(t *testing.T) {
 					var response any = struct{}{}
 					if frame.Request.Subtype == "claim_session" {
 						requests <- frame.Request
+						for _, kind := range []string{"claim-first", "claim-second"} {
+							if err := encoder.Encode(map[string]string{"type": "system", "subtype": "status", "status": "warmup", "uuid": kind, "session_id": "native-claimed-id"}); err != nil {
+								peerErrors <- err
+								return
+							}
+						}
 						reply := claimReply{Status: "ok", SessionID: "native-claimed-id", CWD: cwd}
 						if test.change != nil {
 							test.change(&reply)
@@ -176,6 +182,17 @@ func TestStreamClaimValidatesBindingAndPreservesOptions(t *testing.T) {
 				id, known := session.SessionID()
 				assert.True(t, known)
 				assert.Equal(t, "native-claimed-id", id)
+				for _, want := range []string{"claim-first", "claim-second"} {
+					for {
+						received, err := session.Receive(ctx)
+						require.NoError(t, err)
+						if received.Event != nil {
+							require.Equal(t, want, received.Event.UUID)
+							require.Equal(t, id, received.Event.SessionID)
+							break
+						}
+					}
+				}
 				require.NoError(t, session.Close())
 			} else {
 				require.ErrorIs(t, err, ErrProtocol)

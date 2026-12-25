@@ -134,7 +134,8 @@ func TestOrdinaryMCPElicitationRoundTrip(t *testing.T) {
 				`<{"method":"serverRequest/resolved","params":{"threadId":"root-a","requestId":"ordinary"}}`,
 			)
 			frames = append(frames, codexCloseFrames(93, "root-a")...)
-			session, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{Elicitation: new(false)})
+			tools := agent.ToolOptions{Elicitation: new(false)}
+			session, stream, releaseResolution := openSessionWithGatedFrame(t, ctx, frames, tools, `"requestId":"ordinary"`)
 			assert.True(t, session.Capabilities().Supports(agent.CapabilityElicitationForm))
 			assert.True(t, session.Capabilities().Supports(agent.CapabilityElicitationURL))
 			req := nextInteractionRequested(t, ctx, stream)
@@ -151,8 +152,10 @@ func TestOrdinaryMCPElicitationRoundTrip(t *testing.T) {
 			require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 			_, err := session.Answer(ctx, req.Interaction, agent.PermissionAnswer{Outcome: agent.PermissionCancelled})
 			require.Equal(t, agent.ErrorInvalidArgument, agent.CodeOf(err))
-			_, err = session.Answer(ctx, req.Interaction, tt.answer)
+			receipt, err := session.Answer(ctx, req.Interaction, tt.answer)
 			require.NoError(t, err)
+			require.Equal(t, new(true), receipt.Acceptance.Sent)
+			releaseResolution()
 			closed := nextInteractionClosed(t, ctx, stream)
 			assert.Equal(t, req.Interaction, closed.Interaction)
 			assert.Equal(t, tt.outcome, closed.Outcome)

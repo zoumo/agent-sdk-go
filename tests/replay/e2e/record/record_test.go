@@ -28,8 +28,17 @@ const recordExecutionTimeout = "30s"
 func recordDriverSubstitute(args []string) int {
 	status := args[0]
 	diagnostic := ""
+	var blockQuarantine bool
+	if value, ok := strings.CutPrefix(status, "blocked-quarantine:"); ok {
+		status, blockQuarantine = value, true
+	}
 	if value, ok := strings.CutPrefix(status, "credential-report:"); ok {
 		diagnostic, status = value, "passed"
+	}
+	var releaseReport string
+	requestArgs := args[1:]
+	if len(requestArgs) == 4 && requestArgs[0] == "--release-report" {
+		releaseReport, requestArgs = requestArgs[1], requestArgs[2:]
 	}
 	if status == "hang" {
 		time.Sleep(time.Minute)
@@ -39,7 +48,7 @@ func recordDriverSubstitute(args []string) int {
 		return 9
 	}
 	var req struct{ Materials, Runtime string }
-	if len(args) != 3 || args[1] != "--request" || tool.ReadJSON(args[2], &req) != nil {
+	if len(requestArgs) != 2 || requestArgs[0] != "--request" || tool.ReadJSON(requestArgs[1], &req) != nil {
 		return 2
 	}
 	var runtime struct {
@@ -105,6 +114,24 @@ func recordDriverSubstitute(args []string) int {
 	report := tool.Object{"provider": plan["provider"], "caseId": plan["caseId"], "storyId": plan["storyId"], "status": status, "branchStatus": status, "captureStatus": "complete", "officialSDK": sdk, "observed": observed}
 	if diagnostic != "" {
 		report["diagnostic"] = diagnostic
+	}
+	if blockQuarantine {
+		if err := os.WriteFile(filepath.Join(filepath.Dir(runtime.Output), "quarantined"), nil, 0o600); err != nil {
+			return 6
+		}
+	}
+	if releaseReport != "" {
+		if err := os.WriteFile(releaseReport+".ready", nil, 0o600); err != nil {
+			return 6
+		}
+	}
+	for releaseReport != "" {
+		if _, err := os.Stat(releaseReport); err == nil {
+			break
+		} else if !os.IsNotExist(err) {
+			return 6
+		}
+		time.Sleep(10 * time.Millisecond)
 	}
 	if tool.WriteJSON(filepath.Join(runtime.Output, "report.json"), report) != nil {
 		return 6

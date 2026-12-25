@@ -9,15 +9,16 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/agent/internal/corelease"
+	"github.com/zoumo/agent-sdk-go/agent/internal/modelcatalog"
 	"github.com/zoumo/agent-sdk-go/agent/internal/telemetry"
 	native "github.com/zoumo/agent-sdk-go/client/antigravity"
 	"github.com/zoumo/agent-sdk-go/internal/antigravitycontrol"
 	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
-// ClientFactory starts or attaches one fresh native client per session. An
-// injected factory must apply the supplied ConnectionOptions and transfer
-// ownership of the client to the adapter on success.
+// ClientFactory starts or attaches one fresh native client per operation. An
+// injected factory must honor the supplied client and isolation options, and
+// transfer ownership of the client to the adapter on success.
 type ClientFactory func(context.Context, native.ProcessOptions) (*native.Client, error)
 
 // LaunchOptions holds provider-specific startup settings for ACP processes.
@@ -44,6 +45,7 @@ type Core struct {
 	config    Config
 	telemetry telemetry.Telemetry
 	leases    *corelease.Core[struct{}, *session]
+	models    modelcatalog.Cache
 }
 
 var _ agent.Core = (*Core)(nil)
@@ -60,10 +62,14 @@ func New(config Config) *Core {
 	if config.ClientFactory == nil {
 		config.ClientFactory = native.Start
 	}
-	leases := corelease.New[struct{}, *session](capabilities(true, true), func(context.Context) (struct{}, error) {
+	core := &Core{config: config, telemetry: telemetry.New("antigravity", nil, nil, nil)}
+	core.leases = corelease.New[struct{}, *session](capabilities(true, true), func(context.Context) (struct{}, error) {
 		return struct{}{}, operationError("start", false, launch.Env.Validate())
-	}, nil)
-	return &Core{config: config, leases: leases, telemetry: telemetry.New("antigravity", nil, nil, nil)}
+	}, func(context.Context, struct{}) error {
+		core.models.Clear()
+		return nil
+	})
+	return core
 }
 
 func capabilities(autoReview, audio bool) agent.Capabilities {
@@ -157,7 +163,6 @@ func (c *Core) open(ctx context.Context, opts agent.OpenOptions, resumeID *strin
 }
 
 func (c *Core) startClient(ctx context.Context, opts native.ProcessOptions, overlay map[string]string) (*native.Client, error) {
-	opts.Command = c.config.Launch.Executable
 	opts.Args = c.config.Launch.Args
 	opts.Cwd = cmp.Or(c.config.Launch.Dir, opts.Cwd)
 	snapshot, err := c.config.Launch.Env.WithOverrides(processEnv(overlay)...).ResolveForDir(opts.Cwd)
@@ -166,7 +171,12 @@ func (c *Core) startClient(ctx context.Context, opts native.ProcessOptions, over
 	}
 	opts.Env = snapshot.Declaration()
 	opts.GeminiDir = c.config.GeminiDir
-	opts.DisableTelemetry = c.config.DisableTelemetry
+	return c.launchClient(ctx, opts)
+}
+
+func (c *Core) launchClient(ctx context.Context, opts native.ProcessOptions) (*native.Client, error) {
+	opts.Command = c.config.Launch.Executable
+	opts.DisableTelemetry = c.config.DisableTelemetry || opts.DisableTelemetry
 	client, err := c.config.ClientFactory(ctx, opts)
 	if err != nil {
 		return nil, operationError("start", false, err)

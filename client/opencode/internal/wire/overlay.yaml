@@ -28,3 +28,9 @@ actions:
   - target: "$.paths['/api/session'].get.parameters[?(@.name == 'parentID')].schema"
     update:
       x-go-type: string
+  - target: "$.paths['/api/model','/api/model/default'].get.responses['200'].content['application/json'].schema.properties.data"
+    remove: true
+  - target: "$.paths['/api/model','/api/model/default'].get.responses['200'].content['application/json'].schema.properties"
+    update:
+      data:
+        x-go-type: json.RawMessage

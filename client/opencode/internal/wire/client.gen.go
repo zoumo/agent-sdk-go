@@ -642,6 +642,42 @@ func (e MessageNotFoundErrorEncodedTag) Valid() bool {
 	}
 }
 
+// Defines values for ModelType0.
+const (
+	Chat          ModelType0 = "chat"
+	Decision      ModelType0 = "decision"
+	Embedding     ModelType0 = "embedding"
+	Image         ModelType0 = "image"
+	Realtime      ModelType0 = "realtime"
+	Speech        ModelType0 = "speech"
+	Transcription ModelType0 = "transcription"
+	Video         ModelType0 = "video"
+)
+
+// Valid indicates whether the value is a known member of the ModelType0 enum.
+func (e ModelType0) Valid() bool {
+	switch e {
+	case Chat:
+		return true
+	case Decision:
+		return true
+	case Embedding:
+		return true
+	case Image:
+		return true
+	case Realtime:
+		return true
+	case Speech:
+		return true
+	case Transcription:
+		return true
+	case Video:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PermissionEffect.
 const (
 	Allow PermissionEffect = "allow"
@@ -738,6 +774,21 @@ const (
 func (e PromptFileSource1Type) Valid() bool {
 	switch e {
 	case PromptFileSource1TypeURI:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ServiceUnavailableErrorEncodedTag.
+const (
+	ServiceUnavailableError ServiceUnavailableErrorEncodedTag = "ServiceUnavailableError"
+)
+
+// Valid indicates whether the value is a known member of the ServiceUnavailableErrorEncodedTag enum.
+func (e ServiceUnavailableErrorEncodedTag) Valid() bool {
+	switch e {
+	case ServiceUnavailableError:
 		return true
 	default:
 		return false
@@ -2114,6 +2165,17 @@ type ModelRef struct {
 	Variant    *string    `json:"variant,omitempty"`
 }
 
+// ModelType defines model for Model.Type.
+type ModelType struct {
+	union json.RawMessage
+}
+
+// ModelType0 defines model for ModelType.0.
+type ModelType0 string
+
+// ModelType1 defines model for ModelType.1.
+type ModelType1 = string
+
 // MoneyUSD defines model for Money.USD.
 type MoneyUSD = float64
 
@@ -2268,6 +2330,16 @@ type ServerInfo struct {
 	Urls    []string `json:"urls"`
 	Version string   `json:"version"`
 }
+
+// ServiceUnavailableErrorEncoded defines model for ServiceUnavailableErrorEncoded.
+type ServiceUnavailableErrorEncoded struct {
+	UnderscoreTag ServiceUnavailableErrorEncodedTag `json:"_tag"`
+	Message       string                            `json:"message"`
+	Service       *string                           `json:"service"`
+}
+
+// ServiceUnavailableErrorEncodedTag defines model for ServiceUnavailableErrorEncoded.Tag.
+type ServiceUnavailableErrorEncodedTag string
 
 // SessionForkBoundary defines model for Session.ForkBoundary.
 type SessionForkBoundary struct {
@@ -2998,6 +3070,35 @@ type ExperimentalSessionInstructionsEntryPutJSONBody struct {
 
 // McpListParams defines parameters for McpList.
 type McpListParams struct {
+	// Location Location to run the request in, sent as location[directory]. Omit to use the server's default location.
+	Location *struct {
+		// Directory Absolute path of the directory.
+		Directory *string `json:"directory"`
+	} `json:"location,omitempty"`
+}
+
+// ModelListParams defines parameters for ModelList.
+type ModelListParams struct {
+	// Location Location to run the request in, sent as location[directory]. Omit to use the server's default location.
+	Location *struct {
+		// Directory Absolute path of the directory.
+		Directory *string `json:"directory"`
+	} `json:"location,omitempty"`
+
+	// Types Only list models of these types. Defaults to chat, the only type offered for sessions.
+	Types *ModelListParamsTypes `form:"types,omitempty" json:"types,omitempty"`
+}
+
+// ModelListParamsTypes1 defines parameters for ModelList.
+type ModelListParamsTypes1 = []ModelType
+
+// ModelListParamsTypes defines parameters for ModelList.
+type ModelListParamsTypes struct {
+	union json.RawMessage
+}
+
+// ModelDefaultParams defines parameters for ModelDefault.
+type ModelDefaultParams struct {
 	// Location Location to run the request in, sent as location[directory]. Omit to use the server's default location.
 	Location *struct {
 		// Directory Absolute path of the directory.
@@ -4452,6 +4553,85 @@ func (t *McpServer_Status) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsModelType0 returns the union data inside the ModelType as a ModelType0
+func (t ModelType) AsModelType0() (ModelType0, error) {
+	var body ModelType0
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromModelType0 overwrites any union data inside the ModelType as the provided ModelType0
+func (t *ModelType) FromModelType0(v ModelType0) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeModelType0 performs a merge with any union data inside the ModelType, using the provided ModelType0
+func (t *ModelType) MergeModelType0(v ModelType0) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsModelType1 returns the union data inside the ModelType as a ModelType1
+func (t ModelType) AsModelType1() (ModelType1, error) {
+	var body ModelType1
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromModelType1 overwrites any union data inside the ModelType as the provided ModelType1
+func (t *ModelType) FromModelType1(v ModelType1) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeModelType1 performs a merge with any union data inside the ModelType, using the provided ModelType1
+func (t *ModelType) MergeModelType1(v ModelType1) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// UnmarshalText sets the union from the text of a path, query, header or cookie
+// parameter, which carries no JSON type.
+// The text is taken as a string.
+func (t *ModelType) UnmarshalText(text []byte) error {
+	b, err := runtime.JSONMarshal(string(text))
+	if err != nil {
+		return err
+	}
+	t.union = b
+	return nil
+}
+
+// Bind implements runtime.Binder, which binds exploded query parameters; see UnmarshalText.
+func (t *ModelType) Bind(src string) error {
+	return t.UnmarshalText([]byte(src))
+}
+
+func (t ModelType) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ModelType) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsPermissionSource0 returns the union data inside the PermissionSource as a PermissionSource0
 func (t PermissionSource) AsPermissionSource0() (PermissionSource0, error) {
 	var body PermissionSource0
@@ -5582,6 +5762,68 @@ func (t ExperimentalMcpAddJSONBody_Config) MarshalJSON() ([]byte, error) {
 }
 
 func (t *ExperimentalMcpAddJSONBody_Config) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsModelType returns the union data inside the ModelListParamsTypes as a ModelType
+func (t ModelListParamsTypes) AsModelType() (ModelType, error) {
+	var body ModelType
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromModelType overwrites any union data inside the ModelListParamsTypes as the provided ModelType
+func (t *ModelListParamsTypes) FromModelType(v ModelType) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeModelType performs a merge with any union data inside the ModelListParamsTypes, using the provided ModelType
+func (t *ModelListParamsTypes) MergeModelType(v ModelType) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsModelListParamsTypes1 returns the union data inside the ModelListParamsTypes as a ModelListParamsTypes1
+func (t ModelListParamsTypes) AsModelListParamsTypes1() (ModelListParamsTypes1, error) {
+	var body ModelListParamsTypes1
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromModelListParamsTypes1 overwrites any union data inside the ModelListParamsTypes as the provided ModelListParamsTypes1
+func (t *ModelListParamsTypes) FromModelListParamsTypes1(v ModelListParamsTypes1) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeModelListParamsTypes1 performs a merge with any union data inside the ModelListParamsTypes, using the provided ModelListParamsTypes1
+func (t *ModelListParamsTypes) MergeModelListParamsTypes1(v ModelListParamsTypes1) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ModelListParamsTypes) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ModelListParamsTypes) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -6880,6 +7122,20 @@ type ClientInterface interface {
 	// Corresponds with GET /api/mcp (the `McpList` operationId).
 	McpList(ctx context.Context, params *McpListParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ModelList List models
+	//
+	// Retrieve the current snapshot of available models of the requested types, chat by default, ordered by release date within each type. The snapshot may precede initial plugin settlement.
+	//
+	// Corresponds with GET /api/model (the `ModelList` operationId).
+	ModelList(ctx context.Context, params *ModelListParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ModelDefault Get default model
+	//
+	// Retrieve the model used when a session has no explicit model selection.
+	//
+	// Corresponds with GET /api/model/default (the `ModelDefault` operationId).
+	ModelDefault(ctx context.Context, params *ModelDefaultParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// SessionList List sessions
 	//
 	// Retrieve sessions in the requested order. Items keep that order across pages; use cursor.next or cursor.previous to move through the ordered list.
@@ -7239,6 +7495,40 @@ func (c *Client) ServerInfo(ctx context.Context, reqEditors ...RequestEditorFn) 
 // Corresponds with GET /api/mcp (the `McpList` operationId).
 func (c *Client) McpList(ctx context.Context, params *McpListParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewMcpListRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ModelList List models
+//
+// Retrieve the current snapshot of available models of the requested types, chat by default, ordered by release date within each type. The snapshot may precede initial plugin settlement.
+//
+// Corresponds with GET /api/model (the `ModelList` operationId).
+func (c *Client) ModelList(ctx context.Context, params *ModelListParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewModelListRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ModelDefault Get default model
+//
+// Retrieve the model used when a session has no explicit model selection.
+//
+// Corresponds with GET /api/model/default (the `ModelDefault` operationId).
+func (c *Client) ModelDefault(ctx context.Context, params *ModelDefaultParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewModelDefaultRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -8007,6 +8297,126 @@ func NewMcpListRequest(server string, params *McpListParams) (*http.Request, err
 	}
 
 	operationPath := "/api/mcp"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Location != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("deepObject", true, "location", *params.Location, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "object", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewModelListRequest constructs an http.Request for the ModelList method
+func NewModelListRequest(server string, params *ModelListParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/model"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Location != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("deepObject", true, "location", *params.Location, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "object", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Types != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "types", *params.Types, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewModelDefaultRequest constructs an http.Request for the ModelDefault method
+func NewModelDefaultRequest(server string, params *ModelDefaultParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/model/default"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -9112,6 +9522,24 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /api/mcp (the `McpList` operationId).
 	McpListWithResponse(ctx context.Context, params *McpListParams, reqEditors ...RequestEditorFn) (*McpListHTTPResponse, error)
 
+	// ModelListWithResponse List models
+	//
+	// Retrieve the current snapshot of available models of the requested types, chat by default, ordered by release date within each type. The snapshot may precede initial plugin settlement.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/model (the `ModelList` operationId).
+	ModelListWithResponse(ctx context.Context, params *ModelListParams, reqEditors ...RequestEditorFn) (*ModelListHTTPResponse, error)
+
+	// ModelDefaultWithResponse Get default model
+	//
+	// Retrieve the model used when a session has no explicit model selection.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/model/default (the `ModelDefault` operationId).
+	ModelDefaultWithResponse(ctx context.Context, params *ModelDefaultParams, reqEditors ...RequestEditorFn) (*ModelDefaultHTTPResponse, error)
+
 	// SessionListWithResponse List sessions
 	//
 	// Retrieve sessions in the requested order. Items keep that order across pages; use cursor.next or cursor.previous to move through the ordered list.
@@ -9748,6 +10176,156 @@ func (r McpListHTTPResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r McpListHTTPResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ModelListHTTPResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data     json.RawMessage   `json:"data"`
+		Location LocationPublicRef `json:"location"`
+	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *InvalidRequestErrorEncoded
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *UnauthorizedErrorEncoded
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *LocationNotFoundErrorEncoded
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *ServiceUnavailableErrorEncoded
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ModelListHTTPResponse) GetJSON200() *struct {
+	Data     json.RawMessage   `json:"data"`
+	Location LocationPublicRef `json:"location"`
+} {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ModelListHTTPResponse) GetJSON400() *InvalidRequestErrorEncoded {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ModelListHTTPResponse) GetJSON401() *UnauthorizedErrorEncoded {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ModelListHTTPResponse) GetJSON404() *LocationNotFoundErrorEncoded {
+	return r.JSON404
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r ModelListHTTPResponse) GetJSON503() *ServiceUnavailableErrorEncoded {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r ModelListHTTPResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ModelListHTTPResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ModelListHTTPResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ModelListHTTPResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ModelDefaultHTTPResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data     json.RawMessage   `json:"data"`
+		Location LocationPublicRef `json:"location"`
+	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *InvalidRequestErrorEncoded
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *UnauthorizedErrorEncoded
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *LocationNotFoundErrorEncoded
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *ServiceUnavailableErrorEncoded
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ModelDefaultHTTPResponse) GetJSON200() *struct {
+	Data     json.RawMessage   `json:"data"`
+	Location LocationPublicRef `json:"location"`
+} {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ModelDefaultHTTPResponse) GetJSON400() *InvalidRequestErrorEncoded {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ModelDefaultHTTPResponse) GetJSON401() *UnauthorizedErrorEncoded {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ModelDefaultHTTPResponse) GetJSON404() *LocationNotFoundErrorEncoded {
+	return r.JSON404
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r ModelDefaultHTTPResponse) GetJSON503() *ServiceUnavailableErrorEncoded {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r ModelDefaultHTTPResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ModelDefaultHTTPResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ModelDefaultHTTPResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ModelDefaultHTTPResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -10992,6 +11570,36 @@ func (c *ClientWithResponses) McpListWithResponse(ctx context.Context, params *M
 	return ParseMcpListHTTPResponse(rsp)
 }
 
+// ModelListWithResponse List models
+//
+// Retrieve the current snapshot of available models of the requested types, chat by default, ordered by release date within each type. The snapshot may precede initial plugin settlement.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/model (the `ModelList` operationId).
+func (c *ClientWithResponses) ModelListWithResponse(ctx context.Context, params *ModelListParams, reqEditors ...RequestEditorFn) (*ModelListHTTPResponse, error) {
+	rsp, err := c.ModelList(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseModelListHTTPResponse(rsp)
+}
+
+// ModelDefaultWithResponse Get default model
+//
+// Retrieve the model used when a session has no explicit model selection.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/model/default (the `ModelDefault` operationId).
+func (c *ClientWithResponses) ModelDefaultWithResponse(ctx context.Context, params *ModelDefaultParams, reqEditors ...RequestEditorFn) (*ModelDefaultHTTPResponse, error) {
+	rsp, err := c.ModelDefault(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseModelDefaultHTTPResponse(rsp)
+}
+
 // SessionListWithResponse List sessions
 //
 // Retrieve sessions in the requested order. Items keep that order across pages; use cursor.next or cursor.previous to move through the ordered list.
@@ -11679,6 +12287,120 @@ func ParseMcpListHTTPResponse(rsp *http.Response) (*McpListHTTPResponse, error) 
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseModelListHTTPResponse parses an HTTP response from a ModelListWithResponse call
+func ParseModelListHTTPResponse(rsp *http.Response) (*ModelListHTTPResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ModelListHTTPResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data     json.RawMessage   `json:"data"`
+			Location LocationPublicRef `json:"location"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest InvalidRequestErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest UnauthorizedErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest LocationNotFoundErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest ServiceUnavailableErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseModelDefaultHTTPResponse parses an HTTP response from a ModelDefaultWithResponse call
+func ParseModelDefaultHTTPResponse(rsp *http.Response) (*ModelDefaultHTTPResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ModelDefaultHTTPResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data     json.RawMessage   `json:"data"`
+			Location LocationPublicRef `json:"location"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest InvalidRequestErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest UnauthorizedErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest LocationNotFoundErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest ServiceUnavailableErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
 
 	}
 

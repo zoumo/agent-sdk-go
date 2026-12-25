@@ -6,6 +6,8 @@ output-options:
   response-type-suffix: HTTPResponse
   include-operation-ids:
     - server.info
+    - model.list
+    - model.default
     - session.create
     - session.get
     - session.list

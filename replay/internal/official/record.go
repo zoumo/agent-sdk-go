@@ -336,16 +336,12 @@ func Record(ctx context.Context, o RecordOptions) (runErr error) {
 					sources := corpus.ClaudeCredentialSources{PreparedConfig: lifecycle.PrivateConfigRoot(o.FixtureDir), SavedValues: values}
 					scan, scanErr = corpus.ScanClaudeCaptureCredentials(root, sources, env)
 				}
-				quarantineDriverEvidence = scanErr != nil
-				if quarantineDriverEvidence {
-					result["credentialScan"] = scan
-					return scanErr
-				}
 			case "codex":
 				scan, scanErr = corpus.ScanCodexCaptureCredentials(root, fixture.Config, lifecycle.PrivateConfigRoot(o.FixtureDir), env)
 			default:
 				scan, scanErr = corpus.ScanCaptureCredentialsWithPlan(root, plan, env)
 			}
+			quarantineDriverEvidence = scanErr != nil
 			result["credentialScan"] = scan
 			return errors.Join(inspectErr, scanErr)
 		},

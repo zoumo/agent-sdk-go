@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -31,6 +32,7 @@ type claudeResumePeerScenario struct {
 	TranscriptPath     string     `json:"transcriptPath,omitempty"`
 	BeforeClaimReply   []string   `json:"beforeClaimReply,omitempty"`
 	Frames             []string   `json:"frames,omitempty"`
+	FramePadding       int        `json:"framePadding,omitempty"`
 	FrameDelays        []int      `json:"frameDelays,omitempty"`
 	Mutation           string     `json:"mutation,omitempty"`
 	Replacement        string     `json:"replacement,omitempty"`
@@ -302,14 +304,25 @@ func runClaudeResumePeer(scenarioPath string, args []string) int {
 			return 81
 		}
 	}
+	fields := []string{
+		claudeResumePeerCallbackID, callbackID,
+		claudeResumePeerSessionIDID, scenario.SessionID,
+		claudeResumePeerCwdID, scenario.CWD,
+		claudeResumePeerTranscriptID, scenario.TranscriptPath,
+	}
+	if scenario.FramePadding > 0 {
+		fields = append(fields, "__FRAME_PADDING__", strings.Repeat("x", scenario.FramePadding))
+	}
+	replaceFrame := strings.NewReplacer(fields...)
 	emit := func(frame string) error {
-		frame = strings.NewReplacer(
-			claudeResumePeerCallbackID, callbackID,
-			claudeResumePeerSessionIDID, scenario.SessionID,
-			claudeResumePeerCwdID, scenario.CWD,
-			claudeResumePeerTranscriptID, scenario.TranscriptPath,
-		).Replace(frame)
-		_, err := fmt.Fprintln(os.Stdout, frame)
+		if scenario.FramePadding == 0 {
+			_, err := fmt.Fprintln(os.Stdout, replaceFrame.Replace(frame))
+			return err
+		}
+		if _, err := replaceFrame.WriteString(os.Stdout, frame); err != nil {
+			return err
+		}
+		_, err := io.WriteString(os.Stdout, "\n")
 		return err
 	}
 	statusRequestID := ""

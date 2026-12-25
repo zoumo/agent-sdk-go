@@ -367,12 +367,13 @@ func TestClaudeSessionBacklogAfterAttribution(t *testing.T) {
 			writeResumeSource(t, config, resumeProjectKey(t, cwd), id, source)
 			var want []string
 			textByID := make(map[string]string)
+			largeByID := make(map[string]string)
 			message := func(msgID, text string) string {
 				want = append(want, msgID)
 				textByID[msgID] = text
 				return fmt.Sprintf(`{"type":"assistant","session_id":%q,"message":{"id":%q,"content":[{"type":"text","apiBlockIndex":0,"text":%q}]}}`, id, msgID, text)
 			}
-			scenario := claudeResumePeerScenario{CWD: cwd}
+			scenario := claudeResumePeerScenario{CWD: cwd, FramePadding: 1 << 20}
 			if mode == "open" {
 				scenario.BeforeClaimReply = []string{message("claim-1", "first"), message("claim-2", "second")}
 			}
@@ -380,10 +381,11 @@ func TestClaudeSessionBacklogAfterAttribution(t *testing.T) {
 				scenario.Frames = append(scenario.Frames, message(fmt.Sprintf("count-%d", index), "small"))
 			}
 			largeFrames := make([]string, 0, 10)
-			padding := strings.Repeat("x", 1<<20)
 			for index := range 9 {
 				msgID := fmt.Sprintf("bytes-%d", index)
-				largeFrames = append(largeFrames, message(msgID, msgID+padding))
+				frame := strings.TrimSuffix(message(msgID, msgID), "}") + `,"padding":"__FRAME_PADDING__"}`
+				largeByID[msgID] = frame
+				largeFrames = append(largeFrames, frame)
 			}
 			largeFrames = append(largeFrames, `{"type":"system","subtype":"session_state_changed","session_id":"__SESSION_ID__","state":"running"}`)
 			if mode == "replay" {
@@ -415,6 +417,7 @@ func TestClaudeSessionBacklogAfterAttribution(t *testing.T) {
 			}
 			var messages []string
 			ids := make(map[string]bool)
+			padding := strings.Repeat("x", scenario.FramePadding)
 			for {
 				event := nextRawEvent(t, ctx, stream)
 				require.Equal(t, id, event.SessionID)
@@ -430,6 +433,12 @@ func TestClaudeSessionBacklogAfterAttribution(t *testing.T) {
 					messages = append(messages, msgID)
 					if msg.Content[0].Text.Text != textByID[msgID] {
 						t.Fatalf("text for %s changed", msgID)
+					}
+					if frame, large := largeByID[msgID]; large {
+						require.NotNil(t, event.Native)
+						if string(event.Native.Raw) != strings.Replace(frame, "__FRAME_PADDING__", padding, 1) {
+							t.Fatalf("raw frame for %s changed", msgID)
+						}
 					}
 				}
 			}

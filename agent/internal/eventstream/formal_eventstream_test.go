@@ -376,44 +376,46 @@ func TestFormalEventStreamUnboundedAdmission(t *testing.T) {
 		{"BytesCumulative", 3, formerBytes + 1, true},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			history := formalHistory(1)
-			stream := openFormalStream(t, func(_ context.Context, emit func(agent.Event) error) (agent.Event, error) {
-				return replayMarker(), emit(history)
-			}, eventstream.Hooks{})
-			stream.expect(t, history)
-			events := append([]agent.Event{formalLive(1)}, formalBatch(test.count-1)...)
-			if test.bytes != 0 {
-				events[1].Native = &agent.NativeEvent{AgentType: "codex", Raw: json.RawMessage(`{"padding":""}`)}
-				padding := strings.Repeat("a", test.bytes-formalBytes(t, events))
-				target := events[1].Native
-				if test.split {
-					events[0].Native = &agent.NativeEvent{AgentType: "codex", Raw: target.Raw}
-					padding = strings.Repeat("a", test.bytes-formalBytes(t, events))
-					events[0].Native.Raw = json.RawMessage(`{"padding":"` + padding[:len(padding)/2] + `"}`)
-					padding = padding[len(padding)/2:]
+			synctest.Test(t, func(t *testing.T) {
+				history := formalHistory(1)
+				stream := openFormalStream(t, func(_ context.Context, emit func(agent.Event) error) (agent.Event, error) {
+					return replayMarker(), emit(history)
+				}, eventstream.Hooks{})
+				stream.expect(t, history)
+				events := append([]agent.Event{formalLive(1)}, formalBatch(test.count-1)...)
+				if test.bytes != 0 {
+					events[1].Native = &agent.NativeEvent{AgentType: "codex", Raw: json.RawMessage(`{"padding":""}`)}
+					padding := strings.Repeat("a", test.bytes-formalBytes(t, events))
+					target := events[1].Native
+					if test.split {
+						events[0].Native = &agent.NativeEvent{AgentType: "codex", Raw: target.Raw}
+						padding = strings.Repeat("a", test.bytes-formalBytes(t, events))
+						events[0].Native.Raw = json.RawMessage(`{"padding":"` + padding[:len(padding)/2] + `"}`)
+						padding = padding[len(padding)/2:]
+					}
+					target.Raw = json.RawMessage(`{"padding":"` + padding + `"}`)
+					require.Equal(t, test.bytes, formalBytes(t, events))
+					require.Less(t, len(events), 1024)
+				} else {
+					require.Less(t, formalBytes(t, events), formerBytes)
 				}
-				target.Raw = json.RawMessage(`{"padding":"` + padding + `"}`)
-				require.Equal(t, test.bytes, formalBytes(t, events))
-				require.Less(t, len(events), 1024)
-			} else {
-				require.Less(t, formalBytes(t, events), formerBytes)
-			}
-			batch := events
-			if test.split {
-				require.NoError(t, stream.Publish(events[:1]))
-				require.NoError(t, stream.ReplayDeliveryErr())
-				batch = events[1:]
-			}
-			accepted, publishErr := stream.TryPublishInteractionBatch(batch, nil, nil)
-			require.NoError(t, publishErr)
-			require.NoErrorf(t, stream.ReplayDeliveryErr(), "rejected valid live batch %s", test.name)
-			require.True(t, accepted)
-			stream.expect(t, replayMarker())
-			stream.ObservationEnded(nil)
-			for _, event := range events {
-				stream.expect(t, event)
-			}
-			stream.terminal(t, io.EOF)
+				batch := events
+				if test.split {
+					require.NoError(t, stream.Publish(events[:1]))
+					require.NoError(t, stream.ReplayDeliveryErr())
+					batch = events[1:]
+				}
+				accepted, publishErr := stream.TryPublishInteractionBatch(batch, nil, nil)
+				require.NoError(t, publishErr)
+				require.NoErrorf(t, stream.ReplayDeliveryErr(), "rejected valid live batch %s", test.name)
+				require.True(t, accepted)
+				stream.expect(t, replayMarker())
+				stream.ObservationEnded(nil)
+				for _, event := range events {
+					stream.expect(t, event)
+				}
+				stream.terminal(t, io.EOF)
+			})
 		})
 	}
 }

@@ -36,6 +36,16 @@ default limits are 8 MiB per frame and 128 frames or 32 MiB per inbound
 backlog. An oversized inbound frame or full backlog ends the connection.
 `Receive` drains admitted events before returning the terminal error.
 
+## Independent configuration
+
+`PrepareIndependentConfigHome()` creates a fresh private directory for the
+child's `HOME`. It is intentionally empty: the function copies no settings,
+approval state or login credentials and leaves the parent environment
+unchanged. For Gemini API-key mode, supply `GEMINI_API_KEY` and any matching
+`GOOGLE_GEMINI_BASE_URL` in the child environment. Do not carry credentials
+from a different endpoint. Remove the returned directory with `os.RemoveAll`
+after the child exits.
+
 ## Elicitation
 
 `ToolOptions.Elicitation=false` is unsupported. With `clientCapabilities.elicitation.form` omitted, `ask_question` stays in the model's tool list. A valid call emits no `elicitation/create`. The CLI emits the question and numbered choices as an `agent_message_chunk` with text content, then replies with `stopReason: end_turn`.

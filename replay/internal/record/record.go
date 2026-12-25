@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/zoumo/agent-sdk-go/internal/antigravityconfig"
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 	"github.com/zoumo/agent-sdk-go/replay/internal/corpus"
 	"github.com/zoumo/agent-sdk-go/replay/internal/history"
@@ -114,7 +115,7 @@ func captureNative(ctx context.Context, run lifecycle.RecordContext, command str
 	execution := run.Execution()
 	plan := run.Plan()
 	if corpus.AntigravityOfficialLogin(plan) {
-		execution.RuntimeEnv = antigravityOfficialLoginEnvironment(execution.RuntimeEnv)
+		execution.RuntimeEnv = antigravityconfig.WithoutGeminiAuthentication(execution.RuntimeEnv)
 	}
 	var mcp *claudeMCPFixture
 	var model *modelFailureFixture

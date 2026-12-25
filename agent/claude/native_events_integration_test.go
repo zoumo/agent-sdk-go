@@ -422,7 +422,9 @@ func TestClaudeSessionBacklogAfterAttribution(t *testing.T) {
 					msgID, ok := strings.CutSuffix(msg.MessageID, ":0")
 					require.True(t, ok, "unexpected message identity %s", msg.MessageID)
 					messages = append(messages, msgID)
-					require.True(t, msg.Content[0].Text.Text == textByID[msgID], "text for %s changed", msgID)
+					if msg.Content[0].Text.Text != textByID[msgID] {
+						t.Fatalf("text for %s changed", msgID)
+					}
 				}
 			}
 			require.Equal(t, want, messages)

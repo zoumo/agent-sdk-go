@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -30,7 +31,7 @@ func TestResumeEventFIFOAdmitsBacklog(t *testing.T) {
 			s.configureLiveProjection(claudecontrol.WithLiveProjection(t.Context(), true))
 			batch := make([]Received, 1025)
 			for index := range batch {
-				batch[index] = Received{Kind: kind, Event: &Event{UUID: fmt.Sprint(index)}}
+				batch[index] = Received{Kind: kind, Event: &Event{UUID: strconv.Itoa(index)}}
 			}
 			for index := range 3 {
 				batch[index].Raw = make([]byte, 3<<20)

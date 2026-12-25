@@ -192,16 +192,16 @@ func (s *session) observe() {
 		if err := s.project(event); err != nil {
 			s.deliveryErr = operationError("event_delivery", false, err)
 			s.client.BeginClose()
-			drainNativeEvents(s.client)
+			drainNativeEvents(context.Background(), s.client)
 			s.stream.ObservationEnded(s.deliveryErr)
 			return
 		}
 	}
 }
 
-func drainNativeEvents(client *native.Client) {
+func drainNativeEvents(ctx context.Context, client *native.Client) {
 	for {
-		if _, err := client.Receive(context.Background()); err != nil {
+		if _, err := client.Receive(ctx); err != nil {
 			return
 		}
 	}

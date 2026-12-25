@@ -151,7 +151,7 @@ func (c *Core) open(ctx context.Context, opts agent.OpenOptions, resumeID *strin
 	}
 	if err != nil {
 		_ = client.Close()
-		drainNativeEvents(client)
+		drainNativeEvents(context.WithoutCancel(ctx), client)
 		if session != nil {
 			session.stream.Discard()
 		}

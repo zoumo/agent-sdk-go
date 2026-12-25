@@ -18,7 +18,6 @@ type unifiedToolItem struct {
 	resultStatus string
 	rawInput     any
 	rawOutput    *any
-	hasMCPError  bool
 	truncated    bool
 	content      []agent.ContentBlock
 	exitCode     *int32
@@ -227,7 +226,6 @@ func mcpTool(item *codextypes.MCPToolCallThreadItem) unifiedToolItem {
 	}
 	if itemError, present := item.Error.Get(); present {
 		tool.rawOutput = anyValuePointer(itemError)
-		tool.hasMCPError = true
 	}
 	return tool
 }

@@ -52,12 +52,8 @@ func (s *historyScan) deliver(ctx context.Context, entry ct.ThreadItemEntry, pag
 	case "agentMessage":
 		return emit(item.textMessage())
 	case "reasoning":
-		parts := item.reasoningContent.ValueOr(nil)
-		meta["reasoningRepresentation"] = "content"
-		if len(parts) == 0 && item.reasoningSummary.IsSet() {
-			parts = item.reasoningSummary.ValueOr(nil)
-			meta["reasoningRepresentation"] = "summary"
-		}
+		parts := item.reasoningParts
+		meta["reasoningRepresentation"] = item.reasoningSource
 		if len(parts) == 0 {
 			parts = []string{""}
 		}
@@ -104,9 +100,6 @@ func emitHistoryTool(item parsedThreadItem, emit func(agent.Payload) error) erro
 	}
 	status := nonemptyToolStatus(tool.resultStatus)
 	rawOutput := tool.rawOutput
-	if tool.hasMCPError && status != "in_progress" {
-		status = "failed"
-	}
 	coverage := agent.ToolOutput{Availability: "unavailable", Completeness: "unknown"}
 	if tool.truncated {
 		coverage.Completeness = "truncated"

@@ -550,14 +550,10 @@ func (s *session) completeThreadMessage(received codex.Received, completedAtMs i
 		if item.id == "" {
 			return nil, invalidNativeEvent(received.Event.Method)
 		}
-		parts := item.reasoningSummary.ValueOr(nil)
-		if len(parts) == 0 {
-			parts = item.reasoningContent.ValueOr(nil)
-		}
-		if len(parts) == 0 {
+		if len(item.reasoningParts) == 0 {
 			return nil, nil
 		}
-		payload = thinkingMessage(item.id, parts)
+		payload = thinkingMessage(item.id, item.reasoningParts)
 	case "plan":
 		return nil, nil
 	default:

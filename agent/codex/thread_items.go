@@ -17,8 +17,8 @@ type parsedThreadItem struct {
 	textContent      []agent.ContentBlock
 	phase            string
 	unsupportedInput *string
-	reasoningContent ct.Optional[[]string]
-	reasoningSummary ct.Optional[[]string]
+	reasoningParts   []string
+	reasoningSource  string
 	tool             *unifiedToolItem
 }
 
@@ -45,7 +45,10 @@ func parseThreadItem(item ct.ThreadItem) parsedThreadItem {
 	}
 	if native := item.Reasoning; native != nil {
 		header := itemHeader{"reasoning", native.ID, native.StartedAtMs, native.CompletedAtMs}
-		return parsedThreadItem{itemHeader: header, reasoningContent: native.Content, reasoningSummary: native.Summary}
+		if summary := native.Summary.ValueOr(nil); len(summary) != 0 {
+			return parsedThreadItem{itemHeader: header, reasoningParts: summary, reasoningSource: "summary"}
+		}
+		return parsedThreadItem{itemHeader: header, reasoningParts: native.Content.ValueOr(nil), reasoningSource: "content"}
 	}
 	if native := item.CommandExecution; native != nil {
 		header := itemHeader{"commandExecution", native.ID, native.StartedAtMs, native.CompletedAtMs}

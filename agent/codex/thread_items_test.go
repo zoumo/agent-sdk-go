@@ -20,12 +20,17 @@ func TestThreadItemEntryPoints(t *testing.T) {
 	samples := []struct {
 		id, item, toolName, toolResult, toolStatus string
 		historyCompleteness                        string
+		reasoningText, reasoningSource             string
 	}{
 		{id: "user", item: `{"type":"userMessage","id":"user","content":[{"type":"text","text":"question"}]}`},
 		{id: "reply", item: `{"type":"agentMessage","id":"reply","text":"answer","phase":"final_answer"}`},
-		{id: "think", item: `{"type":"reasoning","id":"think","summary":["thought"]}`},
+		{id: "think", item: `{"type":"reasoning","id":"think","summary":["thought"],"content":["full thought"]}`, reasoningText: "thought", reasoningSource: "summary"},
+		{id: "think-content", item: `{"type":"reasoning","id":"think-content","content":["full thought"]}`, reasoningText: "full thought", reasoningSource: "content"},
+		{id: "think-empty-summary", item: `{"type":"reasoning","id":"think-empty-summary","summary":[],"content":["full thought"]}`, reasoningText: "full thought", reasoningSource: "content"},
+		{id: "think-blank-part", item: `{"type":"reasoning","id":"think-blank-part","summary":[""],"content":["full thought"]}`, reasoningSource: "summary"},
 		{id: "cmd", item: `{"type":"commandExecution","id":"cmd","command":"run","cwd":"/test","commandActions":[],"status":"completed","aggregatedOutput":"out","exitCode":0,"durationMs":4}`, toolName: "commandExecution", toolResult: `"out"`},
 		{id: "mcp", item: `{"type":"mcpToolCall","id":"mcp","tool":"read","server":"files","arguments":{"n":9007199254740993},"status":"completed","result":{"content":[],"future":9007199254740993},"durationMs":5}`, toolName: "read", toolResult: `{"content":[],"future":9007199254740993}`},
+		{id: "mcp-completed-error", item: `{"type":"mcpToolCall","id":"mcp-completed-error","tool":"read","server":"files","arguments":{},"status":"completed","error":{"message":"saved error"}}`, toolName: "read", toolResult: `{"message":"saved error"}`},
 		{id: "mcp-both", item: `{"type":"mcpToolCall","id":"mcp-both","tool":"read","server":"files","arguments":{},"status":"failed","result":{"content":[],"partial":true},"error":{"message":"saved error"},"truncated":true}`, toolName: "read", toolResult: `{"message":"saved error"}`, toolStatus: "failed", historyCompleteness: "truncated"},
 		{id: "mcp-error", item: `{"type":"mcpToolCall","id":"mcp-error","tool":"read","server":"files","arguments":{},"status":"failed","result":null,"error":{"message":"saved error"}}`, toolName: "read", toolResult: `{"message":"saved error"}`, toolStatus: "failed"},
 		{id: "mcp-result", item: `{"type":"mcpToolCall","id":"mcp-result","tool":"read","server":"files","arguments":{},"status":"failed","result":{"content":[]},"error":null}`, toolName: "read", toolResult: `{"content":[]}`, toolStatus: "failed"},
@@ -53,6 +58,16 @@ func TestThreadItemEntryPoints(t *testing.T) {
 			}
 			var chunks []agent.Event
 			switch sample.id {
+			case "think":
+				for _, delta := range []struct{ method, text string }{
+					{"summaryTextDelta", "summary delta"},
+					{"textDelta", "content delta"},
+				} {
+					peer.notifyLifecycle(t, fmt.Sprintf(`{"method":"item/reasoning/%s","params":{"threadId":"1","turnId":"T3","itemId":"think","delta":%q}}`, delta.method, delta.text))
+					chunk := run.nextEvent(t)
+					require.Equal(t, agent.ThinkingChunk{MessageID: "think", Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: delta.text}}}}, chunk.Payload)
+					chunks = append(chunks, chunk)
+				}
 			case "reply":
 				for _, delta := range []string{"ans", "ans"} {
 					peer.notifyLifecycle(t, fmt.Sprintf(`{"method":"item/agentMessage/delta","params":{"threadId":"1","turnId":"T3","itemId":"reply","delta":%q}}`, delta))
@@ -146,6 +161,10 @@ func TestThreadItemEntryPoints(t *testing.T) {
 		event := live[index]
 		assert.Equal(t, event.Payload, compensated[index].Payload)
 		if sample.toolName == "" {
+			if sample.reasoningSource != "" {
+				assert.Equal(t, agent.AgentThinking{MessageID: sample.id, Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: sample.reasoningText}}}}, event.Payload)
+				assert.Equal(t, sample.reasoningSource, history[index].Meta["reasoningRepresentation"])
+			}
 			assert.Equal(t, event.Payload, history[index].Payload)
 		} else {
 			result := event.Payload.(agent.ToolResultPayload)
@@ -181,7 +200,14 @@ func TestThreadItemEntryPoints(t *testing.T) {
 		assert.Equal(t, "thread/resume", compensated[index].Meta["codex"].(map[string]any)["method"])
 		require.NotNil(t, history[index].Replay)
 		assert.Equal(t, sample.id, history[index].Replay.NativeRecordID)
-		if sample.id == "mcp-both" {
+		switch sample.id {
+		case "think":
+			assert.Contains(t, string(history[index].Replay.Native), `"summary":["thought"]`)
+			assert.Contains(t, string(history[index].Replay.Native), `"content":["full thought"]`)
+		case "mcp-completed-error":
+			assert.Contains(t, string(history[index].Replay.Native), `"status":"completed"`)
+			assert.Contains(t, string(history[index].Replay.Native), `"error":{"message":"saved error"}`)
+		case "mcp-both":
 			assert.Contains(t, string(history[index].Replay.Native), `"partial":true`)
 			assert.Contains(t, string(history[index].Replay.Native), `"message":"saved error"`)
 		}
@@ -234,6 +260,30 @@ func TestThreadItemRecoveryResultRevisions(t *testing.T) {
 	})
 }
 
+func TestThreadItemRecoveryReasoningRevisions(t *testing.T) {
+	const original = `{"type":"reasoning","id":"think","summary":["original"],"content":["full thought"]}`
+	const corrected = `{"type":"reasoning","id":"think","summary":["corrected"],"content":["full thought"]}`
+	const empty = `{"type":"reasoning","id":"empty","summary":[],"content":[]}`
+	withCheckpoint(t, func(t *testing.T, run *checkpointRun) {
+		first, next := &run.peers[0], &run.peers[1]
+		first.notifyItem(t, "1", "T3", "completed", empty)
+		first.notifyItem(t, "1", "T3", "completed", original)
+		initial := run.nextEvent(t)
+		require.Equal(t, agent.AgentThinking{MessageID: "think", Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "original"}}}}, initial.Payload)
+
+		require.NoError(t, first.replies.Close())
+		next.resumePage(t, `{"data":[`+checkpointTurn("T3", empty, corrected)+`]}`)
+		revised := run.nextEvent(t)
+		require.Equal(t, agent.AgentThinking{MessageID: "think", Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "corrected"}}}}, revised.Payload)
+		assert.Equal(t, initial.ItemID, revised.ItemID)
+		assert.NotEqual(t, initial.EventID, revised.EventID)
+
+		next.notifyItem(t, "1", "T3", "completed", corrected)
+		next.notifyItem(t, "1", "T3", "completed", checkpointMessage("marker"))
+		run.expect(t, "T3", "marker", agent.EventAgentMessage)
+	})
+}
+
 func TestThreadItemRunningSnapshot(t *testing.T) {
 	withCheckpoint(t, func(t *testing.T, run *checkpointRun) {
 		first, next := &run.peers[0], &run.peers[1]
@@ -243,16 +293,27 @@ func TestThreadItemRunningSnapshot(t *testing.T) {
 		require.Equal(t, agent.EventSessionStateUpdate, run.nextEvent(t).Type())
 		require.NoError(t, first.replies.Close())
 		const command = `{"type":"commandExecution","id":"cmd","command":"run","cwd":"/test","commandActions":[],"status":"inProgress","aggregatedOutput":"partial"}`
+		const mcp = `{"type":"mcpToolCall","id":"mcp","tool":"read","server":"files","arguments":{},"status":"inProgress","error":{"message":"saved error"}}`
 		const reply = `{"type":"agentMessage","id":"reply","text":"draft","completedAtMs":null}`
 		const thought = `{"type":"reasoning","id":"think","summary":["draft"]}`
-		next.resumeActive(t, `{"data":[{"id":"T3","status":"inProgress","items":[`+command+","+reply+","+thought+`]}]}`)
+		next.resumeActive(t, `{"data":[{"id":"T3","status":"inProgress","items":[`+command+","+mcp+","+reply+","+thought+`]}]}`)
 		call := run.nextEvent(t).Payload.(agent.ToolCallPayload)
 		assert.Equal(t, "in_progress", call.Status)
+		mcpCall := run.nextEvent(t)
+		require.Equal(t, agent.EventAgentToolCall, mcpCall.Type())
+		assert.Equal(t, "mcp", mcpCall.Payload.(agent.ToolCallPayload).ToolCallID)
+		assert.Equal(t, "in_progress", mcpCall.Payload.(agent.ToolCallPayload).Status)
 
 		next.notifyItem(t, "1", "T3", "completed", checkpointMessage("marker"))
 		run.expect(t, "T3", "marker", agent.EventAgentMessage)
 		next.notifyItem(t, "1", "T3", "completed", strings.Replace(command, "inProgress", "completed", 1))
 		run.expect(t, "T3", "cmd", agent.EventAgentToolResult)
+		next.notifyItem(t, "1", "T3", "completed", strings.Replace(mcp, "inProgress", "failed", 1))
+		mcpResult := run.nextEvent(t)
+		require.Equal(t, agent.EventAgentToolResult, mcpResult.Type())
+		assert.Equal(t, mcpCall.ItemID, mcpResult.ItemID)
+		assert.Equal(t, "mcp", mcpResult.Payload.(agent.ToolResultPayload).ToolCallID)
+		assert.Equal(t, "failed", mcpResult.Payload.(agent.ToolResultPayload).Status)
 		next.notifyItem(t, "1", "T3", "completed", reply)
 		run.expect(t, "T3", "reply", agent.EventAgentMessage)
 		next.notifyItem(t, "1", "T3", "completed", thought)

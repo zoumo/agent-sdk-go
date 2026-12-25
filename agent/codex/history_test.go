@@ -377,7 +377,8 @@ func TestResumeWithReplayToolEvidenceAndBackpressure(t *testing.T) {
 		command("absent", ""), command("null", `,"aggregatedOutput":null`),
 		wrap(`{"type":"mcpToolCall","id":"mcp","tool":"read","server":"files","arguments":{"n":9007199254740993},"status":"completed","error":{"message":"saved error"}}`),
 		wrap(`{"type":"dynamicToolCall","id":"dynamic","tool":"find","arguments":null,"status":"inProgress","contentItems":[]}`),
-		wrap(`{"type":"mcpToolCall","id":"mcp-both","tool":"read","server":"files","arguments":{},"status":"failed","result":{"content":[],"partial":true},"error":{"message":"saved error"},"truncated":true}`))
+		wrap(`{"type":"mcpToolCall","id":"mcp-both","tool":"read","server":"files","arguments":{},"status":"failed","result":{"content":[],"partial":true},"error":{"message":"saved error"},"truncated":true}`),
+		wrap(`{"type":"reasoning","id":"think-empty","summary":[],"content":[]}`))
 	for range 2 {
 		p.rpc("thread/turns/list", turnParams, historyPage("null", historyTurn))
 		p.rpc("thread/items/list", turnItemsParams, page)
@@ -424,13 +425,14 @@ func TestResumeWithReplayToolEvidenceAndBackpressure(t *testing.T) {
 	close(release)
 	out := <-done
 	require.NoError(t, out.err)
-	require.Len(t, out.records, 10)
+	require.Len(t, out.records, 11)
 	assert.Len(t, out.result.Meta["controlRecords"], 1)
 	assert.Equal(t, agent.EventUserMessage, out.records[0].Type())
 	thought := out.records[1]
-	assert.Equal(t, "full", thought.Payload.(agent.AgentThinking).Content[0].Text.Text)
-	assert.Equal(t, "content", thought.Meta["reasoningRepresentation"])
+	assert.Equal(t, "summary", thought.Payload.(agent.AgentThinking).Content[0].Text.Text)
+	assert.Equal(t, "summary", thought.Meta["reasoningRepresentation"])
 	assert.Contains(t, string(thought.Replay.Native), `"summary":["summary"]`)
+	assert.Contains(t, string(thought.Replay.Native), `"content":["full"]`)
 	absent := out.records[2].Payload.(agent.ToolCallPayload)
 	assert.Nil(t, absent.RawOutput)
 	assert.Equal(t, "declined", absent.Status)
@@ -440,7 +442,16 @@ func TestResumeWithReplayToolEvidenceAndBackpressure(t *testing.T) {
 	mcp := out.records[4].Payload.(agent.ToolCallPayload)
 	assert.Equal(t, agent.ToolProvider("mcp:files"), mcp.Provider)
 	assert.Equal(t, json.Number("9007199254740993"), mcp.RawInput.(map[string]any)["n"])
-	assert.Equal(t, "failed", out.records[5].Payload.(agent.ToolResultPayload).Status)
+	mcpResult := out.records[5].Payload.(agent.ToolResultPayload)
+	assert.Equal(t, "completed", mcp.Status)
+	assert.Equal(t, mcp.Status, mcpResult.Status)
+	assert.Equal(t, mcp.ToolCallID, mcpResult.ToolCallID)
+	assert.Equal(t, out.records[4].ItemID, out.records[5].ItemID)
+	require.NotNil(t, mcpResult.RawOutput)
+	assert.Equal(t, map[string]any{"message": "saved error"}, *mcpResult.RawOutput)
+	assert.Equal(t, mcp.RawOutput, mcpResult.RawOutput)
+	assert.Contains(t, string(out.records[5].Replay.Native), `"status":"completed"`)
+	assert.Contains(t, string(out.records[5].Replay.Native), `"error":{"message":"saved error"}`)
 	dynamic := out.records[7].Payload.(agent.ToolResultPayload)
 	assert.Equal(t, agent.ToolProviderDynamic, dynamic.Provider)
 	assert.Equal(t, "in_progress", dynamic.Status)
@@ -451,6 +462,9 @@ func TestResumeWithReplayToolEvidenceAndBackpressure(t *testing.T) {
 	assert.Equal(t, map[string]any{"message": "saved error"}, *mcpBoth.RawOutput)
 	assert.Equal(t, &agent.ToolOutput{Availability: "provided", Completeness: "truncated"}, mcpBoth.Output)
 	assert.Contains(t, string(out.records[9].Replay.Native), `"partial":true`)
+	emptyThought := out.records[10]
+	assert.Equal(t, agent.AgentThinking{MessageID: "think-empty", Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: ""}}}}, emptyThought.Payload)
+	assert.Equal(t, "content", emptyThought.Meta["reasoningRepresentation"])
 }
 
 func TestResumeWithReplayRejectsChangedSourceAndReleasesAttachment(t *testing.T) {

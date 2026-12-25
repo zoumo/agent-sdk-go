@@ -86,10 +86,6 @@ func historyItemTime(entry ct.ThreadItemEntry, item itemHeader) (*time.Time, str
 
 func emitHistoryTool(item parsedThreadItem, emit func(agent.Payload) error) error {
 	tool := item.tool
-	name := tool.name
-	if name == "" {
-		name = item.nativeType
-	}
 	input := tool.rawInput
 	if raw, ok := input.(json.RawMessage); ok {
 		var err error
@@ -105,7 +101,7 @@ func emitHistoryTool(item parsedThreadItem, emit func(agent.Payload) error) erro
 		coverage.Completeness = "truncated"
 	}
 	call := agent.ToolCallPayload{
-		ToolCallID: item.id, Kind: tool.kind, ToolName: name, Provider: tool.provider,
+		ToolCallID: item.id, Kind: tool.kind, ToolName: tool.name, Provider: tool.provider,
 		RawInput: input, RawOutput: rawOutput, Output: new(coverage),
 		ExitCode: tool.exitCode, DurationMs: tool.durationMs, Status: status,
 	}
@@ -115,7 +111,7 @@ func emitHistoryTool(item parsedThreadItem, emit func(agent.Payload) error) erro
 	coverage.Availability = "provided"
 	*call.Output = coverage
 	result := agent.ToolResultPayload{
-		ToolCallID: item.id, Kind: tool.kind, ToolName: name, Provider: tool.provider,
+		ToolCallID: item.id, Kind: tool.kind, ToolName: tool.name, Provider: tool.provider,
 		Content: tool.content, Output: &coverage, Status: status,
 	}
 	if tool.exitCode != nil {

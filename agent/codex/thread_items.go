@@ -37,7 +37,7 @@ func parseThreadItem(item ct.ThreadItem) parsedThreadItem {
 	}
 	if native := item.FunctionCallOutput; native != nil {
 		header := itemHeader{"functionCallOutput", native.ID, native.StartedAtMs, native.CompletedAtMs}
-		return parsedThreadItem{itemHeader: header, tool: new(functionTool(native))}
+		return header.withTool(functionTool(native))
 	}
 	if native := item.Plan; native != nil {
 		header := itemHeader{"plan", native.ID, native.StartedAtMs, native.CompletedAtMs}
@@ -52,23 +52,23 @@ func parseThreadItem(item ct.ThreadItem) parsedThreadItem {
 	}
 	if native := item.CommandExecution; native != nil {
 		header := itemHeader{"commandExecution", native.ID, native.StartedAtMs, native.CompletedAtMs}
-		return parsedThreadItem{itemHeader: header, tool: new(commandTool(native))}
+		return header.withTool(commandTool(native))
 	}
 	if native := item.FileChange; native != nil {
 		header := itemHeader{"fileChange", native.ID, native.StartedAtMs, native.CompletedAtMs}
-		return parsedThreadItem{itemHeader: header, tool: new(fileChangeTool(native))}
+		return header.withTool(fileChangeTool(native))
 	}
 	if native := item.MCPToolCall; native != nil {
 		header := itemHeader{"mcpToolCall", native.ID, native.StartedAtMs, native.CompletedAtMs}
-		return parsedThreadItem{itemHeader: header, tool: new(mcpTool(native))}
+		return header.withTool(mcpTool(native))
 	}
 	if native := item.DynamicToolCall; native != nil {
 		header := itemHeader{"dynamicToolCall", native.ID, native.StartedAtMs, native.CompletedAtMs}
-		return parsedThreadItem{itemHeader: header, tool: new(dynamicTool(native))}
+		return header.withTool(dynamicTool(native))
 	}
 	if native := item.CollabAgentToolCall; native != nil {
 		header := itemHeader{"collabAgentToolCall", native.ID, native.StartedAtMs, native.CompletedAtMs}
-		return parsedThreadItem{itemHeader: header, tool: new(collabTool(native))}
+		return header.withTool(collabTool(native))
 	}
 	if native := item.SubAgentActivity; native != nil {
 		header := itemHeader{"subAgentActivity", native.ID, native.StartedAtMs, native.CompletedAtMs}
@@ -76,19 +76,19 @@ func parseThreadItem(item ct.ThreadItem) parsedThreadItem {
 	}
 	if native := item.WebSearch; native != nil {
 		header := itemHeader{"webSearch", native.ID, native.StartedAtMs, native.CompletedAtMs}
-		return parsedThreadItem{itemHeader: header, tool: new(webSearchTool(native))}
+		return header.withTool(webSearchTool(native))
 	}
 	if native := item.ImageView; native != nil {
 		header := itemHeader{"imageView", native.ID, native.StartedAtMs, native.CompletedAtMs}
-		return parsedThreadItem{itemHeader: header, tool: new(imageViewTool(native))}
+		return header.withTool(imageViewTool(native))
 	}
 	if native := item.Sleep; native != nil {
 		header := itemHeader{"sleep", native.ID, native.StartedAtMs, native.CompletedAtMs}
-		return parsedThreadItem{itemHeader: header, tool: new(sleepTool(native))}
+		return header.withTool(sleepTool(native))
 	}
 	if native := item.ImageGeneration; native != nil {
 		header := itemHeader{"imageGeneration", native.ID, native.StartedAtMs, native.CompletedAtMs}
-		return parsedThreadItem{itemHeader: header, tool: new(imageGenerationTool(native))}
+		return header.withTool(imageGenerationTool(native))
 	}
 	if native := item.EnteredReviewMode; native != nil {
 		header := itemHeader{"enteredReviewMode", native.ID, native.StartedAtMs, native.CompletedAtMs}
@@ -112,6 +112,13 @@ func parseThreadItem(item ct.ThreadItem) parsedThreadItem {
 		_ = json.Unmarshal(item.Unknown, &unknown)
 	}
 	return parsedThreadItem{itemHeader: itemHeader{unknown.Type, unknown.ID, unknown.StartedAtMs, unknown.CompletedAtMs}}
+}
+
+func (header itemHeader) withTool(tool unifiedToolItem) parsedThreadItem {
+	if tool.name == "" {
+		tool.name = header.nativeType
+	}
+	return parsedThreadItem{itemHeader: header, tool: &tool}
 }
 
 func parseUserMessage(header itemHeader, inputs []ct.UserInput) parsedThreadItem {

@@ -16,12 +16,14 @@ import (
 	ct "github.com/zoumo/agent-sdk-go/client/codex/types"
 )
 
+type threadItemSample struct {
+	id, item, toolName, toolResult, toolStatus string
+	historyCompleteness                        string
+	reasoningText, reasoningSource             string
+}
+
 func TestThreadItemEntryPoints(t *testing.T) {
-	samples := []struct {
-		id, item, toolName, toolResult, toolStatus string
-		historyCompleteness                        string
-		reasoningText, reasoningSource             string
-	}{
+	checkThreadItemEntryPoints(t, []threadItemSample{
 		{id: "user", item: `{"type":"userMessage","id":"user","content":[{"type":"text","text":"question"}]}`},
 		{id: "reply", item: `{"type":"agentMessage","id":"reply","text":"answer","phase":"final_answer"}`},
 		{id: "think", item: `{"type":"reasoning","id":"think","summary":["thought"],"content":["full thought"]}`, reasoningText: "thought", reasoningSource: "summary"},
@@ -37,7 +39,23 @@ func TestThreadItemEntryPoints(t *testing.T) {
 		{id: "dynamic", item: `{"type":"dynamicToolCall","id":"dynamic","tool":"find","arguments":null,"status":"completed","contentItems":[]}`, toolName: "find", toolResult: `[]`},
 		{id: "exec", item: `{"type":"commandExecution","id":"exec","source":"unifiedExecStartup","command":"run","cwd":"/test","commandActions":[],"status":"completed","aggregatedOutput":""}`, toolName: "exec_command", toolResult: `""`},
 		{id: "extension", item: `{"type":"dynamicToolCall","id":"extension","namespace":"ext_","tool":"find","arguments":[true,null],"status":"completed","contentItems":[{"type":"inputText","text":"result"}]}`, toolName: "ext_find", toolResult: `[{"text":"result","type":"inputText"}]`},
+		{id: "namespace-only", item: `{"type":"dynamicToolCall","id":"namespace-only","namespace":"ext_","tool":"","arguments":{},"status":"completed","contentItems":[]}`, toolName: "ext_", toolResult: `[]`},
+	})
+}
+
+func TestThreadItemEmptyToolNames(t *testing.T) {
+	for _, sample := range []threadItemSample{
+		{id: "unnamed", item: `{"type":"mcpToolCall","id":"unnamed","tool":"","server":"files","arguments":{},"status":"completed","result":{"content":[]}}`, toolName: "mcpToolCall", toolResult: `{"content":[]}`},
+		{id: "unnamed", item: `{"type":"dynamicToolCall","id":"unnamed","tool":"","arguments":{},"status":"completed","contentItems":[]}`, toolName: "dynamicToolCall", toolResult: `[]`},
+	} {
+		t.Run(sample.toolName, func(t *testing.T) {
+			checkThreadItemEntryPoints(t, []threadItemSample{sample})
+		})
 	}
+}
+
+func checkThreadItemEntryPoints(t *testing.T, samples []threadItemSample) {
+	t.Helper()
 	for index := range samples {
 		if samples[index].toolStatus == "" {
 			samples[index].toolStatus = "completed"
@@ -48,13 +66,18 @@ func TestThreadItemEntryPoints(t *testing.T) {
 	}
 
 	var live, compensated, history []agent.Event
-	withCheckpoint(t, func(t *testing.T, run *checkpointRun) {
+	withCheckpointOptions(t, agent.OpenOptions{Cwd: "/test"}, func(t *testing.T, run *checkpointRun) {
 		peer := &run.peers[0]
 		for _, sample := range samples {
 			if sample.toolName != "" {
 				started := strings.Replace(sample.item, `"status":"`+sample.toolStatus+`"`, `"status":"inProgress"`, 1)
-				peer.notifyLifecycle(t, fmt.Sprintf(`{"method":"item/started","params":{"threadId":"1","turnId":"T3","startedAtMs":1000,"item":%s}}`, started))
-				live = append(live, run.nextEvent(t))
+				frame := fmt.Sprintf(`{"method":"item/started","params":{"threadId":"1","turnId":"T3","startedAtMs":1000,"item":%s}}`, started)
+				peer.notifyLifecycle(t, frame)
+				call := run.nextEvent(t)
+				require.Equal(t, agent.EventAgentToolCall, call.Type(), "%s: %+v", sample.id, call.Payload)
+				require.NotNil(t, call.Native)
+				assert.JSONEq(t, frame, string(call.Native.Raw))
+				live = append(live, call)
 			}
 			var chunks []agent.Event
 			switch sample.id {
@@ -85,6 +108,11 @@ func TestThreadItemEntryPoints(t *testing.T) {
 			}
 			peer.notifyItem(t, "1", "T3", "completed", sample.item)
 			complete := run.nextEvent(t)
+			if sample.toolName != "" {
+				require.Equal(t, agent.EventAgentToolResult, complete.Type(), "%s: %+v", sample.id, complete.Payload)
+				require.NotNil(t, complete.Native)
+				assert.JSONEq(t, `{"method":"item/completed","params":{"threadId":"1","turnId":"T3","completedAtMs":1234,"item":`+sample.item+`}}`, string(complete.Native.Raw))
+			}
 			for _, chunk := range chunks {
 				assert.NotEmpty(t, chunk.ItemID)
 				assert.NotEqual(t, complete.ItemID, chunk.ItemID)
@@ -171,6 +199,7 @@ func TestThreadItemEntryPoints(t *testing.T) {
 			retained := history[index].Payload.(agent.ToolResultPayload)
 			assert.Equal(t, call.ItemID, event.ItemID)
 			assert.Equal(t, sample.id, result.ToolCallID)
+			assert.Equal(t, sample.toolName, result.ToolName)
 			assert.Equal(t, result.ToolCallID, retained.ToolCallID)
 			assert.Equal(t, result.ToolName, retained.ToolName)
 			assert.Equal(t, result.Provider, retained.Provider)
@@ -201,6 +230,11 @@ func TestThreadItemEntryPoints(t *testing.T) {
 		require.NotNil(t, history[index].Replay)
 		assert.Equal(t, sample.id, history[index].Replay.NativeRecordID)
 		switch sample.id {
+		case "unnamed":
+			for _, retained := range history[index-1 : index+1] {
+				require.NotNil(t, retained.Replay)
+				assert.JSONEq(t, `{"turnId":"T3","startedAtMs":1000,"completedAtMs":1234,"item":`+sample.item+`}`, string(retained.Replay.Native))
+			}
 		case "think":
 			assert.Contains(t, string(history[index].Replay.Native), `"summary":["thought"]`)
 			assert.Contains(t, string(history[index].Replay.Native), `"content":["full thought"]`)
@@ -293,27 +327,44 @@ func TestThreadItemRunningSnapshot(t *testing.T) {
 		require.Equal(t, agent.EventSessionStateUpdate, run.nextEvent(t).Type())
 		require.NoError(t, first.replies.Close())
 		const command = `{"type":"commandExecution","id":"cmd","command":"run","cwd":"/test","commandActions":[],"status":"inProgress","aggregatedOutput":"partial"}`
-		const mcp = `{"type":"mcpToolCall","id":"mcp","tool":"read","server":"files","arguments":{},"status":"inProgress","error":{"message":"saved error"}}`
+		const mcp = `{"type":"mcpToolCall","id":"mcp","tool":"","server":"files","arguments":{},"status":"inProgress","error":{"message":"saved error"}}`
+		const dynamic = `{"type":"dynamicToolCall","id":"dynamic","tool":"","arguments":{},"status":"inProgress","contentItems":[]}`
 		const reply = `{"type":"agentMessage","id":"reply","text":"draft","completedAtMs":null}`
 		const thought = `{"type":"reasoning","id":"think","summary":["draft"]}`
-		next.resumeActive(t, `{"data":[{"id":"T3","status":"inProgress","items":[`+command+","+mcp+","+reply+","+thought+`]}]}`)
+		next.resumeActive(t, `{"data":[{"id":"T3","status":"inProgress","items":[`+command+","+mcp+","+dynamic+","+reply+","+thought+`]}]}`)
 		call := run.nextEvent(t).Payload.(agent.ToolCallPayload)
 		assert.Equal(t, "in_progress", call.Status)
-		mcpCall := run.nextEvent(t)
-		require.Equal(t, agent.EventAgentToolCall, mcpCall.Type())
-		assert.Equal(t, "mcp", mcpCall.Payload.(agent.ToolCallPayload).ToolCallID)
-		assert.Equal(t, "in_progress", mcpCall.Payload.(agent.ToolCallPayload).Status)
+		tools := []struct {
+			id, name, item, status string
+		}{
+			{"mcp", "mcpToolCall", mcp, "failed"},
+			{"dynamic", "dynamicToolCall", dynamic, "completed"},
+		}
+		var calls []agent.Event
+		for _, tool := range tools {
+			event := run.nextEvent(t)
+			require.Equal(t, agent.EventAgentToolCall, event.Type())
+			call := event.Payload.(agent.ToolCallPayload)
+			assert.Equal(t, tool.id, call.ToolCallID)
+			assert.Equal(t, tool.name, call.ToolName)
+			assert.Equal(t, "in_progress", call.Status)
+			calls = append(calls, event)
+		}
 
 		next.notifyItem(t, "1", "T3", "completed", checkpointMessage("marker"))
 		run.expect(t, "T3", "marker", agent.EventAgentMessage)
 		next.notifyItem(t, "1", "T3", "completed", strings.Replace(command, "inProgress", "completed", 1))
 		run.expect(t, "T3", "cmd", agent.EventAgentToolResult)
-		next.notifyItem(t, "1", "T3", "completed", strings.Replace(mcp, "inProgress", "failed", 1))
-		mcpResult := run.nextEvent(t)
-		require.Equal(t, agent.EventAgentToolResult, mcpResult.Type())
-		assert.Equal(t, mcpCall.ItemID, mcpResult.ItemID)
-		assert.Equal(t, "mcp", mcpResult.Payload.(agent.ToolResultPayload).ToolCallID)
-		assert.Equal(t, "failed", mcpResult.Payload.(agent.ToolResultPayload).Status)
+		for index, tool := range tools {
+			next.notifyItem(t, "1", "T3", "completed", strings.Replace(tool.item, "inProgress", tool.status, 1))
+			event := run.nextEvent(t)
+			require.Equal(t, agent.EventAgentToolResult, event.Type())
+			result := event.Payload.(agent.ToolResultPayload)
+			assert.Equal(t, calls[index].ItemID, event.ItemID)
+			assert.Equal(t, tool.id, result.ToolCallID)
+			assert.Equal(t, tool.name, result.ToolName)
+			assert.Equal(t, tool.status, result.Status)
+		}
 		next.notifyItem(t, "1", "T3", "completed", reply)
 		run.expect(t, "T3", "reply", agent.EventAgentMessage)
 		next.notifyItem(t, "1", "T3", "completed", thought)

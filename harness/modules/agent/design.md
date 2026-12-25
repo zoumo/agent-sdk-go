@@ -58,7 +58,7 @@ Claude、Pi 和 Antigravity 在 `Start` 静态校验环境声明，引用文件�
 | --- | --- |
 | Codex | 借用当前 app-server 连接，沿 `model/list` 的游标读完所有页，过滤隐藏项；重复 ID 保留首项。游标无效、重复或达到分页上限仍未结束时整次失败。 |
 | Claude | 使用短命的 stream-json 进程发送 `list_models` 控制请求，不持久化会话、启用 hook 或加载外部 MCP 配置；额外启动参数不用于探测。过滤禁用项，保留原生选择器的 `default` 项及明确支持的强度。 |
-| Pi | 在隔离的 `--no-session` 临时 RPC 进程读取 `get_available_models`；只采用原生声明可推理模型的非空、非 null 强度映射，不设默认模型。 |
+| Pi | 在隔离的 `--no-session` 临时 RPC 进程读取 `get_available_models`；按 [Pi 选模规则](../pi/native-protocol.md#模型发现与初始选择)返回可直接用于初始配置的 ID，只采用原生声明可推理模型的非空、非 null 强度映射，不设默认模型。 |
 | Antigravity | 在隔离工作目录及暂存配置中启动 ACP，初始化后只发 `session/new`；不附着业务会话、不发送 prompt。使用 `availableModels` 和 `currentModelId`；只有模型选择与当前模型一致时才为该模型投影 `thought_level`。结束后回收进程和暂存目录，不写配置来源。 |
 | OpenCode | 借用已连接或托管的 OpenCode Server，读取有效 location 的 `/api/model`，仅保留启用的聊天模型（兼容未返回类型），以 `providerID/modelID` 作为 ID。非空目录查询 `/api/model/default`；默认项明确为空或该路由明确不支持时不标默认。变体与默认变体取自原生数据。 |
 

@@ -17,11 +17,14 @@ import (
 var _ agent.ModelLister = (*Core)(nil)
 
 // ListModels discovers Pi's configured models without opening a business Session.
+// Returned IDs can be passed to OpenOptions.Config.Model as-is: a model ID
+// when Config.Provider is set, or a Pi provider/model reference otherwise.
 func (p *Core) ListModels(ctx context.Context, options agent.ListModelsOptions) (agent.ModelCatalog, error) {
 	return modelcatalog.List(ctx, &p.models, p.leases, options, p.probeModels)
 }
 
 type nativeModel struct {
+	Provider         string             `json:"provider"`
 	ID               string             `json:"id"`
 	Name             string             `json:"name"`
 	Label            string             `json:"label"`
@@ -54,7 +57,17 @@ func (p *Core) probeModels(ctx context.Context, _ struct{}) (agent.ModelCatalog,
 		if strings.TrimSpace(native.ID) == "" {
 			return agent.ModelCatalog{}, modelcatalog.Unavailable(errors.New("get_available_models: missing native model ID"))
 		}
-		model := agent.Model{ID: native.ID, Name: native.Name, Description: native.Label}
+		if strings.TrimSpace(native.Provider) == "" {
+			return agent.ModelCatalog{}, modelcatalog.Unavailable(errors.New("get_available_models: missing native model provider"))
+		}
+		if p.config.Provider != "" && !strings.EqualFold(p.config.Provider, native.Provider) {
+			continue
+		}
+		selector := native.ID
+		if p.config.Provider == "" {
+			selector = native.Provider + "/" + native.ID
+		}
+		model := agent.Model{ID: selector, Name: native.Name, Description: native.Label}
 		if native.Reasoning {
 			for _, level := range slices.Sorted(maps.Keys(native.ThinkingLevelMap)) {
 				if level != "" && native.ThinkingLevelMap[level] != nil {

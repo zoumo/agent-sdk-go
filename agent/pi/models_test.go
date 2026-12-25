@@ -34,13 +34,21 @@ type modelProbePeer struct {
 
 func newModelProbe(t *testing.T) (*agentpi.Core, modelProbePeer) {
 	t.Helper()
+	return newModelProbeWithProvider(t, "")
+}
+
+func newModelProbeWithProvider(t *testing.T, provider string) (*agentpi.Core, modelProbePeer) {
+	t.Helper()
 	executable, err := os.Executable()
 	require.NoError(t, err)
 	peer := modelProbePeer{dir: t.TempDir()}
-	core := agentpi.New(agentpi.Config{Launch: &agentpi.LaunchOptions{
-		Executable: executable, Args: []string{"-test.run=^TestPiModelProbePeer$", "--"}, Dir: peer.dir,
-		Env: processenv.Declaration{}.WithOverrides("SDK_PI_MODEL_PROBE="+peer.dir, "GORACE=atexit_sleep_ms=0"),
-	}})
+	core := agentpi.New(agentpi.Config{
+		Provider: provider, DisableContextSampling: true,
+		Launch: &agentpi.LaunchOptions{
+			Executable: executable, Args: []string{"-test.run=^TestPiModelProbePeer$", "--"}, Dir: peer.dir,
+			Env: processenv.Declaration{}.WithOverrides("SDK_PI_MODEL_PROBE="+peer.dir, "GORACE=atexit_sleep_ms=0"),
+		},
+	})
 	return core, peer
 }
 
@@ -66,6 +74,46 @@ func (peer modelProbePeer) marked(name string) bool {
 	return err == nil && info.Size() != 0
 }
 
+func TestPiListModelsSelectorsRoundTrip(t *testing.T) {
+	for _, test := range []struct {
+		name, provider string
+		want           []agent.Model
+	}{
+		{"fixed provider", "alpha", []agent.Model{{ID: "org/shared", Name: "Alpha shared"}}},
+		{"fixed provider case", "ALPHA", []agent.Model{{ID: "org/shared", Name: "Alpha shared"}}},
+		{"no matching provider", "missing", []agent.Model{}},
+		{"unfixed provider", "", []agent.Model{
+			{ID: "beta/org/shared", Name: "Beta shared"},
+			{ID: "alpha/org/shared", Name: "Alpha shared"},
+			{ID: "beta/only-beta", Name: "Beta only"},
+		}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 8*time.Second)
+			defer cancel()
+			core, peer := newModelProbeWithProvider(t, test.provider)
+			peer.reply(t, `"success":true,"data":{"models":[`+
+				`{"provider":"beta","id":"org/shared","name":"Beta shared"},`+
+				`{"provider":"alpha","id":"org/shared","name":"Alpha shared"},`+
+				`{"provider":"beta","id":"only-beta","name":"Beta only"}]}`)
+			_, err := core.Start(ctx)
+			require.NoError(t, err)
+			catalog, err := core.ListModels(ctx, agent.ListModelsOptions{})
+			require.NoError(t, err)
+			require.Equal(t, test.want, catalog.Models)
+			require.Equal(t, 1, peer.count(t, "requests"))
+			for _, model := range catalog.Models {
+				session, err := core.Open(ctx, agent.OpenOptions{Cwd: peer.dir, Config: agent.SessionConfig{Model: model.ID}})
+				require.NoError(t, err)
+				assert.Equal(t, model.Name, session.ID())
+				require.NoError(t, session.Close(ctx))
+			}
+			assert.Equal(t, 1, peer.count(t, "requests"))
+			require.NoError(t, core.Stop(ctx))
+		})
+	}
+}
+
 func TestPiListModelsSnapshot(t *testing.T) {
 	core, peer := newModelProbe(t)
 	ctx, cancel := context.WithTimeout(t.Context(), 8*time.Second)
@@ -81,8 +129,8 @@ func TestPiListModelsSnapshot(t *testing.T) {
 	result, err := lister.ListModels(ctx, options)
 	require.NoError(t, err)
 	expected := []agent.Model{
-		{ID: "org/native-model", Name: "Native name", Description: "Native note", ReasoningEfforts: []agent.ReasoningEffort{{ID: "low"}, {ID: "xhigh"}}},
-		{ID: "plain"},
+		{ID: "custom/org/native-model", Name: "Native name", Description: "Native note", ReasoningEfforts: []agent.ReasoningEffort{{ID: "low"}, {ID: "xhigh"}}},
+		{ID: "second/plain"},
 	}
 	require.Equal(t, expected, result.Models)
 	assert.Equal(t, 1, peer.count(t, "releases"))
@@ -130,7 +178,8 @@ func TestPiListModelsNativeErrors(t *testing.T) {
 		{"other command error", `"success":false,"error":"Unknown command: unrelated"`, agent.ErrorUnavailable, agent.ErrorReasonListModelsUnavailable},
 		{"missing models", `"success":true,"data":{}`, agent.ErrorUnavailable, agent.ErrorReasonListModelsUnavailable},
 		{"null models", `"success":true,"data":{"models":null}`, agent.ErrorUnavailable, agent.ErrorReasonListModelsUnavailable},
-		{"missing ID", `"success":true,"data":{"models":[{"id":"valid"},{}]}`, agent.ErrorUnavailable, agent.ErrorReasonListModelsUnavailable},
+		{"missing ID", `"success":true,"data":{"models":[{"provider":"custom","id":"valid"},{"provider":"custom"}]}`, agent.ErrorUnavailable, agent.ErrorReasonListModelsUnavailable},
+		{"missing provider", `"success":true,"data":{"models":[{"id":"valid"}]}`, agent.ErrorUnavailable, agent.ErrorReasonListModelsUnavailable},
 		{"invalid model", `"success":true,"data":{"models":[{"id":7}]}`, agent.ErrorUnavailable, agent.ErrorReasonListModelsUnavailable},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -228,7 +277,7 @@ func TestPiListModelsConcurrentRefresh(t *testing.T) {
 	result := <-second
 	require.NoError(t, result.err)
 	require.Len(t, result.catalog.Models, 2)
-	assert.Equal(t, "org/native-model", result.catalog.Models[0].ID)
+	assert.Equal(t, "custom/org/native-model", result.catalog.Models[0].ID)
 	assert.Equal(t, 1, peer.count(t, "requests"))
 	assert.Equal(t, 1, peer.count(t, "releases"))
 	require.NoError(t, core.Stop(ctx))
@@ -283,7 +332,7 @@ func serveModelProbe(dir string) int {
 		"--no-mcp", "--no-skills", "--no-context-files", "--no-tools", "--no-session",
 	}
 	if !slices.Equal(os.Args[1:], wantArgs) {
-		return 11
+		return serveModelSelection(os.Args[3:])
 	}
 	input := bufio.NewScanner(os.Stdin)
 	if !input.Scan() {
@@ -326,6 +375,47 @@ func serveModelProbe(dir string) int {
 		}
 		return 0
 	}
+}
+
+func serveModelSelection(args []string) int {
+	if !slices.Equal(args[:min(2, len(args))], []string{"--mode", "rpc"}) {
+		return 20
+	}
+	var selector string
+	switch {
+	case len(args) == 4 && args[2] == "--model":
+		selector = args[3]
+	case len(args) == 6 && args[2] == "--provider" && args[4] == "--model":
+		selector = strings.ToLower(args[3]) + "/" + args[5]
+	default:
+		return 21
+	}
+	selected := map[string]string{
+		"alpha/org/shared": "Alpha shared",
+		"beta/org/shared":  "Beta shared",
+		"beta/only-beta":   "Beta only",
+	}[selector]
+	if selected == "" {
+		return 22
+	}
+	input := bufio.NewScanner(os.Stdin)
+	if !input.Scan() {
+		return 23
+	}
+	var request struct {
+		ID   string `json:"id"`
+		Type string `json:"type"`
+	}
+	if json.Unmarshal(input.Bytes(), &request) != nil || request.ID == "" || request.Type != "get_state" {
+		return 24
+	}
+	if _, err := fmt.Fprintf(os.Stdout, "{\"type\":\"response\",\"command\":\"get_state\",\"id\":%q,\"success\":true,\"data\":{\"sessionId\":%q}}\n", request.ID, selected); err != nil {
+		return 25
+	}
+	if input.Scan() || input.Err() != nil {
+		return 26
+	}
+	return 0
 }
 
 func recordModelProbe(dir, name string) error {

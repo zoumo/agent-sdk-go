@@ -65,13 +65,7 @@ func (s *Session) ProbeIdentity(ctx context.Context) error {
 			s.admission.assigned = true
 		}
 	}
-	if err := s.fifo.Push(Received{Kind: ReceivedIdentity, Identity: &result}, int64(len(result.SessionID)+len(result.Cwd))); err != nil {
-		return err
-	}
-	if result.Err == nil {
-		s.resumeStaging = resumeStaging{}
-	}
-	return nil
+	return s.fifo.Push(Received{Kind: ReceivedIdentity, Identity: &result}, int64(len(result.SessionID)+len(result.Cwd)))
 }
 
 func parseStatusIdentity(raw json.RawMessage) SessionIdentityResult {

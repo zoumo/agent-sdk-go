@@ -7,7 +7,6 @@ const (
 	ContextSummaryObserved = "internal_context_summary_observed"
 	LiveConsumed           = "internal_live_consumed"
 	LiveUnmapped           = "internal_live_unmapped"
-	ResumeStaging          = "resume event staging"
 )
 
 type liveProjectionKey struct{}

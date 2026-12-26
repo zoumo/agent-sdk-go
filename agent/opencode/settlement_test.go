@@ -2,6 +2,7 @@ package agentopencode
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -79,7 +80,7 @@ func TestDetachedAnswerReleasesClaim(t *testing.T) {
 }
 
 func TestBacklogSettlesAdmittedRequests(t *testing.T) {
-	for _, scenario := range []string{"reply", "expire", "partial", "answer", "unadmitted"} {
+	for _, scenario := range []string{"reply", "expire", "answer", "unadmitted"} {
 		t.Run(scenario, func(t *testing.T) {
 			s, reader := settlementSession(t, nil)
 			ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
@@ -95,10 +96,7 @@ func TestBacklogSettlesAdmittedRequests(t *testing.T) {
 				expected = append(expected, event.Payload.(agent.InteractionRequestedPayload).Interaction)
 			}
 			delta := &opencode.Event{Type: "session.text.delta", Data: []byte(`{"sessionID":"ses_test","assistantMessageID":"m","delta":"x"}`)}
-			unread := 4096
-			if scenario == "partial" {
-				unread-- // Admit exactly one of the two expirations.
-			}
+			const unread = 4100
 			for range unread {
 				require.NoError(t, s.publish(ctx, delta))
 			}
@@ -107,18 +105,21 @@ func TestBacklogSettlesAdmittedRequests(t *testing.T) {
 			case "reply":
 				first = agent.InteractionAnswered
 				err = s.publish(ctx, &opencode.Event{Type: "permission.replied", Data: []byte(`{"sessionID":"ses_test","requestID":"per_one"}`)})
-			case "expire", "partial":
+			case "expire":
 				err = s.publish(ctx, &opencode.Event{Type: "session.execution.succeeded", Data: []byte(approval)})
 			case "answer":
 				first = agent.InteractionFailed
 				s.finishInteraction(expected[0], first)
-				err = context.Cause(s.lifetime)
 			case "unadmitted":
-				err = s.publish(ctx, &opencode.Event{Type: "permission.asked", Data: []byte(`{"sessionID":"ses_test","id":"per_three","action":"probe","resources":[]}`)})
+				request := &opencode.Event{Type: "permission.asked", Data: []byte(`{"sessionID":"ses_test","id":"per_three","action":"probe","resources":[]}`)}
+				_, projected, projectErr := s.project(ctx, request, s.id)
+				require.NoError(t, projectErr)
+				require.IsType(t, agent.InteractionRequestedPayload{}, projected)
 			}
-			require.Equal(t, agent.ErrorResourceExhausted, agent.CodeOf(err))
-			s.stream.ObservationEnded(err)
-			require.ErrorIs(t, s.Wait(ctx), err)
+			require.NoError(t, err)
+			cause := errors.New("observation lost")
+			s.stream.ObservationEnded(cause)
+			require.ErrorIs(t, s.Wait(ctx), cause)
 			for range unread {
 				_, err := reader.Next(ctx)
 				require.NoError(t, err)
@@ -127,8 +128,12 @@ func TestBacklogSettlesAdmittedRequests(t *testing.T) {
 			for {
 				event, readErr := reader.Next(ctx)
 				if readErr != nil {
-					require.ErrorIs(t, readErr, err)
+					require.ErrorIs(t, readErr, cause)
 					break
+				}
+				if event.Type() == agent.EventSessionStateUpdate {
+					require.Equal(t, "expire", scenario)
+					continue
 				}
 				closed := event.Payload.(agent.InteractionClosedPayload)
 				actual = append(actual, closed.Interaction)
@@ -139,6 +144,49 @@ func TestBacklogSettlesAdmittedRequests(t *testing.T) {
 				require.Equal(t, want, closed.Outcome)
 			}
 			require.ElementsMatch(t, expected, actual)
+		})
+	}
+}
+
+func TestInboundQueueDrainsOnDisconnectAndAbortsOnClose(t *testing.T) {
+	for _, terminate := range []string{"disconnect", "close"} {
+		t.Run(terminate, func(t *testing.T) {
+			s, reader := settlementSession(t, nil)
+			s.conn.done = make(chan struct{})
+			const frames = 300
+			for index := range frames {
+				frame := &opencode.Event{
+					Type: "session.text.delta",
+					Data: []byte(fmt.Sprintf(`{"sessionID":"ses_test","assistantMessageID":"message-%d","delta":"x"}`, index)),
+				}
+				require.NoError(t, s.incoming.Push(frame, 0))
+			}
+			ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+			defer cancel()
+			if terminate == "close" {
+				closed := make(chan error, 1)
+				go func() { closed <- s.Close(ctx) }()
+				<-s.lifetime.Done()
+				s.observe()
+				require.NoError(t, <-closed)
+				require.NoError(t, s.Wait(ctx))
+			} else {
+				cause := errors.New("SSE disconnected")
+				s.conn.cause = cause
+				s.conn.finishRead()
+				s.observe()
+				require.ErrorIs(t, s.Wait(ctx), cause)
+				for index := range frames {
+					event, err := reader.Next(ctx)
+					require.NoError(t, err)
+					require.Equal(t, fmt.Sprintf("message-%d", index), event.Payload.(agent.MessageChunk).MessageID)
+				}
+				_, err := reader.Next(ctx)
+				require.ErrorIs(t, err, cause)
+			}
+			require.True(t, s.incoming.Stats().Closed)
+			require.Zero(t, s.incoming.Stats().Items)
+			reader.(agent.DiscardableEventStream).Discard()
 		})
 	}
 }

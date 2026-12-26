@@ -576,7 +576,7 @@ class OfflineScheduling(unittest.TestCase):
         for path, *identities in (
             ("./agent/claude", "TestChildFramesDoNotSettleMainUsage"),
             ("./agent/codex", "TestInteractionSettlementWaitsForAdmittedAnswer"),
-            ("./client/claude", "TestTraceContextValidate", "TestResumeStagingRejectsExcessEventsAndBytes"),
+            ("./client/claude", "TestTraceContextValidate", "TestResumeEventFIFOAdmitsBacklog"),
             ("./client/codex", "TestLineFrameReadContract"),
         ):
             with self.subTest(package=path):

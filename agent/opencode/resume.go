@@ -69,7 +69,10 @@ func (s *session) resume(ctx context.Context, cfg *configuration, requireUnarchi
 	if err := s.restoreConfiguration(ctx, cfg, current); err != nil {
 		return err
 	}
-	buffer, latest := s.resumeBuffer(history, info.Time.Updated)
+	buffer, latest, err := s.resumeBuffer(ctx, history, info.Time.Updated)
+	if err != nil {
+		return err
+	}
 	for _, p := range permissions {
 		if latest[resumeRequestKey{p.SessionID, agent.InteractionPermission, p.ID}] != nil {
 			continue
@@ -243,12 +246,15 @@ func bufferedRequest(event *opencode.Event) resumeRequestKey {
 
 // Native IDs can be reused. Only the last buffered transition for each
 // request determines whether a snapshot entry still needs an answer.
-func (s *session) resumeBuffer(history map[string]bool, updated float64) ([]*resumeFrame, map[resumeRequestKey]*resumeFrame) {
+func (s *session) resumeBuffer(ctx context.Context, history map[string]bool, updated float64) ([]*resumeFrame, map[resumeRequestKey]*resumeFrame, error) {
 	var buffer []*resumeFrame
 	latest := make(map[resumeRequestKey]*resumeFrame)
 	seen := make(map[string]bool)
-	for range len(s.incoming) {
-		event := <-s.incoming
+	for range s.incoming.Stats().Items {
+		event, err := s.incoming.Pop(ctx)
+		if err != nil {
+			return nil, nil, err
+		}
 		if seen[event.ID] {
 			continue
 		}
@@ -268,5 +274,5 @@ func (s *session) resumeBuffer(history map[string]bool, updated float64) ([]*res
 			latest[key] = frame
 		}
 	}
-	return buffer, latest
+	return buffer, latest, nil
 }

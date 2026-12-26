@@ -1,5 +1,5 @@
 id = "interactionledger"
-commit = "193ccf33f17be14793d87455716f6ed8e0c83daa"
+commit = "7930a8435f40124dfb88bcb1181522df7ef98bfe"
 directories = ["agent/internal/interactionledger", "agent/codex", "agent/claude", "agent/internal/eventenvelope"]
 files = [
   "agent/interaction.go", "agent/payloads.go", "agent/internal/eventstream/eventstream.go", "internal/uuidv4/uuid.go",
@@ -120,7 +120,7 @@ replay = { test = "TestFormalInteractionLedgerClaudeIsolation", pattern = 'nativ
 "agent/codex/checkpoint.go" = "c9f04d830b110557ed60645342adc01fcc775548d2f524e3e3dff2d8e3cc2192"
 "agent/codex/config.go" = "c770b2414c85d481f4ba925399f811cb9c869a9ae041b55f2d377f26ce9bd929"
 "agent/codex/core.go" = "b4ebfab181074c745bcab9c3bb940b86fe5f538ea79083a70a6b996884dfc78e"
-"agent/codex/doc.go" = "b56e827ef918156c4f8787fad9eabe8caab9c3dc7e7e82bfaebb452928d7ef76"
+"agent/codex/doc.go" = "0945ff2f5c9c98db8560f395d06a535ff25746ba2ddd5955b91eb62182a44829"
 "agent/codex/dynamic_tools.go" = "e427ab716f5cf2321eac656cbe79c00b75cfcd3668cad18f967ee5df5297be31"
 "agent/codex/error_reasons.go" = "6573a1b79441539c008e8a2ffda24df3e4130527d493efd769c212570ec39050"
 "agent/codex/errors.go" = "26a3ba24560ef07aa4c974821e8c84993850bcf1f2b14097e7e82dba8777be8f"
@@ -136,7 +136,7 @@ replay = { test = "TestFormalInteractionLedgerClaudeIsolation", pattern = 'nativ
 "agent/codex/mcp_elicitation.go" = "4e655b5405daa6628b6da9963d3168daff8edb44a226c27f172f034d2872fe03"
 "agent/codex/permissions.go" = "2847b51d95f30f4524fbba5bbefe0262b1794507c0dc3d649b7420677251964c"
 "agent/codex/process.go" = "5a0209ead0516c9ab4cb92e7aa405172ef530763b7824cb9a8023064bd53a766"
-"agent/codex/session.go" = "a41d5b63f52e94cb795982fa4fdee5e43054c167aa20dec724f72a12bcf4d162"
+"agent/codex/session.go" = "b56b293ed99277462eaf47d695e004811e2cc8305c726cc82529f1b28f58181f"
 "agent/codex/session_config.go" = "a6e87faa2e7f81b230fda7fa387bea7f0ec22f5ae6e7b62c1e28ab4c5f907b00"
 "agent/codex/session_recovery.go" = "d2f2731f6f149a20d9c11c8d742d06e68c4634578a66a32a35ae1830f61230a2"
 "agent/codex/thread_features.go" = "e002fd045a55d03402410ee2bc7320195e3b1cb2fed78dc3e54466e07fd3367c"

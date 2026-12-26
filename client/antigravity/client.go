@@ -24,9 +24,9 @@ type Client struct {
 
 	lifetime      context.Context
 	done          chan struct{}
-	events        chan queuedEvent
+	events        []queuedEvent
 	eventMu       sync.Mutex
-	eventBudget   budget
+	eventReady    chan struct{}
 	eventsClosed  bool
 	eventsDrained chan struct{}
 
@@ -37,9 +37,8 @@ type Client struct {
 }
 
 type queuedEvent struct {
-	event Event
-	size  int
-	class frameClass
+	event     Event
+	bootstrap bool
 }
 
 // Connect attaches to a caller-supplied framed endpoint.
@@ -90,7 +89,7 @@ func newClient(transport *wireTransport, options ConnectionOptions, proc *proces
 	lifetime, cancel := context.WithCancel(context.Background())
 	c := &Client{
 		transport: transport, process: proc, lifetime: lifetime,
-		done: make(chan struct{}), events: make(chan queuedEvent, transport.limits.MaxPendingFrames+controlFrameReserve),
+		done: make(chan struct{}), eventReady: make(chan struct{}, 1),
 		eventsDrained: make(chan struct{}),
 	}
 	c.protocol = newACPV1(c, options)
@@ -114,7 +113,7 @@ func (c *Client) run(cancel context.CancelFunc) {
 	}
 	c.eventMu.Lock()
 	c.eventsClosed = true
-	close(c.events)
+	close(c.eventReady)
 	c.signalEventsDrained()
 	c.eventMu.Unlock()
 	cleanupErr := c.transport.Close()
@@ -163,19 +162,31 @@ func (c *Client) BeginClose() {
 // Receive returns the terminal error. Use a single consumer to preserve order.
 func (c *Client) Receive(ctx context.Context) (Event, error) {
 	for {
-		select {
-		case entry, ok := <-c.events:
-			if !ok {
-				return Event{}, c.Err()
+		if err := ctx.Err(); err != nil {
+			return Event{}, err
+		}
+		c.eventMu.Lock()
+		if len(c.events) != 0 {
+			entry := c.events[0]
+			c.events[0] = queuedEvent{}
+			c.events = c.events[1:]
+			if len(c.events) == 0 {
+				c.events = nil
+				c.signalEventsDrained()
 			}
-			c.eventMu.Lock()
-			c.eventBudget.remove(entry.size, entry.class)
-			c.signalEventsDrained()
 			c.eventMu.Unlock()
-			// The peer can send a notification before Initialize selects session observation.
-			if entry.class != bootstrapFrame || c.transport.observation.Load() == 0 {
+			if !entry.bootstrap || c.transport.observation.Load() == 0 {
 				return entry.event, nil
 			}
+			continue
+		}
+		closed := c.eventsClosed
+		c.eventMu.Unlock()
+		if closed {
+			return Event{}, c.Err()
+		}
+		select {
+		case <-c.eventReady:
 		case <-ctx.Done():
 			return Event{}, ctx.Err()
 		}
@@ -183,22 +194,24 @@ func (c *Client) Receive(ctx context.Context) (Event, error) {
 }
 
 func (c *Client) signalEventsDrained() {
-	if c.eventsClosed && c.eventBudget.frames == 0 {
+	if c.eventsClosed && len(c.events) == 0 {
 		close(c.eventsDrained)
 	}
 }
 
-func (c *Client) publish(event Event, class frameClass) error {
-	if class == bootstrapFrame && c.transport.observation.Load() != 0 {
+func (c *Client) publish(event Event, bootstrap bool) error {
+	if bootstrap && c.transport.observation.Load() != 0 {
 		return nil
 	}
-	size := len(event.Raw)
 	c.eventMu.Lock()
-	if !c.eventBudget.add(c.transport.limits, size, class) {
-		c.eventMu.Unlock()
-		return c.transport.fail(ErrInboundOverflow)
+	defer c.eventMu.Unlock()
+	if c.eventsClosed {
+		return c.Err()
 	}
-	c.events <- queuedEvent{event: event, size: size, class: class}
-	c.eventMu.Unlock()
+	c.events = append(c.events, queuedEvent{event: event, bootstrap: bootstrap})
+	select {
+	case c.eventReady <- struct{}{}:
+	default:
+	}
 	return nil
 }

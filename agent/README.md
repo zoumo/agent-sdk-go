@@ -120,6 +120,14 @@ return the same terminal cause, or nil on normal shutdown. Canceling the context
 ends only that wait. A completed wait leaves accepted events available to the
 stream reader. Use `LocalProcess.WaitExit` and `WaitRelease` for process evidence.
 
+Accepted live events, including live events waiting behind explicit replay,
+use a per-session in-memory FIFO with no SDK backlog limit. Keep reading
+promptly, move expensive work out of the read loop, and monitor memory and
+consumer lag. When stopping consumption, close the session and drain the
+claimed stream or use `agent.DiscardableEventStream` when available.
+Protocol frame sizes, identity checks, and history limits are separate.
+[Queue decision and provider boundaries](../harness/adr/0015-unbounded-live-event-fifo.md)
+
 An unexpected local Codex server exit ends its Core and attached sessions.
 Claude, Pi and Antigravity sessions own separate connections. A child exit ends
 only the affected session, and the Core stays available until stopped.

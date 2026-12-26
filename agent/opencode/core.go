@@ -141,7 +141,7 @@ func releaseConnection(_ context.Context, conn *connection) error {
 }
 
 func (conn *connection) read() {
-	defer close(conn.done)
+	defer conn.finishRead()
 	if conn.child != nil {
 		defer func() { conn.shutdownErr = conn.child.stop() }()
 	}
@@ -153,13 +153,20 @@ func (conn *connection) read() {
 		}
 		s := conn.route(event)
 		if s != nil {
-			select {
-			case s.incoming <- event:
-			default:
-				s.cancel(backlogError())
-			}
+			_ = s.incoming.Push(event, 0)
 		}
 	}
+}
+
+func (conn *connection) finishRead() {
+	conn.mu.Lock()
+	defer conn.mu.Unlock()
+	for id, s := range conn.sessions {
+		if id == s.id {
+			_ = s.incoming.Close(conn.cause)
+		}
+	}
+	close(conn.done)
 }
 
 func (conn *connection) detach(id string) {
@@ -198,6 +205,12 @@ func (c *Core) attach(ctx context.Context, o agent.OpenOptions, id string, requi
 	}
 	s, err := c.leases.Open(ctx, func(ctx context.Context, conn *connection) (*session, error) {
 		conn.mu.Lock()
+		select {
+		case <-conn.done:
+			conn.mu.Unlock()
+			return nil, conn.cause
+		default:
+		}
 		if conn.sessions[id] != nil {
 			conn.mu.Unlock()
 			return nil, &agent.Error{Code: agent.ErrorFailedPrecondition, Reason: "session_already_attached"}
@@ -214,6 +227,8 @@ func (c *Core) attach(ctx context.Context, o agent.OpenOptions, id string, requi
 		if err != nil {
 			conn.detach(id)
 			s.cancel(err)
+			_ = s.incoming.Abort(err)
+			s.stream.Discard()
 			return nil, err
 		}
 		return s, nil

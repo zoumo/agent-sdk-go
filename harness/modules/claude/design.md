@@ -29,7 +29,7 @@ Claude adapter 将一个原生 Claude Session 暴露为一个 `agent.Session`。
 
 `get_context_usage` 的当前成功响应含合法 `totalTokens` 时交付一条同源用量更新，显式 null 表示 `unknown`。无法得到合法读数的当前成功响应产生映射缺口，原文开启时交付 `unsupported`。过期或已失去关联的响应只在原文开启时交付 `consumed`。
 
-恢复身份确认的 Receive 标记入队前，业务记录最多暂存 128 条。只交付原文或报告映射缺口的记录共用另外 1024 条额度。两类记录各有 4 MiB 字节上限，共用原生 FIFO 并保持接收顺序。关闭原文时仍保留有界的缺口诊断。超限以 `initialize_buffer_exhausted` 拒绝恢复。
+已归属本次附着的业务记录、原文和映射缺口使用同一无界 FIFO；恢复身份标记不改变这些事件的积压策略。Open 的 `claim_session` 在核实原生 Session ID 和 CWD 前另用 8 MiB 原始帧暂存，只收尚不能确认归属的输入。核验失败不交付暂存帧；核验通过后按序移交并清零预算，之后的慢消费（含显式回放）不占用它。未归属诊断和业务状态的独立限制不变。[ADR 0015](../../adr/0015-unbounded-live-event-fifo.md)
 
 ## 后台工作
 

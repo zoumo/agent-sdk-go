@@ -27,6 +27,7 @@ func mcpToolRequest(id, thread, turn, persist string) string {
 }
 
 func TestMCPToolApprovalRoundTrip(t *testing.T) {
+	const resolved = `<{"method":"serverRequest/resolved","params":{"threadId":"root-a","requestId":0}}`
 	tests := []struct {
 		name, persist   string
 		session, always bool
@@ -50,10 +51,10 @@ func TestMCPToolApprovalRoundTrip(t *testing.T) {
 			frames := interactionSessionFrames(
 				mcpToolRequest("0", "root-a", "turn-a", tt.persist),
 				`>{"id":0,"result":`+tt.response+`}`,
-				`<{"method":"serverRequest/resolved","params":{"threadId":"root-a","requestId":0}}`,
+				resolved,
 			)
 			frames = append(frames, codexCloseFrames(94, "root-a")...)
-			session, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{})
+			session, stream, releaseResolution := openSessionWithGatedFrame(t, ctx, frames, resolved[1:], agent.ToolOptions{})
 			submitInteractionTurn(t, ctx, session)
 			require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 			requested := nextInteractionRequested(t, ctx, stream)
@@ -91,6 +92,7 @@ func TestMCPToolApprovalRoundTrip(t *testing.T) {
 			receipt, err := session.Answer(ctx, requested.Interaction, answer)
 			require.NoError(t, err)
 			assert.Equal(t, new(true), receipt.Acceptance.Sent)
+			releaseResolution()
 			closed := nextInteractionClosed(t, ctx, stream)
 			assert.Equal(t, tt.closed, closed.Outcome)
 			assert.Equal(t, "native_resolved", closed.Reason)
@@ -102,6 +104,7 @@ func TestMCPToolApprovalRoundTrip(t *testing.T) {
 }
 
 func TestOrdinaryMCPElicitationRoundTrip(t *testing.T) {
+	const resolved = `<{"method":"serverRequest/resolved","params":{"threadId":"root-a","requestId":"ordinary"}}`
 	const form = `"mode":"form","requestedSchema":{"type":"object","properties":{"n":{"type":"integer","maximum":9007199254740993}},"required":["n"]}`
 	const url = `"mode":"url","url":"https://example.test/link","elicitationId":"link-id"`
 	for _, tt := range []struct {
@@ -131,10 +134,10 @@ func TestOrdinaryMCPElicitationRoundTrip(t *testing.T) {
 				`<{"id":"ordinary","method":"mcpServer/elicitation/request","params":{"threadId":"root-a","turnId":null,"serverName":"sample","message":"Provide details","_meta":{"persist":"always"},`+tt.fields+`}}`,
 				`<{"method":"thread/status/changed","params":{"threadId":"root-a","status":{"type":"idle"}}}`,
 				`>{"id":"ordinary","result":`+tt.response+`}`,
-				`<{"method":"serverRequest/resolved","params":{"threadId":"root-a","requestId":"ordinary"}}`,
+				resolved,
 			)
 			frames = append(frames, codexCloseFrames(93, "root-a")...)
-			session, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{Elicitation: new(false)})
+			session, stream, releaseResolution := openSessionWithGatedFrame(t, ctx, frames, resolved[1:], agent.ToolOptions{Elicitation: new(false)})
 			assert.True(t, session.Capabilities().Supports(agent.CapabilityElicitationForm))
 			assert.True(t, session.Capabilities().Supports(agent.CapabilityElicitationURL))
 			req := nextInteractionRequested(t, ctx, stream)
@@ -153,6 +156,7 @@ func TestOrdinaryMCPElicitationRoundTrip(t *testing.T) {
 			require.Equal(t, agent.ErrorInvalidArgument, agent.CodeOf(err))
 			_, err = session.Answer(ctx, req.Interaction, tt.answer)
 			require.NoError(t, err)
+			releaseResolution()
 			closed := nextInteractionClosed(t, ctx, stream)
 			assert.Equal(t, req.Interaction, closed.Interaction)
 			assert.Equal(t, tt.outcome, closed.Outcome)
@@ -197,6 +201,7 @@ func TestMCPElicitationRejectsMalformedRequests(t *testing.T) {
 }
 
 func TestChildMCPApprovalRequiresOwningSessionAndLiveHandle(t *testing.T) {
+	const resolved = `<{"method":"serverRequest/resolved","params":{"threadId":"child-a","requestId":0}}`
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()
 	frames := append([]string(nil), mockCodexInit...)
@@ -215,7 +220,7 @@ func TestChildMCPApprovalRequiresOwningSessionAndLiveHandle(t *testing.T) {
 		`<{"method":"serverRequest/resolved","params":{"threadId":"root-a","requestId":0}}`,
 		`<{"method":"thread/name/updated","params":{"threadId":"root-a","threadName":"After wrong-thread resolution"}}`,
 		`>{"id":0,"result":{"action":"accept","content":null,"_meta":null}}`,
-		`<{"method":"serverRequest/resolved","params":{"threadId":"child-a","requestId":0}}`,
+		resolved,
 		mcpToolRequest("1", "child-a", "child-turn", ""),
 		// Synchronize native resolution after the second ref has been observed.
 		`>{"id":95,"method":"thread/settings/update","params":{"threadId":"root-a","model":"synthetic-model-2"}}`,
@@ -224,7 +229,10 @@ func TestChildMCPApprovalRequiresOwningSessionAndLiveHandle(t *testing.T) {
 	)
 	frames = append(frames, codexCloseFrames(96, "other-root")...)
 	frames = append(frames, codexCloseFrames(97, "root-a")...)
-	core := newTestProvider(t, prepareCodexPeer(t, frames...))
+	// Keep the wrong-thread signal and the separate pending request ungated.
+	wrappers, releaseResolution := gateInteractionFrame(resolved[1:])
+	core := newTestProviderWithWrappers(t, prepareCodexPeer(t, frames...), testCodexInitialize(true), wrappers)
+	defer releaseResolution()
 	t.Cleanup(func() { assert.NoError(t, core.Stop(context.Background())) })
 	_, err := core.Start(ctx)
 	require.NoError(t, err)
@@ -250,6 +258,7 @@ func TestChildMCPApprovalRequiresOwningSessionAndLiveHandle(t *testing.T) {
 	require.Equal(t, agent.ErrorInvalidArgument, agent.CodeOf(err))
 	_, err = root.Answer(ctx, req.Interaction, answer)
 	require.NoError(t, err)
+	releaseResolution()
 	closed := nextInteractionClosed(t, ctx, stream)
 	assert.Equal(t, req.Interaction, closed.Interaction)
 	assert.Equal(t, agent.InteractionAnswered, closed.Outcome)

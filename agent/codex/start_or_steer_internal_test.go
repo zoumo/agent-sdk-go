@@ -53,22 +53,22 @@ func TestStartOrSteerClosedSessionRemainsAnError(t *testing.T) {
 
 func TestCodexTurnInputNotAppliedRequiresDefinitiveResponse(t *testing.T) {
 	rpc := &codex.RPCError{Code: -32600, Message: "no active turn to steer"}
-	assert.True(t, codexTurnInputNotApplied(&codex.CallError{
+	assert.True(t, codexTurnInputNotApplied(mapRPCOutcome(&codex.CallError{
 		Method:   "turn/start",
 		Dispatch: codex.Responded,
 		Cause:    rpc,
-	}))
-	assert.False(t, codexTurnInputNotApplied(&codex.CallError{
+	}).rejection))
+	assert.False(t, codexTurnInputNotApplied(mapRPCOutcome(&codex.CallError{
 		Method:   "turn/start",
 		Dispatch: codex.NotSent,
 		Cause:    rpc,
-	}))
-	assert.False(t, codexTurnInputNotApplied(&codex.CallError{
+	}).rejection))
+	assert.False(t, codexTurnInputNotApplied(mapRPCOutcome(&codex.CallError{
 		Method:   "turn/start",
 		Dispatch: codex.OutcomeUnknown,
 		Cause:    rpc,
-	}))
-	assert.False(t, codexTurnInputNotApplied(errors.New("synthetic failure")))
+	}).rejection))
+	assert.False(t, codexTurnInputNotApplied(mapRPCOutcome(errors.New("synthetic failure")).rejection))
 }
 
 func TestCodexTurnInputNotAppliedRecognizesStructuredTurnError(t *testing.T) {
@@ -79,7 +79,7 @@ func TestCodexTurnInputNotAppliedRecognizesStructuredTurnError(t *testing.T) {
 		},
 	})
 	require.NoError(t, err)
-	assert.True(t, codexTurnInputNotApplied(&codex.CallError{
+	assert.True(t, codexTurnInputNotApplied(mapRPCOutcome(&codex.CallError{
 		Method:   "turn/start",
 		Dispatch: codex.Responded,
 		Cause: &codex.RPCError{
@@ -87,5 +87,5 @@ func TestCodexTurnInputNotAppliedRecognizesStructuredTurnError(t *testing.T) {
 			Message: "cannot create a synthetic turn",
 			Data:    data,
 		},
-	}))
+	}).rejection))
 }

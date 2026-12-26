@@ -27,7 +27,7 @@ type pendingCall struct {
 	started   bool
 	writing   bool
 	writeDone chan struct{}
-	written   bool
+	written   atomic.Bool
 	done      chan struct{}
 	result    json.RawMessage
 	err       error
@@ -505,6 +505,11 @@ func (c *Client) writeLoop() {
 			writeCtx = context.WithoutCancel(writeCtx)
 		}
 		err := c.transport.WriteFrame(writeCtx, m.frame)
+		if m.call != nil {
+			// The reader can settle this call with EOF while this goroutine
+			// waits for c.mu after WriteFrame returns.
+			m.call.written.Store(err == nil)
+		}
 		finished.Store(true)
 		timer.Stop()
 		c.mu.Lock()
@@ -517,7 +522,6 @@ func (c *Client) writeLoop() {
 			if m.call.writeDone != nil {
 				close(m.call.writeDone)
 			}
-			m.call.written = err == nil
 			if errors.Is(err, ErrInputClosed) {
 				dispatch := NotSent
 				if m.call.started {
@@ -549,7 +553,7 @@ func (c *Client) finishLocked(p *pendingCall, result json.RawMessage, err error)
 	}
 	p.result = result
 	if failure, ok := errors.AsType[*CallError](err); ok {
-		failure.Written = p.written
+		failure.Written = p.written.Load()
 	}
 	p.err = err
 	p.finished = true

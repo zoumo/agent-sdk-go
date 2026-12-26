@@ -115,7 +115,11 @@ Antigravity 在打开或恢复时先应用非空 `model`，再应用非空 `effo
 
 可选接口 `ConfigController.SetConfig` 每次接收一个 ID 和非空值。未知 ID 或非法值在派发前返回 `invalid_argument`；Codex 未启用所需实验能力或 Claude 无法确认需保留的设置时，返回 `unsupported`。Claude 保留其他有效 flag settings，不把 effort 转为思考预算。Pi 的模型与 thinking level 要求见[能力接口](design.md#能力接口)。
 
-重复值也要派发。需要顺序时由调用方串行调用；SDK 不等待空闲、不打断工作、不重建进程或自动重试。更新面向后续工作，当前 turn 是否受到影响由原生端决定。`ConfigReceipt` 保留本次请求及其接受证据：写入前失败为 `Sent=false`；原生明确拒绝为 `Sent=true, NativeAccepted=false` 和 `native_rejected`；派发结果未知为 `Sent=true, NativeAccepted=nil` 和 `outcome_unknown`。成功回执不产生当前配置快照。无法提供完整 option catalog 时，Codex 的原生 settings 通知保留 `config_options_unsupported` 缺口。
+重复值也要派发。需要顺序时由调用方串行调用；SDK 不等待空闲、不打断工作、不重建进程或自动重试。更新面向后续工作，当前 turn 是否受到影响由原生端决定。
+
+`ConfigReceipt` 保留本次请求及其接受证据。`Sent` 保持为 `*bool`：确认未发送为 `false`，发送情况未知为 `nil`，RPC 成功或确认请求已完整写出为 `true`。`NativeAccepted` 按原生接纳证据独立判断，不由 `Sent` 推导。原生明确拒绝时返回 `Sent=true, NativeAccepted=false` 和 `native_rejected`；结果未知时返回 `outcome_unknown`，`NativeAccepted=nil`，即使已确认写出且 `Sent=true`。
+
+成功回执不产生当前配置快照。无法提供完整 option catalog 时，Codex 的原生 settings 通知保留 `config_options_unsupported` 缺口。
 
 ## 单次输入的 trace
 

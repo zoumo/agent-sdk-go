@@ -8,6 +8,7 @@ import (
 	"io"
 	"slices"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/stretchr/testify/assert"
@@ -72,6 +73,11 @@ func TestSetConfigConcurrentCallsSettleTheirOwnChanges(t *testing.T) {
 }
 
 func TestSetConfigCloseRaceSettlesWithConsistentAcceptance(t *testing.T) {
+	synctest.Test(t, assertSetConfigCloseRaceAcceptance)
+}
+
+func assertSetConfigCloseRaceAcceptance(t *testing.T) {
+	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()
 	session, requests := openCodexConfigConcurrencyPeer(t, ctx, true)
@@ -91,6 +97,7 @@ func TestSetConfigCloseRaceSettlesWithConsistentAcceptance(t *testing.T) {
 	case <-ctx.Done():
 		t.Fatal("SetConfig did not reach the native peer")
 	}
+	synctest.Wait()
 	closed := make(chan error, 1)
 	go func() { closed <- session.Close(ctx) }()
 	select {

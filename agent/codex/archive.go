@@ -32,7 +32,7 @@ func (p *Core) UnarchiveSession(ctx context.Context, sessionID string) (agent.Ac
 }
 
 func (p *Core) setArchived(ctx context.Context, id string, archived bool) (agent.ActionReceipt, error) {
-	receipt := agent.ActionReceipt{Acceptance: configNotSent()}
+	receipt := agent.ActionReceipt{Acceptance: notSentAcceptance()}
 	err := p.leases.Use(ctx, func(ctx context.Context, client *codex.Client) error {
 		changed, err := client.SetThreadArchived(ctx, id, archived)
 		if !changed && err == nil {
@@ -51,7 +51,7 @@ func (p *Core) setArchived(ctx context.Context, id string, archived bool) (agent
 func (s *session) Archive(ctx context.Context) (agent.ActionReceipt, error) {
 	native, err := s.currentNative()
 	if err != nil {
-		return agent.ActionReceipt{Acceptance: configNotSent()}, err
+		return agent.ActionReceipt{Acceptance: notSentAcceptance()}, err
 	}
 	_, err = native.Archive(ctx)
 	return archiveReceipt("archive", err)
@@ -60,7 +60,7 @@ func (s *session) Archive(ctx context.Context) (agent.ActionReceipt, error) {
 func (s *session) Unarchive(ctx context.Context) (agent.ActionReceipt, error) {
 	native, err := s.currentNative()
 	if err != nil {
-		return agent.ActionReceipt{Acceptance: configNotSent()}, err
+		return agent.ActionReceipt{Acceptance: notSentAcceptance()}, err
 	}
 	_, err = native.Unarchive(ctx)
 	return archiveReceipt("unarchive", err)
@@ -68,9 +68,9 @@ func (s *session) Unarchive(ctx context.Context) (agent.ActionReceipt, error) {
 
 func archiveReceipt(operation string, err error) (agent.ActionReceipt, error) {
 	if err == nil {
-		return agent.ActionReceipt{Acceptance: configAccepted()}, nil
+		return agent.ActionReceipt{Acceptance: mapRPCOutcome(nil).acceptance}, nil
 	}
-	receipt := agent.ActionReceipt{Acceptance: configNotSent()}
+	receipt := agent.ActionReceipt{Acceptance: notSentAcceptance()}
 	call, ok := errors.AsType[*codex.CallError](err)
 	if !ok {
 		return receipt, nativeOperationError(operation, err)
@@ -87,10 +87,7 @@ func archiveReceipt(operation string, err error) (agent.ActionReceipt, error) {
 		}
 		return receipt, nativeOperationError(operation, err)
 	}
-	receipt.Acceptance = configAcceptance(err)
-	if call.Dispatch == codex.OutcomeUnknown && !call.Written {
-		receipt.Acceptance.Sent = nil
-	}
+	receipt.Acceptance = mapRPCOutcome(err).acceptance
 	if call.Dispatch == codex.Responded && errors.Is(err, codex.ErrProtocol) {
 		return receipt, adapterError(agent.ErrorOutcomeUnknown, agent.ErrorReasonForCode(operation, agent.ErrorOutcomeUnknown), operation+" result is unknown", err)
 	}

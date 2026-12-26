@@ -540,7 +540,7 @@ func (s *session) answerInteraction(
 	}
 	if s.recoveringLocked() {
 		s.mu.Unlock()
-		return agent.InteractionReceipt{Interaction: ref, Acceptance: configNotSent()}, recoveringError()
+		return agent.InteractionReceipt{Interaction: ref, Acceptance: notSentAcceptance()}, recoveringError()
 	}
 	interaction := s.interactions[ref]
 	if interaction == nil || !interaction.admitted {

@@ -309,6 +309,8 @@ func TestStartOrSteerUnknownWriteAcceptsLateEvidenceWithoutRetry(t *testing.T) {
 		`>{"id":92,"method":"thread/start","params":{"cwd":"/synthetic"}}`,
 		`<{"id":92,"result":`+codexThreadStartResult("root-a")+`}`,
 		`>{"id":93,"method":"turn/start","params":{"input":[{"text":"maybe","type":"text"}],"threadId":"root-a"}}`,
+		`>{"id":193,"method":"config/read","params":{"cwd":"/synthetic"}}`,
+		`<{"id":193,"result":`+configuredCodexFeature+`}`,
 		`<{"method":"item/agentMessage/delta","params":{"threadId":"root-a","turnId":"turn-a","itemId":"early","delta":"working"}}`,
 		codexTurnStartedFrame,
 		`<{"id":93,"result":{"turn":{"id":"turn-a","items":[],"status":"inProgress"}}}`,
@@ -317,26 +319,59 @@ func TestStartOrSteerUnknownWriteAcceptsLateEvidenceWithoutRetry(t *testing.T) {
 	)
 	frames = append(frames, codexCloseFrames(95, "root-a")...)
 	var delta, started *gatedFrameReader
-	session, stream := openControlledInteractionSession(t, ctx, frames, testStreamWrappers{
+	var firstWrite *blockingStreamWriter
+	provider := newControlledInteractionProvider(t, frames, "passed", testStreamWrappers{
+		writer: func(writer io.WriteCloser) io.WriteCloser {
+			firstWrite = newBlockingStreamWriter(writer)
+			return firstWrite
+		},
 		reader: func(reader io.ReadCloser) io.ReadCloser {
 			delta = newGatedFrameReader(reader, []byte("item/agentMessage/delta"))
 			started = newGatedFrameReader(delta, []byte("turn/started"))
 			return started
 		},
 	})
+	_, err := provider.Start(ctx)
+	require.NoError(t, err)
+	session, err := provider.Open(ctx, agent.OpenOptions{Cwd: "/synthetic"})
+	require.NoError(t, err)
+	closeSessionOnCleanup(t, session)
+	require.Implements(t, (*testSession)(nil), session)
+	stream, err := session.Events()
+	require.NoError(t, err)
+	client, err := provider.NativeClient()
+	require.NoError(t, err)
+	t.Cleanup(firstWrite.releaseOnce)
 	t.Cleanup(started.releaseOnce)
 	t.Cleanup(delta.releaseOnce)
 
 	unknownCtx, stopUnknown := context.WithCancel(ctx)
 	defer stopUnknown()
-	done := make(chan error, 1)
+	type result struct {
+		receipt agent.InputReceipt
+		err     error
+	}
+	done := make(chan result, 1)
+	firstWrite.arm()
 	go func() {
-		_, err := session.StartOrSteer(unknownCtx, textInput("maybe"))
-		done <- err
+		receipt, err := session.StartOrSteer(unknownCtx, textInput("maybe"))
+		done <- result{receipt: receipt, err: err}
 	}()
+	awaitSignal(t, firstWrite.entered, "turn/start write")
+	firstWrite.releaseOnce()
+	// The single writer records turn/start completion before sending config/read.
+	// Its reply precedes the gated delta, which also holds back the turn/start reply.
+	require.NoError(t, client.Call(ctx, "config/read", map[string]string{"cwd": "/synthetic"}, nil))
 	awaitSignal(t, delta.entered, "delta after native turn/start write")
 	stopUnknown()
-	require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(<-done))
+	select {
+	case first := <-done:
+		require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(first.err))
+		require.ErrorIs(t, first.err, context.Canceled)
+		require.Equal(t, agent.InputReceipt{Acceptance: agent.Acceptance{Sent: new(true)}}, first.receipt)
+	case <-ctx.Done():
+		require.FailNow(t, "turn/start did not return after cancellation", ctx.Err())
+	}
 	delta.releaseOnce()
 	event := nextEvent(t, ctx, stream)
 	require.Equal(t, agent.EventAgentMessageChunk, event.Type())

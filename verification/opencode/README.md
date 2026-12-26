@@ -6,4 +6,6 @@
 
 验证保持 offline，Go 测试使用当前 synthetic peer 体系，不启动真实 OpenCode，也不生成新录制。OpenCode 当前没有自动重连，断线后的恢复只表示显式 Resume 或终止路径。
 
-共享 SSE reader 按归属写入各 Session 的动态 FIFO。断线封口保留已接纳前缀；显式关闭和附着失败释放未交接的入站数据。生命周期模型不枚举事件积压大小；单独用 `TestResumeMergesBufferedEvents`、`TestSlowConsumerIsolated`、`TestBacklogSettlesAdmittedRequests` 和 `TestInboundQueueDrainsOnDisconnectAndAbortsOnClose` 检查跨阈值交付、隔离、结算和释放。
+共享 SSE reader 按归属写入各 Session 的动态 FIFO。断线时，`finishRead` 用连接错误关闭各 Session 的队列，观察循环排空已接纳前缀后报告原错误。显式关闭和附着失败释放未交接的入站数据。
+
+生命周期模型不枚举事件积压大小。Go 重放要求 [TestInboundQueueDrainsOnDisconnectAndAbortsOnClose](../../agent/opencode/settlement_test.go) 的断线和关闭两个分支都通过，分别核对有序排空与错误传播、显式关闭与队列释放。`TestResumeMergesBufferedEvents`、`TestSlowConsumerIsolated` 和 `TestBacklogSettlesAdmittedRequests` 另行检查跨阈值交付、隔离与结算。

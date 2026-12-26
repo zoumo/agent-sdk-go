@@ -322,6 +322,8 @@ func TestSlowConsumerIsolated(t *testing.T) {
 		}
 	}
 	p.frames <- fmt.Sprintf(`{"id":"slow-run","type":"session.execution.started","data":{"sessionID":%q}}`, slow.ID())
+	// The observer publishes each delta before it processes slow-run.
+	require.Eventually(t, func() bool { return slow.Status().State == agent.StateRunning }, 5*time.Second, time.Millisecond)
 	events, err := fast.Events()
 	require.NoError(t, err)
 	p.frames <- fmt.Sprintf(`{"id":"run","type":"session.execution.started","data":{"sessionID":%q}}`, fast.ID())
@@ -332,7 +334,6 @@ func TestSlowConsumerIsolated(t *testing.T) {
 	receipt, err := fast.StartOrSteer(ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "still responsive"}}}})
 	require.NoError(t, err)
 	require.Equal(t, agent.InputApplied, receipt.Result)
-	require.Eventually(t, func() bool { return slow.Status().State == agent.StateRunning }, 5*time.Second, time.Millisecond)
 	close(p.frames)
 	cause := slow.Wait(ctx)
 	var terminated *agent.Error

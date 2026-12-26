@@ -43,8 +43,13 @@ func TestFormalOpenCodeLifecycleCancel(testingT *testing.T) {
 
 func TestFormalOpenCodeLifecycleDisconnect(testingT *testing.T) {
 	requireSource(testingT, "client/opencode/events.go", "func (s *Stream) Recv")
-	requireSource(testingT, "agent/opencode/events.go", "conn.done")
+	requireSource(testingT, "agent/opencode/core.go", "defer conn.finishRead()")
+	requireSource(testingT, "agent/opencode/core.go", "s.incoming.Close(conn.cause)")
+	requireSource(testingT, "agent/opencode/core.go", "close(conn.done)")
+	requireSource(testingT, "agent/opencode/events.go", "s.incoming.Pop(s.lifetime)")
+	requireSource(testingT, "agent/opencode/events.go", "s.stream.ObservationEnded(s.receive())")
 	requireSource(testingT, "agent/opencode/session.go", "BeginClose")
+	requireSource(testingT, "agent/opencode/session.go", "s.incoming.Abort(end.Cause)")
 	requireSource(testingT, "client/opencode/client.go", "events:   pool(0)")
 	requireSource(testingT, "client/opencode/client.go", "wire.WithHTTPClient(client.control)")
 }

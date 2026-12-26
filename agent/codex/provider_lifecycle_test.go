@@ -230,12 +230,16 @@ func newTestProviderWithExperimentalAPI(
 	enabled bool,
 ) *agentcodex.Core {
 	t.Helper()
-	return newTestProviderWithInitialize(t, peerSession, codextypes.InitializeParams{
+	return newTestProviderWithInitialize(t, peerSession, testCodexInitialize(enabled))
+}
+
+func testCodexInitialize(experimental bool) codextypes.InitializeParams {
+	return codextypes.InitializeParams{
 		ClientInfo: codextypes.ClientInfo{Name: "agent-codex-test", Version: "1"},
 		Capabilities: codextypes.Some(codextypes.InitializeCapabilities{
-			ExperimentalAPI: codextypes.Some(enabled),
+			ExperimentalAPI: codextypes.Some(experimental),
 		}),
-	})
+	}
 }
 
 func newTestProviderWithInitialize(

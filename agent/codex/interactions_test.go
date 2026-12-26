@@ -206,7 +206,7 @@ func TestPermissionProfileApprovalRoundTrip(t *testing.T) {
 			)
 			frames = append(frames, codexCloseFrames(94, "root-a")...)
 			// This case observes a completed answer write before native resolution.
-			session, stream, releaseResolution := openSessionWithGatedFrame(t, ctx, frames, "serverRequest/resolved")
+			session, stream, releaseResolution := openSessionWithGatedFrame(t, ctx, frames, "serverRequest/resolved", agent.ToolOptions{})
 			submitInteractionTurn(t, ctx, session)
 			require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 			event := nextInteractionRequested(t, ctx, stream)
@@ -359,7 +359,7 @@ func TestChildInteractionsRetainOriginalAuthority(t *testing.T) {
 			)
 			frames = append(frames, codexCloseFrames(94, "root-a")...)
 			// This case verifies a completed answer write before native resolution.
-			session, stream, releaseResolution := openSessionWithGatedFrame(t, ctx, frames, "serverRequest/resolved")
+			session, stream, releaseResolution := openSessionWithGatedFrame(t, ctx, frames, "serverRequest/resolved", agent.ToolOptions{})
 
 			submitInteractionTurn(t, ctx, session)
 			require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
@@ -678,26 +678,28 @@ func TestFormAnswerValidationAndUnsupportedOutcomes(t *testing.T) {
 func TestInteractionClosesFromNativeLifecycle(t *testing.T) {
 	const answer = `>{"id":"approval-1","result":{"decision":"accept"}}`
 	tests := []struct {
-		name        string
-		after       []string
-		closeFirst  bool
-		answered    bool
-		wantOutcome agent.InteractionOutcome
-		wantReason  string
-		wantState   agent.SessionState
-		hasState    bool
-		report      string
+		name         string
+		after        []string
+		closeFirst   bool
+		answered     bool
+		settleBefore string
+		wantOutcome  agent.InteractionOutcome
+		wantReason   string
+		wantState    agent.SessionState
+		hasState     bool
+		report       string
 	}{
 		{
 			name: "native_resolved",
 			after: []string{
 				answer,
-				`<{"method":"serverRequest/resolved","params":{"threadId":"root-a","requestId":"approval-1"}}`,
+				ledgerResolution,
 			},
-			answered:    true,
-			wantOutcome: agent.InteractionAnswered,
-			wantReason:  "native_resolved",
-			report:      "passed",
+			answered:     true,
+			settleBefore: ledgerResolution[1:],
+			wantOutcome:  agent.InteractionAnswered,
+			wantReason:   "native_resolved",
+			report:       "passed",
 		},
 		{
 			name: "turn_completed_pending",
@@ -771,13 +773,11 @@ func TestInteractionClosesFromNativeLifecycle(t *testing.T) {
 			frames := interactionSessionFrames(commandApprovalRequest("approval-1"))
 			frames = append(frames, test.after...)
 			frames = append(frames, codexCloseFrames(94, "root-a")...)
-			session, stream := openInteractionSessionWithStatus(
-				t,
-				ctx,
-				frames,
-				agent.ToolOptions{},
-				test.report,
+			wrappers, releaseResolution := gateInteractionFrame(test.settleBefore)
+			session, stream := openControlledInteractionSessionWithStatus(
+				t, ctx, frames, test.report, false, agent.ToolOptions{}, wrappers,
 			)
+			defer releaseResolution()
 
 			submitInteractionTurn(t, ctx, session)
 			require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
@@ -792,6 +792,7 @@ func TestInteractionClosesFromNativeLifecycle(t *testing.T) {
 				require.NotNil(t, receipt.Acceptance.Sent)
 				assert.True(t, *receipt.Acceptance.Sent)
 			}
+			releaseResolution()
 			if test.closeFirst {
 				require.NoError(t, session.Close(ctx))
 				_, err := session.Answer(ctx, requested.Interaction, agent.PermissionAnswer{
@@ -1009,7 +1010,7 @@ func TestApprovalClaimsUnknownSubmission(t *testing.T) {
 		`<{"id":95,"result":{"turn":{"id":"turn-a","items":[],"status":"inProgress"}}}`,
 	)
 	frames = append(frames, codexCloseFrames(96, "root-a")...)
-	session, stream, release := openSessionWithGatedFrame(t, ctx, frames, "thread/status/changed")
+	session, stream, release := openSessionWithGatedFrame(t, ctx, frames, "thread/status/changed", agent.ToolOptions{})
 
 	_, err := session.StartOrSteer(ctx, textInput("run"))
 	require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(err))
@@ -1047,7 +1048,7 @@ func TestApprovalBeforeStartedIsAnswerableOnce(t *testing.T) {
 		`<{"id":93,"result":{}}`,
 	)
 	frames = append(frames, codexCloseFrames(94, "root-a")...)
-	session, stream, release := openSessionWithGatedFrame(t, ctx, frames, "item/commandExecution/requestApproval")
+	session, stream, release := openSessionWithGatedFrame(t, ctx, frames, "item/commandExecution/requestApproval", agent.ToolOptions{})
 	release()
 
 	request := nextInteractionRequested(t, ctx, stream)
@@ -1084,17 +1085,30 @@ func openSessionWithGatedFrame(
 	ctx context.Context,
 	frames []string,
 	marker string,
+	tools agent.ToolOptions,
 ) (testSession, agent.EventStream, func()) {
 	t.Helper()
+	wrappers, release := gateInteractionFrame(marker)
+	session, stream := openControlledInteractionSessionWithStatus(t, ctx, frames, "passed", false, tools, wrappers)
+	t.Cleanup(release)
+	return session, stream, release
+}
+
+func gateInteractionFrame(marker string) (testStreamWrappers, func()) {
+	if marker == "" {
+		return testStreamWrappers{}, func() {}
+	}
 	var gate *gatedFrameReader
-	session, stream := openControlledInteractionSession(t, ctx, frames, testStreamWrappers{
+	return testStreamWrappers{
 		reader: func(reader io.ReadCloser) io.ReadCloser {
 			gate = newGatedFrameReader(reader, []byte(marker))
 			return gate
 		},
-	})
-	t.Cleanup(gate.releaseOnce)
-	return session, stream, gate.releaseOnce
+	}, func() {
+		if gate != nil {
+			gate.releaseOnce()
+		}
+	}
 }
 
 func TestStaleInteractionRequestIsRejected(t *testing.T) {
@@ -1459,6 +1473,7 @@ func TestOfferedApprovalOptionsRoundTripNativeDecision(t *testing.T) {
 		execPolicy = `{"acceptWithExecpolicyAmendment":{"execpolicy_amendment":["go","test"],"extension":"keep"}}`
 		allowHost  = `{"applyNetworkPolicyAmendment":{"network_policy_amendment":{"action":"allow","host":"a.example","extension":"keep"}}}`
 		denyHost   = `{"applyNetworkPolicyAmendment":{"network_policy_amendment":{"action":"deny","host":"b.example"}}}`
+		resolved   = `<{"method":"serverRequest/resolved","params":{"threadId":"root-a","requestId":"approval"}}`
 	)
 	type choice struct {
 		id       string
@@ -1502,10 +1517,11 @@ func TestOfferedApprovalOptionsRoundTripNativeDecision(t *testing.T) {
 					frames := interactionSessionFrames(
 						`<{"id":"approval","method":"`+test.method+`","params":{"threadId":"root-a","turnId":"turn-a","itemId":"item","startedAtMs":1700000200000`+test.extraParams+`}}`,
 						`>{"id":"approval","result":{"decision":`+selected.decision+`}}`,
-						`<{"method":"serverRequest/resolved","params":{"threadId":"root-a","requestId":"approval"}}`,
+						resolved,
 					)
 					frames = append(frames, codexCloseFrames(94, "root-a")...)
-					live, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{})
+					// The peer can receive the answer frame before the client settles its write.
+					live, stream, releaseResolution := openSessionWithGatedFrame(t, ctx, frames, resolved[1:], agent.ToolOptions{})
 					submitInteractionTurn(t, ctx, live)
 					require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 					requested := nextInteractionRequested(t, ctx, stream)
@@ -1525,6 +1541,7 @@ func TestOfferedApprovalOptionsRoundTripNativeDecision(t *testing.T) {
 					require.NoError(t, err)
 					require.NotNil(t, receipt.Acceptance.Sent)
 					assert.True(t, *receipt.Acceptance.Sent)
+					releaseResolution()
 					closed := nextInteractionClosed(t, ctx, stream)
 					assert.Equal(t, requested.Interaction, closed.Interaction)
 					assert.Equal(t, "native_resolved", closed.Reason)

@@ -14,7 +14,6 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/client/codex"
-	codextypes "github.com/zoumo/agent-sdk-go/client/codex/types"
 )
 
 const ledgerResolution = `<{"method":"serverRequest/resolved","params":{"threadId":"root-a","requestId":"approval-1"}}`
@@ -127,6 +126,7 @@ func TestOutcomeUnknownConsumesInteractionAuthority(t *testing.T) {
 		frames,
 		"passed",
 		false,
+		agent.ToolOptions{},
 		testStreamWrappers{
 			reader: func(reader io.ReadCloser) io.ReadCloser {
 				gate = newGatedFrameReader(reader, []byte("serverRequest/resolved"))
@@ -750,6 +750,7 @@ func openControlledInteractionSession(
 		frames,
 		"passed",
 		false,
+		agent.ToolOptions{},
 		wrappers,
 	)
 }
@@ -760,6 +761,7 @@ func openControlledInteractionSessionWithStatus(
 	frames []string,
 	wantReportStatus string,
 	wantCloseError bool,
+	tools agent.ToolOptions,
 	wrappers testStreamWrappers,
 ) (testSession, agent.EventStream) {
 	t.Helper()
@@ -767,12 +769,7 @@ func openControlledInteractionSessionWithStatus(
 	provider := newTestProviderWithWrappers(
 		t,
 		peerSession,
-		codextypes.InitializeParams{
-			ClientInfo: codextypes.ClientInfo{Name: "agent-codex-test", Version: "1"},
-			Capabilities: codextypes.Some(codextypes.InitializeCapabilities{
-				ExperimentalAPI: codextypes.Some(true),
-			}),
-		},
+		testCodexInitialize(true),
 		wrappers,
 	)
 	t.Cleanup(func() {
@@ -786,7 +783,8 @@ func openControlledInteractionSessionWithStatus(
 	_, err := provider.Start(ctx)
 	require.NoError(t, err)
 	session, err := provider.Open(ctx, agent.OpenOptions{
-		Cwd: "/synthetic",
+		Cwd:   "/synthetic",
+		Tools: tools,
 	})
 	require.NoError(t, err)
 	t.Cleanup(func() {

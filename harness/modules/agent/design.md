@@ -282,7 +282,7 @@ Antigravity 即使在本地撤回尚未写出的排队 prompt，仍尽可能发�
 
 `Start` 报告 Core 的基础能力；Session 给出本次打开后实际可用的能力快照和 `EffectiveTools`。能力按 `prompt`、`permissions`、`elicitation`、`tools`、`injectEnv`、`workspace`、`trace` 七域表达，Session 快照只能收窄 Core 快照。调用方通过可选的归档、标题设置、配置、上下文注入或待答交互查询操作访问相应能力。缺失的能力或本次原生环境不支持的操作须明确报告。完整的能力分工和 Provider 取值见[Provider 能力矩阵](provider-matrix.md)。
 
-支持 `SetConfig` 的 Session 每次只接收一个 `model` 或 `effort` 更新和一个非空值。重复请求仍须独立派发。回执只表明原生是否接受；调用方需要多项顺序更新时须自行串行提交。Codex 使用 thread settings，须具备相应实验能力。Claude 使用 `set_model` 或在读取当前设置后仅更新 effort 对应项。Pi 的模型更新须有明确 provider；effort 更新后还核对 Pi 报告的实际 thinking level。Antigravity 使用 [ACP 配置选项](session-options.md#模型与-effort)。
+支持 `SetConfig` 的 Session 每次只接收一个 `model` 或 `effort` 更新和一个非空值。重复请求仍须独立派发。发送与原生接纳证据见[配置回执](session-options.md#模型与-effort)；调用方需要多项顺序更新时须自行串行提交。Codex 使用 thread settings，须具备相应实验能力。Claude 使用 `set_model` 或在读取当前设置后仅更新 effort 对应项。Pi 的模型更新须有明确 provider；effort 更新后还核对 Pi 报告的实际 thinking level。Antigravity 使用 [ACP 配置选项](session-options.md#模型与-effort)。
 
 ### 按 ID 归档
 

@@ -105,6 +105,18 @@ EventStream 的批次接纳和回放排序未变，接纳回调仍与 Session �
 
 主干 `f78cdf66` 的[模型发现](runtime-model-discovery-source-review.md)与交互候选 `5a822832` 分别沿用复核点 `7ca799b8` 和 `a2717ea3`。上述五份清单的 `commit` 取交互复核点，`sources` 同时覆盖两端实际源码。模型探测使用 Core 租约，停止时清空模型缓存。探测不登记待回答请求，也不参与 Session 的批次接纳、输入、中断或恢复交接。InteractionLedger 的 A5 继续检查单项撤销误清其他登记的情形。
 
+### #246 与 #253 合流复核
+
+源码复核点 `d8848880ed9c1ef8921e72d851b125aaad8ba202` 合入交互登记表与 [ADR 0015](../harness/adr/0015-unbounded-live-event-fifo.md) 的实时 FIFO。沿用 #246 的交互复核点 `a2717ea3c262b5d703759ddae4fc14d87b3c8426` 和 #253 落地前的复核点 `3488abbf60a5df78de4bad7aa1c1fcfcdf04eb1b`，五份清单取双方源码范围的并集并核对合流源码。
+
+| 场景 | 合流复核 |
+| --- | --- |
+| EventStream | 有效实时批次按序暂存。取消条数和累计字节积压限制后，编码失败仍保留首错并终止交付。模型采用 `StageAdmission`，E5/E6 恢复旧限额以验证反例。交互批次仍在接纳后发布回答权。 |
+| Input | FIFO 交付保留原顺序和输入回执，输入提交、注入和结算沿用原有判据。 |
+| InteractionLedger | 报错或已丢弃的事件流仍可拒绝发布，已接纳批次才使登记可回答。单项撤销只移除命中引用，A5 使用新登记表的批量取出模拟误撤。 |
+| Interrupt | FIFO 不改变中断目标、Attempt 复用或迟到响应的原生代次判据。 |
+| SessionRecovery | Claude 在身份核验失败或等待回复时取消仍中止恢复。已归属的积压按序交付，历史、完成标记、实时批次分段。恢复后旧交互引用继续失效，即使原生 ID 复用。 |
+
 ## 新增场景
 
 在 [requiredCases](cmd/verify-formal/manifest.go) 登记 ID，值为必审 Lean 目标列表，无 Lean 时填 `nil`。同步更新上表和 [覆盖测试](cmd/verify-formal/coverage_test.go) 的预期 ID。参考 [CoreLease 清单](corelease/manifest.toml) 和[定向任务](../mise-tasks/verify/formal/corelease)，创建 `verification/<ID>/manifest.toml` 和可执行的 `mise-tasks/verify/formal/<ID>`，定向任务只替换 `-case` 参数。总入口检查 `verification/` 下除 `cmd` 外每个子目录，登记项、目录名和清单 ID 必须一一对应。无需修改 CI 或新增技能。

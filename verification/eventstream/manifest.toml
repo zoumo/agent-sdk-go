@@ -1,5 +1,5 @@
 id = "eventstream"
-commit = "3488abbf60a5df78de4bad7aa1c1fcfcdf04eb1b"
+commit = "d8848880ed9c1ef8921e72d851b125aaad8ba202"
 directories = [
   "agent/internal/eventstream", "internal/queue", "agent/internal/historyreader",
   "agent/internal/eventenvelope",

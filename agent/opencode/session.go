@@ -16,6 +16,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent/internal/interrupt"
 	"github.com/zoumo/agent-sdk-go/agent/internal/telemetry"
 	"github.com/zoumo/agent-sdk-go/client/opencode"
+	"github.com/zoumo/agent-sdk-go/internal/queue"
 )
 
 type session struct {
@@ -28,8 +29,7 @@ type session struct {
 	childWork   map[string]string // active execution per child, owned by the event reader
 	source      eventenvelope.NativeSource
 	stream      *eventstream.Stream
-	incoming    chan *opencode.Event
-	pending     atomic.Int64
+	incoming    queue.Queue[*opencode.Event]
 	lifetime    context.Context
 	cancel      context.CancelCauseFunc
 	mu          sync.Mutex
@@ -61,7 +61,6 @@ func newSession(c *Core, conn *connection, id string, cfg *configuration) *sessi
 		ledger:    interactionledger.New("opencode-"),
 		requests:  make(map[agent.InteractionRef]*interaction),
 		closing:   make(map[agent.InteractionRef]*interaction),
-		incoming:  make(chan *opencode.Event, 256),
 		source: eventenvelope.NativeSource{
 			Envelope:  eventenvelope.Envelope{SessionID: id},
 			AgentType: "opencode",
@@ -75,6 +74,7 @@ func newSession(c *Core, conn *connection, id string, cfg *configuration) *sessi
 			s.cancel(end.Cause)
 			s.mu.Unlock()
 			conn.detach(id)
+			_ = s.incoming.Abort(end.Cause)
 		},
 		CloseEvents:        s.closeInteractionEvents,
 		CloseNative:        s.closeNative,
@@ -99,24 +99,7 @@ func (s *session) Status() agent.SessionStatus {
 }
 
 func (s *session) Events() (agent.EventStream, error) {
-	reader, err := s.stream.Claim()
-	if err != nil {
-		return nil, err
-	}
-	return &eventReader{reader, &s.pending}, nil
-}
-
-type eventReader struct {
-	agent.EventStream
-	pending *atomic.Int64
-}
-
-func (r *eventReader) Next(ctx context.Context) (agent.Event, error) {
-	e, err := r.EventStream.Next(ctx)
-	if err == nil {
-		r.pending.Add(-1)
-	}
-	return e, err
+	return s.stream.Claim()
 }
 
 func (s *session) Close(ctx context.Context) error {

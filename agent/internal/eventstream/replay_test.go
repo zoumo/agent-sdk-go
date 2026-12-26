@@ -2,9 +2,9 @@ package eventstream_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
-	"strings"
 	"sync"
 	"testing"
 	"testing/synctest"
@@ -113,7 +113,7 @@ func TestInteractionAdmissionExcludesRejectedReplayBatch(t *testing.T) {
 		return replayMarker(), nil
 	})
 	request := interactionRequest()
-	request.Meta = map[string]any{"oversized": strings.Repeat("a", 16<<20)}
+	request.Meta = map[string]any{"invalid": make(chan struct{})}
 	accepted, err := stream.TryPublishInteractionBatch([]agent.Event{request}, new(sync.Mutex), func(agent.InteractionRef) {
 		t.Fatal("rejected request became answerable")
 	})
@@ -122,7 +122,8 @@ func TestInteractionAdmissionExcludesRejectedReplayBatch(t *testing.T) {
 	reader, err := stream.Claim()
 	require.NoError(t, err)
 	_, err = reader.Next(ctx)
-	assertAgentReason(t, err, agent.ErrorUnavailable, agent.ErrorReasonReplayBufferOverflow)
+	require.ErrorAs(t, err, new(*json.MarshalerError))
+	require.ErrorIs(t, stream.ReplayDeliveryErr(), err)
 	stream.ObservationEnded(nil)
 	<-stream.Done()
 }
@@ -206,7 +207,7 @@ func TestReplayPreservesLiveOrderAndEventIdentity(t *testing.T) {
 }
 
 func TestReplayFailureDiscardsEarlyLiveAndKeepsDeliveredPrefix(t *testing.T) {
-	for _, mode := range []string{"read failure", "early EOF", "native failure", "count overflow", "byte overflow", "cancel", "close"} {
+	for _, mode := range []string{"read failure", "early EOF", "native failure", "invalid live batch", "cancel", "close"} {
 		t.Run(mode, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				ctx := context.Background()
@@ -245,11 +246,8 @@ func TestReplayFailureDiscardsEarlyLiveAndKeepsDeliveredPrefix(t *testing.T) {
 					stream.ObservationEnded(nil)
 				case "native failure":
 					stream.ObservationEnded(cause)
-				case "count overflow":
-					require.NoError(t, stream.Publish(make([]agent.Event, 1024)))
-				case "byte overflow":
-					large := replayNote("large", strings.Repeat("a", 16<<20))
-					require.NoError(t, stream.Publish([]agent.Event{large}))
+				case "invalid live batch":
+					require.NoError(t, stream.Publish([]agent.Event{replayNote("valid", "live"), {}}))
 				case "cancel":
 					cancel()
 				case "close":
@@ -259,7 +257,7 @@ func TestReplayFailureDiscardsEarlyLiveAndKeepsDeliveredPrefix(t *testing.T) {
 				require.Error(t, err)
 				require.Equal(t, agent.Event{}, got)
 				require.NotErrorIs(t, err, io.EOF)
-				if mode == "count overflow" || mode == "byte overflow" {
+				if mode == "invalid live batch" {
 					require.ErrorIs(t, stream.ReplayDeliveryErr(), err)
 				} else {
 					require.NoError(t, stream.ReplayDeliveryErr())
@@ -269,8 +267,8 @@ func TestReplayFailureDiscardsEarlyLiveAndKeepsDeliveredPrefix(t *testing.T) {
 					require.ErrorIs(t, err, cause)
 				case "early EOF":
 					assertAgentReason(t, err, agent.ErrorUnavailable, agent.ErrorReasonReplayInterrupted)
-				case "count overflow", "byte overflow":
-					assertAgentReason(t, err, agent.ErrorUnavailable, agent.ErrorReasonReplayBufferOverflow)
+				case "invalid live batch":
+					assertAgentReason(t, err, agent.ErrorInvalidArgument, "invalid_event_id")
 				case "cancel":
 					require.ErrorIs(t, err, context.Canceled)
 				case "close":

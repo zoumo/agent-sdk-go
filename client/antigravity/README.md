@@ -22,9 +22,8 @@ use `Attach`. For a transport that already delimits JSON-RPC frames, use
 
 Use one `Receive` consumer to read session updates in order and handle
 permission and form requests. Use `WaitSent` on an answered request to
-confirm the reply write. Start consuming before `LoadSession` if the replay
-can exceed the delivery limits. Set `ConnectionOptions.ElicitationForm`
-to advertise structured form support.
+confirm the reply write. Set `ConnectionOptions.ElicitationForm` to advertise
+structured form support.
 
 Run `Prompt` concurrently to steer an active turn. `PromptOptions.OnSent`
 fires after the frame write succeeds. Once admitted, the turn belongs to the
@@ -32,9 +31,12 @@ client lifetime. Call `CancelSession` to interrupt work. Call `Close` to
 shut down the connection and reap the process.
 
 RPC responses and events carry the original JSON-RPC frame in `Raw`. The
-default limits are 8 MiB per frame and 128 frames or 32 MiB per inbound
-backlog. An oversized inbound frame or full backlog ends the connection.
-`Receive` drains admitted events before returning the terminal error.
+default per-frame limit is 8 MiB. Unanswered peer requests and retained RPC
+responses have separate budgets of 128 frames and 32 MiB each. The frame
+count also limits outstanding calls; the byte limit separately applies to
+`LoadSessionHistory`. Live events do not use these budgets. Read them
+promptly to limit memory growth. After disconnect or `Close`, drain
+`Receive` to release the backlog and obtain the terminal error.
 
 ## Independent configuration
 

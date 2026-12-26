@@ -65,6 +65,12 @@ export TLA2TOOLS="$tools/tla2tools.jar" LEAN_SYSROOT="$tools/lean"
 3. 无关改动记录理由。模型漂移时更新映射、正反例与重放。契约调整先核对独立判据，记录旧承诺、新承诺和依据。真实缺陷保留路径和影响。无法判断时保留原复核点并阻塞。
 4. 确认产品提交后人工更新清单的覆盖范围、`sources` 和 `commit`，复跑正常入口及故障对照。验证命令不会刷新摘要。
 
+### 实时队列复核
+
+[ADR 0015](../harness/adr/0015-unbounded-live-event-fifo.md) 适用于复核点 `98cc44ff0ab2911b4f9c098a7f73bc8d7c0b5415`。显式回放仍按历史、标记、实时交接并保留首错；EventStream 改为核对有效实时批次不被积压上限拒绝，E5/E6 分别恢复旧条数、字节限制。OpenCode 生命周期仍保留独立附着和终止释放，清单新增动态 FIFO 源码，积压交付由独立 Go 回归覆盖。
+
+Claude 移除恢复 FIFO 的配额后，`claim_session` 仍在原生 ID/CWD 核验前限制尚未归属的原始帧。FIFO 接纳不改变输入许可、中断目标或交互回答权，Input、Interrupt、InteractionLedger 的模型判据不变。SessionRecovery 的显式回放使用相同交接逻辑，不改变恢复与关闭判据。
+
 ### Codex 显式恢复与归档复核
 
 复核点 `7d78767e5c8649885d0abfa0c1cc9fd82c146a67` 包含 `114f7489` 的按 ID 归档。对照 `1bc7b4c8` 的源码清单，原 Session 归档操作迁至 [archive.go](../agent/codex/archive.go)，Input、Interrupt 和 InteractionLedger 增列该文件。归档 RPC 沿用原生所有权检查，独立于用户输入、打断和交互回答。显式恢复在 CoreLease 的 Open 回调内完成配置校验、读取和按需解档，附着前失败释放预留，附着后身份冲突走原有 AbortWithRelease。EventStream 的回放基准改用解档返回的主线程，历史枚举和实时批次交接仍在身份核对后进行。[定向用例](../agent/codex/archive_test.go)检查单次输入、拒绝与身份冲突、回放来源和附着清理。五个模型沿用既有判据。
@@ -112,6 +118,8 @@ export TLA2TOOLS="$tools/tla2tools.jar" LEAN_SYSROOT="$tools/lean"
 上述模型沿用原搜索上界、证明、重放和故障对照。模型之外的列表新鲜度与原文字节由[终端测试](../agent/codex/background_terminals_test.go)覆盖，凭证隔离见[快照测试](../agent/internal/sessionstatus/background_test.go)，异常响应后刷新、迟到样本和关闭见[采样测试](../agent/claude/context_sampling_integration_test.go)。
 
 ## 独立配置目录复核
+
+合入 #253 后，Interrupt 和 OpenCode 清单改用落地主线 `bd6ee2cc5a6d5e6113c56fb811e423fd428cc243` 作为复核点，承接 `3488abbf60a5df78de4bad7aa1c1fcfcdf04eb1b` 的实时队列复核。Interrupt 保留 Claude 会话身份核验前的原始帧边界。OpenCode 纳入 FIFO 源码、积压结算测试及原有生命周期重放。四份配置源码的摘要仍与 `efdfe228` 一致，配置准备仍在调用方创建会话前完成。两个清单沿用 #253 的性质、重放选择与故障对照。
 
 合入主线后，Interrupt 和 OpenCode 清单以 `f78cdf6657a3b39cd203d1b42eaf7c19477d868b` 为主线复核点。该提交包含 #251 的 ThreadItem 解析和 #252 的模型发现，可从主线追溯两次复核的源码与摘要。两份清单在此基础上各补入下表中属于本场景的两个文件，摘要取自 `efdfe228`。合并树逐项核对了 Interrupt 的 143 个文件和 OpenCode 的 19 个文件。配置准备在调用方启动前显式执行，与运行中的模型查询、消息投影和会话资源释放各自独立。
 

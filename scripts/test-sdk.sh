@@ -106,7 +106,7 @@ agent_codex_components=(./agent/codex
   TestFinishedTurnsRejectStaleWithoutBlockingFreshWork
 )
 # The native roots keep their in-process transport/peer tests. These codec,
-# argument, local handle and staging limit checks belong to components.
+# argument, local handle and FIFO checks belong to components.
 client_claude_components=(./client/claude
   TestChildDetailForwardedMetadataSchema TestChildDetailContextManagementPlaceholder
   TestTraceContextValidate TestCallbackFreeOptionsRoundTrip TestMessageCodecAliases TestPermissionDataAliases
@@ -119,7 +119,7 @@ client_claude_components=(./client/claude
   TestPrepareIndependentConfigHomeConcurrent TestPrepareIndependentConfigHomeMissingSource
   TestPrepareIndependentConfigHomeUsesUserHomeFallback TestPrepareIndependentConfigHomeRejectsLinkedAndNonRegularInput
   TestPrepareIndependentConfigHomeRollsBackRejectingMalformedSettings
-  TestResumeStagingRejectsExcessEventsAndBytes
+  TestResumeEventFIFOAdmitsBacklog
 )
 client_codex_components=(./client/codex
   TestLineFrameReadContract TestLineFrameWriteContract TestPublicAPIConfiguration

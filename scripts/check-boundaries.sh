@@ -76,7 +76,7 @@ while IFS= read -r dependency; do
   esac
 done <<< "$eventstream_deps"
 # Transitive allowances do not authorize direct imports of carrier or FIFO internals.
-for shared in corelease eventstream historyreader interrupt sessionstatus; do
+for shared in corelease eventstream historyreader interrupt modelcatalog sessionstatus; do
   shared_imports=$(go list -f '{{range .Imports}}{{println .}}{{end}}' "./agent/internal/$shared")
   while IFS= read -r dependency; do
     case "$dependency" in
@@ -85,6 +85,8 @@ for shared in corelease eventstream historyreader interrupt sessionstatus; do
         test "$shared" = eventstream ;;
       github.com/zoumo/agent-sdk-go/agent/internal/eventenvelope)
         test "$shared" = historyreader ;;
+      github.com/zoumo/agent-sdk-go/agent/internal/corelease)
+        test "$shared" = modelcatalog ;;
       *.*)
         echo "unexpected direct agent/internal/$shared dependency: $dependency" >&2
         exit 1
@@ -140,6 +142,7 @@ for adapter in "${providers[@]}"; do
           github.com/zoumo/agent-sdk-go/agent/internal/corelease|\
           github.com/zoumo/agent-sdk-go/agent/internal/dynamictools|\
           github.com/zoumo/agent-sdk-go/agent/internal/historyreader|\
+          github.com/zoumo/agent-sdk-go/agent/internal/modelcatalog|\
           github.com/zoumo/agent-sdk-go/agent/internal/eventstream|\
           github.com/zoumo/agent-sdk-go/agent/internal/submissiontrace|\
           github.com/zoumo/agent-sdk-go/agent/internal/telemetry|\
@@ -345,6 +348,7 @@ for roots, production_only, pattern, description in rules:
 
 module = 'github.com/zoumo/agent-sdk-go/'
 providers = set(sys.argv[1:])
+adapter_paths = {f'agent/{provider}' for provider in providers}
 acp_binding = 'github.com/ironpark/acp-go'
 rows = subprocess.check_output(
     ['go', 'list', '-json', './agent/...', './client/...', './tests/simulation/...', './internal/testsupport/mocktest'],
@@ -360,6 +364,8 @@ while rows.strip():
     provider = parts[1] if len(parts) > 1 and parts[1] in providers else None
     if module + 'agent/internal/interrupt' in item.get('Imports', []) and relative_path not in {'agent/codex', 'agent/claude', 'agent/opencode'}:
         sys.exit(f'{path} must not import agent/internal/interrupt')
+    if module + 'agent/internal/modelcatalog' in item.get('Imports', []) and relative_path not in adapter_paths:
+        sys.exit(f'{path} must not import agent/internal/modelcatalog')
     dependencies = item.get('Imports', []) + item.get('TestImports', []) + item.get('XTestImports', [])
     for dependency in dependencies:
         if dependency == acp_binding or dependency.startswith(acp_binding + '/'):

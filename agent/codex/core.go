@@ -11,6 +11,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/agent/internal/corelease"
+	"github.com/zoumo/agent-sdk-go/agent/internal/modelcatalog"
 	"github.com/zoumo/agent-sdk-go/agent/internal/telemetry"
 	"github.com/zoumo/agent-sdk-go/client/codex"
 	codextypes "github.com/zoumo/agent-sdk-go/client/codex/types"
@@ -40,6 +41,7 @@ type Core struct {
 	dial            func(context.Context) (*codex.Client, error)
 	experimentalAPI bool
 	leases          *corelease.Core[*codex.Client, *session]
+	models          modelcatalog.Cache
 	process         atomic.Pointer[localProcess]
 	threadIDs       *sync.Map
 	recoveries      recoveryQueue
@@ -162,6 +164,7 @@ func (p *Core) Stop(ctx context.Context) error {
 }
 
 func (p *Core) releaseClient(_ context.Context, client *codex.Client) error {
+	p.models.Clear()
 	if owner := p.process.Load(); owner != nil && owner.listener != nil {
 		owner.listener.expected.Store(true)
 		return nativeOperationError("stop_core", errors.Join(client.Close(), owner.listener.stop()))

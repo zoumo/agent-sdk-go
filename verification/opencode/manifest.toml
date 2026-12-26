@@ -1,5 +1,5 @@
 id = "opencode"
-commit = "98cc44ff0ab2911b4f9c098a7f73bc8d7c0b5415"
+commit = "6cbc2c4843d4245b54e10e893c05fdaa62b096c6"
 directories = ["agent/opencode", "client/opencode"]
 files = ["agent/opencode/formal_behavior_test.go", "client/opencode/formal_behavior_test.go", "internal/queue/queue.go"]
 module = "OpenCodeLifecycle"
@@ -19,9 +19,11 @@ tests = [
 ]
 
 [sources]
+"agent/opencode/models.go" = "8dfe9e43197483e1b968c0226291c399b39c19e5dc08937c0b5fb4ba398ad179"
+"client/opencode/models.go" = "bbb25b32c79f93f77de54d0be804c3b735d7b652e2335915308d0aad31c6e3ae"
 "agent/opencode/children.go" = "11a1786564c2491927003aaeb4fe8c44d060cd4468ed67cec87e5775b5f42b07"
 "agent/opencode/config.go" = "d34bc8433cb456f72794a136481e83249e2f7dead8e1ff0e1bac0f68f1361c01"
-"agent/opencode/core.go" = "774dc2abb31f39951ed787fa49b078aa05e63641366c9a965b77de43d8d2f5cf"
+"agent/opencode/core.go" = "98059d5ecf711c1fa424e8334315bb7cfd136758a4fd6573c223c8f4547a0e76"
 "agent/opencode/events.go" = "e6d01be1a0012e3faed572aaa9802e65705641623bebd2b12e191f05cc731089"
 "agent/opencode/forms.go" = "29d04c4726686b1b9384e1bf59004034334edad0245fb3909a5a4d9c17cb66da"
 "agent/opencode/interactions.go" = "78eb8a73241eb835c05fc27f334e187139022d90a16e7718df7a5231a47df314"

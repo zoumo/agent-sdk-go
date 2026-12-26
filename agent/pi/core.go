@@ -48,6 +48,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/agent/internal/corelease"
 	"github.com/zoumo/agent-sdk-go/agent/internal/historyreader"
+	"github.com/zoumo/agent-sdk-go/agent/internal/modelcatalog"
 	"github.com/zoumo/agent-sdk-go/agent/internal/telemetry"
 	"github.com/zoumo/agent-sdk-go/client/pi"
 	"github.com/zoumo/agent-sdk-go/internal/pirpc"
@@ -83,6 +84,7 @@ type Core struct {
 	config    Config
 	telemetry telemetry.Telemetry
 	leases    *corelease.Core[struct{}, *session]
+	models    modelcatalog.Cache
 	mu        sync.Mutex
 	owners    map[string]bool
 }
@@ -98,14 +100,18 @@ func New(config Config) *Core {
 		launch.Env = launch.Env.Clone()
 	}
 	config.Launch = &launch
-	return &Core{
+	core := &Core{
 		config:    config,
 		telemetry: telemetry.New("pi", config.TracerProvider, config.MeterProvider, config.Tracer),
-		leases: corelease.New[struct{}, *session](coreCapabilities(), func(context.Context) (struct{}, error) {
-			return struct{}{}, operationError("start", launch.Env.Validate())
-		}, nil),
-		owners: make(map[string]bool),
+		owners:    make(map[string]bool),
 	}
+	core.leases = corelease.New[struct{}, *session](coreCapabilities(), func(context.Context) (struct{}, error) {
+		return struct{}{}, operationError("start", launch.Env.Validate())
+	}, func(context.Context, struct{}) error {
+		core.models.Clear()
+		return nil
+	})
+	return core
 }
 
 func coreCapabilities() agent.Capabilities {

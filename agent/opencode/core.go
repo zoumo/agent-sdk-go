@@ -13,6 +13,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/agent/internal/corelease"
+	"github.com/zoumo/agent-sdk-go/agent/internal/modelcatalog"
 	"github.com/zoumo/agent-sdk-go/agent/internal/telemetry"
 	"github.com/zoumo/agent-sdk-go/client/opencode"
 )
@@ -33,6 +34,7 @@ type Config struct {
 type Core struct {
 	leases    *corelease.Core[*connection, *session]
 	telemetry telemetry.Telemetry
+	models    modelcatalog.Cache
 }
 
 var _ agent.Core = (*Core)(nil)
@@ -70,7 +72,10 @@ func New(config Config) *Core {
 			return nil, &agent.Error{Code: agent.ErrorInvalidArgument, Reason: "conflicting_connection_options"}
 		}
 		return connect(ctx, opts, nil)
-	}, releaseConnection, (*connection).observe, nil)
+	}, func(ctx context.Context, conn *connection) error {
+		c.models.Clear()
+		return releaseConnection(ctx, conn)
+	}, (*connection).observe, nil)
 	return c
 }
 

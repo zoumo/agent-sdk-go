@@ -2,6 +2,8 @@
 
 ## 2026-12-26
 
+* [Pi 已保存历史分页快照](modules/pi/native-protocol.md#已保存历史分页快照)定义创建时写方协作、固定版本、分页副本和资源边界，保留独立单页查询。
+
 * [模型发现](modules/agent/design.md#模型发现)定义可选 Core `ModelLister` 的五适配器原生路径、快照和取消语义、失败与验收；[TypeSpec](modules/agent/core.tsp)同步查询选项和目录值类型。
 
 ## 2026-12-25

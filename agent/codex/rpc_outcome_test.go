@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"slices"
@@ -399,8 +400,8 @@ func withRPCOutcomePeer(t *testing.T, stopCause error, run func(*testing.T, cont
 				assert.ErrorIs(t, stopErr, stopCause, "core stop")
 				assert.Equal(t, wantWrites, probe.methods, "writes including cleanup")
 				wantReceived := wantWrites
-				var wantServe error = io.EOF
-				if stopCause == io.ErrShortWrite {
+				wantServe := io.EOF
+				if errors.Is(stopCause, io.ErrShortWrite) {
 					wantReceived = wantWrites[:len(wantWrites)-1]
 					wantServe = io.ErrUnexpectedEOF
 				}

@@ -76,7 +76,9 @@ func TestInjectRejectsLocalInvalidCanceledAndClosedClaudeInput(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()
 	cwd := t.TempDir()
-	session, _ := openClaudeInteractionSession(t, ctx, cwd, "passed", agent.ToolOptions{},
+	streamOpts, releaseInput := holdClaudeInput()
+	defer releaseInput()
+	session, _ := openClaudeInteractionSessionWithStreamOptions(t, ctx, cwd, "passed", agent.ToolOptions{}, streamOpts,
 		claudeSessionInitFrame(t, "native-inject-invalid", cwd))
 	require.Eventually(t, func() bool {
 		return agentclaude.InjectSupportedForTest(session)
@@ -104,6 +106,7 @@ func TestInjectRejectsLocalInvalidCanceledAndClosedClaudeInput(t *testing.T) {
 	receipt, err = injector.Inject(canceled, claudeTextInput("canceled"))
 	require.ErrorIs(t, err, context.Canceled)
 	assert.Equal(t, agent.Acceptance{Sent: new(false)}, receipt.Acceptance)
+	releaseInput()
 	require.NoError(t, session.Close(ctx))
 	_, err = injector.Inject(ctx, claudeTextInput("closed"))
 	require.Error(t, err)

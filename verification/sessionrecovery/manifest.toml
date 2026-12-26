@@ -1,9 +1,9 @@
 id = "sessionrecovery"
-commit = "7ca799b8a28698d3fc76df425653f69ead8d2aa7"
+commit = "193ccf33f17be14793d87455716f6ed8e0c83daa"
 directories = []
 files = [
   "agent/codex/archive.go", "agent/codex/history.go", "agent/codex/session_recovery.go", "agent/codex/checkpoint.go",
-  "agent/codex/thread_items.go", "agent/codex/tools.go", "agent/codex/core.go", "agent/codex/session.go",
+  "agent/codex/thread_items.go", "agent/codex/tools.go", "agent/codex/core.go", "agent/codex/rpc_outcome.go", "agent/codex/session.go",
   "agent/internal/corelease/corelease.go", "agent/internal/eventstream/replay.go", "client/codex/session_observation.go",
 ]
 module = "SessionRecovery"
@@ -16,14 +16,15 @@ replay = "^(TestResumeWithReplayFinalMetadataFailure|TestResumeWithReplayRejects
 tests = ["TestResumeWithReplayFinalMetadataFailure", "TestResumeWithReplayRejectsChangedSourceAndReleasesAttachment", "TestCoreLeaseReleaseOnce", "TestFormalInputCodexReconnect", "TestDecodedNotificationCannotCrossReopen", "TestResumeRequireUnarchived"]
 
 [sources]
-"agent/codex/archive.go" = "f964d0dc5691163c6bf3494f85021cb5588fb1b542173544ea0dbab54d1b35bf"
+"agent/codex/rpc_outcome.go" = "8323db16b2f6bf57baca970f7d2c4a8ce119f9900741dd1dbb6a8cc8644f7e2a"
+"agent/codex/archive.go" = "01c10109db7492d112da2f762194564d0988efa459c88d375d820ccab69c1843"
 "agent/codex/history.go" = "daa0152f95dc02f3f6ba23a6f69f418242e583eab5b76980d7976929972da02c"
 "agent/codex/session_recovery.go" = "d2f2731f6f149a20d9c11c8d742d06e68c4634578a66a32a35ae1830f61230a2"
 "agent/codex/checkpoint.go" = "c9f04d830b110557ed60645342adc01fcc775548d2f524e3e3dff2d8e3cc2192"
 "agent/codex/thread_items.go" = "f39f0fe98d215edb0721b23abf1aa0ed27cc6f9103c82936c86b1bb16f432402"
 "agent/codex/tools.go" = "46f11aef7b681697f7fbe27f6c49c2760509c4e873e26319e945529da34ab1f7"
 "agent/codex/core.go" = "b4ebfab181074c745bcab9c3bb940b86fe5f538ea79083a70a6b996884dfc78e"
-"agent/codex/session.go" = "c66a9cf4af9aaf25aa2a68c37cc07e29f238ac9a9787638c3a0255750278149a"
+"agent/codex/session.go" = "a41d5b63f52e94cb795982fa4fdee5e43054c167aa20dec724f72a12bcf4d162"
 "agent/internal/corelease/corelease.go" = "361cd0ac5e72df7bf124b5b82a92d80f7c5d8d6bfd85e1c24f87d3b31bf20f96"
 "agent/internal/eventstream/replay.go" = "aed1d1f489f432f5e07d28e918b5d0e070fa76fe47159c111a47466616a808b6"
 "client/codex/session_observation.go" = "f9b9496fa8869eb9f820f298764beef594ec831e48c970df7e727aa4d75a2ff5"
@@ -56,7 +57,7 @@ replay = { test = "TestCoreLeaseReleaseOnce", pattern = "(?s).+" }
 id = "M4"
 rule = "ControlGate"
 source = "agent/codex/session.go"
-edits = [['''return codexInputNotApplied(false), recoveringError()''', '''return codexInputNotApplied(true), nil''']]
+edits = [['''return inputNotSent(), recoveringError()''', '''return agent.InputReceipt{Result: agent.InputNotApplied, Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: new(false)}}, nil''']]
 replay = { test = "TestFormalInputCodexReconnect", pattern = "(?s).+" }
 
 [[mutations]]

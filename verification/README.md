@@ -65,6 +65,16 @@ export TLA2TOOLS="$tools/tla2tools.jar" LEAN_SYSROOT="$tools/lean"
 3. 无关改动记录理由。模型漂移时更新映射、正反例与重放。契约调整先核对独立判据，记录旧承诺、新承诺和依据。真实缺陷保留路径和影响。无法判断时保留原复核点并阻塞。
 4. 确认产品提交后人工更新清单的覆盖范围、`sources` 和 `commit`，复跑正常入口及故障对照。验证命令不会刷新摘要。
 
+### Codex RPC 回执映射复核
+
+复核点 `193ccf33f17be14793d87455716f6ed8e0c83daa` 对照基线 `f78cdf6657a3b39cd203d1b42eaf7c19477d868b`。基线与原源码清单一致。[ThreadItem 解析](codex-threaditem-source-review.md)与[模型发现](runtime-model-discovery-source-review.md)的文件及摘要均保留。六份清单指向含客户端写入修正和适配器的同一产品提交。
+
+本次把请求的写出、接纳和明确拒绝证据归到 [RPC 回执映射](../agent/codex/rpc_outcome.go)，不改变写入、接附代次、事件排序、交互回答权或 CoreLease 的 Use 范围。配置与注入在写入中断时不再把未确认写完报告为已发送；其他入口保留既有回执约束。按 ID 归档仍先读取元数据，读取失败或已达目标不写入。SessionRecovery 的 ControlGate 故障对照随本地未发送回执重命名，仍模拟错误地确认请求已发。
+
+[伪 RPC 矩阵](../agent/codex/rpc_outcome_test.go)不发送后续事件，核对各入口的业务结果、调用错误与操作调用次数，包括上一笔回执未知后可发送独立输入。对同一错误码更换拒绝消息，只有已明确拒绝的 `turn/start` 继续按既有业务规则区分不可并入与其他错误，两者都报告已发送、原生拒绝和 `not_applied`。
+
+[客户端写入完成记录](../client/codex/client.go)在 `WriteFrame` 返回后立即发布成功事实，避免读循环先持锁结算断线时把完整写入报告为未知写出；[写入完成回归](../client/codex/write_completion_test.go)同时确认短写仍未确认发送且不重试。此调整只修正既有 `Written` 证据的发布时序，不增加等待、状态、原生调用或重试。
+
 ### Codex 显式恢复与归档复核
 
 复核点 `7d78767e5c8649885d0abfa0c1cc9fd82c146a67` 包含 `114f7489` 的按 ID 归档。对照 `1bc7b4c8` 的源码清单，原 Session 归档操作迁至 [archive.go](../agent/codex/archive.go)，Input、Interrupt 和 InteractionLedger 增列该文件。归档 RPC 沿用原生所有权检查，独立于用户输入、打断和交互回答。显式恢复在 CoreLease 的 Open 回调内完成配置校验、读取和按需解档，附着前失败释放预留，附着后身份冲突走原有 AbortWithRelease。EventStream 的回放基准改用解档返回的主线程，历史枚举和实时批次交接仍在身份核对后进行。[定向用例](../agent/codex/archive_test.go)检查单次输入、拒绝与身份冲突、回放来源和附着清理。五个模型沿用既有判据。

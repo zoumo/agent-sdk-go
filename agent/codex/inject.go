@@ -3,11 +3,9 @@ package agentcodex
 import (
 	"context"
 	"encoding/json"
-	"errors"
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/agent/internal/telemetry"
-	"github.com/zoumo/agent-sdk-go/client/codex"
 	codextypes "github.com/zoumo/agent-sdk-go/client/codex/types"
 	"github.com/zoumo/agent-sdk-go/internal/codexbridge"
 )
@@ -15,7 +13,7 @@ import (
 func (s *session) Inject(ctx context.Context, input agent.Input) (receipt agent.InjectReceipt, err error) {
 	ctx, observation := s.provider.telemetry.Begin(ctx, telemetry.Inject)
 	defer func() { observation.EndAcceptance(receipt.Acceptance, err) }()
-	receipt = agent.InjectReceipt{Acceptance: configNotSent()}
+	receipt = agent.InjectReceipt{Acceptance: notSentAcceptance()}
 	nativeInput, err := encodeInput(input)
 	if err != nil {
 		return receipt, err
@@ -55,19 +53,15 @@ func (s *session) Inject(ctx context.Context, input agent.Input) (receipt agent.
 		s.mainTurn.endInject()
 	}
 	s.mu.Unlock()
-	if injectErr != nil {
-		receipt.Acceptance = configAcceptance(injectErr)
-		var rpcErr *codex.RPCError
-		if errors.As(injectErr, &rpcErr) && rpcErr.Code == -32601 {
-			return receipt, adapterError(
-				agent.ErrorUnsupported, agent.ErrorReasonForCode("inject", agent.ErrorUnsupported),
-				"Codex does not support thread/inject_items", injectErr,
-			)
-		}
-		return receipt, nativeOperationError("inject", injectErr)
+	outcome := mapRPCOutcome(injectErr)
+	receipt.Acceptance = outcome.acceptance
+	if outcome.rejection != nil && outcome.rejection.Code == -32601 {
+		return receipt, adapterError(
+			agent.ErrorUnsupported, agent.ErrorReasonForCode("inject", agent.ErrorUnsupported),
+			"Codex does not support thread/inject_items", injectErr,
+		)
 	}
-	receipt.Acceptance = configAccepted()
-	return receipt, nil
+	return receipt, nativeOperationError("inject", injectErr)
 }
 
 func injectMessage(input []codextypes.UserInput) (json.RawMessage, error) {

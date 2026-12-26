@@ -181,13 +181,13 @@ func (s *session) StartOrSteer(
 	defer func() { observation.End(receipt, err) }()
 	nativeInput, err := encodeInput(input)
 	if err != nil {
-		return codexInputNotApplied(false), err
+		return inputNotSent(), err
 	}
 
 	s.mu.Lock()
 	if s.closed {
 		s.mu.Unlock()
-		return codexInputNotApplied(false), adapterError(
+		return inputNotSent(), adapterError(
 			agent.ErrorClosed,
 			agent.ErrorReasonSessionClosed,
 			"session is closed",
@@ -196,13 +196,13 @@ func (s *session) StartOrSteer(
 	}
 	if s.recoveringLocked() {
 		s.mu.Unlock()
-		return codexInputNotApplied(false), recoveringError()
+		return inputNotSent(), recoveringError()
 	}
 	native := s.native
 	before, admitted := s.mainTurn.beginSubmit()
 	if !admitted {
 		s.mu.Unlock()
-		return codexInputNotApplied(false), nil
+		return inputNotSent(), nil
 	}
 	s.mu.Unlock()
 
@@ -221,6 +221,7 @@ func (s *session) StartOrSteer(
 	var write codexbridge.InputWrite
 	ctx = codexbridge.TrackInput(ctx, &write)
 	submission, submitErr := native.Submit(ctx, nativeInput)
+	outcome := mapRPCOutcome(submitErr)
 
 	s.mu.Lock()
 	if native == s.native {
@@ -231,10 +232,11 @@ func (s *session) StartOrSteer(
 			s.mainTurn.failSubmit()
 		}
 		s.mu.Unlock()
-		if codexTurnInputNotApplied(submitErr) {
-			return codexInputNotApplied(true), nil
+		receipt := failedInputReceipt(outcome)
+		if codexTurnInputNotApplied(outcome.rejection) {
+			return receipt, nil
 		}
-		return failedInputReceipt(submitErr), nativeOperationError("start_or_steer", submitErr)
+		return receipt, nativeOperationError("start_or_steer", submitErr)
 	}
 	turnID := submission.Response.Turn.ID
 	if turnID == "" {
@@ -242,7 +244,7 @@ func (s *session) StartOrSteer(
 			s.mainTurn.failSubmit()
 		}
 		s.mu.Unlock()
-		return agent.InputReceipt{Acceptance: agent.Acceptance{Sent: new(true)}}, adapterError(
+		return agent.InputReceipt{Acceptance: agent.Acceptance{Sent: outcome.acceptance.Sent}}, adapterError(
 			agent.ErrorOutcomeUnknown,
 			ErrorReasonStartOrSteerIdentityMissing,
 			"Codex accepted the input without returning a turn identity",
@@ -254,59 +256,30 @@ func (s *session) StartOrSteer(
 	}
 	s.mu.Unlock()
 
-	sent, accepted := true, true
 	return agent.InputReceipt{
 		Submission: turnID,
 		Result:     agent.InputApplied,
-		Acceptance: agent.Acceptance{
-			Sent:           &sent,
-			NativeAccepted: &accepted,
-		},
+		Acceptance: outcome.acceptance,
 	}, nil
 }
 
-func failedInputReceipt(err error) agent.InputReceipt {
-	if failure, ok := errors.AsType[*codex.CallError](err); ok {
-		switch failure.Dispatch {
-		case codex.NotSent:
-			return codexInputNotApplied(false)
-		case codex.Responded:
-			if _, rejected := errors.AsType[*codex.RPCError](err); rejected {
-				return codexInputNotApplied(true)
-			}
-			return agent.InputReceipt{Acceptance: agent.Acceptance{Sent: new(true)}}
-		case codex.OutcomeUnknown:
-			if failure.Written {
-				return agent.InputReceipt{Acceptance: agent.Acceptance{Sent: new(true)}}
-			}
-		}
-	} else if errors.Is(err, codex.ErrInvalidInput) {
-		return codexInputNotApplied(false)
-	}
-	return agent.InputReceipt{}
-}
-
-func codexInputNotApplied(sent bool) agent.InputReceipt {
-	receipt := agent.InputReceipt{
-		Result: agent.InputNotApplied,
-		Acceptance: agent.Acceptance{
-			Sent: &sent,
-		},
-	}
-	if sent {
-		accepted := false
-		receipt.Acceptance.NativeAccepted = &accepted
+func failedInputReceipt(outcome rpcOutcome) agent.InputReceipt {
+	receipt := agent.InputReceipt{Acceptance: outcome.acceptance}
+	if sent := outcome.acceptance.Sent; outcome.rejection != nil || (sent != nil && !*sent) {
+		receipt.Result = agent.InputNotApplied
 	}
 	return receipt
 }
 
-func codexTurnInputNotApplied(err error) bool {
-	var callErr *codex.CallError
-	if !errors.As(err, &callErr) || callErr.Dispatch != codex.Responded {
-		return false
+func inputNotSent() agent.InputReceipt {
+	return agent.InputReceipt{
+		Result:     agent.InputNotApplied,
+		Acceptance: notSentAcceptance(),
 	}
-	var rpcErr *codex.RPCError
-	if !errors.As(err, &rpcErr) {
+}
+
+func codexTurnInputNotApplied(rpcErr *codex.RPCError) bool {
+	if rpcErr == nil {
 		return false
 	}
 	if len(rpcErr.Data) != 0 {
@@ -357,7 +330,7 @@ func (s *session) Interrupt(
 ) (receipt agent.InterruptReceipt, err error) {
 	ctx, observation := s.provider.telemetry.Begin(ctx, telemetry.Interrupt)
 	defer func() { observation.End(string(receipt.Result), err) }()
-	receipt.Acceptance.Sent = new(false)
+	receipt.Acceptance = notSentAcceptance()
 	s.mu.Lock()
 	once := options.OncePerTarget && ctx != nil
 	if previous := s.mainTurn.interrupt; once && previous.Reusable() {
@@ -390,22 +363,12 @@ func (s *session) Interrupt(
 		defer func() { attempt.Finish(receipt, err) }()
 	}
 	s.mu.Unlock()
-	if err := native.Interrupt(ctx, codex.InterruptOptions{TurnID: target}); err != nil {
-		if failure, ok := errors.AsType[*codex.CallError](err); ok {
-			switch failure.Dispatch {
-			case codex.Responded:
-				receipt.Acceptance = configAcceptance(err)
-			case codex.OutcomeUnknown:
-				receipt.Acceptance.Sent = nil
-				if failure.Written {
-					receipt.Acceptance.Sent = new(true)
-				}
-			}
-		}
+	err = native.Interrupt(ctx, codex.InterruptOptions{TurnID: target})
+	receipt.Acceptance = mapRPCOutcome(err).acceptance
+	if err != nil {
 		return receipt, nativeOperationError("interrupt", err)
 	}
 	receipt.Result = agent.InterruptAcknowledged
-	receipt.Acceptance = configAccepted()
 	return receipt, nil
 }
 

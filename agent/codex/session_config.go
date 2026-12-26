@@ -2,7 +2,6 @@ package agentcodex
 
 import (
 	"context"
-	"errors"
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/client/codex"
@@ -22,7 +21,7 @@ func (s *session) SetConfig(
 ) (agent.ConfigReceipt, error) {
 	receipt := agent.ConfigReceipt{
 		Change:     change,
-		Acceptance: configNotSent(),
+		Acceptance: notSentAcceptance(),
 	}
 	if err := change.Validate(); err != nil {
 		return receipt, err
@@ -42,44 +41,6 @@ func (s *session) SetConfig(
 	default:
 		panic("agent.ConfigChange.Validate admitted an unknown ID")
 	}
-	if err != nil {
-		receipt.Acceptance = configAcceptance(err)
-		return receipt, nativeOperationError("set_config", err)
-	}
-	receipt.Acceptance = configAccepted()
-	return receipt, nil
-}
-
-func configAcceptance(err error) agent.Acceptance {
-	sent := true
-	var callErr *codex.CallError
-	if !errors.As(err, &callErr) {
-		return agent.Acceptance{Sent: &sent}
-	}
-	switch callErr.Dispatch {
-	case codex.NotSent:
-		sent = false
-		return agent.Acceptance{Sent: &sent}
-	case codex.Responded:
-		// A malformed success result also has Responded dispatch evidence;
-		// only an explicit RPC error establishes native rejection.
-		var rpcErr *codex.RPCError
-		if errors.As(err, &rpcErr) {
-			accepted := false
-			return agent.Acceptance{Sent: &sent, NativeAccepted: &accepted}
-		}
-		return agent.Acceptance{Sent: &sent}
-	default:
-		return agent.Acceptance{Sent: &sent}
-	}
-}
-
-func configNotSent() agent.Acceptance {
-	sent := false
-	return agent.Acceptance{Sent: &sent}
-}
-
-func configAccepted() agent.Acceptance {
-	sent, accepted := true, true
-	return agent.Acceptance{Sent: &sent, NativeAccepted: &accepted}
+	receipt.Acceptance = mapRPCOutcome(err).acceptance
+	return receipt, nativeOperationError("set_config", err)
 }

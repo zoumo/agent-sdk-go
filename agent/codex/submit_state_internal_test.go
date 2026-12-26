@@ -153,7 +153,7 @@ func TestWriteOutcomeUnknownClassification(t *testing.T) {
 				Cause:    context.Canceled,
 			},
 			wantCode:    agent.ErrorUnavailable,
-			wantReceipt: codexInputNotApplied(false),
+			wantReceipt: agent.InputReceipt{Result: agent.InputNotApplied, Acceptance: agent.Acceptance{Sent: new(false)}},
 		},
 		{
 			name: "native rejection",
@@ -163,7 +163,7 @@ func TestWriteOutcomeUnknownClassification(t *testing.T) {
 				Cause:    &codex.RPCError{Code: -32602, Message: "invalid"},
 			},
 			wantCode:    agent.ErrorNativeRejected,
-			wantReceipt: codexInputNotApplied(true),
+			wantReceipt: agent.InputReceipt{Result: agent.InputNotApplied, Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: new(false)}},
 		},
 		{
 			name:        "untyped failure",
@@ -175,13 +175,13 @@ func TestWriteOutcomeUnknownClassification(t *testing.T) {
 			name:        "validated before writing",
 			err:         codex.ErrInvalidInput,
 			wantCode:    agent.ErrorInvalidArgument,
-			wantReceipt: codexInputNotApplied(false),
+			wantReceipt: agent.InputReceipt{Result: agent.InputNotApplied, Acceptance: agent.Acceptance{Sent: new(false)}},
 		},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			assert.Equal(t, test.wantCode, agent.CodeOf(nativeOperationError("start_or_steer", test.err)))
-			assert.Equal(t, test.wantReceipt, failedInputReceipt(test.err))
+			assert.Equal(t, test.wantReceipt, failedInputReceipt(mapRPCOutcome(test.err)))
 		})
 	}
 }

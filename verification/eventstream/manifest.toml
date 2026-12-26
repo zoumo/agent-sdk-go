@@ -1,5 +1,5 @@
 id = "eventstream"
-commit = "7ca799b8a28698d3fc76df425653f69ead8d2aa7"
+commit = "193ccf33f17be14793d87455716f6ed8e0c83daa"
 directories = [
   "agent/internal/eventstream", "internal/queue", "agent/internal/historyreader",
   "agent/internal/eventenvelope",
@@ -9,7 +9,7 @@ files = [
   "agent/error_reasons.go", "agent/errors.go", "agent/history.go", "agent/content.go",
   "agent/json_value.go", "agent/payloads.go", "agent/payload_json.go", "agent/payload_validation.go",
   "agent/claude/history.go", "agent/claude/session.go", "agent/codex/history.go", "agent/codex/history_pages.go",
-  "agent/codex/session.go", "agent/pi/core.go", "agent/pi/session.go",
+  "agent/codex/rpc_outcome.go", "agent/codex/session.go", "agent/pi/core.go", "agent/pi/session.go",
   "agent/status.go",
   "agent/internal/sessionstatus/background.go",
   "agent/codex/checkpoint.go",
@@ -50,6 +50,7 @@ tests = [
 ]
 
 [sources]
+"agent/codex/rpc_outcome.go" = "8323db16b2f6bf57baca970f7d2c4a8ce119f9900741dd1dbb6a8cc8644f7e2a"
 "agent/internal/eventstream/eventstream.go" = "1073a3027699493213e2d3032f548ea78c16e80d3f578fb5abbf2ff2353ac31b"
 "agent/internal/eventstream/replay.go" = "aed1d1f489f432f5e07d28e918b5d0e070fa76fe47159c111a47466616a808b6"
 "internal/queue/queue.go" = "33ce090eb9369bdb2f131a11faee07f1fb11d7acebb0f9064e986e2e5cd4811d"
@@ -68,7 +69,7 @@ tests = [
 "agent/claude/history.go" = "95a9bdf1502e24ca81d51da3b15e7cb387e0e7a9c316a3ee8e15919d52018d0b"
 "agent/claude/session.go" = "3881f5c85c41ee8e0005ad06a4f7e3d9dac01f8f35a7a78a80a4ad5d3182fe48"
 "agent/codex/history.go" = "daa0152f95dc02f3f6ba23a6f69f418242e583eab5b76980d7976929972da02c"
-"agent/codex/session.go" = "c66a9cf4af9aaf25aa2a68c37cc07e29f238ac9a9787638c3a0255750278149a"
+"agent/codex/session.go" = "a41d5b63f52e94cb795982fa4fdee5e43054c167aa20dec724f72a12bcf4d162"
 "agent/codex/history_pages.go" = "c8f353fb3a7ba049b8e350e68c4af59bd2c0bde33343fdf27341d1a8e2fcb69d"
 "agent/pi/core.go" = "a9e66bb380854740f210572bbc9ee249fdf4c2ad49d348a52c38c7f6dc1cd59b"
 "agent/pi/session.go" = "fac9e5ba76d83a134fba47b1ea3f097e6be7d34f41e80bef6c5257970c1ee4dd"

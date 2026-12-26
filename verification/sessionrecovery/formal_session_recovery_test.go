@@ -41,7 +41,7 @@ func TestFormalSessionRecoveryControl(t *testing.T) {
 	text := source(t, "agent/codex/session.go")
 	require.Contains(t, text, "if s.recoveringLocked() {")
 	require.NotContains(t, text, "if false && s.recoveringLocked()")
-	require.Contains(t, text, "return codexInputNotApplied(false), recoveringError()", "recoveringLocked gate")
+	require.Contains(t, text, "return inputNotSent(), recoveringError()", "recoveringLocked gate")
 }
 
 func TestFormalSessionRecoveryGeneration(t *testing.T) {

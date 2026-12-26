@@ -1041,15 +1041,21 @@ func TestApprovalBeforeStartedIsAnswerableOnce(t *testing.T) {
 	frames := interactionThreadFrames(
 		commandApprovalRequest("approval-1"),
 		`>{"id":"approval-1","result":{"decision":"accept"}}`,
-		`<{"method":"serverRequest/resolved","params":{"threadId":"root-a","requestId":"approval-1"}}`,
+		ledgerResolution,
 		strings.ReplaceAll(commandApprovalRequest("conflict-b"), "turn-a", "turn-b"),
 		`>{"id":"conflict-b","error":{"code":-32602,"message":"Unsupported by the unified agent adapter"}}`,
 		`>{"id":93,"method":"turn/interrupt","params":{"threadId":"root-a","turnId":"turn-a"}}`,
 		`<{"id":93,"result":{}}`,
 	)
 	frames = append(frames, codexCloseFrames(94, "root-a")...)
-	session, stream, release := openSessionWithGatedFrame(t, ctx, frames, "item/commandExecution/requestApproval", agent.ToolOptions{})
-	release()
+	requestGate, releaseRequest := gateInteractionFrame("item/commandExecution/requestApproval")
+	resolutionGate, releaseResolution := gateInteractionFrame(ledgerResolution[1:])
+	wrappers := testStreamWrappers{reader: func(reader io.ReadCloser) io.ReadCloser {
+		return resolutionGate.reader(requestGate.reader(reader))
+	}}
+	session, stream := openControlledInteractionSession(t, ctx, frames, wrappers)
+	defer releaseResolution()
+	releaseRequest()
 
 	request := nextInteractionRequested(t, ctx, stream)
 	answer := agent.PermissionAnswer{Outcome: agent.PermissionSelected, OptionID: "allow-once"}
@@ -1058,6 +1064,7 @@ func TestApprovalBeforeStartedIsAnswerableOnce(t *testing.T) {
 	assert.Equal(t, agent.Acceptance{Sent: new(true)}, answered.Acceptance)
 	_, err = session.Answer(ctx, request.Interaction, answer)
 	require.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(err))
+	releaseResolution()
 
 	closed := nextInteractionClosed(t, ctx, stream)
 	assert.Equal(t, request.Interaction, closed.Interaction)

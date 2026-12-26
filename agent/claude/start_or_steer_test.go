@@ -405,9 +405,9 @@ func TestStartOrSteerUnknownWriteIsNotRetriedOrQueued(t *testing.T) {
 	assert.Len(t, writer.frame.Message.Content, 1<<20)
 	assert.Equal(t, 1, writer.written)
 	assert.Error(t, writer.tailErr)
-	assert.NoError(t, writer.overlap.err)
+	assert.NoError(t, writer.overlapErr)
 	notSent := agent.InputReceipt{Result: agent.InputNotApplied, Acceptance: agent.Acceptance{Sent: new(false)}}
-	assert.Equal(t, notSent, writer.overlap.InputReceipt)
+	assert.Equal(t, notSent, writer.overlap)
 
 	// This peer closes the transport. Wait for the observer to publish the
 	// terminal state before checking the closed-session receipt.
@@ -420,22 +420,29 @@ func TestStartOrSteerUnknownWriteIsNotRetriedOrQueued(t *testing.T) {
 	assert.Equal(t, notSent, receipt)
 }
 
+type partialClaudeInputFrame struct {
+	Type, UUID, Priority string
+	ShouldQuery          *bool
+	Message              struct{ Content string }
+}
+
 type partialClaudeInputWriter struct {
 	io.WriteCloser
-	ctx     context.Context
-	cancel  context.CancelFunc
-	closed  chan struct{}
-	session agent.Session
-	calls   atomic.Int32
-	frame   formalInputFrame
-	overlap formalInputResult
-	written int
-	tailErr error
+	ctx        context.Context
+	cancel     context.CancelFunc
+	closed     chan struct{}
+	session    agent.Session
+	calls      atomic.Int32
+	frame      partialClaudeInputFrame
+	overlap    agent.InputReceipt
+	overlapErr error
+	written    int
+	tailErr    error
 }
 
 func (w *partialClaudeInputWriter) Write(data []byte) (int, error) {
 	call := w.calls.Add(1)
-	var frame formalInputFrame
+	var frame partialClaudeInputFrame
 	if err := json.Unmarshal(data, &frame); err != nil {
 		return 0, err
 	}
@@ -444,7 +451,7 @@ func (w *partialClaudeInputWriter) Write(data []byte) (int, error) {
 	}
 	w.frame = frame
 	// Probe admission before the first byte can terminate strict replay.
-	w.overlap.InputReceipt, w.overlap.err = w.session.StartOrSteer(w.ctx, claudeTextInput("during write"))
+	w.overlap, w.overlapErr = w.session.StartOrSteer(w.ctx, claudeTextInput("during write"))
 	n, err := w.WriteCloser.Write(data[:1])
 	if err != nil || n != 1 {
 		return n, err

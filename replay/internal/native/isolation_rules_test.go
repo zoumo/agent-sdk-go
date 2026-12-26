@@ -14,7 +14,7 @@ import (
 
 func TestCodexIsolationRejectsCredentialEnvironmentOverrides(t *testing.T) {
 	for _, field := range []string{"env_key", "env_http_headers"} {
-		for _, name := range []string{"CODEX_HOME", "HOME", "PATH", "TMPDIR", "XDG_CONFIG_HOME", "CODEX_SKILLS_DIR", "CLAUDE_CONFIG_DIR", "NODE_OPTIONS", "PYTHONPATH", "LD_PRELOAD", "DYLD_INSERT_LIBRARIES", "BASH_ENV", "AGENT_SDK_TESTIFY_BIN", "AGENT_REPLAY_BIN"} {
+		for _, name := range []string{"CODEX_HOME", "HOME", "PATH", "TMPDIR", "XDG_CONFIG_HOME", "CODEX_SKILLS_DIR", "CLAUDE_CONFIG_DIR", "NODE_OPTIONS", "PYTHONPATH", "LD_PRELOAD", "DYLD_INSERT_LIBRARIES", "BASH_ENV", "AGENT_SDK_TESTIFY_BIN", "AGENT_REPLAY_BIN", "HTTPS_PROXY", "OPENAI_BASE_URL", "SSL_CERT_FILE"} {
 			t.Run(field+"/"+name, func(t *testing.T) {
 				provider := tool.Object{}
 				if field == "env_key" {
@@ -25,9 +25,12 @@ func TestCodexIsolationRejectsCredentialEnvironmentOverrides(t *testing.T) {
 				config := tool.Object{"model_provider": "fixture", "model_providers": tool.Object{"fixture": provider}}
 				data, err := toml.Marshal(config)
 				require.NoError(t, err)
-				path := filepath.Join(t.TempDir(), "config.toml")
+				source := t.TempDir()
+				t.Setenv("CODEX_HOME", source)
+				path := filepath.Join(source, "config.toml")
 				require.NoError(t, os.WriteFile(path, data, 0o600))
-				require.ErrorContains(t, codexAuthEnvironment(path, map[string]string{}), "codex recording isolation: reserved credential environment")
+				target := t.TempDir()
+				require.ErrorContains(t, CopyNativeConfig("codex", target, target, target, map[string]string{}), "codex recording isolation: reserved credential environment")
 			})
 		}
 	}
@@ -40,6 +43,8 @@ func TestCodexIsolationRejectsSuppliedDiscoveryArguments(t *testing.T) {
 		{"app-server", `-cskills.paths=["/personal/skills"]`},
 		{"app-server", "-c", `agents.private.config_file="/personal/agent.toml"`},
 		{"app-server", "-c", `model_catalog_json="/personal/catalog.json"`},
+		{"app-server", "-c", `model_provider="unmatched"`},
+		{"app-server", `--config=openai_base_url="http://unmatched.invalid"`},
 		{"app-server", "--cd", "/personal/project"},
 		{"app-server", "--profile=personal"},
 		{"app-server", "-c", `'developer_instructions'="PRIVATE"`},

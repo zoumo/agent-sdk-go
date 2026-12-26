@@ -43,6 +43,10 @@ tags: [recording, replay, fixture]
 2. 核对 route 身份和运行目录。将 route 的 `env` 应用到 SDK 宿主，将宿主工作目录设为 `workspace`。认证使用允许的原生配置或 `runtimeEnv` 列出的变量。
 3. 将 SDK 启动 Agent 的命令设为对应的 `agent record` 调用。两个命令都使用 SDK 的原生 stdio 协议来传输客户端帧。
 
+Claude 在 `prepare` 时优先选用 `settings.json` 声明的端点，并将匹配的认证留在私有运行时文件中。变更 Claude 端点或凭据后，请重新准备 fixture；代理变量仍在录制启动时读取。Mock 和 verify 不使用这些凭据。
+
+Pi 仅将 `auth.json` 和 `models.json` 导入私有配置，录制时复制到本次执行目录。Antigravity 使用隔离 HOME，不导入宿主设置或登录文件。两者在 `prepare` 时保存匹配的模型端点与环境凭据，变更任一项后需重新准备 fixture，避免混用不同端点的凭据。代理仍在录制启动时读取；mock 和 verify 不导入这些认证。
+
    - **本地 CLI**。提供真实 Agent 的绝对可执行路径，并将原生 stdio 参数放在 `--` 后。使用 CLI route 时，`connection.args` 已含 `--cmd`，在其后追加可执行路径、`--` 与原生参数。Replay 原样转发这些参数，生成的证据字段省略它们。
 
 	 ```sh

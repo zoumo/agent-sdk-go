@@ -389,7 +389,7 @@ func RecordEnvironment(fixture *Fixture) (map[string]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	applyRuntimeEnvironment(env, route.RuntimeEnv, private)
+	applyRuntimeEnvironment(fixture.AgentType, env, route.RuntimeEnv, private)
 	return env, nil
 }
 

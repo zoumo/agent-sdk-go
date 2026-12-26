@@ -5,14 +5,15 @@ import (
 	"path/filepath"
 	"strconv"
 
+	"github.com/zoumo/agent-sdk-go/internal/codexconfig"
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 )
 
 var codexAgentProfile = agentProfile{
-	configKey: "CODEX_HOME",
-	authFiles: []string{"auth.json"},
+	configKey: codexconfig.ConfigEnv,
+	authFiles: []string{codexconfig.AuthFile},
 	environment: func(root string) map[string]string {
-		return map[string]string{"CODEX_HOME": filepath.Join(root, "config")}
+		return codexconfig.ProcessDefaults(filepath.Join(root, "config"))
 	},
 	writeConfig: func(root string, plan tool.Object) error {
 		config, err := resetMockConfig(root)

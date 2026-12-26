@@ -885,12 +885,18 @@ func TestClaudeNativeCancelAndSessionCloseInvalidateInteraction(t *testing.T) {
 						`"updatedInput":{"file_path":"a.txt"}}}}`,
 				)
 			}
-			session, stream := openClaudeInteractionSession(
+			var opts claudeTestStreamOptions
+			var releaseInput func()
+			if !test.closeFirst {
+				opts, releaseInput = holdClaudeInput()
+				defer releaseInput()
+			}
+			session, stream := openClaudeInteractionSessionWithStreamOptions(
 				t,
 				ctx,
 				cwd,
 				test.report,
-				agent.ToolOptions{},
+				agent.ToolOptions{}, opts,
 				frames...,
 			)
 
@@ -924,6 +930,7 @@ func TestClaudeNativeCancelAndSessionCloseInvalidateInteraction(t *testing.T) {
 				assert.Equal(t, agent.ErrorClosed, agent.CodeOf(err))
 			} else {
 				assert.Equal(t, agent.ErrorInvalidArgument, agent.CodeOf(err))
+				releaseInput()
 				require.NoError(t, session.Close(ctx))
 			}
 			_, err = stream.Next(ctx)

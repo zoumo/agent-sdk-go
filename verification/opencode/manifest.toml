@@ -1,18 +1,23 @@
 id = "opencode"
-commit = "7ca799b8a28698d3fc76df425653f69ead8d2aa7"
+commit = "3488abbf60a5df78de4bad7aa1c1fcfcdf04eb1b"
 directories = ["agent/opencode", "client/opencode"]
-files = ["agent/opencode/formal_behavior_test.go", "client/opencode/formal_behavior_test.go"]
+files = [
+  "agent/opencode/formal_behavior_test.go", "client/opencode/formal_behavior_test.go",
+  "agent/opencode/settlement_test.go", "internal/queue/queue.go",
+]
 module = "OpenCodeLifecycle"
 rules = ["SingleOwner", "StartCleans", "CloseReleases", "Isolated", "ModeSeparated", "LateResponseIsolated"]
 witnesses = ["ReachableIdle"]
 packages = ["agent/opencode", "client/opencode"]
 existing = "^TestLaunch$|^TestRejectResponses$"
 replay_files = ["agent/opencode/formal_behavior_test.go", "client/opencode/formal_behavior_test.go"]
-replay = "^TestFormalOpenCodeLifecycle"
+replay = "^TestFormalOpenCodeLifecycle|^TestInboundQueueDrainsOnDisconnectAndAbortsOnClose"
 tests = [
   "TestFormalOpenCodeLifecycleStart",
   "TestFormalOpenCodeLifecycleCancel",
   "TestFormalOpenCodeLifecycleDisconnect",
+  "TestInboundQueueDrainsOnDisconnectAndAbortsOnClose/disconnect",
+  "TestInboundQueueDrainsOnDisconnectAndAbortsOnClose/close",
   "TestFormalOpenCodeLifecycleRecovery",
   "TestFormalOpenCodeLifecycleLateResponse",
   "TestFormalOpenCodeLifecycleClose",
@@ -23,19 +28,21 @@ tests = [
 "client/opencode/models.go" = "bbb25b32c79f93f77de54d0be804c3b735d7b652e2335915308d0aad31c6e3ae"
 "agent/opencode/children.go" = "11a1786564c2491927003aaeb4fe8c44d060cd4468ed67cec87e5775b5f42b07"
 "agent/opencode/config.go" = "d34bc8433cb456f72794a136481e83249e2f7dead8e1ff0e1bac0f68f1361c01"
-"agent/opencode/core.go" = "e54ad9e616089bb27eed31019a947ba7767c15233ad474c2cf6cecd97b2caefa"
-"agent/opencode/events.go" = "a61395efa96fe3455e7b52d7d51bd13e08e6794127908fe4f365a6fe7e32f1d7"
+"agent/opencode/core.go" = "98059d5ecf711c1fa424e8334315bb7cfd136758a4fd6573c223c8f4547a0e76"
+"agent/opencode/events.go" = "e6d01be1a0012e3faed572aaa9802e65705641623bebd2b12e191f05cc731089"
 "agent/opencode/forms.go" = "29d04c4726686b1b9384e1bf59004034334edad0245fb3909a5a4d9c17cb66da"
-"agent/opencode/interactions.go" = "ae4860f9f22c19990a9da379b706297d57dbf86219a967484e86904c2b77d9f2"
+"agent/opencode/interactions.go" = "78eb8a73241eb835c05fc27f334e187139022d90a16e7718df7a5231a47df314"
 "agent/opencode/launch.go" = "2874195846a42bec6b4227fac3efbce693f00b7d8000a1bbbaddca163f1ae4b5"
-"agent/opencode/resume.go" = "72d1e07225893d06ad0875d0951eb1b5e2bfc7db40ad64a6e5717800c6d33bba"
-"agent/opencode/session.go" = "e62e2261a3c29b7f5a31b6c5088b57f16d74aac9943cd4261420e47b4dc6dd33"
+"agent/opencode/resume.go" = "c968ea8b000f484be611f516146a2d8b9e5fa97a9f86aa39c73cebadadfb1173"
+"agent/opencode/session.go" = "a5d1029294e160b2e74e09d3ebf478c61bbdbae40c23c3dc64652e0a02f04029"
 "client/opencode/client.go" = "f843e251a022364554c6d921e4b9f00d47de6d7e2a7ad9d5ddb6707dbc94fe05"
 "client/opencode/config.go" = "8cbdc3dc4c84134d130bfc0c914236d598ede60fba74b68bfd3e69bc7aad8a90"
 "client/opencode/events.go" = "7f67c1ad9c484841b67779e54e3e3e2befc4f6c0be53506d42bb30aac114c508"
 "client/opencode/session.go" = "1353a7c122673adcedb67de507a5b36595dd88ed506cedc92e0db1f058b9b10e"
 "agent/opencode/formal_behavior_test.go" = "25a9942d32b0268283ef7571194c98a548b48bb9a96871284b3aaa68e51f9bf4"
 "client/opencode/formal_behavior_test.go" = "c6be69e8ffeeb22b428f16c70bc1a849025b4eda2eaa572213bde2407822d2f7"
+"agent/opencode/settlement_test.go" = "9663bfe171828bf34ae3b10a01443e67922eed7c24cde095f686822623bb6fb7"
+"internal/queue/queue.go" = "33ce090eb9369bdb2f131a11faee07f1fb11d7acebb0f9064e986e2e5cd4811d"
 
 [[mutations]]
 id = "M1"

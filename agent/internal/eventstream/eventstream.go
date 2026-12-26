@@ -160,7 +160,7 @@ func (s *Stream) Close(context.Context) (bool, error) {
 	return !began, s.closeErr
 }
 
-func (s *Stream) discard() {
+func (s *Stream) Discard() {
 	s.mu.Lock()
 	s.discarded = true
 	// Close the queue before replay publishers can observe discarded.
@@ -259,5 +259,5 @@ func (r *reader) Next(ctx context.Context) (agent.Event, error) {
 }
 
 func (r *reader) Discard() {
-	r.stream.discard()
+	r.stream.Discard()
 }

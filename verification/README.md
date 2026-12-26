@@ -65,6 +65,12 @@ export TLA2TOOLS="$tools/tla2tools.jar" LEAN_SYSROOT="$tools/lean"
 3. 无关改动记录理由。模型漂移时更新映射、正反例与重放。契约调整先核对独立判据，记录旧承诺、新承诺和依据。真实缺陷保留路径和影响。无法判断时保留原复核点并阻塞。
 4. 确认产品提交后人工更新清单的覆盖范围、`sources` 和 `commit`，复跑正常入口及故障对照。验证命令不会刷新摘要。
 
+### 实时队列复核
+
+[ADR 0015](../harness/adr/0015-unbounded-live-event-fifo.md) 适用于复核点 `98cc44ff0ab2911b4f9c098a7f73bc8d7c0b5415`。显式回放仍按历史、标记、实时交接并保留首错；EventStream 改为核对有效实时批次不被积压上限拒绝，E5/E6 分别恢复旧条数、字节限制。OpenCode 生命周期仍保留独立附着和终止释放，清单新增动态 FIFO 源码，积压交付由独立 Go 回归覆盖。
+
+Claude 移除恢复 FIFO 的配额后，`claim_session` 仍在原生 ID/CWD 核验前限制尚未归属的原始帧。FIFO 接纳不改变输入许可、中断目标或交互回答权，Input、Interrupt、InteractionLedger 的模型判据不变。SessionRecovery 的显式回放使用相同交接逻辑，不改变恢复与关闭判据。
+
 ### Codex 显式恢复与归档复核
 
 复核点 `7d78767e5c8649885d0abfa0c1cc9fd82c146a67` 包含 `114f7489` 的按 ID 归档。对照 `1bc7b4c8` 的源码清单，原 Session 归档操作迁至 [archive.go](../agent/codex/archive.go)，Input、Interrupt 和 InteractionLedger 增列该文件。归档 RPC 沿用原生所有权检查，独立于用户输入、打断和交互回答。显式恢复在 CoreLease 的 Open 回调内完成配置校验、读取和按需解档，附着前失败释放预留，附着后身份冲突走原有 AbortWithRelease。EventStream 的回放基准改用解档返回的主线程，历史枚举和实时批次交接仍在身份核对后进行。[定向用例](../agent/codex/archive_test.go)检查单次输入、拒绝与身份冲突、回放来源和附着清理。五个模型沿用既有判据。
@@ -98,6 +104,18 @@ EventStream 的批次接纳和回放排序未变，接纳回调仍与 Session �
 ### #246 与 #252 合流复核
 
 主干 `f78cdf66` 的[模型发现](runtime-model-discovery-source-review.md)与交互候选 `5a822832` 分别沿用复核点 `7ca799b8` 和 `a2717ea3`。上述五份清单的 `commit` 取交互复核点，`sources` 同时覆盖两端实际源码。模型探测使用 Core 租约，停止时清空模型缓存。探测不登记待回答请求，也不参与 Session 的批次接纳、输入、中断或恢复交接。InteractionLedger 的 A5 继续检查单项撤销误清其他登记的情形。
+
+### #246 与 #253 合流复核
+
+源码复核点 `d8848880ed9c1ef8921e72d851b125aaad8ba202` 合入交互登记表与 [ADR 0015](../harness/adr/0015-unbounded-live-event-fifo.md) 的实时 FIFO。沿用 #246 的交互复核点 `a2717ea3c262b5d703759ddae4fc14d87b3c8426` 和 #253 落地前的复核点 `3488abbf60a5df78de4bad7aa1c1fcfcdf04eb1b`，五份清单取双方源码范围的并集并核对合流源码。
+
+| 场景 | 合流复核 |
+| --- | --- |
+| EventStream | 有效实时批次按序暂存。取消条数和累计字节积压限制后，编码失败仍保留首错并终止交付。模型采用 `StageAdmission`，E5/E6 恢复旧限额以验证反例。交互批次仍在接纳后发布回答权。 |
+| Input | FIFO 交付保留原顺序和输入回执，输入提交、注入和结算沿用原有判据。 |
+| InteractionLedger | 报错或已丢弃的事件流仍可拒绝发布，已接纳批次才使登记可回答。单项撤销只移除命中引用，A5 使用新登记表的批量取出模拟误撤。 |
+| Interrupt | FIFO 不改变中断目标、Attempt 复用或迟到响应的原生代次判据。 |
+| SessionRecovery | Claude 在身份核验失败或等待回复时取消仍中止恢复。已归属的积压按序交付，历史、完成标记、实时批次分段。恢复后旧交互引用继续失效，即使原生 ID 复用。 |
 
 ## 新增场景
 

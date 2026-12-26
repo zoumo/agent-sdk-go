@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -22,34 +23,30 @@ const (
 	nativeRootTool      = `{"type":"assistant","session_id":"s","message":{"content":[{"type":"tool_use","id":"spawn","name":"Agent","input":{}}]}}`
 )
 
-func TestResumeStagingRejectsExcessEventsAndBytes(t *testing.T) {
-	for _, test := range []struct {
-		kind  ReceivedKind
-		limit int
-	}{
-		{ReceivedNative, maxResumeBusinessEvents},
-		{claudecontrol.LiveConsumed, maxResumeObservationEvents},
-		{claudecontrol.LiveUnmapped, maxResumeObservationEvents},
-	} {
-		t.Run(string(test.kind)+"/events", func(t *testing.T) {
-			s := &Session{resumeStaging: resumeStaging{active: true}}
+func TestResumeEventFIFOAdmitsBacklog(t *testing.T) {
+	for _, kind := range []ReceivedKind{ReceivedNative, claudecontrol.LiveConsumed, claudecontrol.LiveUnmapped} {
+		t.Run(string(kind), func(t *testing.T) {
+			s := &Session{requestedID: "resume"}
 			t.Cleanup(func() { _ = s.fifo.Abort(nil) })
-			batch := make([]Received, test.limit)
-			for i := range batch {
-				batch[i].Kind = test.kind
+			s.configureLiveProjection(claudecontrol.WithLiveProjection(t.Context(), true))
+			batch := make([]Received, 1025)
+			for index := range batch {
+				batch[index] = Received{Kind: kind, Event: &Event{UUID: strconv.Itoa(index)}}
+			}
+			for index := range 3 {
+				batch[index].Raw = make([]byte, 3<<20)
 			}
 			require.NoError(t, s.deliver(batch, nil))
-			require.ErrorIs(t, s.deliver(batch[:1], nil), ErrResourceLimit)
-			require.Equal(t, test.limit, s.fifo.Stats().Items)
-		})
-		t.Run(string(test.kind)+"/bytes", func(t *testing.T) {
-			s := &Session{resumeStaging: resumeStaging{active: true}}
-			t.Cleanup(func() { _ = s.fifo.Abort(nil) })
-			received := Received{Kind: test.kind, Raw: make([]byte, maxResumeStagedBytes)}
-			require.NoError(t, s.deliver([]Received{received}, nil))
-			received.Raw = received.Raw[:1]
-			require.ErrorIs(t, s.deliver([]Received{received}, nil), ErrResourceLimit)
-			require.Equal(t, 1, s.fifo.Stats().Items)
+			require.NoError(t, s.fifo.Close(nil))
+			for _, want := range batch {
+				got, err := s.fifo.Pop(t.Context())
+				require.NoError(t, err)
+				require.Equal(t, want.Event.UUID, got.Event.UUID)
+				require.Equal(t, want.Kind, got.Kind)
+				require.Len(t, got.Raw, len(want.Raw))
+			}
+			_, err := s.fifo.Pop(t.Context())
+			require.ErrorIs(t, err, io.EOF)
 		})
 	}
 }

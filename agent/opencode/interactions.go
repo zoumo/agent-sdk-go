@@ -166,8 +166,7 @@ func (s *session) closeInteractionEvents(end eventstream.End) []agent.Event {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	// A full backlog can stop delivery mid-batch. Resolve the remaining
-	// closures with their recorded terminal outcomes before ending the stream.
+	// Preserve terminal outcomes of settlements not yet published.
 	maps.Copy(s.requests, s.closing)
 	clear(s.closing)
 	var events []agent.Event
@@ -183,7 +182,6 @@ func (s *session) closeInteractionEvents(end eventstream.End) []agent.Event {
 			events = append(events, event)
 		}
 	}
-	s.pending.Add(int64(len(events)))
 	return events
 }
 

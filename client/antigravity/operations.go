@@ -78,8 +78,10 @@ func (c *Client) ResumeSession(ctx context.Context, id string, options SessionOp
 
 const loadSessionMethod = "session/load"
 
-// LoadSession opens the session and delivers any replayed session updates to
-// Receive. Consume concurrently if the replay can exceed the delivery limits.
+// LoadSession opens the session and delivers replayed updates to [Client.Receive]
+// in wire order. Consume updates promptly to limit memory used by the unbounded
+// queue. [Client.LoadSessionHistory] separately limits the total bytes of
+// retained message frames.
 func (c *Client) LoadSession(ctx context.Context, id string, options SessionOptions) (SessionResponse, error) {
 	if id == "" {
 		return SessionResponse{}, errors.New("antigravity: missing session ID")

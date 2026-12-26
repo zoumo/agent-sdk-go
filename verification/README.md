@@ -56,7 +56,9 @@ export TLA2TOOLS="$tools/tla2tools.jar" LEAN_SYSROOT="$tools/lean"
 
 ## 维护复核点
 
-产品复核提交见各场景的清单。跨场景变更见[前后台拆分复核](session-background-work-review.md)和[原生事件复核](native-event-source-review.md)。
+产品复核提交见各场景的清单。跨场景变更见[前后台拆分复核](session-background-work-review.md)、[原生事件复核](native-event-source-review.md)、[Codex ThreadItem 复核](codex-threaditem-source-review.md)和[模型发现源码复核](runtime-model-discovery-source-review.md)。
+
+合入 main `03f10ca766c0df011438b639b461cf1ce20283de` 后，EventStream、Input、InteractionLedger、Interrupt 和 SessionRecovery 保留两边的源码覆盖。清单的 `commit` 记录模型发现复核点 `7ca799b8`；ThreadItem 复核点 `12536644e3e13fbf9cc0f2e6a82a3c18551f79aa` 的文件与摘要同时保留。ThreadItem 投影与 Core 的模型目录只读探测不共享受审状态；清单摘要核对合并树，模型、重放与变异判据不变。
 
 1. 先保留旧清单执行验证。`directories` 枚举各目录直属的非测试 Go 文件，`files` 补充单个文件。对比当前文件集合和 SHA-256，包括未提交改动。`commit` 只用于追溯，浅克隆也能复验。内容相同不能证明模型与实现等价。
 2. 从复核提交起查阅 `git log --full-history -p -M`、未提交差异、设计和调用方。追踪范围外的新增写入、移动和适配器回调。若 squash 后原提交不可用，查找清单一致的落地提交并记录依据。
@@ -110,6 +112,8 @@ export TLA2TOOLS="$tools/tla2tools.jar" LEAN_SYSROOT="$tools/lean"
 上述模型沿用原搜索上界、证明、重放和故障对照。模型之外的列表新鲜度与原文字节由[终端测试](../agent/codex/background_terminals_test.go)覆盖，凭证隔离见[快照测试](../agent/internal/sessionstatus/background_test.go)，异常响应后刷新、迟到样本和关闭见[采样测试](../agent/claude/context_sampling_integration_test.go)。
 
 ## 独立配置目录复核
+
+合入主线后，Interrupt 和 OpenCode 清单以 `f78cdf6657a3b39cd203d1b42eaf7c19477d868b` 为主线复核点。该提交包含 #251 的 ThreadItem 解析和 #252 的模型发现，可从主线追溯两次复核的源码与摘要。两份清单在此基础上各补入下表中属于本场景的两个文件，摘要取自 `efdfe228`。合并树逐项核对了 Interrupt 的 143 个文件和 OpenCode 的 19 个文件。配置准备在调用方启动前显式执行，与运行中的模型查询、消息投影和会话资源释放各自独立。
 
 复核点 `efdfe228fe8af707c3299c4b4fa7e73053872d4b`，对照 `ee14d24285afbac0a07772a13baadfcc8d7ca2ca`。当前仓库缺少原清单复核提交对象；落地提交 `7f39922dee63da0673c84b5b594a9a5851444470` 到对照基点，两场景的已审范围和验证文件无差异。旧清单在四个新增文件处阻断对应场景，未进入模型或重放。
 

@@ -92,6 +92,14 @@ Pi 1.6.0 的 CLI 和 RPC 没有独立的原生子 Agent 派生选项。上游的
 
 压缩、分支摘要、上下文编辑、模型设置和其他可识别的控制条目保存在读取结果的 `controlRecords` 中，包括系统提示和工具配置。压缩前仍在选定父链上的消息按原貌交付。扩展注入的 `custom_message`、未知角色、无法归类的工具或不支持的内容块导致转换失败。原生条目与树查询仍支持查看废弃分支。
 
+## 模型发现与初始选择
+
+`get_available_models` 返回带 `provider` 和 `id` 的原生模型对象。适配器缺少任一字段时拒绝不完整的目录。有 `Config.Provider` 时，按 Pi CLI 的大小写不敏感规则只保留该 provider 的模型，返回原生 `id`；没有匹配项时返回空目录。未设置 `Config.Provider` 时，返回 Pi CLI 接受的 `provider/id` 引用，保留模型 ID 中的斜杠，不把不同 provider 的同名模型合并。
+
+目录 ID 可原样传给 `OpenOptions.Config.Model`：有固定 provider 时使用 `--provider <provider> --model <id>`，否则使用 `--model <provider>/<id>`。Pi 1.10.0 的 CLI 在全部已注册聊天模型中按大小写不敏感的最长 provider 前缀解析引用；即使较长前缀下没有匹配模型，也可能以该 provider 回退到自定义 ID。未固定 provider 时，若 RPC 目录显示更长的 provider 前缀、等价 provider 名或重复的选择引用，整次查询返回 `list_models_unavailable`，不发布部分目录或替换成功快照。仅模型 ID 含斜杠不构成冲突。RPC 只提供可用模型，不能排除未出现在目录中的 provider；需要固定选择范围时应设置 `Config.Provider`。这不改变运行中 `set_model` 对独立 provider 和 modelId 的要求。
+
+验收使用受控原生 RPC 对端返回不同 provider 的同名模型以及不属于固定 provider 的模型；分别核对过滤、空目录和带限定的 ID，并将每个返回值传入 Open，检查实际 CLI 参数选中原始条目。另核对直接碰撞、较长 provider 只有不同模型、普通 `org/model`、固定 provider 不受抢占影响，以及失败刷新保留成功快照。
+
 ## 设置会话标题
 
 原生 RPC 命令 `set_session_name` 接收 `name` 字段，仅在成功响应中确认请求，不返回标题文本，也不触发 `prompt` 或模型轮次。统一会话的 `TitleSetter` 复用当前附着派发该命令，不启动额外 Pi 进程，也不直接写会话文件。[设置原生标题](../agent/design.md#设置原生标题)

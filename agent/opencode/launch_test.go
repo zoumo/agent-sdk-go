@@ -61,6 +61,22 @@ func TestLaunchPeer(t *testing.T) {
 				fmt.Fprint(w, `{"version":"2.6.4"}`)
 				return
 			}
+			if mode == "models" && r.URL.Path != "/api/event" {
+				if r.Method != http.MethodGet {
+					w.WriteHeader(http.StatusMethodNotAllowed)
+					return
+				}
+				w.Header().Set("Content-Type", "application/json")
+				switch r.URL.Path {
+				case "/api/model":
+					fmt.Fprint(w, modelListResponse)
+				case "/api/model/default":
+					fmt.Fprint(w, defaultModelResponse)
+				default:
+					http.NotFound(w, r)
+				}
+				return
+			}
 			w.Header().Set("Content-Type", "text/event-stream")
 			fmt.Fprint(w, "data: {\"id\":\"connected\",\"type\":\"server.connected\",\"data\":{}}\n\n")
 			w.(http.Flusher).Flush()

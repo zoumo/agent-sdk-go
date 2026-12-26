@@ -60,7 +60,9 @@ func TestInjectRejectsUnconfirmedOrOldClaudeVersion(t *testing.T) {
 			cwd := t.TempDir()
 			init := strings.Replace(claudeSessionInitFrame(t, "native-version", cwd),
 				`"claude_code_version":"2.1.341"`, `"claude_code_version":"`+version+`"`, 1)
-			session, stream := openClaudeInteractionSession(t, ctx, cwd, "passed", agent.ToolOptions{}, init)
+			streamOpts, releaseInput := holdClaudeInput()
+			defer releaseInput()
+			session, stream := openClaudeInteractionSessionWithStreamOptions(t, ctx, cwd, "passed", agent.ToolOptions{}, streamOpts, init)
 			event := nextEvent(t, ctx, stream)
 			require.IsType(t, agent.SessionErrorPayload{}, event.Payload)
 			require.Subset(t, event.Meta["claude"], map[string]any{"observationReason": "relationship-version-unverified"})

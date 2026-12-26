@@ -25,9 +25,10 @@ type formalInputRPC struct {
 
 type formalInputPeer struct {
 	agent.Session
-	stream agent.EventStream
-	frames chan formalInputRPC
-	output *io.PipeWriter
+	stream  agent.EventStream
+	frames  chan formalInputRPC
+	output  *io.PipeWriter
+	onFrame func(formalInputRPC)
 }
 
 func (peer *formalInputPeer) serve(ctx context.Context, input *io.PipeReader) error {
@@ -39,6 +40,9 @@ func (peer *formalInputPeer) serve(ctx context.Context, input *io.PipeReader) er
 		var frame formalInputRPC
 		if err := decoder.Decode(&frame); err != nil {
 			return err
+		}
+		if peer.onFrame != nil {
+			peer.onFrame(frame)
 		}
 		var result string
 		switch frame.Method {

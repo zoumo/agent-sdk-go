@@ -213,7 +213,7 @@ func TestInputControlTelemetry(t *testing.T) {
 	require.Equal(t, agent.InputApplied, second.Result)
 	badCarrier := agent.WithTraceContext(ctx, agent.TraceContext{Traceparent: "malformed"})
 	blocked, err := session.StartOrSteer(badCarrier, textInput("blocked"))
-	require.NoError(t, err)
+	require.Equal(t, agent.ErrorNativeRejected, agent.CodeOf(err))
 	require.Equal(t, agent.InputNotApplied, blocked.Result)
 	_, err = session.StartOrSteer(ctx, textInput("unknown"))
 	require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(err))
@@ -246,9 +246,8 @@ func TestInputControlTelemetry(t *testing.T) {
 	require.NoError(t, provider.Stop(ctx))
 
 	want := map[[2]string]uint64{
-		{"start_or_steer", "rejected"}:                1,
+		{"start_or_steer", "rejected"}:                2,
 		{"start_or_steer", "applied"}:                 2,
-		{"start_or_steer", "not_applied"}:             1,
 		{"start_or_steer", "outcome_unknown"}:         1,
 		{"session.inject", "native_accepted"}:         1,
 		{"session.interrupt", "no_active_work"}:       1,
@@ -261,6 +260,7 @@ func TestInputControlTelemetry(t *testing.T) {
 		{"core.stop", "success"}:                      1,
 	}
 	counts := make(map[[2]string]uint64)
+	var nativeRejectedSpans int
 	for _, span := range recorded.Ended() {
 		attrs := attribute.NewSet(span.Attributes()...)
 		op, _ := attrs.Value("operation")
@@ -270,6 +270,12 @@ func TestInputControlTelemetry(t *testing.T) {
 			assert.Contains(t, []attribute.Key{"provider", "operation", "outcome", "error.type"}, attr.Key)
 		}
 		assert.Empty(t, span.Events())
+		errorType, _ := attrs.Value("error.type")
+		if op.AsString() == "start_or_steer" && errorType.AsString() == string(agent.ErrorNativeRejected) {
+			nativeRejectedSpans++
+			assert.Equal(t, "rejected", outcome.AsString())
+			assert.Equal(t, codes.Error, span.Status().Code)
+		}
 		counts[[2]string{op.AsString(), outcome.AsString()}]++
 		if outcome.AsString() == "applied" && counts[[2]string{op.AsString(), outcome.AsString()}] == 1 {
 			assert.Equal(t, explicit.WithTraceState(span.SpanContext().TraceState()), span.Parent())
@@ -278,6 +284,7 @@ func TestInputControlTelemetry(t *testing.T) {
 			assert.Equal(t, host, span.Parent())
 		}
 	}
+	assert.Equal(t, 1, nativeRejectedSpans)
 	assert.Equal(t, want, counts)
 	assertDurationCounts(t, ctx, reader, want, "")
 }

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"slices"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -104,7 +105,11 @@ func TestCodexRPCOutcomeReceipts(t *testing.T) {
 			{"malformed result", agent.Acceptance{Sent: new(true)}, agent.ErrorUnavailable, codex.ErrProtocol, codex.Responded},
 		} {
 			t.Run(op.name+"/"+outcome.name, func(t *testing.T) {
-				withRPCOutcomePeer(t, func(t *testing.T, ctx context.Context, core *agentcodex.Core, peer *formalInputPeer, writer *rpcOutcomeWriter) {
+				var stopCause error
+				if outcome.dispatch == codex.OutcomeUnknown {
+					stopCause = outcome.cause
+				}
+				withRPCOutcomePeer(t, stopCause, func(t *testing.T, ctx context.Context, core *agentcodex.Core, peer *formalInputPeer, writer *rpcOutcomeWriter) {
 					if op.operation == "interrupt" {
 						pending := peer.write(ctx, false, "setup")
 						request := peer.request(t, "turn/start", "setup")
@@ -197,34 +202,54 @@ func TestCodexRPCOutcomeReceipts(t *testing.T) {
 }
 
 func TestCodexRPCOutcomeRejectionEvidenceIgnoresMessage(t *testing.T) {
-	withRPCOutcomePeer(t, func(t *testing.T, ctx context.Context, _ *agentcodex.Core, peer *formalInputPeer, writer *rpcOutcomeWriter) {
-		synctest.Wait()
-		for _, message := range []string{"synthetic refusal", "no active turn to steer"} {
-			start := len(writer.methods)
-			pending := peer.write(ctx, false, "input")
-			request := peer.request(t, "turn/start", "input")
-			peer.reply(t, request, fmt.Sprintf(`"error":{"code":-32603,"message":%q}`, message))
-			got := peer.finish(t, pending)
-			assert.Equal(t, []string{"turn/start"}, writer.methods[start:])
-			assert.Equal(t, agent.InputReceipt{
-				Result:     agent.InputNotApplied,
-				Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: new(false)},
-			}, got.InputReceipt)
-			if message == "no active turn to steer" {
-				// A known steering refusal is a business result for StartOrSteer.
-				assert.NoError(t, got.err)
-			} else {
+	for _, test := range []struct {
+		name, message, data string
+	}{
+		{"plain", "synthetic refusal", `{"detail":"same evidence"}`},
+		{"legacy text", "no active turn to steer", `{"detail":"same evidence"}`},
+		{"embedded text", "synthetic refusal: no active turn to steer; request was rejected", `{"detail":"same evidence"}`},
+		{"unrelated data", "no active turn to steer", `{"message":"cannot steer a review turn","codexErrorInfo":"invalidRequest"}`},
+		{"structured review", "synthetic refusal", `{"message":"request rejected","codexErrorInfo":{"activeTurnNotSteerable":{"turnKind":"review"}}}`},
+		{"structured compact", "synthetic refusal", `{"message":"request rejected","codexErrorInfo":{"activeTurnNotSteerable":{"turnKind":"compact"}}}`},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			withRPCOutcomePeer(t, nil, func(t *testing.T, ctx context.Context, _ *agentcodex.Core, peer *formalInputPeer, writer *rpcOutcomeWriter) {
+				synctest.Wait()
+				start := len(writer.methods)
+				pending := peer.write(ctx, false, "input")
+				request := peer.request(t, "turn/start", "input")
+				peer.reply(t, request, fmt.Sprintf(`"error":{"code":-32603,"message":%q,"data":%s}`, test.message, test.data))
+				synctest.Wait()
+				require.Len(t, pending, 1, "must settle without any follow-up event")
+				got := peer.finish(t, pending)
+				assert.Equal(t, []string{"turn/start"}, writer.methods[start:])
+				assert.Empty(t, peer.frames, "no extra calls")
+				assert.Equal(t, agent.InputReceipt{
+					Result:     agent.InputNotApplied,
+					Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: new(false)},
+				}, got.InputReceipt)
 				assert.Equal(t, agent.ErrorNativeRejected, agent.CodeOf(got.err))
+				if assert.Error(t, got.err) {
+					assert.Equal(t, agent.ErrorReasonForCode("start_or_steer", agent.ErrorNativeRejected), errorReason(t, got.err))
+				}
+				var call *codex.CallError
+				if assert.ErrorAs(t, got.err, &call) {
+					assert.Equal(t, "turn/start", call.Method)
+					assert.Equal(t, codex.Responded, call.Dispatch)
+				}
 				var rejection *codex.RPCError
-				require.ErrorAs(t, got.err, &rejection)
-				assert.Equal(t, message, rejection.Message)
-			}
-		}
-	})
+				if assert.ErrorAs(t, got.err, &rejection) {
+					assert.EqualValues(t, -32603, rejection.Code)
+					assert.Equal(t, test.message, rejection.Message)
+					assert.JSONEq(t, test.data, string(rejection.Data))
+				}
+			})
+		})
+	}
 }
 
 func TestCodexRPCOutcomeUnknownDoesNotBlockIndependentInput(t *testing.T) {
-	withRPCOutcomePeer(t, func(t *testing.T, ctx context.Context, _ *agentcodex.Core, peer *formalInputPeer, writer *rpcOutcomeWriter) {
+	withRPCOutcomePeer(t, nil, func(t *testing.T, ctx context.Context, _ *agentcodex.Core, peer *formalInputPeer, writer *rpcOutcomeWriter) {
 		synctest.Wait()
 		start := len(writer.methods)
 		firstCtx, cancel := context.WithCancel(ctx)
@@ -323,25 +348,73 @@ func (writer *rpcOutcomeWriter) Write(data []byte) (int, error) {
 	return writer.WriteCloser.Write(data)
 }
 
-func withRPCOutcomePeer(t *testing.T, run func(*testing.T, context.Context, *agentcodex.Core, *formalInputPeer, *rpcOutcomeWriter)) {
+func withRPCOutcomePeer(t *testing.T, stopCause error, run func(*testing.T, context.Context, *agentcodex.Core, *formalInputPeer, *rpcOutcomeWriter)) {
 	t.Helper()
 	synctest.Test(t, func(t *testing.T) {
 		ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 		defer cancel()
 		reader, output := io.Pipe()
 		input, writer := io.Pipe()
-		defer reader.Close()
-		defer writer.Close()
-		peer := &formalInputPeer{output: output, frames: make(chan formalInputRPC, 16)}
-		go func() { _ = peer.serve(ctx, input) }()
+		closePipes := func() {
+			reader.Close()
+			writer.Close()
+		}
+		defer closePipes()
+		stop := context.AfterFunc(ctx, closePipes)
+		defer stop()
+		var received []string
+		peer := &formalInputPeer{
+			output: output,
+			frames: make(chan formalInputRPC, 16),
+			onFrame: func(frame formalInputRPC) {
+				received = append(received, frame.Method)
+			},
+		}
+		served := make(chan error, 1)
+		go func() { served <- peer.serve(ctx, input) }()
 		probe := &rpcOutcomeWriter{WriteCloser: writer}
 		core := codexstream.NewCore(agentcodex.Config{}, codexstream.Transport{Reader: reader, Writer: probe}, nil)
+		defer func() {
+			failed := t.Failed()
+			if failed {
+				closePipes()
+			}
+			synctest.Wait()
+			wantWrites := slices.Clone(probe.methods)
+			if stopCause == nil {
+				wantWrites = append(wantWrites, "thread/unsubscribe")
+			}
+			var closeErr error
+			if peer.Session != nil {
+				closeErr = peer.Close(ctx)
+			}
+			stopErr := core.Stop(ctx)
+			select {
+			case serveErr := <-served:
+				if failed {
+					t.Logf("after aborting the peer: session close=%v, core stop=%v, serve=%v", closeErr, stopErr, serveErr)
+					return
+				}
+				assert.NoError(t, closeErr, "session close")
+				assert.ErrorIs(t, stopErr, stopCause, "core stop")
+				assert.Equal(t, wantWrites, probe.methods, "writes including cleanup")
+				wantReceived := wantWrites
+				var wantServe error = io.EOF
+				if stopCause == io.ErrShortWrite {
+					wantReceived = wantWrites[:len(wantWrites)-1]
+					wantServe = io.ErrUnexpectedEOF
+				}
+				assert.ErrorIs(t, serveErr, wantServe, "peer decoder termination")
+				assert.Equal(t, wantReceived, received, "complete frames decoded by the peer")
+				assert.Empty(t, peer.frames, "unexpected unconsumed frames")
+			case <-ctx.Done():
+				t.Errorf("peer did not finish: session close=%v, core stop=%v, context=%v", closeErr, stopErr, ctx.Err())
+			}
+		}()
 		_, err := core.Start(ctx)
 		require.NoError(t, err)
-		defer func() { _ = core.Stop(ctx) }()
 		peer.Session, err = core.Open(ctx, agent.OpenOptions{Cwd: "/synthetic"})
 		require.NoError(t, err)
-		defer func() { _ = peer.Close(ctx) }()
 		run(t, ctx, core, peer, probe)
 	})
 }

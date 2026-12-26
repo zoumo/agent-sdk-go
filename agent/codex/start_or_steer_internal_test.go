@@ -2,15 +2,12 @@ package agentcodex
 
 import (
 	"context"
-	"encoding/json"
-	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/agent"
-	"github.com/zoumo/agent-sdk-go/client/codex"
 )
 
 func TestStartOrSteerRefusesLocalConcurrentWrite(t *testing.T) {
@@ -49,43 +46,4 @@ func TestStartOrSteerClosedSessionRemainsAnError(t *testing.T) {
 	})
 	require.Error(t, err)
 	assert.Equal(t, agent.ErrorClosed, agent.CodeOf(err))
-}
-
-func TestCodexTurnInputNotAppliedRequiresDefinitiveResponse(t *testing.T) {
-	rpc := &codex.RPCError{Code: -32600, Message: "no active turn to steer"}
-	assert.True(t, codexTurnInputNotApplied(mapRPCOutcome(&codex.CallError{
-		Method:   "turn/start",
-		Dispatch: codex.Responded,
-		Cause:    rpc,
-	}).rejection))
-	assert.False(t, codexTurnInputNotApplied(mapRPCOutcome(&codex.CallError{
-		Method:   "turn/start",
-		Dispatch: codex.NotSent,
-		Cause:    rpc,
-	}).rejection))
-	assert.False(t, codexTurnInputNotApplied(mapRPCOutcome(&codex.CallError{
-		Method:   "turn/start",
-		Dispatch: codex.OutcomeUnknown,
-		Cause:    rpc,
-	}).rejection))
-	assert.False(t, codexTurnInputNotApplied(mapRPCOutcome(errors.New("synthetic failure")).rejection))
-}
-
-func TestCodexTurnInputNotAppliedRecognizesStructuredTurnError(t *testing.T) {
-	data, err := json.Marshal(map[string]any{
-		"message": "cannot steer a review turn",
-		"codexErrorInfo": map[string]any{
-			"activeTurnNotSteerable": map[string]any{"turnKind": "review"},
-		},
-	})
-	require.NoError(t, err)
-	assert.True(t, codexTurnInputNotApplied(mapRPCOutcome(&codex.CallError{
-		Method:   "turn/start",
-		Dispatch: codex.Responded,
-		Cause: &codex.RPCError{
-			Code:    -32600,
-			Message: "cannot create a synthetic turn",
-			Data:    data,
-		},
-	}).rejection))
 }

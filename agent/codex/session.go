@@ -2,10 +2,8 @@ package agentcodex
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"io"
-	"strings"
 	"sync"
 	"time"
 
@@ -232,11 +230,7 @@ func (s *session) StartOrSteer(
 			s.mainTurn.failSubmit()
 		}
 		s.mu.Unlock()
-		receipt := failedInputReceipt(outcome)
-		if codexTurnInputNotApplied(outcome.rejection) {
-			return receipt, nil
-		}
-		return receipt, nativeOperationError("start_or_steer", submitErr)
+		return failedInputReceipt(outcome), nativeOperationError("start_or_steer", submitErr)
 	}
 	turnID := submission.Response.Turn.ID
 	if turnID == "" {
@@ -276,41 +270,6 @@ func inputNotSent() agent.InputReceipt {
 		Result:     agent.InputNotApplied,
 		Acceptance: notSentAcceptance(),
 	}
-}
-
-func codexTurnInputNotApplied(rpcErr *codex.RPCError) bool {
-	if rpcErr == nil {
-		return false
-	}
-	if len(rpcErr.Data) != 0 {
-		var turnErr codextypes.TurnError
-		if json.Unmarshal(rpcErr.Data, &turnErr) == nil {
-			if info, ok := turnErr.CodexErrorInfo.Get(); ok &&
-				info.ActiveTurnNotSteerable != nil {
-				return true
-			}
-		}
-	}
-	for _, marker := range []string{
-		"no active turn to steer",
-		"expected active turn id ",
-		"cannot steer a review turn",
-		"cannot steer a compact turn",
-		"active turn uses a different output schema",
-		"failed to submit turn input: NoActiveTurn",
-		"failed to submit turn input: NotIdle",
-		"failed to submit turn input: ActiveTurnNotSteerable",
-		"failed to submit turn input: ExpectedTurnMismatch",
-		"failed to submit turn input: ActiveTurnOutputSchemaMismatch",
-		"failed to submit turn input: PendingTriggerTurn",
-		"failed to submit turn input: PlanMode",
-		"failed to submit turn input: Superseded",
-	} {
-		if strings.Contains(rpcErr.Message, marker) {
-			return true
-		}
-	}
-	return false
 }
 
 func (s *session) Answer(

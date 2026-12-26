@@ -21,6 +21,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentcodex "github.com/zoumo/agent-sdk-go/agent/codex"
+	"github.com/zoumo/agent-sdk-go/client/codex"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/codexstream"
 )
 
@@ -273,10 +274,12 @@ func TestFormalInputCodexRecovery(t *testing.T) {
 			peer.reply(t, frame, `"error":{"code":-32602,"message":"no active turn to steer"}`)
 			got := peer.finish(t, done)
 			require.Equal(t, agent.Acceptance{Sent: new(true), NativeAccepted: new(false)}, got.Acceptance)
-			if inject {
-				require.Equal(t, agent.ErrorNativeRejected, agent.CodeOf(got.err))
-			} else {
-				require.NoError(t, got.err)
+			require.Equal(t, agent.ErrorNativeRejected, agent.CodeOf(got.err))
+			var rejection *codex.RPCError
+			require.ErrorAs(t, got.err, &rejection)
+			require.EqualValues(t, -32602, rejection.Code)
+			require.Equal(t, "no active turn to steer", rejection.Message)
+			if !inject {
 				require.Equal(t, agent.InputNotApplied, local.Result)
 				require.Equal(t, agent.InputNotApplied, got.Result)
 				require.Empty(t, local.Submission)

@@ -71,7 +71,9 @@ export TLA2TOOLS="$tools/tla2tools.jar" LEAN_SYSROOT="$tools/lean"
 
 本次把请求的写出、接纳和明确拒绝证据归到 [RPC 回执映射](../agent/codex/rpc_outcome.go)，不改变写入、接附代次、事件排序、交互回答权或 CoreLease 的 Use 范围。配置与注入在写入中断时不再把未确认写完报告为已发送；其他入口保留既有回执约束。按 ID 归档仍先读取元数据，读取失败或已达目标不写入。SessionRecovery 的 ControlGate 故障对照随本地未发送回执重命名，仍模拟错误地确认请求已发。
 
-[伪 RPC 矩阵](../agent/codex/rpc_outcome_test.go)不发送后续事件，核对各入口的业务结果、调用错误与操作调用次数，包括上一笔回执未知后可发送独立输入。对同一错误码更换拒绝消息，只有已明确拒绝的 `turn/start` 继续按既有业务规则区分不可并入与其他错误，两者都报告已发送、原生拒绝和 `not_applied`。
+[伪 RPC 矩阵](../agent/codex/rpc_outcome_test.go)不发送后续事件，核对各入口的业务结果、调用错误与操作调用次数，包括上一笔回执未知后可发送独立输入。
+
+评审修正的复核点为 `7930a8435f40124dfb88bcb1181522df7ef98bfe`。匹配的 `turn/start` 拒绝响应统一返回 `not_applied` 和保留原始 RPC 错误的 `native_rejected`。矩阵覆盖同码异文案及结构化 review、compact 拒绝，对端收尾另核对完整帧序列和解码终态。Input 的原测试选择改用此拒绝行为用例，Go 重放的恢复用例也核对原始拒绝原因。EventStream、Input、InteractionLedger、Interrupt 和 SessionRecovery 更新源码复核点。CoreLease 的受审源码一致，沿用原复核点。
 
 [客户端写入完成记录](../client/codex/client.go)在 `WriteFrame` 返回后立即发布成功事实，避免读循环先持锁结算断线时把完整写入报告为未知写出；[写入完成回归](../client/codex/write_completion_test.go)同时确认短写仍未确认发送且不重试。此调整只修正既有 `Written` 证据的发布时序，不增加等待、状态、原生调用或重试。
 

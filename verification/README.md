@@ -83,6 +83,8 @@ export TLA2TOOLS="$tools/tla2tools.jar" LEAN_SYSROOT="$tools/lean"
 
 Claude 移除恢复 FIFO 的配额后，`claim_session` 仍在原生 ID/CWD 核验前限制尚未归属的原始帧。FIFO 接纳不改变输入许可、中断目标或交互回答权，Input、Interrupt、InteractionLedger 的模型判据不变。SessionRecovery 的显式回放使用相同交接逻辑，不改变恢复与关闭判据。
 
+合流复核点 `d7d31edc65c9ee84fa285f7b9b00e4bfa54b3882` 包含 Codex RPC 评审修复和 main `bd6ee2cc5a6d5e6113c56fb811e423fd428cc243` 的实时 FIFO。EventStream、Input、InteractionLedger、Interrupt 和 SessionRecovery 的清单用该提交追溯双方源码与摘要。EventStream 的回放和故障对照沿用实时队列复核，Input 的原测试继续选用 RPC 拒绝用例，SessionRecovery 的 ControlGate 继续核对未发送回执。
+
 ### Codex 显式恢复与归档复核
 
 复核点 `7d78767e5c8649885d0abfa0c1cc9fd82c146a67` 包含 `114f7489` 的按 ID 归档。对照 `1bc7b4c8` 的源码清单，原 Session 归档操作迁至 [archive.go](../agent/codex/archive.go)，Input、Interrupt 和 InteractionLedger 增列该文件。归档 RPC 沿用原生所有权检查，独立于用户输入、打断和交互回答。显式恢复在 CoreLease 的 Open 回调内完成配置校验、读取和按需解档，附着前失败释放预留，附着后身份冲突走原有 AbortWithRelease。EventStream 的回放基准改用解档返回的主线程，历史枚举和实时批次交接仍在身份核对后进行。[定向用例](../agent/codex/archive_test.go)检查单次输入、拒绝与身份冲突、回放来源和附着清理。五个模型沿用既有判据。

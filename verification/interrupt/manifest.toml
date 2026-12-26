@@ -1,5 +1,5 @@
 id = "interrupt"
-commit = "7930a8435f40124dfb88bcb1181522df7ef98bfe"
+commit = "d7d31edc65c9ee84fa285f7b9b00e4bfa54b3882"
 directories = [
   "agent/internal/interrupt", "agent/codex", "agent/claude", "internal/claudecontrol",
   "client/codex", "client/claude",

@@ -951,12 +951,15 @@ func TestClaudeInterruptTargetsActiveSubmissionAndClearsOnIdle(t *testing.T) {
 			`"request_id":"go_1","response":{}}}`,
 		claudeStateFrame("native-interrupt", "idle", "2026-11-07T15:00:03Z"),
 	}
-	session, stream := openClaudeInteractionSession(
+	streamOpts, releaseInput := holdClaudeInput()
+	defer releaseInput()
+	session, stream := openClaudeInteractionSessionWithStreamOptions(
 		t,
 		ctx,
 		cwd,
 		"passed",
 		agent.ToolOptions{},
+		streamOpts,
 		frames...,
 	)
 
@@ -976,6 +979,7 @@ func TestClaudeInterruptTargetsActiveSubmissionAndClearsOnIdle(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, agent.InterruptReceipt{Result: agent.InterruptNoActiveWork, Acceptance: agent.Acceptance{Sent: new(false)}}, noWork)
 
+	releaseInput()
 	require.NoError(t, session.Close(ctx))
 	_, err = stream.Next(ctx)
 	require.ErrorIs(t, err, io.EOF)
@@ -1016,6 +1020,11 @@ func TestClaudeInterruptAfterWriteReportsUnknownOutcome(t *testing.T) {
 	require.NoError(t, ctx.Err())
 }
 
+func holdClaudeInput() (claudeTestStreamOptions, func()) {
+	release := make(chan struct{})
+	return claudeTestStreamOptions{closeInputAfter: release}, sync.OnceFunc(func() { close(release) })
+}
+
 func openClaudeInteractionSession(
 	t *testing.T,
 	ctx context.Context,
@@ -1046,14 +1055,28 @@ func openClaudeInteractionSessionWithHook(
 	frames ...string,
 ) (agent.Session, agent.EventStream) {
 	t.Helper()
+	streamOpts := claudeTestStreamOptions{transport: hook}
+	return openClaudeInteractionSessionWithStreamOptions(t, ctx, cwd, wantStatus, tools, streamOpts, frames...)
+}
+
+func openClaudeInteractionSessionWithStreamOptions(
+	t *testing.T,
+	ctx context.Context,
+	cwd string,
+	wantStatus string,
+	tools agent.ToolOptions,
+	streamOpts claudeTestStreamOptions,
+	frames ...string,
+) (agent.Session, agent.EventStream) {
+	t.Helper()
 	all := append([]string(nil), mockClaudeInit...)
 	all = append(all, frames...)
 	peerSession := prepareClaudePeer(t, wantStatus, all...)
-	provider := newTestClaudeProviderWithStreamHook(
+	provider := newTestClaudeProviderWithStreamOptions(
 		t,
 		agentclaude.Config{},
 		nil,
-		hook,
+		streamOpts,
 		peerSession,
 	)
 	t.Cleanup(func() {

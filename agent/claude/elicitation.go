@@ -32,7 +32,7 @@ func (s *session) elicitationInteraction(received claude.Received, request claud
 		}
 	}
 	return s.registerInteraction(&pendingInteraction{
-		kind: unified.Kind, requestID: request.ID(), request: request,
+		kind: unified.Kind, request: request,
 		received: received, startedAt: nativeEventTime(request.Raw()),
 		elicitation: elicitationKey{server: params.ServerName, id: params.ElicitationID},
 	}, unified)
@@ -77,7 +77,7 @@ func (s *session) claimElicitationCompletion(key elicitationKey) (*pendingIntera
 			return nil, true
 		}
 		var match *pendingInteraction
-		for _, interaction := range s.interactions {
+		for _, interaction := range s.interactions.All() {
 			if interaction.elicitation == key {
 				if match != nil {
 					s.mu.Unlock()
@@ -97,7 +97,7 @@ func (s *session) claimElicitationCompletion(key elicitationKey) (*pendingIntera
 			s.mu.Unlock()
 			return nil, false
 		}
-		s.deleteInteractionLocked(match)
+		s.interactions.Remove(match.Ref())
 		if s.completedURLs == nil {
 			s.completedURLs = make(map[elicitationKey]struct{})
 		}

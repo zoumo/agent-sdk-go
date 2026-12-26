@@ -1,10 +1,11 @@
 id = "eventstream"
-commit = "7ca799b8a28698d3fc76df425653f69ead8d2aa7"
+commit = "a2717ea3c262b5d703759ddae4fc14d87b3c8426"
 directories = [
   "agent/internal/eventstream", "internal/queue", "agent/internal/historyreader",
   "agent/internal/eventenvelope",
 ]
 files = [
+  "agent/internal/interactionledger/registry.go",
   "agent/event.go", "agent/event_json.go",
   "agent/error_reasons.go", "agent/errors.go", "agent/history.go", "agent/content.go",
   "agent/json_value.go", "agent/payloads.go", "agent/payload_json.go", "agent/payload_validation.go",
@@ -50,6 +51,7 @@ tests = [
 ]
 
 [sources]
+"agent/internal/interactionledger/registry.go" = "b55bb869db5d2b179c6028d4c5305fedc3905b448af65e7aae93737b3021da8e"
 "agent/internal/eventstream/eventstream.go" = "1073a3027699493213e2d3032f548ea78c16e80d3f578fb5abbf2ff2353ac31b"
 "agent/internal/eventstream/replay.go" = "aed1d1f489f432f5e07d28e918b5d0e070fa76fe47159c111a47466616a808b6"
 "internal/queue/queue.go" = "33ce090eb9369bdb2f131a11faee07f1fb11d7acebb0f9064e986e2e5cd4811d"
@@ -66,22 +68,22 @@ tests = [
 "agent/payload_json.go" = "d77389b28844b24ea26937b0bd5d495346d0aef541a774631a51a19916c4c3c8"
 "agent/payload_validation.go" = "e744cdf803fe24de01d4482e50215df3f6cc38f2d64c549dab2d13bec71d1711"
 "agent/claude/history.go" = "95a9bdf1502e24ca81d51da3b15e7cb387e0e7a9c316a3ee8e15919d52018d0b"
-"agent/claude/session.go" = "3881f5c85c41ee8e0005ad06a4f7e3d9dac01f8f35a7a78a80a4ad5d3182fe48"
+"agent/claude/session.go" = "5624bb013ef18cabe948f3ec506e63fc17ea59b633459f99fbabee9920197188"
 "agent/codex/history.go" = "daa0152f95dc02f3f6ba23a6f69f418242e583eab5b76980d7976929972da02c"
-"agent/codex/session.go" = "c66a9cf4af9aaf25aa2a68c37cc07e29f238ac9a9787638c3a0255750278149a"
+"agent/codex/session.go" = "cb591639e06a014e650d62e452e34aeca555c5fd66955ff1f8da2014df9aff2f"
 "agent/codex/history_pages.go" = "c8f353fb3a7ba049b8e350e68c4af59bd2c0bde33343fdf27341d1a8e2fcb69d"
 "agent/pi/core.go" = "a9e66bb380854740f210572bbc9ee249fdf4c2ad49d348a52c38c7f6dc1cd59b"
 "agent/pi/session.go" = "fac9e5ba76d83a134fba47b1ea3f097e6be7d34f41e80bef6c5257970c1ee4dd"
 "agent/claude/background.go" = "bebe8a7929ff29c95848528756996c1e1579b16a050621df422c554bd1b852b8"
-"agent/claude/elicitation.go" = "8dc52de1062ba5bd5f6fa5a7148eebfe1eb0bfc1b977c1c59b5f2fc089904fdc"
+"agent/claude/elicitation.go" = "8e890633c514d1d6252d3a22cecfed966be36532b95cf33a41ced498cdcea816"
 "agent/claude/events.go" = "1313096881fdf9b9ae4cc8864e6394273644995749a4b3660992b75b0ab1831a"
 "agent/codex/background_terminals.go" = "6c30efe15989cc65e121f9e7a632e82515875af16997a87c61cd5821eb771ed0"
-"agent/codex/checkpoint.go" = "c9f04d830b110557ed60645342adc01fcc775548d2f524e3e3dff2d8e3cc2192"
-"agent/codex/events.go" = "b4ccb4fed455aa602d3c8563aac14a22db2d30032f9bb65b253c16631c36b6db"
+"agent/codex/checkpoint.go" = "3f6b3b152434cac45a994e41a9b5b8fe4f1bf13a6377d159034ecb3416cdca9b"
+"agent/codex/events.go" = "2d8b2d916ec92c0bfb225b3f3914411ec7a27424e1cd60b1d14d2c427ca17cd1"
+"agent/codex/session_recovery.go" = "1230aa1d4e9f3c7c48e4d2ebb8b3068b7d3b2f99fcec00f597d83540f89025de"
 "agent/codex/history_items.go" = "c71df5ebd5f53a1dd495be2fc395fd51a63845d227e82deba9c3b515d1a3b343"
 "agent/codex/thread_items.go" = "f39f0fe98d215edb0721b23abf1aa0ed27cc6f9103c82936c86b1bb16f432402"
 "agent/codex/tools.go" = "46f11aef7b681697f7fbe27f6c49c2760509c4e873e26319e945529da34ab1f7"
-"agent/codex/session_recovery.go" = "d2f2731f6f149a20d9c11c8d742d06e68c4634578a66a32a35ae1830f61230a2"
 "agent/internal/sessionstatus/background.go" = "a00fe53011ba769ebda2faf31cac1e474745ab7a22ffd1b60eb23253ad994bc6"
 "agent/pi/events.go" = "cac10569e36c5e3915a71b9be9b897d4be040ef7494f19376e414da5a278873a"
 "agent/status.go" = "435918b8bcdb4ff3639cb66f7699f8b49b55eee22e61bd00290a00f1b55432e4"

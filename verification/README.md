@@ -75,6 +75,30 @@ export TLA2TOOLS="$tools/tla2tools.jar" LEAN_SYSROOT="$tools/lean"
 
 复核点 `099f593adac01f2bb64200a558c926158ae7055e` 对照 `098c6f0b` 补查了[历史枚举结束时的元数据核对](../agent/codex/history_pages.go)，并将该文件纳入 EventStream 清单。[元数据读取](../agent/codex/history.go)统一映射回放三次读取的错误。最后一次失败仍由 [readReplay](../agent/internal/eventstream/replay.go) 在锁内记录首错，交付止于已读历史前缀。模型的 `FirstError` 约束重复读取的结果，错误分类、公开消息和底层原因由[拒绝与超时用例](../agent/codex/history_timing_test.go)核对。此次改动只改变读取错误的表示，Input、InteractionLedger 和 Interrupt 的准入与结算沿用原边界。
 
+### 共享交互登记表复核
+
+#246 将两端的交互登记、发布门槛和有序撤销迁入 [Registry](../agent/internal/interactionledger/registry.go)。[InteractionLedger 映射](interactionledger/README.md#临界区与证据)的领取、锁外派发、未发重试和结算结果不变，A5 仍模拟把单项取消误作批量取消。
+
+EventStream 的批次接纳和回放排序未变，接纳回调仍与 Session 共锁；Input 的提交、注入和重复 Idle 判据不变；Interrupt 的中断目标和回执未变；SessionRecovery 在同一关闭或代次交接点耗尽旧引用，引用数量检查仍包括已登记未发布的请求。这四项仅同步实际复核路径和源码摘要，不改变各模型判据。
+
+### #246 与 #251 合流复核
+
+产品复核点 `a2717ea3c262b5d703759ddae4fc14d87b3c8426` 合入交互集成 `72e4d92c234a801786c126607085958136551523` 与主干 `03f10ca766c0df011438b639b461cf1ce20283de`，最终合流提交只补记此复核点，产品源码不变。两份旧清单分别核对合流源码后均在五个场景报告文件或摘要漂移。保留上述登记表复核和 [ThreadItem 复核](codex-threaditem-source-review.md)；合流取两方源码选择的并集。
+
+| 场景 | 合流后的实现边界与判据 |
+| --- | --- |
+| EventStream | [实时与补偿发布](../agent/codex/checkpoint.go)仍由完整载荷确定修订，再把投影批次交给 [Stream](../agent/internal/eventstream/eventstream.go)。仅包含待答引用的批次在 Session 锁下完成接纳和 `Registry.Publish`；拒绝暂存不会暴露回答权。历史首错、完整信封计费和交接顺序保持 `FirstError`、`Capacity`、`OrderedPrefix` 的判据。显式覆盖登记表、历史投影、解析和工具映射。 |
+| Input | [通知路由](../agent/codex/events.go)仍只用原生工作和请求证据推进目标。根 Idle 的 `awaitingStart` 检查与按线程移除登记同锁；item 完成不等于 turn 完成。共享投影不派发输入，`Admit`、`Dispatch`、`Settle` 不变。保留登记表显式覆盖，新解析进入 Codex 目录覆盖。 |
+| InteractionLedger | ThreadItem 只形成业务载荷。请求仍在 Session 锁下登记并在批次接纳后才可领取，原生回答在锁外写入。原生 resolved 只移除命中请求，子线程终态按自身坐标移除，根线程不可用才批量移除；移除方负责结算，迟到未知回执不复活旧引用。模型的 `Isolation`、`Settlement` 和 A5 单项取消锚保持不变，目录同时覆盖登记表和新解析。 |
+| Interrupt | 已观察的命令补偿须匹配 thread、turn、item 且原生状态为 completed、failed 或 declined。工具业务结果不退休前台工作，也不更新 Attempt；同目标复用、未发重试和代次隔离不变。Codex 目录新增解析覆盖。 |
+| SessionRecovery | 恢复先撤销旧附着登记，验证恢复响应后才补偿，并在交接前保持控制门禁。补偿尊重取消与连接失败，按原生阶段过滤运行中结果，复制事件不会登记待答引用。[组合重放](../agent/codex/session_recovery_test.go)检查补偿顺序以及复用原生请求 ID 时旧引用不可答、新引用可答。显式覆盖登记表、解析及工具映射；恢复身份、回放绑定、隔离和租约判据不变。 |
+
+不改模型、Lean、重放选择和故障判据。有限模型不证明 ThreadItem 字段映射、网络调度或 Go 与模型等价；三入口投影、运行中补偿及响应竞态仍由 Go 用例检查。
+
+### #246 与 #252 合流复核
+
+主干 `f78cdf66` 的[模型发现](runtime-model-discovery-source-review.md)与交互候选 `5a822832` 分别沿用复核点 `7ca799b8` 和 `a2717ea3`。上述五份清单的 `commit` 取交互复核点，`sources` 同时覆盖两端实际源码。模型探测使用 Core 租约，停止时清空模型缓存。探测不登记待回答请求，也不参与 Session 的批次接纳、输入、中断或恢复交接。InteractionLedger 的 A5 继续检查单项撤销误清其他登记的情形。
+
 ## 新增场景
 
 在 [requiredCases](cmd/verify-formal/manifest.go) 登记 ID，值为必审 Lean 目标列表，无 Lean 时填 `nil`。同步更新上表和 [覆盖测试](cmd/verify-formal/coverage_test.go) 的预期 ID。参考 [CoreLease 清单](corelease/manifest.toml) 和[定向任务](../mise-tasks/verify/formal/corelease)，创建 `verification/<ID>/manifest.toml` 和可执行的 `mise-tasks/verify/formal/<ID>`，定向任务只替换 `-case` 参数。总入口检查 `verification/` 下除 `cmd` 外每个子目录，登记项、目录名和清单 ID 必须一一对应。无需修改 CI 或新增技能。

@@ -33,7 +33,7 @@ license: Apache-2.0
 * [Antigravity ACP 原生协议](modules/antigravity/native-protocol.md) - 定义 Antigravity ACP v1 的协议基线、进程隔离、兼容边界与升级验收。
 * [Claude 原生协议](modules/claude/native-protocol.md) - 定义 stream-json 消息和控制信封的来源、手工维护方式及本地 CLI 兼容范围。
 * [Codex 原生协议](modules/codex/native-protocol.md) - 定义 app-server schema 的来源、生成与兼容范围，以及 [stdio、Unix 和 WebSocket 连接](modules/codex/native-protocol.md#原生连接入口)的初始化、断线与资源归属。
-* [Pi 原生协议](modules/pi/native-protocol.md) - 定义 Pi RPC、JSONL 和保存的 Session 格式的基线、手工维护方式及兼容边界。
+* [Pi 原生协议](modules/pi/native-protocol.md) - 定义 Pi RPC、JSONL 和保存的 Session 格式的基线、手工维护方式及兼容边界，包括[已保存历史分页快照](modules/pi/native-protocol.md#已保存历史分页快照)。
 
 ## Replay 与验收
 

@@ -1,5 +1,5 @@
 id = "interrupt"
-commit = "3488abbf60a5df78de4bad7aa1c1fcfcdf04eb1b"
+commit = "2aa78d92b1310e7322f8afaac3610650c48ade8e"
 directories = [
   "agent/internal/interrupt", "agent/codex", "agent/claude", "internal/claudecontrol",
   "client/codex", "client/claude",
@@ -60,7 +60,7 @@ tests = [
 "agent/claude/tool_identity.go" = "0914aea3f0513a170d06f950158223ad0d99dcde949ce9cf7d5a224034297840"
 "agent/codex/archive.go" = "f964d0dc5691163c6bf3494f85021cb5588fb1b542173544ea0dbab54d1b35bf"
 "agent/codex/bridge.go" = "a34e5978216de5f43a13c86801d231e4ecc5364d7f789623689857cedda195da"
-"agent/codex/checkpoint.go" = "c9f04d830b110557ed60645342adc01fcc775548d2f524e3e3dff2d8e3cc2192"
+"agent/codex/checkpoint.go" = "87600b97d0f1831d045b92200a4a78093c7a4dc162c964b69e6b2b6d4d7a052a"
 "agent/codex/config.go" = "c770b2414c85d481f4ba925399f811cb9c869a9ae041b55f2d377f26ce9bd929"
 "agent/codex/core.go" = "b4ebfab181074c745bcab9c3bb940b86fe5f538ea79083a70a6b996884dfc78e"
 "agent/codex/doc.go" = "b56e827ef918156c4f8787fad9eabe8caab9c3dc7e7e82bfaebb452928d7ef76"

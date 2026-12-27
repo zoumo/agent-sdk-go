@@ -20,6 +20,26 @@ Set `ResumeID` to the complete native ID. The launcher checks the ID and workspa
 
 Set absolute paths for the workspace and the session directory in `HistoryScope`. Use `ListSessions` to discover IDs, `GetSessionInfo` to inspect a header, and `ReadSessionHistory` to read entries in file order. These calls read one directory without starting Pi or migrating older records. If a history page has more entries, pass its `NextOffset` to the next disk read. The live `get_entries` command uses native entry IDs as cursors. [Saved history API](history.go) · [Unified replay](../../agent/README.md#resume-with-replay)
 
+For multiple pages of one version, call `OpenSessionHistorySnapshot` once and
+read pages from the result. The snapshot validates and decodes the entire file
+before the first page, retains all entries and their raw JSON, and needs no
+close. Drop the snapshot when finished so its memory can be reclaimed. Each
+page owns its returned data and performs no file reads or JSON decoding.
+
+Coordinate with **every writer that can rewrite an existing file in place**.
+In the [working example](history_snapshot_example_test.go), those writers take
+the same exclusive lock for the entire rewrite. The caller takes the read lock
+before `OpenSessionHistorySnapshot` starts looking up the session and releases
+it when the call returns, before reading any page. That lock protocol only
+works for writers that participate. A process that cannot exclude all
+in-place rewrites should not use the snapshot API. Prefix-preserving appends
+and atomic replacement with a complete file remain allowed.
+
+The SDK cannot infer a logical version by comparing two reads of the same
+length. A rewrite might restore the old bytes between observations, pause at
+a valid intermediate state, or replace the file contents in place with a
+longer version whose prefix alone fits that length. [Snapshot contract](../../harness/modules/pi/native-protocol.md#已保存历史分页快照)
+
 ## Explicit extensions
 
 Set `Options.ExtensionPaths` to load extensions explicitly with `-e`.

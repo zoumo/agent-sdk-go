@@ -278,6 +278,9 @@ func controlledChildCapture(t *testing.T) string {
 			return frame["wire"]
 		}(),
 		json.RawMessage(`{"method":"turn/completed","params":{"threadId":"child","turn":{"id":"child-turn","items":[],"status":"completed"}}}`),
+		// AcceptFlow waits for root notifications. This one comes after the
+		// child completion so the driver has consumed both before closing.
+		json.RawMessage(`{"method":"thread/name/updated","params":{"threadId":"thread-001","threadName":"After child completion"}}`),
 	} {
 		row, err := json.Marshal(map[string]any{
 			"direction": "s2c",

@@ -347,13 +347,36 @@ func runClaudeResumePeer(scenarioPath string, args []string) int {
 		}
 	}
 	if scenario.WaitForUser {
-		line, err := reader.ReadBytes('\n')
-		if err != nil {
-			writeClaudeResumeObservation(scenario.ObservationPath, observation)
-			return 0
+		for {
+			line, err := reader.ReadBytes('\n')
+			if err != nil {
+				writeClaudeResumeObservation(scenario.ObservationPath, observation)
+				return 0
+			}
+			var wire struct {
+				Type      string `json:"type"`
+				RequestID string `json:"request_id"`
+				Request   struct {
+					Subtype string `json:"subtype"`
+				} `json:"request"`
+			}
+			if json.Unmarshal(line, &wire) != nil {
+				return 69
+			}
+			if wire.Type == "user" {
+				observation.UserFrames = append(observation.UserFrames, append(json.RawMessage(nil), line...))
+				writeClaudeResumeObservation(scenario.ObservationPath, observation)
+				break
+			}
+			// Startup sampling can send a control request before the first input.
+			if wire.Type != "control_request" || wire.Request.Subtype != "get_context_usage" || wire.RequestID == "" {
+				return 69
+			}
+			reply := fmt.Sprintf(`{"type":"control_response","response":{"subtype":"error","request_id":%q,"error":"context usage unavailable in this fixture"}}`, wire.RequestID)
+			if emit(reply) != nil {
+				return 68
+			}
 		}
-		observation.UserFrames = append(observation.UserFrames, append(json.RawMessage(nil), line...))
-		writeClaudeResumeObservation(scenario.ObservationPath, observation)
 	}
 	for _, frames := range scenario.TurnFrames {
 		line, err := reader.ReadBytes('\n')

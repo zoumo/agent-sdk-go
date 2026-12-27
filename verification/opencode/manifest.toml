@@ -1,5 +1,5 @@
 id = "opencode"
-commit = "bd6ee2cc5a6d5e6113c56fb811e423fd428cc243"
+commit = "04aa3a9efde606bf9d68c29d82498c98cfefd872"
 directories = ["agent/opencode", "client/opencode"]
 files = [
   "agent/opencode/formal_behavior_test.go", "client/opencode/formal_behavior_test.go",
@@ -24,8 +24,8 @@ tests = [
 ]
 
 [sources]
-"agent/opencode/models.go" = "8dfe9e43197483e1b968c0226291c399b39c19e5dc08937c0b5fb4ba398ad179"
-"client/opencode/models.go" = "bbb25b32c79f93f77de54d0be804c3b735d7b652e2335915308d0aad31c6e3ae"
+"agent/opencode/models.go" = "ab1f4c210805504211b8aaeb129ccb71dfc622f44b1b5b02ecef1731ba90c2f7"
+"client/opencode/models.go" = "75096787b0a637d874b1058fcdc3166fc234c5e6c4c492ccbed4203fb947109d"
 "agent/opencode/children.go" = "11a1786564c2491927003aaeb4fe8c44d060cd4468ed67cec87e5775b5f42b07"
 "agent/opencode/config.go" = "d34bc8433cb456f72794a136481e83249e2f7dead8e1ff0e1bac0f68f1361c01"
 "agent/opencode/core.go" = "98059d5ecf711c1fa424e8334315bb7cfd136758a4fd6573c223c8f4547a0e76"

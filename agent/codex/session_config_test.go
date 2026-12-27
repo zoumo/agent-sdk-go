@@ -2,10 +2,12 @@ package agentcodex_test
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
 	"io"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -15,6 +17,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentcodex "github.com/zoumo/agent-sdk-go/agent/codex"
 	"github.com/zoumo/agent-sdk-go/client/codex"
+	codextypes "github.com/zoumo/agent-sdk-go/client/codex/types"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/codexstream"
 )
 
@@ -463,7 +466,7 @@ func TestSetConfigPreservesNativeRejectionAndOutcomeUnknown(t *testing.T) {
 		assertAccepted(t, recoveryReceipt.Acceptance)
 	})
 
-	t.Run("outcome unknown", func(t *testing.T) {
+	t.Run("Replay disconnect before write evidence", func(t *testing.T) {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		frames := append([]string(nil), mockCodexInit...)
@@ -474,8 +477,26 @@ func TestSetConfigPreservesNativeRejectionAndOutcomeUnknown(t *testing.T) {
 			`!`,
 		)
 		peerSession := prepareCodexPeerWithStatus(t, "failed", frames...)
-		provider := newTestProvider(t, peerSession)
-		t.Cleanup(func() { _ = provider.Stop(context.Background()) })
+		release := make(chan struct{})
+		defer close(release)
+		writer := &settingsReplayWriter{forwarded: make(chan struct{}), release: release}
+		t.Cleanup(func() { assert.EqualValues(t, 1, writer.calls.Load()) })
+		provider := newTestProviderWithWrappers(t, peerSession, codextypes.InitializeParams{
+			ClientInfo: codextypes.ClientInfo{Name: "agent-codex-test", Version: "1"},
+			Capabilities: codextypes.Some(codextypes.InitializeCapabilities{
+				ExperimentalAPI: codextypes.Some(true),
+			}),
+		}, testStreamWrappers{
+			writer: func(inner io.WriteCloser) io.WriteCloser {
+				writer.WriteCloser = inner
+				return writer
+			},
+		})
+		t.Cleanup(func() {
+			var stopErr *agent.Error
+			require.ErrorAs(t, provider.Stop(context.Background()), &stopErr)
+			assert.ErrorContains(t, stopErr.Cause, "scripted disconnect")
+		})
 		_, err := provider.Start(ctx)
 		require.NoError(t, err)
 		session, err := provider.Open(ctx, agent.OpenOptions{Cwd: "/synthetic"})
@@ -487,10 +508,39 @@ func TestSetConfigPreservesNativeRejectionAndOutcomeUnknown(t *testing.T) {
 		require.Error(t, err)
 		assert.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(err))
 		assert.Equal(t, change, receipt.Change)
-		require.NotNil(t, receipt.Acceptance.Sent)
-		assert.True(t, *receipt.Acceptance.Sent)
-		assert.Nil(t, receipt.Acceptance.NativeAccepted)
+		select {
+		case <-writer.forwarded:
+		case <-ctx.Done():
+			t.Fatal("the settings frame was not forwarded to Replay")
+		}
+		var callErr *codex.CallError
+		require.ErrorAs(t, err, &callErr)
+		assert.Equal(t, "thread/settings/update", callErr.Method)
+		assert.Equal(t, codex.OutcomeUnknown, callErr.Dispatch)
+		assert.ErrorIs(t, err, codex.ErrUnexpectedEOF)
+		assert.False(t, callErr.Written)
+		assert.Equal(t, agent.Acceptance{}, receipt.Acceptance)
 	})
+}
+
+type settingsReplayWriter struct {
+	io.WriteCloser
+	forwarded chan struct{}
+	release   <-chan struct{}
+	calls     atomic.Int32
+}
+
+func (writer *settingsReplayWriter) Write(data []byte) (int, error) {
+	if !bytes.Contains(data, []byte(`"method":"thread/settings/update"`)) {
+		return writer.WriteCloser.Write(data)
+	}
+	attempt := writer.calls.Add(1)
+	written, err := writer.WriteCloser.Write(data)
+	if attempt == 1 && err == nil && written == len(data) {
+		close(writer.forwarded)
+		<-writer.release
+	}
+	return written, err
 }
 
 func TestSetConfigMalformedSuccessDoesNotImplyNativeRejection(t *testing.T) {

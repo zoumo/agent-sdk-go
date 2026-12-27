@@ -197,8 +197,10 @@ func TestCodexDisableSubagentsPreservesNativeRejection(t *testing.T) {
 	frames = append(frames,
 		`>{"id":101,"method":"thread/resume","params":{`+base+`,"threadId":"saved","excludeTurns":true}}`,
 		`<{"id":101,`+rejection+`}`,
+		// Resume acquired an attachment before the native rejection.
+		`>{"id":102,"method":"thread/unsubscribe","params":{"threadId":"saved"}}`,
+		`<{"id":102,"result":{"status":"notSubscribed"}}`,
 	)
-	frames = append(frames, codexCloseFrames(102, "saved")...)
 	core := newTestProvider(t, prepareCodexPeerWithExactFrames(t, "passed", nil, frames...))
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()

@@ -148,10 +148,10 @@ func TestLegacyFixtureUsesCurrentProxyAllowlistOnlyDuringRecording(t *testing.T)
 	fixture := &Fixture{
 		AgentType:    "antigravity",
 		ResourceRoot: root,
-		Routes:       map[string]Route{"record": {RuntimeEnv: []string{"SYNTHETIC_PRIVATE_VALUE"}}},
+		Routes:       map[string]Route{"record": {RuntimeEnv: []string{"SSL_CERT_FILE", "UNRELATED_RECORDING_ENV"}}},
 	}
 	require.NoError(t, writePrivateEnvironment(root, map[string]string{
-		"SYNTHETIC_PRIVATE_VALUE": "synthetic",
+		"SSL_CERT_FILE":           "synthetic.pem",
 		"UNRELATED_RECORDING_ENV": "unlisted-private",
 	}))
 	stable, err := RecordEnvironment(fixture)
@@ -162,7 +162,7 @@ func TestLegacyFixtureUsesCurrentProxyAllowlistOnlyDuringRecording(t *testing.T)
 		for _, name := range recordingProxyEnvironmentNames {
 			require.Equal(t, "http://current.invalid/"+name, env[name])
 		}
-		require.Equal(t, "synthetic", env["SYNTHETIC_PRIVATE_VALUE"])
+		require.Equal(t, "synthetic.pem", env["SSL_CERT_FILE"])
 		require.NotContains(t, env, "UNRELATED_RECORDING_ENV")
 	}
 	for _, action := range []string{"mock", "replay"} {
@@ -180,10 +180,10 @@ func TestRuntimeEnvironmentIgnoresPersistedProxyWhenCurrentEnvironmentAbsent(t *
 	require.NoError(t, os.Unsetenv(absentProxy))
 
 	env := map[string]string{}
-	applyRuntimeEnvironment(env, []string{absentProxy, "SYNTHETIC_PRIVATE_VALUE"}, map[string]string{
-		absentProxy:               "http://stale-proxy.invalid",
-		"SYNTHETIC_PRIVATE_VALUE": "from-private",
+	applyRuntimeEnvironment("antigravity", env, []string{absentProxy, "SSL_CERT_FILE"}, map[string]string{
+		absentProxy:     "http://stale-proxy.invalid",
+		"SSL_CERT_FILE": "private.pem",
 	})
 	require.NotContains(t, env, absentProxy)
-	require.Equal(t, "from-private", env["SYNTHETIC_PRIVATE_VALUE"])
+	require.Equal(t, "private.pem", env["SSL_CERT_FILE"])
 }

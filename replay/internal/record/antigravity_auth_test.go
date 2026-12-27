@@ -15,6 +15,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/zoumo/agent-sdk-go/internal/antigravityconfig"
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 	"github.com/zoumo/agent-sdk-go/replay/internal/corpus"
 	"github.com/zoumo/agent-sdk-go/replay/internal/lifecycle"
@@ -87,7 +88,7 @@ func (p *officialLoginFailurePolicy) Prepare(ctx context.Context, run lifecycle.
 	p.overlayRoot = run.OverlayRoot()
 	plan := run.Plan()
 	execution := run.Execution()
-	execution.RuntimeEnv = antigravityOfficialLoginEnvironment(execution.RuntimeEnv)
+	execution.RuntimeEnv = antigravityconfig.WithoutGeminiAuthentication(execution.RuntimeEnv)
 	options := native.Options{CLI: p.cli, RuntimeEnv: execution.RuntimeEnv, ProbeProcess: track}
 	if err := native.PrepareNative(ctx, &options, plan, run.OverlayRoot()); err != nil {
 		return nil, err
@@ -304,7 +305,7 @@ func TestAntigravityOfficialLoginEnvironmentPreservesIsolationWithoutModelRoutin
 		"GOOGLE_GEMINI_BASE_URL": "http://fixture.invalid",
 	}
 	original["GEMINI_"+"API_KEY"] = "synthetic-routing-value"
-	filtered := antigravityOfficialLoginEnvironment(original)
+	filtered := antigravityconfig.WithoutGeminiAuthentication(original)
 	require.Equal(t, "/isolated/home", filtered["HOME"])
 	require.NotContains(t, filtered, "GEMINI_API_KEY")
 	require.NotContains(t, filtered, "GOOGLE_GEMINI_BASE_URL")

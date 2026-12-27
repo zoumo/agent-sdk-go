@@ -76,8 +76,8 @@ trust_level = "trusted"
 	require.Equal(t, "http://127.0.0.1:3425/backend-api/codex", copied["openai_base_url"])
 	require.Equal(t, filepath.Join(destination, "model-catalog.json"), copied["model_catalog_json"])
 	provider := tool.Obj(tool.Obj(copied["model_providers"])["magpie"])
-	require.Equal(t, "magpie", provider["experimental_bearer_token"])
-	require.Equal(t, "magpie", tool.Obj(provider["http_headers"])["x-openai-actor-authorization"])
+	require.NotContains(t, provider, "experimental_bearer_token")
+	require.NotContains(t, provider, "http_headers")
 	require.Equal(t, true, tool.Obj(provider["capabilities"])["synthetic"])
 	require.Equal(t, "synthetic/subagent", tool.Obj(copied["agents"])["default_subagent_model"])
 	require.Equal(t, "low", tool.Obj(copied["agents"])["default_subagent_reasoning_effort"])
@@ -213,8 +213,7 @@ func TestOrdinaryResumeLaunchOptions(t *testing.T) {
 }
 
 func TestAntigravityResumeEffortIsSealedForReplay(t *testing.T) {
-	root := t.TempDir()
-	cli := filepath.Join(root, "agy")
+	cli := filepath.Join(t.TempDir(), "agy")
 	require.NoError(t, os.WriteFile(cli, []byte("#!/bin/sh\necho synthetic-agy\n"), 0o700))
 	for _, tc := range []struct {
 		caseID  string
@@ -225,6 +224,7 @@ func TestAntigravityResumeEffortIsSealedForReplay(t *testing.T) {
 		{"SDK-CASE-045", "additional-system-prompt", nil},
 	} {
 		t.Run(tc.caseID, func(t *testing.T) {
+			root := t.TempDir()
 			source := []byte(`{"provider":"antigravity","caseId":"` + tc.caseID + `","scenario":{"parameters":{}}}`)
 			plan := tool.Object{
 				"provider": "antigravity", "caseId": tc.caseID, "driverProfile": tc.profile,
@@ -237,6 +237,37 @@ func TestAntigravityResumeEffortIsSealedForReplay(t *testing.T) {
 			require.NoError(t, json.Unmarshal(sealed, &material))
 			require.Equal(t, tc.effort, material["reasoningEffort"])
 			require.Equal(t, tool.Object{"parameters": tool.Object{}}, tool.Obj(material["scenario"]))
+		})
+	}
+}
+
+func TestPiAndAntigravityVersionProbesUseIsolatedHome(t *testing.T) {
+	for _, provider := range []string{"pi", "antigravity"} {
+		t.Run(provider, func(t *testing.T) {
+			host := t.TempDir()
+			t.Setenv("HOME", host)
+			t.Setenv("XDG_CONFIG_HOME", host)
+			t.Setenv("PI_CODING_AGENT_DIR", host)
+			t.Setenv("GEMINI_API_KEY", "synthetic-host-key")
+			t.Setenv("GOOGLE_GEMINI_BASE_URL", "https://probe.invalid")
+			t.Setenv("OPENAI_API_KEY", "synthetic-openai-key")
+			root := t.TempDir()
+			for _, dir := range []string{"home", "config"} {
+				require.NoError(t, os.Mkdir(filepath.Join(root, dir), 0o700))
+			}
+			cli := filepath.Join(root, "synthetic")
+			require.NoError(t, os.WriteFile(cli, []byte(`#!/bin/sh
+set -eu
+test "$1" = --version
+test "$HOME" -ef "$PWD/home"
+test "$XDG_CONFIG_HOME" = "$HOME/.config"
+test -z "${GEMINI_API_KEY+x}${OPENAI_API_KEY+x}"
+if [ -n "${PI_CODING_AGENT_DIR+x}" ]; then test "$PI_CODING_AGENT_DIR" -ef "$PWD/config"; fi
+printf '%s\n' isolated-version
+`), 0o700))
+			plan := tool.Object{"provider": provider}
+			require.NoError(t, PrepareNative(t.Context(), &Options{CLI: cli}, plan, root))
+			require.Equal(t, "isolated-version", plan["cliVersion"])
 		})
 	}
 }

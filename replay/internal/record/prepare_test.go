@@ -42,10 +42,10 @@ func TestOfficialPreparationRunsNativeProbeOncePerExecution(t *testing.T) {
 	require.NoError(t, os.MkdirAll(config, 0o700))
 	t.Setenv("HOME", home)
 	t.Setenv("CODEX_HOME", config)
-	countPath := filepath.Join(root, "probe-count")
-	t.Setenv("PROBE_COUNT", countPath)
 	command := filepath.Join(root, "synthetic-agent")
-	require.NoError(t, os.WriteFile(command, []byte("#!/bin/sh\nprintf 'probe\\n' >> \"$PROBE_COUNT\"\nprintf 'synthetic-native\\n'\n"), 0o700))
+	countPath := command + ".probe-count"
+	t.Setenv("PROBE_COUNT", countPath)
+	require.NoError(t, os.WriteFile(command, []byte("#!/bin/sh\n[ -z \"${PROBE_COUNT+x}\" ] || exit 7\nprintf 'probe\\n' >> \"$0.probe-count\"\nprintf 'synthetic-native\\n'\n"), 0o700))
 
 	fixtureDir := filepath.Join(root, "fixture")
 	_, err := lifecycle.Prepare(lifecycle.PrepareOptions{FixtureDir: fixtureDir, Agent: "codex", Case: "session.disconnect-remote"})

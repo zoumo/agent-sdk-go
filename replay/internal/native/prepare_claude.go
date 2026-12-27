@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
 	"strconv"
 	"strings"
 
@@ -227,41 +226,4 @@ func claudeCasePermissions(value string) bool {
 		}
 	}
 	return true
-}
-
-func claudeAuthEnvironment(path string, env map[string]string) {
-	var settings tool.Object
-	if e := tool.ReadJSON(path, &settings); e == nil {
-		selected := tool.Obj(settings["env"])
-		// A selected endpoint must keep its own credentials; inherited
-		// auth from a different endpoint is not a substitute.
-		if tool.Str(selected["ANTHROPIC_BASE_URL"]) != "" {
-			for _, k := range []string{"ANTHROPIC_BASE_URL", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_API_KEY"} {
-				delete(env, k)
-			}
-		}
-		// Settings env is untrusted discovery input too: HOME, config roots,
-		// plugin paths and process injection must not escape this attempt.
-		for _, key := range nativeEnvironmentNames("claude") {
-			if s, ok := selected[key].(string); ok {
-				env[key] = s
-			}
-		}
-	}
-}
-
-func filterClaudeConfig(path string) error {
-	var source tool.Object
-	if err := tool.ReadJSON(path, &source); os.IsNotExist(err) {
-		return nil
-	} else if err != nil {
-		return err
-	}
-	selected := tool.Object{}
-	for _, key := range []string{"model", "effortLevel", "modelSettings", "ultracode", "autoCompactWindow"} {
-		if value, ok := source[key]; ok {
-			selected[key] = value
-		}
-	}
-	return tool.WriteJSON(path, selected)
 }

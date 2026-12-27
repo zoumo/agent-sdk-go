@@ -16,6 +16,15 @@ Set `ResumeID` to the complete native ID. The launcher checks the ID and workspa
 
 `Env` inherits the parent environment by default. Use `processenv.Complete(entries)` to supply the entire child environment. Include `HOME` for native Pi startup. On Windows, use `USERPROFILE` instead and supply `SYSTEMROOT` in a complete environment. To launch a command by name, include its absolute directory in the effective `PATH`. Pi ignores relative directories in `PATH` and does not try the host `PATH` again.
 
+## Independent configuration
+
+`PrepareIndependentConfigHome()` creates a fresh private directory and copies
+only `auth.json` and `models.json` from `PI_CODING_AGENT_DIR` or, if unset,
+`~/.pi/agent`. It does not copy settings, extensions or saved sessions.
+Set the child's `PI_CODING_AGENT_DIR` to the returned path and choose its
+`HOME` and process environment separately. Remove the returned directory with
+`os.RemoveAll` after the child exits.
+
 ## Read saved sessions
 
 Set absolute paths for the workspace and the session directory in `HistoryScope`. Use `ListSessions` to discover IDs, `GetSessionInfo` to inspect a header, and `ReadSessionHistory` to read entries in file order. These calls read one directory without starting Pi or migrating older records. If a history page has more entries, pass its `NextOffset` to the next disk read. The live `get_entries` command uses native entry IDs as cursors. [Saved history API](history.go) · [Unified replay](../../agent/README.md#resume-with-replay)

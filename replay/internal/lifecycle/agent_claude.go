@@ -5,18 +5,16 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/zoumo/agent-sdk-go/internal/claudeconfig"
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 )
 
 var claudeAgentProfile = agentProfile{
-	configKey: "CLAUDE_CONFIG_DIR",
-	authFiles: []string{".credentials.json"},
+	configKey:     claudeconfig.ConfigEnv,
+	authFiles:     []string{claudeconfig.CredentialsFile},
+	copyAuthFiles: true,
 	environment: func(root string) map[string]string {
-		return map[string]string{
-			"CLAUDE_CONFIG_DIR":                     filepath.Join(root, "config"),
-			"CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS": "1",
-			"DISABLE_AUTOUPDATER":                   "1",
-		}
+		return claudeconfig.ProcessDefaults(filepath.Join(root, "config"))
 	},
 	writeConfig: func(root string, plan tool.Object) error {
 		config, err := resetMockConfig(root)

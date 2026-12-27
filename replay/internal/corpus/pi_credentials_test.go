@@ -54,7 +54,7 @@ func TestPiCaptureCredentialModelAlias(t *testing.T) {
 			if test.path != "" {
 				write(t, root, test.path, test.content)
 			}
-			scan, err := ScanPiCaptureCredentials(root, config, nil)
+			scan, err := ScanCaptureCredentialsWithFiles(root, "pi", FileCredentialSources{ExecutionConfig: config}, nil, nil)
 			if test.path == "" {
 				require.NoError(t, err)
 				require.Equal(t, "pass", scan)
@@ -125,7 +125,7 @@ func TestPiCaptureCredentialPlannedModelSection(t *testing.T) {
 			file := filepath.Join(root, tc.file)
 			require.NoError(t, os.MkdirAll(filepath.Dir(file), 0o700))
 			require.NoError(t, os.WriteFile(file, []byte(tc.data), 0o600))
-			status, err := ScanPiCaptureCredentials(root, config, tc.env)
+			status, err := ScanCaptureCredentialsWithFiles(root, "pi", FileCredentialSources{ExecutionConfig: config}, nil, tc.env)
 			if tc.pass {
 				require.NoError(t, err)
 				require.Equal(t, "pass", status)
@@ -169,7 +169,7 @@ func TestPiCaptureCredentialSourcesAcrossStreams(t *testing.T) {
 						write(source.file, source.content)
 					}
 					write(stream, `{"content":"`+marker+`"}`)
-					status, err := ScanPiCaptureCredentials(root, config, source.env)
+					status, err := ScanCaptureCredentialsWithFiles(root, "pi", FileCredentialSources{ExecutionConfig: config}, nil, source.env)
 					require.ErrorIs(t, err, errCaptureCredentials)
 					require.Equal(t, "quarantined", status)
 				})

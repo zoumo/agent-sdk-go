@@ -90,6 +90,8 @@ func TestAntigravityOfficialReplay(t *testing.T) {
 			_, drivers, env := conformance.IsolatedCommands(t, t.TempDir(), "antigravity")
 			require.NoError(t, os.Symlink(driver, filepath.Join(drivers, "agent-sdk-testify-antigravity")))
 			fixture := conformance.PrepareFixture(t, env, "--agent", "antigravity", "--case", caseID)
+			require.NoError(t, os.Mkdir(filepath.Join(fixture, "runtime", "runtime.env.private.json"), 0o700))
+			env = append(env, "GEMINI_API_KEY=synthetic-unusable-key", "GOOGLE_GEMINI_BASE_URL=https://unusable.invalid")
 			conformance.MustRun(t, env, t.TempDir(), "", "official", "verify", "--fixture-dir", fixture)
 			root, verification := conformance.LatestOfficialVerification(t, fixture)
 			report := conformance.ReadJSON(t, filepath.Join(root, "replay-report.json"))

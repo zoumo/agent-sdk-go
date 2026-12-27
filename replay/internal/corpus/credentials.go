@@ -413,17 +413,17 @@ func (m credentialMatcher) containsCredential(data []byte, plainText bool) bool 
 	return false
 }
 
-func (m credentialMatcher) matchJSONFragments(data []byte, scanText bool) bool {
-	fragmentStarts := `[{`
-	if scanText {
-		fragmentStarts = `[{"`
+func (m credentialMatcher) matchJSONFragments(data []byte, standalone bool) bool {
+	if standalone {
 		if m.matchText(string(bytes.TrimSpace(data)), false) {
 			return true
 		}
+	} else if m.matchNamedHeaderText(string(data)) {
+		return true
 	}
 	textStart := 0
 	for offset := 0; offset < len(data); {
-		next := bytes.IndexAny(data[offset:], fragmentStarts)
+		next := bytes.IndexAny(data[offset:], `[{"`)
 		if next < 0 {
 			break
 		}
@@ -434,23 +434,23 @@ func (m credentialMatcher) matchJSONFragments(data []byte, scanText bool) bool {
 		if decoder.Decode(&fragment) != nil {
 			continue
 		}
-		if scanText && m.matchText(string(bytes.TrimSpace(data[textStart:start])), true) {
+		if standalone && m.matchText(string(bytes.TrimSpace(data[textStart:start])), true) {
 			return true
 		}
-		if matched, _ := m.matchJSON(fragment, scanText); matched {
+		if matched, _ := m.matchJSON(fragment, standalone); matched {
 			return true
 		}
 		offset = start + int(decoder.InputOffset())
 		textStart = offset
 	}
-	return scanText && m.matchText(string(bytes.TrimSpace(data[textStart:])), true)
+	return standalone && m.matchText(string(bytes.TrimSpace(data[textStart:])), true)
 }
 
-func (m credentialMatcher) matchJSON(data []byte, scanText bool) (matched, valid bool) {
+func (m credentialMatcher) matchJSON(data []byte, standalone bool) (matched, valid bool) {
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.UseNumber()
 	for {
-		matched, err := m.matchJSONValue(decoder, "", scanText)
+		matched, err := m.matchJSONValue(decoder, "", standalone)
 		if err != nil {
 			return false, errors.Is(err, io.EOF) && valid
 		}
@@ -461,7 +461,7 @@ func (m credentialMatcher) matchJSON(data []byte, scanText bool) (matched, valid
 	}
 }
 
-func (m credentialMatcher) matchJSONValue(decoder *json.Decoder, field string, scanText bool) (bool, error) {
+func (m credentialMatcher) matchJSONValue(decoder *json.Decoder, field string, standalone bool) (bool, error) {
 	token, err := decoder.Token()
 	if err != nil {
 		return false, err
@@ -473,13 +473,13 @@ func (m credentialMatcher) matchJSONValue(decoder *json.Decoder, field string, s
 				return true, nil
 			}
 		}
-		if scanText && m.matchText(token, true) {
+		if standalone && m.matchText(token, true) {
 			return true, nil
 		}
 		return len(m.namedHeaders) != 0 && m.matchJSONFragments([]byte(token), false), nil
 	case json.Delim:
 		for decoder.More() {
-			var name string
+			name := field
 			if token == '{' {
 				key, err := decoder.Token()
 				if err != nil {
@@ -488,7 +488,7 @@ func (m credentialMatcher) matchJSONValue(decoder *json.Decoder, field string, s
 				name, _ = key.(string)
 				// Escaped long selected authentication in object keys was
 				// detectable in existing evidence scans.
-				if scanText {
+				if standalone {
 					for _, value := range m.Values {
 						if !shortCredential(value) && strings.Contains(name, value) {
 							return true, nil
@@ -496,7 +496,7 @@ func (m credentialMatcher) matchJSONValue(decoder *json.Decoder, field string, s
 					}
 				}
 			}
-			if matched, err := m.matchJSONValue(decoder, name, scanText); matched || err != nil {
+			if matched, err := m.matchJSONValue(decoder, name, standalone); matched || err != nil {
 				return matched, err
 			}
 		}
@@ -517,11 +517,17 @@ func (m credentialMatcher) matchText(text string, diagnostic bool) bool {
 		}
 	}
 	for _, header := range m.namedHeaders {
-		if text == header.value || diagnostic && header.numericDiagnostic && strings.Contains(text, header.value) || header.line.MatchString(text) {
+		if text == header.value || diagnostic && header.numericDiagnostic && strings.Contains(text, header.value) {
 			return true
 		}
 	}
-	return false
+	return m.matchNamedHeaderText(text)
+}
+
+func (m credentialMatcher) matchNamedHeaderText(text string) bool {
+	return slices.ContainsFunc(m.namedHeaders, func(header namedCredentialHeader) bool {
+		return header.line.MatchString(text)
+	})
 }
 
 func (m credentialMatcher) check(path, root string) error {

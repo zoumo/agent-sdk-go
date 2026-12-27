@@ -25,9 +25,12 @@ func TestRecordQuarantinesEncodedCredentialDiagnostics(t *testing.T) {
 				`{"id":1,"result":{"diagnostic":"id[0]"}}`,
 				`{"id":1,"result":{"diagnostic":"id[1]"}}`,
 				`{"id":1,"result":{"diagnostic":"id[\"id\"]"}}`,
+				`{"id":1,"result":{"diagnostic":"received {\"headers\":{\"X-Flag\":[\"idx\",{\"label\":\"id\"}]}}"}}`,
 			},
 			diagnostics: []string{
 				`{"id":1,"result":{"diagnostic":"received {\"headers\":{\"X-Flag\":\"id\"}}"}}`,
+				`{"id":1,"result":{"diagnostic":"received {\"headers\":{\"X-Flag\":[\"id\"]}}"}}`,
+				`{"id":1,"result":{"diagnostic":"received {\"message\":\"X-Flag: \\u0069d\"}"}}`,
 			},
 			args: []string{"--input-format", "stream-json", "--output-format", "stream-json"},
 		},

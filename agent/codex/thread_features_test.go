@@ -229,6 +229,9 @@ func TestCodexDisableSubagentsPreservesNativeRejection(t *testing.T) {
 		assert.EqualValues(t, -32602, rpc.Code)
 		assert.Equal(t, "synthetic config rejection", rpc.Message)
 	}
+	var failure *agent.OpenFailure
+	require.ErrorAs(t, resumeErr, &failure)
+	assert.True(t, failure.Released)
 }
 
 func TestCodexWarmResumeWithReplaySubmitsThreadFeatures(t *testing.T) {

@@ -79,7 +79,7 @@ func TestifyNativeArgs(options claude.SessionOptions) ([]string, error) {
 func ObserveInteractionForTest(public agent.Session, ref agent.InteractionRef) (context.Context, func() (string, bool)) {
 	s := public.(*session)
 	s.mu.Lock()
-	interaction := s.interactions[ref]
+	interaction := s.interactions.Get(ref)
 	s.mu.Unlock()
 	return interaction.request.Context(), func() (string, bool) {
 		s.mu.Lock()
@@ -90,6 +90,6 @@ func ObserveInteractionForTest(public agent.Session, ref agent.InteractionRef) (
 			interactionledger.Sent:      "sent",
 			interactionledger.Settled:   "settled",
 		}
-		return states[interaction.slot.State()], s.interactions[ref] == interaction
+		return states[interaction.State()], s.interactions.Get(ref) == interaction
 	}
 }

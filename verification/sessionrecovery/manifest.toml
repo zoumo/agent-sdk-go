@@ -5,6 +5,7 @@ files = [
   "agent/codex/archive.go", "agent/codex/history.go", "agent/codex/session_recovery.go", "agent/codex/checkpoint.go",
   "agent/codex/thread_items.go", "agent/codex/tools.go", "agent/codex/core.go", "agent/codex/rpc_outcome.go", "agent/codex/session.go",
   "agent/internal/corelease/corelease.go", "agent/internal/eventstream/replay.go", "client/codex/session_observation.go",
+  "agent/internal/interactionledger/registry.go",
 ]
 module = "SessionRecovery"
 rules = ["SingleOwner", "LeaseClean", "IdentityBound", "ReplayBound", "ControlGate", "NoImplicitInput", "GenerationIsolation", "ReleaseOnce", "ArchiveGate"]
@@ -19,15 +20,16 @@ tests = ["TestResumeWithReplayFinalMetadataFailure", "TestResumeWithReplayReject
 "agent/codex/rpc_outcome.go" = "8323db16b2f6bf57baca970f7d2c4a8ce119f9900741dd1dbb6a8cc8644f7e2a"
 "agent/codex/archive.go" = "01c10109db7492d112da2f762194564d0988efa459c88d375d820ccab69c1843"
 "agent/codex/history.go" = "daa0152f95dc02f3f6ba23a6f69f418242e583eab5b76980d7976929972da02c"
-"agent/codex/session_recovery.go" = "d2f2731f6f149a20d9c11c8d742d06e68c4634578a66a32a35ae1830f61230a2"
-"agent/codex/checkpoint.go" = "c9f04d830b110557ed60645342adc01fcc775548d2f524e3e3dff2d8e3cc2192"
+"agent/codex/session_recovery.go" = "1230aa1d4e9f3c7c48e4d2ebb8b3068b7d3b2f99fcec00f597d83540f89025de"
+"agent/codex/checkpoint.go" = "3f6b3b152434cac45a994e41a9b5b8fe4f1bf13a6377d159034ecb3416cdca9b"
 "agent/codex/thread_items.go" = "f39f0fe98d215edb0721b23abf1aa0ed27cc6f9103c82936c86b1bb16f432402"
 "agent/codex/tools.go" = "46f11aef7b681697f7fbe27f6c49c2760509c4e873e26319e945529da34ab1f7"
 "agent/codex/core.go" = "b4ebfab181074c745bcab9c3bb940b86fe5f538ea79083a70a6b996884dfc78e"
-"agent/codex/session.go" = "b56b293ed99277462eaf47d695e004811e2cc8305c726cc82529f1b28f58181f"
+"agent/codex/session.go" = "ab971ccfd179f668860fff23ecee5ae5810cf0925c468ba45a3ca14961f30630"
 "agent/internal/corelease/corelease.go" = "361cd0ac5e72df7bf124b5b82a92d80f7c5d8d6bfd85e1c24f87d3b31bf20f96"
 "agent/internal/eventstream/replay.go" = "8bff9649f382721bcf4a96a2f574a4e22b94d4736eae92babb97fed689a435f6"
 "client/codex/session_observation.go" = "f9b9496fa8869eb9f820f298764beef594ec831e48c970df7e727aa4d75a2ff5"
+"agent/internal/interactionledger/registry.go" = "b55bb869db5d2b179c6028d4c5305fedc3905b448af65e7aae93737b3021da8e"
 
 [[mutations]]
 id = "M1"

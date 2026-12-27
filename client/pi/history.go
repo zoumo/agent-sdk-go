@@ -47,6 +47,13 @@ type HistoryWindow struct {
 	Offset, Limit int
 }
 
+func (w HistoryWindow) validate() error {
+	if w.Offset < 0 || w.Limit < 0 {
+		return errors.New("pi: negative saved history offset or limit")
+	}
+	return nil
+}
+
 // HistoryEntry preserves one saved entry and its native branch links. Legacy
 // entries can omit ID and ParentID. Raw includes all fields and distinguishes
 // an explicit null parent from a missing parent.
@@ -58,9 +65,8 @@ type HistoryEntry struct {
 }
 
 // SessionHistory contains entries in original file order, including branches.
-// With HasMore, NextOffset can continue reading this file from disk. Queries
-// are independent reads and do not provide a snapshot across calls. A malformed
-// final record without a newline sets TrailingPartial and is excluded.
+// If HasMore is true, use NextOffset as the Offset of the next window. An
+// incomplete final record without a newline sets TrailingPartial and is excluded.
 type SessionHistory struct {
 	Info            SessionInfo
 	Entries         []HistoryEntry
@@ -92,9 +98,11 @@ func GetSessionInfo(ctx context.Context, scope HistoryScope, sessionID string) (
 
 // ReadSessionHistory reads saved entries without launching Pi or following
 // ParentSession. Its offset is independent of the live get_entries cursor.
+// Each call reads the file anew. Use OpenSessionHistorySnapshot for multiple
+// pages from one version.
 func ReadSessionHistory(ctx context.Context, scope HistoryScope, sessionID string, window HistoryWindow) (SessionHistory, error) {
-	if window.Offset < 0 || window.Limit < 0 {
-		return SessionHistory{}, errors.New("pi: negative saved history offset or limit")
+	if err := window.validate(); err != nil {
+		return SessionHistory{}, err
 	}
 	root, err := openHistoryScope(ctx, scope)
 	if err != nil {

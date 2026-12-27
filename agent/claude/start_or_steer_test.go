@@ -2,9 +2,11 @@ package agentclaude_test
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -358,14 +360,29 @@ func TestStartOrSteerUnknownWriteIsNotRetriedOrQueued(t *testing.T) {
 		claudeSessionInitFrame(t, "native-unknown", cwd),
 		claudeStateFrame("native-unknown", "running", "2026-11-09T10:20:00Z"),
 	)
-	peerSession := prepareClaudePeerWithTiming(
-		t,
-		"failed",
-		10*time.Second,
-		map[int]time.Duration{len(frames) - 1: time.Second},
-		frames...,
-	)
-	provider := newTestClaudeProvider(t, peerSession)
+	peerSession := prepareClaudePeerWithReplayTimeout(t, "failed", 10*time.Second, frames...)
+	streamOpts, releaseInput := holdClaudeInput()
+	defer releaseInput()
+	unknownCtx, stopUnknown := context.WithCancel(ctx)
+	defer stopUnknown()
+	writer := &partialClaudeInputWriter{ctx: ctx, cancel: stopUnknown, closed: make(chan struct{})}
+	var replayErr error
+	streamOpts.transport = func(transport claude.StreamTransport) claude.StreamTransport {
+		writer.WriteCloser = transport.Writer
+		transport.Writer = writer
+		wait := transport.Wait
+		transport.Wait = func(ctx context.Context) error {
+			replayErr = wait(ctx)
+			return replayErr
+		}
+		return transport
+	}
+	t.Cleanup(func() {
+		// Check after session cleanup and Stop so a late dispatch also counts.
+		assert.Equal(t, int32(3), writer.calls.Load(), "initialize, get_settings and exactly one user write")
+		assert.ErrorContains(t, replayErr, "strict-replay: ordinal 6: extra client byte after scenario")
+	})
+	provider := newTestClaudeProviderWithStreamOptions(t, agentclaude.Config{}, nil, streamOpts, peerSession)
 	t.Cleanup(func() { assert.NoError(t, provider.Stop(context.Background())) })
 
 	_, err := provider.Start(ctx)
@@ -374,22 +391,88 @@ func TestStartOrSteerUnknownWriteIsNotRetriedOrQueued(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = session.Close(context.Background()) })
 
-	// The peer delays its running state for one second. Leave enough time for
-	// the 1 MiB frame to encode before testing cancellation during the write;
-	// otherwise -race can turn this into a deterministic pre-write failure.
-	unknownCtx, stopUnknown := context.WithTimeout(ctx, 2*time.Second)
-	defer stopUnknown()
-	_, err = session.StartOrSteer(unknownCtx, claudeTextInput(strings.Repeat("x", 1<<20)))
+	writer.session = session
+	first, err := session.StartOrSteer(unknownCtx, claudeTextInput(strings.Repeat("x", 1<<20)))
+	releaseInput()
 	require.Error(t, err)
 	assert.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(err))
+	assert.ErrorIs(t, err, claude.ErrUnknownOutcome)
+	assert.ErrorIs(t, err, context.Canceled)
+	assert.Equal(t, agent.InputReceipt{}, first)
+	assert.Equal(t, claudeFixtureSubmissionID(1), writer.frame.UUID)
+	assert.Equal(t, "next", writer.frame.Priority)
+	assert.Equal(t, new(true), writer.frame.ShouldQuery)
+	assert.Len(t, writer.frame.Message.Content, 1<<20)
+	assert.Equal(t, 1, writer.written)
+	assert.Error(t, writer.tailErr)
+	assert.NoError(t, writer.overlapErr)
+	notSent := agent.InputReceipt{Result: agent.InputNotApplied, Acceptance: agent.Acceptance{Sent: new(false)}}
+	assert.Equal(t, notSent, writer.overlap)
 
 	// This peer closes the transport. Wait for the observer to publish the
 	// terminal state before checking the closed-session receipt.
-	require.Error(t, session.Wait(ctx))
+	waitErr := session.Wait(ctx)
+	require.Error(t, waitErr)
+	assert.Equal(t, agent.ErrorUnavailable, agent.CodeOf(waitErr))
 	require.NoError(t, ctx.Err())
 	receipt, secondErr := session.StartOrSteer(ctx, claudeTextInput("after disconnect"))
 	require.Equal(t, agent.ErrorClosed, agent.CodeOf(secondErr))
-	assert.Equal(t, agent.InputReceipt{Result: agent.InputNotApplied, Acceptance: agent.Acceptance{Sent: new(false)}}, receipt)
+	assert.Equal(t, notSent, receipt)
+}
+
+type partialClaudeInputFrame struct {
+	Type, UUID, Priority string
+	ShouldQuery          *bool
+	Message              struct{ Content string }
+}
+
+type partialClaudeInputWriter struct {
+	io.WriteCloser
+	ctx        context.Context
+	cancel     context.CancelFunc
+	closed     chan struct{}
+	session    agent.Session
+	calls      atomic.Int32
+	frame      partialClaudeInputFrame
+	overlap    agent.InputReceipt
+	overlapErr error
+	written    int
+	tailErr    error
+}
+
+func (w *partialClaudeInputWriter) Write(data []byte) (int, error) {
+	call := w.calls.Add(1)
+	var frame partialClaudeInputFrame
+	if err := json.Unmarshal(data, &frame); err != nil {
+		return 0, err
+	}
+	if frame.Type != "user" || call != 3 {
+		return w.WriteCloser.Write(data)
+	}
+	w.frame = frame
+	// Probe admission before the first byte can terminate strict replay.
+	w.overlap, w.overlapErr = w.session.StartOrSteer(w.ctx, claudeTextInput("during write"))
+	n, err := w.WriteCloser.Write(data[:1])
+	if err != nil || n != 1 {
+		return n, err
+	}
+	// Cancel only after the pipe accepted a byte. The SDK closes the writer
+	// to interrupt the in-flight write, even when encoding was slow.
+	w.cancel()
+	select {
+	case <-w.closed:
+	case <-w.ctx.Done():
+		return n, w.ctx.Err()
+	}
+	tail, err := w.WriteCloser.Write(data[n:])
+	w.written, w.tailErr = n+tail, err
+	return w.written, err
+}
+
+func (w *partialClaudeInputWriter) Close() error {
+	err := w.WriteCloser.Close()
+	close(w.closed)
+	return err
 }
 
 func claudeFixtureSubmissionID(ordinal uint64) string {

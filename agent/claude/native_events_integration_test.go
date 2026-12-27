@@ -486,9 +486,11 @@ func TestClaudeNativeResumeStartupCancellation(t *testing.T) {
 				for range 257 {
 					peer.send(`{"type":"keep_alive"}`)
 				}
-				// Peer receipt can precede settlement of the cancellable get_status write.
-				// Cancel only after the in-memory transport and SDK are waiting for the reply.
+				// Reading get_status can precede the return from Write. Let the
+				// probe finish writing and block on the reply we withhold.
 				synctest.Wait()
+				require.NoError(t, resumeCtx.Err())
+				require.Empty(t, outcome)
 				cancelResume()
 				select {
 				case result := <-outcome:

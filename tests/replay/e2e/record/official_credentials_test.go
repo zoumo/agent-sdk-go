@@ -159,8 +159,10 @@ func TestOfficialRecordQuarantinesCodexDriverReport(t *testing.T) {
 
 func TestOfficialRecordFileCredentialsAfterCleanCore(t *testing.T) {
 	const modelKey = "synthetic-private-pi-model-key"
+	const modelAlias = "synthetic-pi<&>-route"
 	for _, scenario := range []struct {
 		name, provider, diagnostic string
+		sameNameModelKey           bool
 		blockQuarantine            bool
 	}{
 		{name: "pi-clean", provider: "pi"},
@@ -168,6 +170,8 @@ func TestOfficialRecordFileCredentialsAfterCleanCore(t *testing.T) {
 		{name: "pi-rotated-access", provider: "pi", diagnostic: rotatedFileToken},
 		{name: "pi-auth-key", provider: "pi", diagnostic: piAPIKey},
 		{name: "pi-model-key", provider: "pi", diagnostic: modelKey},
+		{name: "pi-escaped-model-alias", provider: "pi", diagnostic: "synthetic diagnostic: " + modelAlias, sameNameModelKey: true},
+		{name: "pi-clean-with-model-alias", provider: "pi", sameNameModelKey: true},
 		{name: "pi-named-header", provider: "pi", diagnostic: "received X-Route: abc"},
 		{name: "pi-quarantine-fails-closed", provider: "pi", diagnostic: piRefreshToken, blockQuarantine: true},
 		{name: "codex-rotated-access", provider: "codex", diagnostic: rotatedFileToken},
@@ -177,10 +181,14 @@ func TestOfficialRecordFileCredentialsAfterCleanCore(t *testing.T) {
 			agent, bin, env := conformance.IsolatedCommands(t, root, scenario.provider)
 			env, auth, initial, rotate, _ := recordingAuthFiles(t, root, scenario.provider, env)
 			if scenario.provider == "pi" {
+				provider, key := "synthetic", modelKey
+				if scenario.sameNameModelKey {
+					provider, key = modelAlias, modelAlias
+				}
 				conformance.WriteJSON(t, filepath.Join(root, "host-config", "models.json"), conformance.Object{
 					"providers": conformance.Object{
-						"synthetic": conformance.Object{
-							"apiKey": modelKey, "baseUrl": "https://synthetic.invalid", "headers": conformance.Object{"X-Route": "abc"},
+						provider: conformance.Object{
+							"apiKey": key, "baseUrl": "https://synthetic.invalid", "headers": conformance.Object{"X-Route": "abc"},
 						},
 					},
 				})
@@ -271,6 +279,19 @@ func TestOfficialRecordFileCredentialsAfterCleanCore(t *testing.T) {
 			require.NoError(t, err)
 			assert.Empty(t, scratch)
 			credentials := []string{preparedFileToken, rotatedFileToken, modelKey, piRefreshToken, piAPIKey}
+			if scenario.sameNameModelKey {
+				encoded, err := json.Marshal(modelAlias)
+				require.NoError(t, err)
+				escaped := string(encoded[1 : len(encoded)-1])
+				require.NotEqual(t, modelAlias, escaped)
+				credentials = append(credentials, modelAlias, escaped)
+				if scenario.diagnostic != "" {
+					report := filepath.Join(filepath.Dir(staging), "quarantined", "report.json")
+					if assert.FileExists(t, report) {
+						assert.Contains(t, string(conformance.ReadFile(t, report)), escaped)
+					}
+				}
+			}
 			if scenario.diagnostic != "" {
 				credentials = append(credentials, scenario.diagnostic)
 			}

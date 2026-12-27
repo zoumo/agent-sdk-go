@@ -273,8 +273,10 @@ func scanCaptureCredentials(root string, env map[string]string, matcher credenti
 	for name, values := range matcher.Headers {
 		slices.Sort(values)
 		for _, value := range slices.Compact(values) {
-			if ambiguousHeaderValue(value) {
-				matcher.namedHeaders = append(matcher.namedHeaders, newNamedCredentialHeader(name, value))
+			if short, scalar := shortCredential(value), jsonScalarHeaderValue(value); short || scalar {
+				trimmed := strings.TrimSpace(value)
+				numericDiagnostic := !short && scalar && strings.ContainsRune("-0123456789", rune(trimmed[0]))
+				matcher.namedHeaders = append(matcher.namedHeaders, newNamedCredentialHeader(name, value, numericDiagnostic))
 			} else {
 				// Keep the existing substring and escape coverage for long headers.
 				matcher.Values = append(matcher.Values, value)
@@ -348,27 +350,23 @@ func shortCredential(value string) bool {
 	return utf8.RuneCountInString(value) <= 3
 }
 
-func ambiguousHeaderValue(value string) bool {
-	// JSON scalar spellings such as true or 1000 require the same context
-	// as short header values. Their occurrence as a bare scalar is ordinary.
-	if shortCredential(value) {
-		return true
-	}
+func jsonScalarHeaderValue(value string) bool {
 	trimmed := strings.TrimSpace(value)
 	return json.Valid([]byte(trimmed)) && !strings.ContainsAny(trimmed[:1], `"{[`)
 }
 
 type namedCredentialHeader struct {
-	name, value string
-	line        *regexp.Regexp
+	name, value       string
+	line              *regexp.Regexp
+	numericDiagnostic bool
 }
 
-func newNamedCredentialHeader(name, value string) namedCredentialHeader {
+func newNamedCredentialHeader(name, value string, numericDiagnostic bool) namedCredentialHeader {
 	// Match a whole field name and value in text such as a diagnostic.
 	// Short values must not match a prefix of an unrelated header value.
 	pattern := `(^|[^!#$%&'*+.^_|~0-9A-Za-z\x60-])(?i:` + regexp.QuoteMeta(name) +
 		`):[ \t]*` + regexp.QuoteMeta(value) + `($|[ \t\r\n"',;)\]}])`
-	return namedCredentialHeader{name: name, value: value, line: regexp.MustCompile(pattern)}
+	return namedCredentialHeader{name: name, value: value, line: regexp.MustCompile(pattern), numericDiagnostic: numericDiagnostic}
 }
 
 func (m credentialMatcher) containsCredential(data []byte, plainText bool) bool {
@@ -408,18 +406,40 @@ func (m credentialMatcher) containsCredential(data []byte, plainText bool) bool 
 			}
 			continue
 		}
-		if m.matchText(string(bytes.TrimSpace(line))) {
+		if m.matchMixedLine(line) {
 			return true
-		}
-		// Plain diagnostics can contain escaped JSON string fragments.
-		for _, literal := range jsonStringLiteral.FindAll(line, -1) {
-			var decoded string
-			if bytes.ContainsRune(literal, '\\') && json.Unmarshal(literal, &decoded) == nil && m.matchText(decoded) {
-				return true
-			}
 		}
 	}
 	return false
+}
+
+func (m credentialMatcher) matchMixedLine(line []byte) bool {
+	if m.matchText(string(bytes.TrimSpace(line)), false) {
+		return true
+	}
+	textStart := 0
+	for offset := 0; offset < len(line); {
+		next := bytes.IndexAny(line[offset:], `[{"`)
+		if next < 0 {
+			break
+		}
+		start := offset + next
+		offset = start + 1
+		decoder := json.NewDecoder(bytes.NewReader(line[start:]))
+		var fragment json.RawMessage
+		if decoder.Decode(&fragment) != nil {
+			continue
+		}
+		if m.matchText(string(bytes.TrimSpace(line[textStart:start])), true) {
+			return true
+		}
+		if matched, _ := m.matchJSON(fragment); matched {
+			return true
+		}
+		offset = start + int(decoder.InputOffset())
+		textStart = offset
+	}
+	return m.matchText(string(bytes.TrimSpace(line[textStart:])), true)
 }
 
 func (m credentialMatcher) matchJSON(data []byte) (matched, valid bool) {
@@ -449,7 +469,7 @@ func (m credentialMatcher) matchJSONValue(decoder *json.Decoder, field string) (
 				return true, nil
 			}
 		}
-		return m.matchText(token), nil
+		return m.matchText(token, true), nil
 	case json.Delim:
 		for decoder.More() {
 			var name string
@@ -481,14 +501,14 @@ func (m credentialMatcher) matchJSONValue(decoder *json.Decoder, field string) (
 	}
 }
 
-func (m credentialMatcher) matchText(text string) bool {
+func (m credentialMatcher) matchText(text string, diagnostic bool) bool {
 	for _, value := range m.Values {
 		if strings.Contains(text, value) {
 			return true
 		}
 	}
 	for _, header := range m.namedHeaders {
-		if text == header.value || header.line.MatchString(text) {
+		if text == header.value || diagnostic && header.numericDiagnostic && strings.Contains(text, header.value) || header.line.MatchString(text) {
 			return true
 		}
 	}
@@ -507,6 +527,9 @@ func (m credentialMatcher) check(path, root string) error {
 	if err != nil {
 		return err
 	}
+	if len(m.PiModelAliases) != 0 && strings.HasSuffix(rel, "report.json") && containsEscapedPiModelAlias(data, m.PiModelAliases) {
+		return errCaptureCredentials
+	}
 	for _, alias := range m.PiModelAliases {
 		path := filepath.ToSlash(rel)
 		count := bytes.Count(data, []byte(alias))
@@ -516,4 +539,22 @@ func (m credentialMatcher) check(path, root string) error {
 		}
 	}
 	return nil
+}
+
+func containsEscapedPiModelAlias(data []byte, aliases []string) bool {
+	if !bytes.ContainsRune(data, '\\') {
+		return false
+	}
+	for _, literal := range jsonStringLiteral.FindAll(data, -1) {
+		var decoded string
+		if !bytes.ContainsRune(literal, '\\') || json.Unmarshal(literal, &decoded) != nil {
+			continue
+		}
+		for _, alias := range aliases {
+			if strings.Contains(decoded, alias) {
+				return true
+			}
+		}
+	}
+	return false
 }

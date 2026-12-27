@@ -7,6 +7,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 
 	"github.com/pelletier/go-toml/v2"
 
@@ -303,39 +304,53 @@ func replaceConfig(dir string, data []byte) error {
 	return confighome.WriteFile(dir, ConfigFile, data)
 }
 
-func CredentialValues(data []byte, env map[string]string) ([]string, error) {
+// Credentials describes the active provider's authentication values and named headers.
+type Credentials struct {
+	Values            []string
+	Headers           map[string][]string
+	HeaderEnvironment []string
+}
+
+func CredentialValues(data []byte, env map[string]string) (Credentials, error) {
 	config, err := decode(data)
 	if err != nil {
-		return nil, err
+		return Credentials{}, err
 	}
 	_, provider := activeProvider(config)
 	values := inlineValues(provider)
-	for _, name := range credentialNames(provider) {
-		if name, ok := name.(string); ok && env[name] != "" {
-			values = append(values, env[name])
+	key, _ := provider["env_key"].(string)
+	if value := env[key]; key != "" && value != "" {
+		values.Values = append(values.Values, value)
+	}
+	for header, reference := range fields(provider["env_http_headers"]) {
+		name, _ := reference.(string)
+		if value := env[name]; name != "" && value != "" {
+			values.Headers[header] = append(values.Headers[header], value)
+			if name != key && !slices.Contains(defaultKeys, name) {
+				values.HeaderEnvironment = append(values.HeaderEnvironment, name)
+			}
 		}
 	}
 	return values, nil
 }
 
-func PrivateCredentialValues(dir string) ([]string, error) {
+func PrivateCredentialValues(dir string) (Credentials, error) {
 	var private inlineAuth
 	if err := confighome.ReadPrivateJSON(dir, inlineAuthFile, &private); err != nil {
-		return nil, err
+		return Credentials{}, err
 	}
 	return inlineValues(private.Fields), nil
 }
 
-func inlineValues(provider map[string]any) []string {
-	var values []string
-	appendValue := func(value any) {
-		if text, ok := value.(string); ok && text != "" {
-			values = append(values, text)
-		}
+func inlineValues(provider map[string]any) Credentials {
+	values := Credentials{Headers: make(map[string][]string)}
+	if token, ok := provider["experimental_bearer_token"].(string); ok && token != "" {
+		values.Values = append(values.Values, token)
 	}
-	appendValue(provider["experimental_bearer_token"])
-	for _, value := range fields(provider["http_headers"]) {
-		appendValue(value)
+	for name, item := range fields(provider["http_headers"]) {
+		if value, ok := item.(string); ok && value != "" {
+			values.Headers[name] = append(values.Headers[name], value)
+		}
 	}
 	return values
 }

@@ -113,15 +113,20 @@ func (p recordPolicy) Package(_ context.Context, run lifecycle.RecordContext) (*
 
 func captureNative(ctx context.Context, run lifecycle.RecordContext, command string, args []string, remote *capture.ConnectOptions, timeout time.Duration, streams capture.IO) (err error) {
 	execution := run.Execution()
-	if run.IsOfficialCapture() && run.Fixture().AgentType == "claude" {
-		initial, readErr := corpus.ReadClaudeFileCredentials(execution.Config)
-		if readErr != nil {
-			return readErr
+	provider := run.Fixture().AgentType
+	if run.IsOfficialCapture() {
+		switch provider {
+		case "claude", "codex", "pi":
+			initial, readErr := corpus.ReadCaptureFileCredentials(provider, execution.Config, execution.RuntimeEnv)
+			if readErr != nil {
+				return errors.Join(readErr, run.SaveOfficialFileCredentials(initial, true))
+			}
+			defer func() {
+				current, readErr := corpus.ReadCaptureFileCredentials(provider, execution.Config, execution.RuntimeEnv)
+				initial.Add(current)
+				err = errors.Join(err, readErr, run.SaveOfficialFileCredentials(initial, readErr != nil))
+			}()
 		}
-		defer func() {
-			current, readErr := corpus.ReadClaudeFileCredentials(execution.Config)
-			err = errors.Join(err, readErr, run.SaveOfficialClaudeCredentials(append(initial, current...)))
-		}()
 	}
 	plan := run.Plan()
 	if corpus.AntigravityOfficialLogin(plan) {
@@ -307,26 +312,18 @@ func packageNative(run lifecycle.RecordContext) (*corpus.Material, error) {
 	}
 	scan := corpus.ScanCaptureCredentialsWithEnvironment
 	switch fixture.AgentType {
-	case "claude":
-		values, err := run.OfficialClaudeCredentials()
+	case "claude", "codex", "pi":
+		values, err := run.OfficialFileCredentials()
 		if err != nil {
 			return nil, err
 		}
-		sources := corpus.ClaudeCredentialSources{
+		sources := corpus.FileCredentialSources{
 			PreparedConfig:  lifecycle.PrivateConfigRoot(run.FixtureDir()),
 			ExecutionConfig: execution.Config,
-			SavedValues:     values,
+			Saved:           values,
 		}
 		scan = func(root string, env map[string]string) (string, error) {
-			return corpus.ScanClaudeCaptureCredentials(root, sources, env)
-		}
-	case "codex":
-		scan = func(root string, env map[string]string) (string, error) {
-			return corpus.ScanCodexCaptureCredentials(root, execution.Config, execution.Config, env)
-		}
-	case "pi":
-		scan = func(root string, env map[string]string) (string, error) {
-			return corpus.ScanPiCaptureCredentials(root, execution.Config, env)
+			return corpus.ScanCaptureCredentialsWithFiles(root, fixture.AgentType, sources, nil, env)
 		}
 	}
 	manifest, err := writeCaptureManifest(run.ArtifactRoot(), execution.RuntimeEnv, provenance, nil, scan)

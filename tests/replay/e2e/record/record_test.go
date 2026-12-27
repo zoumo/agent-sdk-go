@@ -69,8 +69,11 @@ func recordDriverSubstitute(args []string) int {
 	}
 	provider := tool.Str(plan["provider"])
 	configKey := "CODEX_HOME"
-	if provider == "claude" {
+	switch provider {
+	case "claude":
 		configKey = "CLAUDE_CONFIG_DIR"
+	case "pi":
+		configKey = "PI_CODING_AGENT_DIR"
 	}
 	if _, err := os.Stat(filepath.Join(runtime.Workspace, "numbers.txt")); err != nil {
 		return 4
@@ -284,6 +287,9 @@ func recordVerifyDriverSubstitute(args []string) int {
 }
 
 func syntheticSDK(provider string) tool.Object {
+	if provider == "pi" {
+		return tool.Object{"package": "@earendil-works/pi-coding-agent", "version": "1.10.0"}
+	}
 	if provider == "claude" {
 		return tool.Object{"package": "@anthropic-ai/claude-agent-sdk", "version": "0.3.293"}
 	}
@@ -306,7 +312,10 @@ func (p *preparedRecord) command(t *testing.T, timeout string) *exec.Cmd {
 		args = append(args, "--timeout", timeout)
 	}
 	native := []string{"app-server", "--listen", "stdio://"}
-	if p.provider == "claude" {
+	switch p.provider {
+	case "pi":
+		native = []string{"--mode", "rpc"}
+	case "claude":
 		native = []string{"--output-format", "stream-json", "--input-format", "stream-json", "--permission-prompt-tool", "stdio"}
 	}
 	args = append(args, "--")

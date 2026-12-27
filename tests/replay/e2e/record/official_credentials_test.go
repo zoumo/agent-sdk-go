@@ -156,3 +156,131 @@ func TestOfficialRecordQuarantinesCodexDriverReport(t *testing.T) {
 		})
 	}
 }
+
+func TestOfficialRecordFileCredentialsAfterCleanCore(t *testing.T) {
+	const modelKey = "synthetic-private-pi-model-key"
+	for _, scenario := range []struct {
+		name, provider, diagnostic string
+		blockQuarantine            bool
+	}{
+		{name: "pi-clean", provider: "pi"},
+		{name: "pi-prepared-access", provider: "pi", diagnostic: preparedFileToken},
+		{name: "pi-rotated-access", provider: "pi", diagnostic: rotatedFileToken},
+		{name: "pi-auth-key", provider: "pi", diagnostic: piAPIKey},
+		{name: "pi-model-key", provider: "pi", diagnostic: modelKey},
+		{name: "pi-named-header", provider: "pi", diagnostic: "received X-Route: abc"},
+		{name: "pi-quarantine-fails-closed", provider: "pi", diagnostic: piRefreshToken, blockQuarantine: true},
+		{name: "codex-rotated-access", provider: "codex", diagnostic: rotatedFileToken},
+	} {
+		t.Run(scenario.name, func(t *testing.T) {
+			root := t.TempDir()
+			agent, bin, env := conformance.IsolatedCommands(t, root, scenario.provider)
+			env, auth, initial, rotate, _ := recordingAuthFiles(t, root, scenario.provider, env)
+			if scenario.provider == "pi" {
+				conformance.WriteJSON(t, filepath.Join(root, "host-config", "models.json"), conformance.Object{
+					"providers": conformance.Object{
+						"synthetic": conformance.Object{
+							"apiKey": modelKey, "baseUrl": "https://synthetic.invalid", "headers": conformance.Object{"X-Route": "abc"},
+						},
+					},
+				})
+			}
+			script := "#!/bin/sh\nset -eu\nif [ \"$" + "{1:-}\" = --version ]; then echo synthetic-native; exit 0; fi\n" +
+				"IFS= read -r frame\n" + rotate +
+				"printf '%s\\n' '{\"id\":1,\"result\":{\"diagnostic\":\"clean native core\"}}'\n"
+			require.NoError(t, os.WriteFile(agent, []byte(script), 0o700))
+			fixtureDir := conformance.PrepareFixture(t, env, "--agent", scenario.provider, "--case", "conversation.follow-up")
+			fixture := &preparedRecord{fixtureDir: fixtureDir, cli: agent, env: env, provider: scenario.provider}
+			release := filepath.Join(root, "release-report")
+			mode := "passed"
+			if scenario.diagnostic != "" {
+				mode = "credential-report:" + scenario.diagnostic
+			}
+			if scenario.blockQuarantine {
+				mode = "blocked-quarantine:" + mode
+			}
+			conformance.WriteExecutable(t, filepath.Join(bin, "agent-sdk-testify-"+scenario.provider), os.Executable,
+				"record-driver-substitute", mode, "--release-report", release)
+
+			cmd := fixture.command(t, "90s")
+			var stderr bytes.Buffer
+			cmd.Stderr = &stderr
+			require.NoError(t, cmd.Start())
+			defer func() {
+				if cmd.ProcessState == nil {
+					_ = cmd.Process.Kill()
+					_ = cmd.Wait()
+				}
+			}()
+			require.Eventually(t, func() bool {
+				_, err := os.Stat(release + ".ready")
+				return err == nil
+			}, 45*time.Second, 20*time.Millisecond)
+			journalPath := filepath.Join(fixtureDir, "official.json")
+			journal := conformance.ReadJSON(t, journalPath)
+			staging := filepath.Join(fixtureDir, filepath.FromSlash(conformance.Str(journal["staging"])))
+			require.NoFileExists(t, filepath.Join(staging, "report.json"))
+			material := conformance.CurrentMaterialID(t, fixtureDir)
+			require.Equal(t, material, journal["materialId"])
+			core := conformance.FixtureMaterialRootByID(t, fixtureDir, material)
+			frozen := codexHeaderEvidence(t, core)
+			require.Contains(t, frozen["raw/raw.jsonl"], "clean native core")
+			currentPath := filepath.Join(fixtureDir, "current.json")
+			indexPath := filepath.Join(fixtureDir, "packages", "index.json")
+			current, index := conformance.ReadFile(t, currentPath), conformance.ReadFile(t, indexPath)
+			before := exportClaudeCapture(t, env, fixtureDir)
+			require.NoError(t, os.WriteFile(release, nil, 0o600))
+			err := cmd.Wait()
+			t.Logf("official record exit=%d", cmd.ProcessState.ExitCode())
+			resultPath := filepath.Join(fixtureDir, filepath.FromSlash(conformance.Str(journal["target"])), "result.json")
+			if scenario.diagnostic == "" {
+				require.NoError(t, err, stderr.String())
+				assert.Equal(t, "passed", conformance.ReadJSON(t, resultPath)["status"])
+			} else {
+				assert.Equal(t, 1, cmd.ProcessState.ExitCode(), stderr.String())
+				private := filepath.Join(filepath.Dir(staging), "quarantined")
+				if scenario.blockQuarantine {
+					assert.Contains(t, stderr.String(), "cleanup incomplete; journal retained")
+					assert.NoFileExists(t, resultPath)
+					assert.FileExists(t, journalPath)
+					private = staging
+				} else {
+					assert.Contains(t, stderr.String(), "capture contains selected credentials; private evidence quarantined")
+					assert.NoFileExists(t, journalPath)
+					if assert.FileExists(t, resultPath) {
+						result := conformance.ReadJSON(t, resultPath)
+						assert.Equal(t, "failed", result["status"])
+						assert.Equal(t, "quarantined", result["credentialScan"])
+						assert.Equal(t, true, result["publicationCommitted"])
+						assert.Empty(t, result["files"])
+					}
+				}
+				reportPath := filepath.Join(private, "report.json")
+				if assert.FileExists(t, reportPath) {
+					assert.Equal(t, scenario.diagnostic, conformance.ReadJSON(t, reportPath)["diagnostic"])
+				}
+				assert.NoFileExists(t, filepath.Join(filepath.Dir(resultPath), "report.json"))
+				assert.Equal(t, before, exportClaudeCapture(t, env, fixtureDir))
+			}
+			assert.Equal(t, current, conformance.ReadFile(t, currentPath))
+			assert.Equal(t, index, conformance.ReadFile(t, indexPath))
+			assert.Equal(t, frozen, codexHeaderEvidence(t, core))
+			assert.Equal(t, initial, string(conformance.ReadFile(t, auth)))
+			assert.Equal(t, initial, string(conformance.ReadFile(t, filepath.Join(fixtureDir, "runtime", "private-config", "auth.json"))))
+			scratch, err := filepath.Glob(filepath.Join(fixtureDir, "runtime", "official", "*", "*-credentials"))
+			require.NoError(t, err)
+			assert.Empty(t, scratch)
+			credentials := []string{preparedFileToken, rotatedFileToken, modelKey, piRefreshToken, piAPIKey}
+			if scenario.diagnostic != "" {
+				credentials = append(credentials, scenario.diagnostic)
+			}
+			public := codexHeaderEvidence(t, fixtureDir, filepath.Join(fixtureDir, "runtime"))
+			for _, value := range credentials {
+				assert.NotContains(t, stderr.String(), value)
+				for path, content := range public {
+					assert.NotContains(t, content, value, "private value in public fixture file %s", path)
+				}
+			}
+		})
+	}
+}

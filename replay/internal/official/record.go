@@ -116,8 +116,14 @@ func Record(ctx context.Context, o RecordOptions) (runErr error) {
 	if err := os.MkdirAll(filepath.Join(private, "tmp"), 0o700); err != nil {
 		return err
 	}
-	if fixture.AgentType == "claude" {
-		defer func() { runErr = errors.Join(runErr, activity.ClearClaudeCredentials()) }()
+	switch fixture.AgentType {
+	case "claude", "codex", "pi":
+		defer func() {
+			if err := activity.ClearFileCredentials(); err != nil {
+				result["cleanupComplete"] = false
+				runErr = errors.Join(runErr, err)
+			}
+		}()
 	}
 	if caseID := tool.Str(plan["caseId"]); corpus.IsPiExtensionCase(fixture.AgentType, caseID) {
 		if o.URL != "" {
@@ -328,16 +334,17 @@ func Record(ctx context.Context, o RecordOptions) (runErr error) {
 			var scan string
 			var scanErr error
 			switch fixture.AgentType {
-			case "claude":
-				values, err := activity.ClaudeCredentials(ids)
+			case "claude", "codex", "pi":
+				values, err := activity.FileCredentials(ids)
 				if err != nil {
 					scan, scanErr = "unavailable", err
 				} else {
-					sources := corpus.ClaudeCredentialSources{PreparedConfig: lifecycle.PrivateConfigRoot(o.FixtureDir), SavedValues: values}
-					scan, scanErr = corpus.ScanClaudeCaptureCredentials(root, sources, env)
+					sources := corpus.FileCredentialSources{PreparedConfig: lifecycle.PrivateConfigRoot(o.FixtureDir), Saved: values}
+					if fixture.AgentType == "codex" {
+						sources.ExecutionConfig = fixture.Config
+					}
+					scan, scanErr = corpus.ScanCaptureCredentialsWithFiles(root, fixture.AgentType, sources, plan, env)
 				}
-			case "codex":
-				scan, scanErr = corpus.ScanCodexCaptureCredentials(root, fixture.Config, lifecycle.PrivateConfigRoot(o.FixtureDir), env)
 			default:
 				scan, scanErr = corpus.ScanCaptureCredentialsWithPlan(root, plan, env)
 			}

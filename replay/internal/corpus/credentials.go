@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -17,17 +18,6 @@ import (
 	"github.com/zoumo/agent-sdk-go/internal/confighome"
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 )
-
-type credentialSources struct {
-	captureRoot     string
-	executionConfig string
-	privateConfig   string
-}
-
-func captureLocalSources(root string) credentialSources {
-	config := filepath.Join(root, "config")
-	return credentialSources{captureRoot: root, executionConfig: config, privateConfig: config}
-}
 
 // The scan describes this capture only. It never sanitizes or rewrites evidence.
 func ScanCaptureCredentials(root string) (string, error) {
@@ -46,7 +36,7 @@ func ScanCaptureCredentialsWithEnvironment(root string, env map[string]string) (
 	if err != nil {
 		return "unavailable", err
 	}
-	return scanCaptureCredentials(captureLocalSources(root), env, credentialMatcher{}, plan)
+	return ScanCaptureCredentialsWithPlan(root, plan, env)
 }
 
 func captureCredentialPlan(root string) (tool.Object, error) {
@@ -60,55 +50,140 @@ func captureCredentialPlan(root string) (tool.Object, error) {
 // ScanCaptureCredentialsWithPlan applies plan-specific evidence rules before
 // package publication, when the plan is still held by the recording caller.
 func ScanCaptureCredentialsWithPlan(root string, plan tool.Object, env map[string]string) (string, error) {
-	return scanCaptureCredentials(captureLocalSources(root), env, credentialMatcher{}, plan)
-}
-
-// ClaudeCredentialSources separates the initial prepared file from the copy a
-// native execution may refresh. The official driver can scan saved values after
-// the record transaction has scrubbed its execution config.
-type ClaudeCredentialSources struct {
-	PreparedConfig  string
-	ExecutionConfig string
-	SavedValues     []string
-}
-
-func ScanClaudeCaptureCredentials(captureRoot string, sources ClaudeCredentialSources, env map[string]string) (string, error) {
-	secrets := slices.Clone(sources.SavedValues)
-	for _, config := range []string{sources.PreparedConfig, sources.ExecutionConfig} {
-		values, err := ReadClaudeFileCredentials(config)
-		if err != nil {
-			return "unavailable", err
-		}
-		secrets = append(secrets, values...)
-	}
-	return scanCaptureCredentials(credentialSources{captureRoot: captureRoot}, env, credentialMatcher{values: secrets}, nil)
-}
-
-func ReadClaudeFileCredentials(config string) ([]string, error) {
-	var credentials tool.Object
-	if err := confighome.ReadPrivateJSON(config, claudeconfig.CredentialsFile, &credentials); err != nil {
-		return nil, errors.New("cannot read private Claude credential file for capture scan")
-	}
-	return fileCredentialValues(credentials), nil
-}
-
-func ScanCodexCaptureCredentials(captureRoot, executionConfig, privateConfig string, env map[string]string) (string, error) {
-	secrets, err := codexconfig.PrivateCredentialValues(privateConfig)
+	credentials, err := readCaptureLocalCredentials(filepath.Join(root, "config"), env)
 	if err != nil {
 		return "unavailable", err
 	}
-	sources := credentialSources{captureRoot: captureRoot, executionConfig: executionConfig, privateConfig: privateConfig}
-	return scanCaptureCredentials(sources, env, credentialMatcher{values: secrets}, nil)
+	return scanCaptureCredentials(root, env, credentialMatcher{FileCredentials: credentials}, plan)
 }
 
-// ScanPiCaptureCredentials also checks saved session history for credentials
-// and includes the isolated Pi auth and model stores as credential sources.
-func ScanPiCaptureCredentials(root, config string, env map[string]string) (string, error) {
-	var secrets []string
-	var modelAliases []string
+// FileCredentials contains selected values saved only in private capture scratch.
+type FileCredentials struct {
+	Values            []string
+	Headers           map[string][]string
+	HeaderEnvironment []string
+	PiModelAliases    []string
+}
+
+func (c *FileCredentials) Add(other FileCredentials) {
+	c.Values = append(c.Values, other.Values...)
+	c.HeaderEnvironment = append(c.HeaderEnvironment, other.HeaderEnvironment...)
+	c.PiModelAliases = append(c.PiModelAliases, other.PiModelAliases...)
+	if len(other.Headers) > 0 && c.Headers == nil {
+		c.Headers = make(map[string][]string)
+	}
+	for name, values := range other.Headers {
+		c.Headers[name] = append(c.Headers[name], values...)
+	}
+}
+
+// FileCredentialSources keeps the prepared inputs, mutable execution files,
+// and values collected before an official execution scrub separate.
+type FileCredentialSources struct {
+	PreparedConfig  string
+	ExecutionConfig string
+	Saved           FileCredentials
+}
+
+func ReadCaptureFileCredentials(provider, config string, env map[string]string) (FileCredentials, error) {
+	if config == "" {
+		return FileCredentials{}, nil
+	}
+	credentials, _, err := readCaptureFileCredentials(provider, config, env)
+	return credentials, err
+}
+
+func ScanCaptureCredentialsWithFiles(root, provider string, sources FileCredentialSources, plan tool.Object, env map[string]string) (string, error) {
+	if plan == nil && provider == "pi" {
+		var err error
+		plan, err = captureCredentialPlan(root)
+		if err != nil {
+			return "unavailable", err
+		}
+	}
+	matcher := credentialMatcher{includeHistory: provider == "pi"}
+	matcher.Add(sources.Saved)
+	for _, config := range []string{sources.PreparedConfig, sources.ExecutionConfig} {
+		if config == "" {
+			continue
+		}
+		credentials, models, err := readCaptureFileCredentials(provider, config, env)
+		if err != nil {
+			return "unavailable", err
+		}
+		matcher.Add(credentials)
+		// Native Pi's typed model exception uses the execution registry.
+		// A post-capture report has no native model-section exception.
+		if provider == "pi" && config == sources.ExecutionConfig {
+			matcher.modelSections = piPlannedModelSection(plan, models)
+		}
+	}
+	if provider == "pi" {
+		local, err := readCaptureLocalCredentials(filepath.Join(root, "config"), env)
+		if err != nil {
+			return "unavailable", err
+		}
+		matcher.Add(local)
+	}
+	return scanCaptureCredentials(root, env, matcher, plan)
+}
+
+func readCaptureFileCredentials(provider, config string, env map[string]string) (FileCredentials, tool.Object, error) {
+	switch provider {
+	case "claude":
+		var credentials tool.Object
+		if err := confighome.ReadPrivateJSON(config, claudeconfig.CredentialsFile, &credentials); err != nil {
+			return FileCredentials{}, nil, errors.New("cannot read private Claude credential file for capture scan")
+		}
+		return FileCredentials{Values: fileCredentialValues(credentials)}, nil, nil
+	case "codex":
+		credentials, err := readCaptureLocalCredentials(config, env)
+		if err != nil {
+			return FileCredentials{}, nil, err
+		}
+		private, err := codexconfig.PrivateCredentialValues(config)
+		if err != nil {
+			return FileCredentials{}, nil, err
+		}
+		credentials.Add(FileCredentials{Values: private.Values, Headers: private.Headers})
+		return credentials, nil, nil
+	case "pi":
+		return readPiFileCredentials(config)
+	default:
+		return FileCredentials{}, nil, errors.New("unsupported recording file credentials")
+	}
+}
+
+func readCaptureLocalCredentials(config string, env map[string]string) (FileCredentials, error) {
+	var credentials FileCredentials
+	for _, name := range []string{codexconfig.AuthFile, claudeconfig.CredentialsFile} {
+		var value tool.Object
+		if err := tool.ReadJSON(filepath.Join(config, name), &value); err == nil {
+			credentials.Values = append(credentials.Values, fileCredentialValues(value)...)
+		} else if !os.IsNotExist(err) {
+			return FileCredentials{}, errors.New("cannot read private credential file for capture scan")
+		}
+	}
+	data, err := os.ReadFile(filepath.Join(config, codexconfig.ConfigFile))
+	if os.IsNotExist(err) {
+		return credentials, nil
+	}
+	if err != nil {
+		return FileCredentials{}, errors.New("cannot read Codex configuration for capture scan")
+	}
+	selected, err := codexconfig.CredentialValues(data, env)
+	if err != nil {
+		return FileCredentials{}, err
+	}
+	credentials.Add(FileCredentials{Values: selected.Values, Headers: selected.Headers, HeaderEnvironment: selected.HeaderEnvironment})
+	return credentials, nil
+}
+
+func readPiFileCredentials(config string) (FileCredentials, tool.Object, error) {
+	credentials := FileCredentials{Headers: make(map[string][]string)}
 	appendSecret := func(value any) {
 		if text := tool.Str(value); text != "" {
-			secrets = append(secrets, text)
+			credentials.Values = append(credentials.Values, text)
 		}
 	}
 	var auth tool.Object
@@ -120,25 +195,28 @@ func ScanPiCaptureCredentials(root, config string, env map[string]string) (strin
 			}
 		}
 	} else if !os.IsNotExist(err) {
-		return "unavailable", err
+		return FileCredentials{}, nil, errors.New("cannot read private Pi authentication for capture scan")
 	}
 	var models tool.Object
 	if err := tool.ReadJSON(filepath.Join(config, "models.json"), &models); err == nil {
+		addHeaders := func(settings tool.Object) {
+			for name, value := range tool.Obj(settings["headers"]) {
+				if text := tool.Str(value); text != "" {
+					credentials.Headers[name] = append(credentials.Headers[name], text)
+				}
+			}
+		}
 		addModelCredentials := func(settings tool.Object) {
 			appendSecret(settings["apiKey"])
-			for _, value := range tool.Obj(settings["headers"]) {
-				appendSecret(value)
-			}
+			addHeaders(settings)
 		}
 		for name, value := range tool.Obj(models["providers"]) {
 			provider := tool.Obj(value)
 			if name != "" && tool.Str(provider["apiKey"]) == name {
 				// Some model routes use the provider name as the API key. The
 				// name also appears in Pi's typed routing metadata.
-				modelAliases = append(modelAliases, name)
-				for _, header := range tool.Obj(provider["headers"]) {
-					appendSecret(header)
-				}
+				credentials.PiModelAliases = append(credentials.PiModelAliases, name)
+				addHeaders(provider)
 			} else {
 				addModelCredentials(provider)
 			}
@@ -150,14 +228,9 @@ func ScanPiCaptureCredentials(root, config string, env map[string]string) (strin
 			}
 		}
 	} else if !os.IsNotExist(err) {
-		return "unavailable", err
+		return FileCredentials{}, nil, errors.New("cannot read private Pi models for capture scan")
 	}
-	plan, err := captureCredentialPlan(root)
-	if err != nil {
-		return "unavailable", err
-	}
-	matcher := credentialMatcher{values: secrets, modelAliases: modelAliases, modelSections: piPlannedModelSection(plan, models), includeHistory: true}
-	return scanCaptureCredentials(captureLocalSources(root), env, matcher, plan)
+	return credentials, models, nil
 }
 
 func fileCredentialValues(root tool.Object) []string {
@@ -184,42 +257,34 @@ func fileCredentialValues(root tool.Object) []string {
 }
 
 type credentialMatcher struct {
-	values         []string
-	modelAliases   []string
+	FileCredentials
+	namedHeaders   []namedCredentialHeader
 	modelSections  map[string]string
 	includeHistory bool
 }
 
-func scanCaptureCredentials(sources credentialSources, env map[string]string, matcher credentialMatcher, plan tool.Object) (string, error) {
-	matcher.values = append(matcher.values, claudeHeaderCredentials(env[claudeconfig.CustomHeadersEnv])...)
+func scanCaptureCredentials(root string, env map[string]string, matcher credentialMatcher, plan tool.Object) (string, error) {
+	matcher.Add(claudeHeaderCredentials(env[claudeconfig.CustomHeadersEnv]))
 	for key, value := range env {
-		if value != "" && (strings.Contains(key, "TOKEN") || strings.Contains(key, "KEY")) {
-			matcher.values = append(matcher.values, value)
+		if value != "" && !slices.Contains(matcher.HeaderEnvironment, key) && (strings.Contains(key, "TOKEN") || strings.Contains(key, "KEY")) {
+			matcher.Values = append(matcher.Values, value)
 		}
 	}
-	if sources.privateConfig != "" {
-		for _, name := range []string{codexconfig.AuthFile, claudeconfig.CredentialsFile} {
-			var value tool.Object
-			if err := tool.ReadJSON(filepath.Join(sources.privateConfig, name), &value); err == nil {
-				matcher.values = append(matcher.values, fileCredentialValues(value)...)
-			} else if !os.IsNotExist(err) {
-				return "unavailable", err
+	for name, values := range matcher.Headers {
+		slices.Sort(values)
+		for _, value := range slices.Compact(values) {
+			if ambiguousHeaderValue(value) {
+				matcher.namedHeaders = append(matcher.namedHeaders, newNamedCredentialHeader(name, value))
+			} else {
+				// Keep the existing substring and escape coverage for long headers.
+				matcher.Values = append(matcher.Values, value)
 			}
 		}
 	}
-	if sources.executionConfig != "" {
-		data, err := os.ReadFile(filepath.Join(sources.executionConfig, codexconfig.ConfigFile))
-		if err == nil {
-			values, err := codexconfig.CredentialValues(data, env)
-			if err != nil {
-				return "unavailable", err
-			}
-			matcher.values = append(matcher.values, values...)
-		} else if !os.IsNotExist(err) {
-			return "unavailable", err
-		}
-	}
-	root := sources.captureRoot
+	slices.Sort(matcher.Values)
+	matcher.Values = slices.Compact(matcher.Values)
+	slices.Sort(matcher.PiModelAliases)
+	matcher.PiModelAliases = slices.Compact(matcher.PiModelAliases)
 	for _, pattern := range []string{"raw/*", "remote-probe/raw/*", "*report.json", "*diagnostics.private.json", "result.json", "stderr.log", "stdout.log", "remote-service.json"} {
 		paths, err := filepath.Glob(filepath.Join(root, pattern))
 		if err != nil {
@@ -263,71 +328,168 @@ func scanCaptureCredentials(sources credentialSources, env map[string]string, ma
 
 var errCaptureCredentials = errors.New("capture contains selected credentials; private evidence quarantined")
 
-func claudeHeaderCredentials(headers string) []string {
-	if strings.TrimSpace(headers) == "" {
-		return nil
-	}
-	secrets := []string{headers}
+func claudeHeaderCredentials(headers string) FileCredentials {
+	credentials := FileCredentials{Headers: make(map[string][]string)}
 	for line := range strings.SplitSeq(headers, "\n") {
 		name, value, ok := strings.Cut(line, ":")
-		if value = strings.TrimSpace(value); ok && strings.TrimSpace(name) != "" && value != "" {
-			secrets = append(secrets, value)
-			if shortCredential(value) {
-				secrets = append(secrets, strings.TrimSpace(line))
-			}
+		name, value = strings.TrimSpace(name), strings.TrimSpace(value)
+		if ok && name != "" && value != "" {
+			credentials.Headers[name] = append(credentials.Headers[name], value)
+		} else if line = strings.TrimSpace(line); line != "" {
+			credentials.Values = append(credentials.Values, line)
 		}
 	}
-	return secrets
+	return credentials
 }
 
 var jsonStringLiteral = regexp.MustCompile(`"(?:[^"\\\x00-\x1f]|\\[^\x00-\x1f])*"`)
 
-func shortCredential(secret string) bool {
-	return utf8.RuneCountInString(secret) <= 3
+func shortCredential(value string) bool {
+	return utf8.RuneCountInString(value) <= 3
+}
+
+func ambiguousHeaderValue(value string) bool {
+	// JSON scalar spellings such as true or 1000 require the same context
+	// as short header values. Their occurrence as a bare scalar is ordinary.
+	if shortCredential(value) {
+		return true
+	}
+	trimmed := strings.TrimSpace(value)
+	return json.Valid([]byte(trimmed)) && !strings.ContainsAny(trimmed[:1], `"{[`)
+}
+
+type namedCredentialHeader struct {
+	name, value string
+	line        *regexp.Regexp
+}
+
+func newNamedCredentialHeader(name, value string) namedCredentialHeader {
+	// Match a whole field name and value in text such as a diagnostic.
+	// Short values must not match a prefix of an unrelated header value.
+	pattern := `(^|[^!#$%&'*+.^_|~0-9A-Za-z\x60-])(?i:` + regexp.QuoteMeta(name) +
+		`):[ \t]*` + regexp.QuoteMeta(value) + `($|[ \t\r\n"',;)\]}])`
+	return namedCredentialHeader{name: name, value: value, line: regexp.MustCompile(pattern)}
 }
 
 func (m credentialMatcher) containsCredential(data []byte, plainText bool) bool {
-	short := false
-	for _, secret := range m.values {
-		if shortCredential(secret) {
-			short = true
-		} else if bytes.Contains(data, []byte(secret)) {
+	shortAuth := false
+	for _, value := range m.Values {
+		if shortCredential(value) {
+			shortAuth = true
+		} else if bytes.Contains(data, []byte(value)) {
 			return true
 		}
 	}
-	if len(m.values) == 0 || (!short && !bytes.ContainsRune(data, '\\')) {
+	if len(m.namedHeaders) == 0 && !shortAuth && (len(m.Values) == 0 || !bytes.ContainsRune(data, '\\')) {
 		return false
 	}
-	if short && plainText {
-		for line := range bytes.SplitSeq(data, []byte("\n")) {
-			if trimmed := bytes.TrimSpace(line); len(trimmed) > 0 && slices.Contains(m.values, string(trimmed)) {
+	if plainText {
+		for line := range bytes.SplitSeq(data, []byte{'\n'}) {
+			text := string(bytes.TrimSpace(line))
+			for _, header := range m.namedHeaders {
+				if text == header.value {
+					return true
+				}
+			}
+			if slices.Contains(m.Values, text) {
 				return true
 			}
 		}
 	}
-	for len(data) > 0 {
-		match := jsonStringLiteral.FindIndex(data)
-		if match == nil {
-			return false
-		}
-		literal := data[match[0]:match[1]]
-		data = data[match[1]:]
-		escaped := bytes.ContainsRune(literal, '\\')
-		if !short && !escaped {
-			continue
-		}
-		var decoded string
-		if json.Unmarshal(literal, &decoded) != nil {
-			continue
-		}
-		for _, secret := range m.values {
-			if shortCredential(secret) {
-				if decoded == secret {
-					return true
-				}
-			} else if escaped && strings.Contains(decoded, secret) {
+	// JSON and JSONL follow the same token rules. Do not treat object keys
+	// or non-string scalars as the value of an unrelated named header.
+	if matched, valid := m.matchJSON(data); valid || matched {
+		return matched
+	}
+	for line := range bytes.SplitSeq(data, []byte{'\n'}) {
+		if matched, valid := m.matchJSON(line); valid || matched {
+			if matched {
 				return true
 			}
+			continue
+		}
+		if m.matchText(string(bytes.TrimSpace(line))) {
+			return true
+		}
+		// Plain diagnostics can contain escaped JSON string fragments.
+		for _, literal := range jsonStringLiteral.FindAll(line, -1) {
+			var decoded string
+			if bytes.ContainsRune(literal, '\\') && json.Unmarshal(literal, &decoded) == nil && m.matchText(decoded) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func (m credentialMatcher) matchJSON(data []byte) (matched, valid bool) {
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.UseNumber()
+	for {
+		matched, err := m.matchJSONValue(decoder, "")
+		if err != nil {
+			return false, errors.Is(err, io.EOF) && valid
+		}
+		if matched {
+			return true, true
+		}
+		valid = true
+	}
+}
+
+func (m credentialMatcher) matchJSONValue(decoder *json.Decoder, field string) (bool, error) {
+	token, err := decoder.Token()
+	if err != nil {
+		return false, err
+	}
+	switch token := token.(type) {
+	case string:
+		for _, header := range m.namedHeaders {
+			if strings.EqualFold(field, header.name) && strings.TrimSpace(token) == header.value {
+				return true, nil
+			}
+		}
+		return m.matchText(token), nil
+	case json.Delim:
+		for decoder.More() {
+			var name string
+			if token == '{' {
+				key, err := decoder.Token()
+				if err != nil {
+					return false, err
+				}
+				name, _ = key.(string)
+				// Escaped long selected authentication in object keys was
+				// detectable in existing evidence scans.
+				for _, value := range m.Values {
+					if !shortCredential(value) && strings.Contains(name, value) {
+						return true, nil
+					}
+				}
+			}
+			if matched, err := m.matchJSONValue(decoder, name); matched || err != nil {
+				return matched, err
+			}
+		}
+		_, err := decoder.Token()
+		if errors.Is(err, io.EOF) {
+			err = io.ErrUnexpectedEOF
+		}
+		return false, err
+	default:
+		return false, nil
+	}
+}
+
+func (m credentialMatcher) matchText(text string) bool {
+	for _, value := range m.Values {
+		if strings.Contains(text, value) {
+			return true
+		}
+	}
+	for _, header := range m.namedHeaders {
+		if text == header.value || header.line.MatchString(text) {
+			return true
 		}
 	}
 	return false
@@ -345,7 +507,7 @@ func (m credentialMatcher) check(path, root string) error {
 	if err != nil {
 		return err
 	}
-	for _, alias := range m.modelAliases {
+	for _, alias := range m.PiModelAliases {
 		path := filepath.ToSlash(rel)
 		count := bytes.Count(data, []byte(alias))
 		sections, valid := piPlannedModelSections(path, data, alias, m.modelSections[alias])

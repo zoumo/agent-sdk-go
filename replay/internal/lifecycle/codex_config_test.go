@@ -149,12 +149,12 @@ if [ -f "$CODEX_HOME/auth.json" ]; then cat "$CODEX_HOME/auth.json"; fi
 			report := filepath.Join(artifact, "report.json")
 			for _, secret := range secrets[:5] {
 				require.NoError(t, os.WriteFile(report, []byte(secret), 0o600))
-				status, err := corpus.ScanCodexCaptureCredentials(artifact, env["CODEX_HOME"], env["CODEX_HOME"], env)
+				status, err := corpus.ScanCaptureCredentialsWithFiles(artifact, "codex", corpus.FileCredentialSources{ExecutionConfig: env["CODEX_HOME"]}, nil, env)
 				require.ErrorContains(t, err, "capture contains selected credentials")
 				require.Equal(t, "quarantined", status)
 			}
 			require.NoError(t, os.WriteFile(report, []byte("safe report"), 0o600))
-			status, err := corpus.ScanCodexCaptureCredentials(artifact, env["CODEX_HOME"], env["CODEX_HOME"], env)
+			status, err := corpus.ScanCaptureCredentialsWithFiles(artifact, "codex", corpus.FileCredentialSources{ExecutionConfig: env["CODEX_HOME"]}, nil, env)
 			require.NoError(t, err)
 			require.Equal(t, "pass", status)
 			require.NoError(t, scrubExecutionAuthentication(fixture, overlay, false))

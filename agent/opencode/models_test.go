@@ -15,6 +15,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/agent/opencode"
+	"github.com/zoumo/agent-sdk-go/client/opencode"
 )
 
 const modelListResponse = `{"location":{"directory":"/effective"},"data":[
@@ -222,8 +223,72 @@ func TestListModelsLocationNotFound(test *testing.T) {
 	}
 }
 
+func TestListModelsLocationMismatch(test *testing.T) {
+	for _, scenario := range []struct {
+		name    string
+		refresh bool
+	}{
+		{name: "cold lookup"},
+		{name: "refresh", refresh: true},
+	} {
+		test.Run(scenario.name, func(test *testing.T) {
+			var listings, defaults atomic.Int32
+			mismatchCall := int32(1)
+			if scenario.refresh {
+				mismatchCall = 2
+			}
+			endpoint := modelEndpoint(test, func(writer http.ResponseWriter, request *http.Request) {
+				if request.URL.Path == "/api/model/default" {
+					if defaults.Add(1) == mismatchCall {
+						fmt.Fprint(writer, `{"location":{"directory":"/other"},"data":{"providerID":"other","id":"org/chat"}}`)
+						return
+					}
+					fmt.Fprint(writer, defaultModelResponse)
+					return
+				}
+				listings.Add(1)
+				fmt.Fprint(writer, modelListResponse)
+			})
+			core := agentopencode.New(agentopencode.Config{Connect: endpoint})
+			test.Cleanup(func() { _ = core.Stop(context.Background()) })
+			ctx := test.Context()
+			_, err := core.Start(ctx)
+			require.NoError(test, err)
+
+			var previous agent.ModelCatalog
+			if scenario.refresh {
+				previous, err = core.ListModels(ctx, agent.ListModelsOptions{})
+				require.NoError(test, err)
+				require.Len(test, previous.Models, 2)
+				require.True(test, previous.Models[0].IsDefault)
+				require.False(test, previous.Models[1].IsDefault)
+			}
+
+			catalog, err := core.ListModels(ctx, agent.ListModelsOptions{Refresh: scenario.refresh})
+			var failure *agent.Error
+			if assert.ErrorAs(test, err, &failure) {
+				assert.Equal(test, agent.ErrorUnavailable, failure.Code)
+				assert.Equal(test, agent.ErrorReasonListModelsUnavailable, failure.Reason)
+			}
+			assert.ErrorIs(test, err, opencode.ErrProtocol)
+			assert.Empty(test, catalog.Models, "a mismatched read must not return a catalog")
+
+			catalog, err = core.ListModels(ctx, agent.ListModelsOptions{})
+			require.NoError(test, err)
+			require.Len(test, catalog.Models, 2)
+			assert.True(test, catalog.Models[0].IsDefault)
+			assert.False(test, catalog.Models[1].IsDefault)
+			if scenario.refresh {
+				assert.Equal(test, previous, catalog)
+			}
+			assert.EqualValues(test, 2, listings.Load())
+			assert.EqualValues(test, 2, defaults.Load())
+		})
+	}
+}
+
 func TestListModelsWithoutDefault(test *testing.T) {
-	for _, status := range []int{http.StatusOK, http.StatusNotImplemented} {
+	for _, status := range []int{http.StatusOK, http.StatusMethodNotAllowed, http.StatusNotImplemented} {
 		test.Run(http.StatusText(status), func(test *testing.T) {
 			endpoint := modelEndpoint(test, func(writer http.ResponseWriter, request *http.Request) {
 				if request.URL.Path == "/api/model/default" {

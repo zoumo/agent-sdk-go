@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/client/codex"
 )
 
 const codexWaitingFrame = `<{"method":"thread/status/changed","params":{"threadId":"root-a","status":{"type":"active","activeFlags":["waitingOnApproval"]}}}`
@@ -38,7 +39,7 @@ func TestSessionStatusFollowsRootNotifications(t *testing.T) {
 	session, stream := openControlledInteractionSession(t, ctx, frames, testStreamWrappers{
 		reader: func(reader io.ReadCloser) io.ReadCloser {
 			start = newGatedFrameReader(reader, []byte(`"turn/started"`))
-			resolution = newGatedFrameReader(start, []byte(`"serverRequest/resolved"`))
+			resolution = newMatchingFrameReader(start, matchResolution("root-a", codex.StringID("status-approval")))
 			completion = newGatedFrameReader(resolution, []byte(`"turn/completed"`))
 			return completion
 		},

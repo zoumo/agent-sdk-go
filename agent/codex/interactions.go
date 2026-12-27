@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"sort"
 	"strconv"
 	"time"
 
@@ -20,23 +19,19 @@ import (
 const permissionCancel = "cancel"
 
 type pendingInteraction struct {
-	requested  agent.Event
-	admitted   bool // Protected by session.mu.
-	ref        agent.InteractionRef
-	kind       agent.InteractionKind
-	method     string
-	requestKey string
-	startedAt  time.Time
-	turnID     string
-	itemID     string
-	threadID   string
-	blocking   bool
-	request    codex.IncomingRequest
-	received   codex.Received
-	choices    map[string]func(context.Context) error
-	questions  map[string]struct{}
-	slot       interactionledger.Slot
-	sequence   uint64
+	interactionledger.Entry
+	requested agent.Event
+	kind      agent.InteractionKind
+	method    string
+	startedAt time.Time
+	turnID    string
+	itemID    string
+	threadID  string
+	blocking  bool
+	request   codex.IncomingRequest
+	received  codex.Received
+	choices   map[string]func(context.Context) error
+	questions map[string]struct{}
 }
 
 func (s *session) convertRequest(received codex.Received) ([]agent.Event, error) {
@@ -393,18 +388,16 @@ func (s *session) registerInteraction(
 	interaction *pendingInteraction,
 	request agent.InteractionRequest,
 ) ([]agent.Event, error) {
-	interaction.requestKey = requestIDKey(interaction.request.ID())
+	requestKey := requestIDKey(interaction.request.ID())
 
 	s.mu.Lock()
 	if s.closed {
 		s.mu.Unlock()
 		return nil, nil
 	}
-	if existing := s.requestRefs[interaction.requestKey]; existing != "" {
-		previous := s.interactions[existing]
+	if previous := s.interactions.ByNative(requestKey); previous != nil {
 		s.mu.Unlock()
-		if previous != nil &&
-			previous.slot.State() == interactionledger.Sent {
+		if previous.State() == interactionledger.Sent {
 			return s.unsupportedRequest(
 				interaction.received,
 				"duplicate_native_request",
@@ -427,7 +420,7 @@ func (s *session) registerInteraction(
 		)
 	}
 
-	ref, sequence, err := s.interactionLedger.Allocate()
+	ref, err := s.interactions.Register(requestKey, interaction)
 	if err != nil {
 		s.mu.Unlock()
 		return nil, adapterError(
@@ -437,15 +430,12 @@ func (s *session) registerInteraction(
 			err,
 		)
 	}
-	interaction.ref = ref
-	interaction.sequence = sequence
-
 	requestedEvent, requestErr := s.newEvent(
 		interaction.received,
 		interaction.method,
 		"",
 		agent.InteractionRequestedPayload{
-			Interaction: interaction.ref,
+			Interaction: ref,
 			Request:     request,
 			Blocking:    interaction.blocking,
 		},
@@ -453,6 +443,7 @@ func (s *session) registerInteraction(
 		nil,
 	)
 	if requestErr != nil {
+		s.interactions.Remove(ref)
 		s.mu.Unlock()
 		return nil, requestErr
 	}
@@ -460,10 +451,6 @@ func (s *session) registerInteraction(
 	interaction.requested = requestedEvent
 	if !s.nativeEvents.Disabled && interaction.received.Raw != nil {
 		interaction.requested.Native = &agent.NativeEvent{AgentType: "codex", Raw: interaction.received.Raw}
-	}
-	s.interactions[interaction.ref] = interaction
-	if interaction.requestKey != "" {
-		s.requestRefs[interaction.requestKey] = interaction.ref
 	}
 	s.mu.Unlock()
 	requestedEvent = eventenvelope.CopyInteractionRequested(requestedEvent)
@@ -511,8 +498,8 @@ func (s *session) PendingInteractions() ([]agent.Event, error) {
 		return nil, nil
 	}
 	var events []agent.Event
-	for _, interaction := range sortedInteractions(s.interactions) {
-		if interaction.admitted && interaction.slot.MayReturnToPending() && interaction.request.Handle().CanRetry() {
+	for _, interaction := range s.interactions.Pending() {
+		if interaction.request.Handle().CanRetry() {
 			events = append(events, interaction.requested)
 		}
 	}
@@ -542,8 +529,8 @@ func (s *session) answerInteraction(
 		s.mu.Unlock()
 		return agent.InteractionReceipt{Interaction: ref, Acceptance: configNotSent()}, recoveringError()
 	}
-	interaction := s.interactions[ref]
-	if interaction == nil || !interaction.admitted {
+	interaction := s.interactions.Published(ref)
+	if interaction == nil {
 		s.mu.Unlock()
 		return agent.InteractionReceipt{}, adapterError(
 			agent.ErrorInvalidArgument,
@@ -561,7 +548,7 @@ func (s *session) answerInteraction(
 			nil,
 		)
 	}
-	if interaction.slot.State() != interactionledger.Pending {
+	if interaction.State() != interactionledger.Pending {
 		s.mu.Unlock()
 		return agent.InteractionReceipt{}, adapterError(
 			agent.ErrorFailedPrecondition,
@@ -583,7 +570,7 @@ func (s *session) answerInteraction(
 		s.mu.Unlock()
 		return agent.InteractionReceipt{}, validationErr
 	}
-	if !interaction.slot.Claim() {
+	if !interaction.Claim() {
 		s.mu.Unlock()
 		return agent.InteractionReceipt{}, adapterError(
 			agent.ErrorFailedPrecondition,
@@ -599,16 +586,16 @@ func (s *session) answerInteraction(
 	s.mu.Lock()
 	switch {
 	case answerErr == nil:
-		interaction.slot.CompleteSent(outcome)
+		interaction.CompleteSent(outcome)
 	case answerOutcomeUnknown(answerErr):
-		interaction.slot.CompleteTerminal(
+		interaction.CompleteTerminal(
 			agent.InteractionFailed,
 			agent.ErrorReasonAnswerOutcomeUnknown,
 		)
 	default:
-		interaction.slot.ReleaseNotSent()
+		interaction.ReleaseNotSent()
 	}
-	current := s.interactions[ref]
+	current := s.interactions.Get(ref)
 	if current != interaction {
 		s.mu.Unlock()
 		if answerErr != nil {
@@ -623,7 +610,7 @@ func (s *session) answerInteraction(
 
 	if answerErr != nil {
 		if answerOutcomeUnknown(answerErr) {
-			s.removeInteractionLocked(interaction)
+			s.interactions.Remove(interaction.Ref())
 			s.mu.Unlock()
 			s.pushInteractionSettlement(
 				interaction,
@@ -644,7 +631,7 @@ func (s *session) answerInteraction(
 		if outcome == "" {
 			outcome, reason = agent.InteractionExpired, agent.ErrorReasonNativeRequestEnded
 		}
-		s.removeInteractionLocked(interaction)
+		s.interactions.Remove(interaction.Ref())
 		s.mu.Unlock()
 		s.pushInteractionSettlement(interaction, outcome, reason)
 		sent := false
@@ -672,13 +659,13 @@ func (s *session) finishTerminalInteractionAndUnlock(
 		s.mu.Unlock()
 		return agent.InteractionReceipt{}, nativeOperationError("answer", cause)
 	}
-	interaction.slot.CompleteTerminal(outcome, reason)
-	s.removeInteractionLocked(interaction)
+	interaction.CompleteTerminal(outcome, reason)
+	s.interactions.Remove(interaction.Ref())
 	s.mu.Unlock()
 	s.pushInteractionSettlement(interaction, outcome, reason)
 	sent := false
 	return agent.InteractionReceipt{
-		Interaction: interaction.ref,
+		Interaction: interaction.Ref(),
 		Acceptance:  agent.Acceptance{Sent: &sent},
 	}, nativeOperationError("answer", cause)
 }
@@ -827,17 +814,16 @@ func (s *session) resolveInteraction(received codex.Received) ([]agent.Event, er
 	}
 
 	s.mu.Lock()
-	ref := s.requestRefs[key]
-	interaction := s.interactions[ref]
+	interaction := s.interactions.ByNative(key)
 	if interaction == nil || interaction.threadID != data.ThreadID {
 		s.mu.Unlock()
 		return nil, nil
 	}
-	s.removeInteractionLocked(interaction)
+	s.interactions.Remove(interaction.Ref())
 	s.mu.Unlock()
 
 	at := time.Now().UTC()
-	result := interaction.slot.Resolve(
+	result := interaction.Resolve(
 		interactionledger.Result{
 			Outcome: agent.InteractionCancelled,
 			Reason:  "native_resolved",
@@ -862,7 +848,7 @@ func (s *session) closedInteractionEvents(
 ) []agent.Event {
 	events := make([]agent.Event, 0, len(interactions))
 	for _, interaction := range interactions {
-		result := interaction.slot.Resolve(
+		result := interaction.Resolve(
 			interactionledger.Result{Outcome: outcome, Reason: reason},
 			reason,
 		)
@@ -893,7 +879,7 @@ func (s *session) interactionClosedEvent(
 		interaction.method,
 		"",
 		agent.InteractionClosedPayload{
-			Interaction: interaction.ref,
+			Interaction: interaction.Ref(),
 			Outcome:     outcome,
 			Reason:      reason,
 		},
@@ -929,53 +915,11 @@ func interactionCloseMeta(interaction *pendingInteraction) map[string]any {
 	return meta
 }
 
-func (s *session) removeInteractionLocked(interaction *pendingInteraction) {
-	delete(s.interactions, interaction.ref)
-	if s.requestRefs[interaction.requestKey] == interaction.ref {
-		delete(s.requestRefs, interaction.requestKey)
-	}
-}
-
-func (s *session) clearInteractionsLocked() []*pendingInteraction {
-	interactions := sortedInteractions(s.interactions)
-	s.interactions = make(map[agent.InteractionRef]*pendingInteraction)
-	s.requestRefs = make(map[string]agent.InteractionRef)
-	return interactions
-}
-
 func (s *session) takeThreadInteractionsLocked(threadID, turnID string, includeStandalone bool) []*pendingInteraction {
-	selected := make(map[agent.InteractionRef]*pendingInteraction)
-	for ref, interaction := range s.interactions {
-		if interaction.threadID != threadID || (turnID != "" && interaction.turnID != turnID) {
-			continue
-		}
-		if interaction.turnID == "" && !includeStandalone {
-			continue
-		}
-		selected[ref] = interaction
-		s.removeInteractionLocked(interaction)
-	}
-	return sortedInteractions(selected)
-}
-
-func (s *session) takeAllInteractionsLocked() []*pendingInteraction {
-	interactions := sortedInteractions(s.interactions)
-	s.interactions = make(map[agent.InteractionRef]*pendingInteraction)
-	s.requestRefs = make(map[string]agent.InteractionRef)
-	return interactions
-}
-
-func sortedInteractions(
-	interactions map[agent.InteractionRef]*pendingInteraction,
-) []*pendingInteraction {
-	result := make([]*pendingInteraction, 0, len(interactions))
-	for _, interaction := range interactions {
-		result = append(result, interaction)
-	}
-	sort.Slice(result, func(i, j int) bool {
-		return result[i].sequence < result[j].sequence
+	return s.interactions.Take(func(interaction *pendingInteraction) bool {
+		return interaction.threadID == threadID && (turnID == "" || interaction.turnID == turnID) &&
+			(includeStandalone || interaction.turnID != "")
 	})
-	return result
 }
 
 func commandApprovalChoices(

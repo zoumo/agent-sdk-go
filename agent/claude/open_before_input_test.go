@@ -144,7 +144,7 @@ func TestClaimedSessionRejectsLaterNativeIdentityConflicts(t *testing.T) {
 			defer cancel()
 			cwd := t.TempDir()
 			peer := newClaudeResumePeer(t, claudeResumePeerScenario{CWD: cwd, WaitForUser: true, Frames: test.frames})
-			provider := agentclaude.New(agentclaude.Config{Launch: &agentclaude.LaunchOptions{Executable: peer.CLIPath, Env: processenv.Complete(peer.Env)}})
+			provider := agentclaude.New(agentclaude.Config{DisableContextSampling: true, Launch: &agentclaude.LaunchOptions{Executable: peer.CLIPath, Env: processenv.Complete(peer.Env)}})
 			_, err := provider.Start(ctx)
 			require.NoError(t, err)
 			t.Cleanup(func() { _ = provider.Stop(context.Background()) })

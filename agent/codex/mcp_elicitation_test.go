@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"testing"
 	"time"
 
@@ -11,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/client/codex"
 )
 
 // Synthetic peer input based on the field/key projection from Codex CLI 0.166.0:
@@ -53,7 +55,7 @@ func TestMCPToolApprovalRoundTrip(t *testing.T) {
 				`<{"method":"serverRequest/resolved","params":{"threadId":"root-a","requestId":0}}`,
 			)
 			frames = append(frames, codexCloseFrames(94, "root-a")...)
-			session, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{})
+			session, stream, releaseResolution := openSessionWithGatedResolution(t, ctx, frames, agent.ToolOptions{}, "root-a", codex.IntegerID(0))
 			submitInteractionTurn(t, ctx, session)
 			require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 			requested := nextInteractionRequested(t, ctx, stream)
@@ -90,13 +92,16 @@ func TestMCPToolApprovalRoundTrip(t *testing.T) {
 			}
 			receipt, err := session.Answer(ctx, requested.Interaction, answer)
 			require.NoError(t, err)
-			assert.Equal(t, new(true), receipt.Acceptance.Sent)
+			require.Equal(t, new(true), receipt.Acceptance.Sent)
+			releaseResolution()
 			closed := nextInteractionClosed(t, ctx, stream)
 			assert.Equal(t, tt.closed, closed.Outcome)
 			assert.Equal(t, "native_resolved", closed.Reason)
 			assert.Equal(t, requested.Interaction, closed.Interaction)
 			_, err = session.Answer(ctx, requested.Interaction, answer)
 			require.Equal(t, agent.ErrorInvalidArgument, agent.CodeOf(err))
+			require.Empty(t, pendingInteractionEvents(t, session))
+			requireInteractionStreamEnd(t, ctx, session, stream)
 		})
 	}
 }
@@ -134,7 +139,8 @@ func TestOrdinaryMCPElicitationRoundTrip(t *testing.T) {
 				`<{"method":"serverRequest/resolved","params":{"threadId":"root-a","requestId":"ordinary"}}`,
 			)
 			frames = append(frames, codexCloseFrames(93, "root-a")...)
-			session, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{Elicitation: new(false)})
+			tools := agent.ToolOptions{Elicitation: new(false)}
+			session, stream, releaseResolution := openSessionWithGatedResolution(t, ctx, frames, tools, "root-a", codex.StringID("ordinary"))
 			assert.True(t, session.Capabilities().Supports(agent.CapabilityElicitationForm))
 			assert.True(t, session.Capabilities().Supports(agent.CapabilityElicitationURL))
 			req := nextInteractionRequested(t, ctx, stream)
@@ -151,8 +157,10 @@ func TestOrdinaryMCPElicitationRoundTrip(t *testing.T) {
 			require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 			_, err := session.Answer(ctx, req.Interaction, agent.PermissionAnswer{Outcome: agent.PermissionCancelled})
 			require.Equal(t, agent.ErrorInvalidArgument, agent.CodeOf(err))
-			_, err = session.Answer(ctx, req.Interaction, tt.answer)
+			receipt, err := session.Answer(ctx, req.Interaction, tt.answer)
 			require.NoError(t, err)
+			require.Equal(t, new(true), receipt.Acceptance.Sent)
+			releaseResolution()
 			closed := nextInteractionClosed(t, ctx, stream)
 			assert.Equal(t, req.Interaction, closed.Interaction)
 			assert.Equal(t, tt.outcome, closed.Outcome)
@@ -224,8 +232,13 @@ func TestChildMCPApprovalRequiresOwningSessionAndLiveHandle(t *testing.T) {
 	)
 	frames = append(frames, codexCloseFrames(96, "other-root")...)
 	frames = append(frames, codexCloseFrames(97, "root-a")...)
-	core := newTestProvider(t, prepareCodexPeer(t, frames...))
-	t.Cleanup(func() { assert.NoError(t, core.Stop(context.Background())) })
+	var resolution *gatedFrameReader
+	core := newControlledInteractionProvider(t, frames, "passed", testStreamWrappers{
+		reader: func(reader io.ReadCloser) io.ReadCloser {
+			resolution = newMatchingFrameReader(reader, matchResolution("child-a", codex.IntegerID(0)))
+			return resolution
+		},
+	})
 	_, err := core.Start(ctx)
 	require.NoError(t, err)
 	root, err := core.Open(ctx, agent.OpenOptions{Cwd: "/synthetic"})
@@ -234,6 +247,7 @@ func TestChildMCPApprovalRequiresOwningSessionAndLiveHandle(t *testing.T) {
 	other, err := core.Open(ctx, agent.OpenOptions{Cwd: "/synthetic"})
 	require.NoError(t, err)
 	closeSessionOnCleanup(t, other)
+	t.Cleanup(resolution.releaseOnce)
 	stream, err := root.Events()
 	require.NoError(t, err)
 	submitInteractionTurn(t, ctx, root)
@@ -248,11 +262,16 @@ func TestChildMCPApprovalRequiresOwningSessionAndLiveHandle(t *testing.T) {
 	answer := agent.PermissionAnswer{Outcome: agent.PermissionSelected, OptionID: "allow-once"}
 	_, err = other.Answer(ctx, req.Interaction, answer)
 	require.Equal(t, agent.ErrorInvalidArgument, agent.CodeOf(err))
-	_, err = root.Answer(ctx, req.Interaction, answer)
+	receipt, err := root.Answer(ctx, req.Interaction, answer)
 	require.NoError(t, err)
+	require.Equal(t, new(true), receipt.Acceptance.Sent)
+	resolution.releaseOnce()
 	closed := nextInteractionClosed(t, ctx, stream)
 	assert.Equal(t, req.Interaction, closed.Interaction)
 	assert.Equal(t, agent.InteractionAnswered, closed.Outcome)
+	assert.Equal(t, "native_resolved", closed.Reason)
+	_, err = root.Answer(ctx, req.Interaction, answer)
+	require.Equal(t, agent.ErrorInvalidArgument, agent.CodeOf(err))
 	second := nextInteractionRequested(t, ctx, stream)
 	require.NotEqual(t, req.Interaction, second.Interaction)
 	_, err = root.(agent.ConfigController).SetConfig(ctx, agent.ConfigChange{ID: agent.ConfigModel, Value: "synthetic-model-2"})
@@ -263,4 +282,7 @@ func TestChildMCPApprovalRequiresOwningSessionAndLiveHandle(t *testing.T) {
 	assert.Equal(t, "native_resolved", closed.Reason)
 	_, err = root.Answer(ctx, second.Interaction, answer)
 	require.Equal(t, agent.ErrorInvalidArgument, agent.CodeOf(err))
+	require.Empty(t, pendingInteractionEvents(t, root))
+	require.NoError(t, other.Close(ctx))
+	requireInteractionStreamEnd(t, ctx, root, stream)
 }

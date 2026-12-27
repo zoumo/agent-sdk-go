@@ -30,9 +30,10 @@
 // settlement is not proven. Interaction references are opaque, session-scoped,
 // one-shot, and remain pending until a native lifecycle fact closes them.
 // StartOrSteer accepts ordered text, image, audio, and supported image links.
-// It calls native turn/start. The response turn identity decides
-// current versus new work, a recognized native refusal returns not_applied, and
-// an unknown outcome remains unsettled until native turn evidence arrives.
+// It calls native turn/start. The response turn identity decides current versus
+// new work. An explicit native refusal returns not_applied with a native_rejected
+// error that wraps the original RPC error. A missing response leaves the outcome
+// unknown.
 //
 // The Core supports permission, form and URL interactions. The experimental API
 // and Tools.Elicitation control the native request_user_input tool independently

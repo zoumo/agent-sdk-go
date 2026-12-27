@@ -160,6 +160,7 @@ func TestClaimedSessionRejectsLaterNativeIdentityConflicts(t *testing.T) {
 			_ = session.Wait(ctx)
 			require.NoError(t, ctx.Err())
 			assert.Equal(t, initialID, session.ID())
+			require.Len(t, readOpenPeerObservation(t, peer.Observation).UserFrames, 1)
 			var classified *agent.Error
 			require.ErrorAs(t, session.Wait(ctx), &classified)
 			assert.Equal(t, agent.ErrorNativeRejected, classified.Code)

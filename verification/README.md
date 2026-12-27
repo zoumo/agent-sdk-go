@@ -65,11 +65,27 @@ export TLA2TOOLS="$tools/tla2tools.jar" LEAN_SYSROOT="$tools/lean"
 3. 无关改动记录理由。模型漂移时更新映射、正反例与重放。契约调整先核对独立判据，记录旧承诺、新承诺和依据。真实缺陷保留路径和影响。无法判断时保留原复核点并阻塞。
 4. 确认产品提交后人工更新清单的覆盖范围、`sources` 和 `commit`，复跑正常入口及故障对照。验证命令不会刷新摘要。
 
+### Codex RPC 回执映射复核
+
+复核点 `193ccf33f17be14793d87455716f6ed8e0c83daa` 对照基线 `f78cdf6657a3b39cd203d1b42eaf7c19477d868b`。基线与原源码清单一致。[ThreadItem 解析](codex-threaditem-source-review.md)与[模型发现](runtime-model-discovery-source-review.md)的文件及摘要均保留。六份清单指向含客户端写入修正和适配器的同一产品提交。
+
+本次把请求的写出、接纳和明确拒绝证据归到 [RPC 回执映射](../agent/codex/rpc_outcome.go)，不改变写入、接附代次、事件排序、交互回答权或 CoreLease 的 Use 范围。配置与注入在写入中断时不再把未确认写完报告为已发送；其他入口保留既有回执约束。按 ID 归档仍先读取元数据，读取失败或已达目标不写入。SessionRecovery 的 ControlGate 故障对照随本地未发送回执重命名，仍模拟错误地确认请求已发。
+
+[伪 RPC 矩阵](../agent/codex/rpc_outcome_test.go)不发送后续事件，核对各入口的业务结果、调用错误与操作调用次数，包括上一笔回执未知后可发送独立输入。
+
+评审修正的复核点为 `7930a8435f40124dfb88bcb1181522df7ef98bfe`。匹配的 `turn/start` 拒绝响应统一返回 `not_applied` 和保留原始 RPC 错误的 `native_rejected`。矩阵覆盖同码异文案及结构化 review、compact 拒绝，对端收尾另核对完整帧序列和解码终态。Input 的原测试选择改用此拒绝行为用例，Go 重放的恢复用例也核对原始拒绝原因。EventStream、Input、InteractionLedger、Interrupt 和 SessionRecovery 更新源码复核点。CoreLease 的受审源码一致，沿用原复核点。
+
+[客户端写入完成记录](../client/codex/client.go)在 `WriteFrame` 返回后立即发布成功事实，避免读循环先持锁结算断线时把完整写入报告为未知写出；[写入完成回归](../client/codex/write_completion_test.go)同时确认短写仍未确认发送且不重试。此调整只修正既有 `Written` 证据的发布时序，不增加等待、状态、原生调用或重试。
+
 ### 实时队列复核
 
 [ADR 0015](../harness/adr/0015-unbounded-live-event-fifo.md) 适用于复核点 `98cc44ff0ab2911b4f9c098a7f73bc8d7c0b5415`。显式回放仍按历史、标记、实时交接并保留首错；EventStream 改为核对有效实时批次不被积压上限拒绝，E5/E6 分别恢复旧条数、字节限制。OpenCode 生命周期仍保留独立附着和终止释放，清单新增动态 FIFO 源码，积压交付由独立 Go 回归覆盖。
 
 Claude 移除恢复 FIFO 的配额后，`claim_session` 仍在原生 ID/CWD 核验前限制尚未归属的原始帧。FIFO 接纳不改变输入许可、中断目标或交互回答权，Input、Interrupt、InteractionLedger 的模型判据不变。SessionRecovery 的显式回放使用相同交接逻辑，不改变恢复与关闭判据。
+
+合流复核点 `d7d31edc65c9ee84fa285f7b9b00e4bfa54b3882` 包含 Codex RPC 评审修复和 main `bd6ee2cc5a6d5e6113c56fb811e423fd428cc243` 的实时 FIFO。EventStream、Input、InteractionLedger、Interrupt 和 SessionRecovery 的清单用该提交追溯双方源码与摘要。EventStream 的回放和故障对照沿用实时队列复核，Input 的原测试继续选用 RPC 拒绝用例，SessionRecovery 的 ControlGate 继续核对未发送回执。
+
+合流复核点 `ce875d400b5a8f4d93ed891bddd251d721e6ea7e` 包含 Codex RPC 回执映射与 main `4608e87236c8b6bca8d478fc473c917add2e1626` 的 Codex/Claude 交互权限统一。EventStream、Input、InteractionLedger、Interrupt 和 SessionRecovery 的清单取双方源码范围的并集并核对合并树摘要；原 RPC 回执判据与交互发布、领取和结算边界同时保留。
 
 ### Codex 显式恢复与归档复核
 

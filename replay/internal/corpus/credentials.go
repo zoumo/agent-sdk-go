@@ -406,20 +406,20 @@ func (m credentialMatcher) containsCredential(data []byte, plainText bool) bool 
 			}
 			continue
 		}
-		if m.matchMixedLine(line) {
+		if m.matchMixedLine(line, `[{"`) {
 			return true
 		}
 	}
 	return false
 }
 
-func (m credentialMatcher) matchMixedLine(line []byte) bool {
+func (m credentialMatcher) matchMixedLine(line []byte, fragmentStarts string) bool {
 	if m.matchText(string(bytes.TrimSpace(line)), false) {
 		return true
 	}
 	textStart := 0
 	for offset := 0; offset < len(line); {
-		next := bytes.IndexAny(line[offset:], `[{"`)
+		next := bytes.IndexAny(line[offset:], fragmentStarts)
 		if next < 0 {
 			break
 		}
@@ -469,7 +469,11 @@ func (m credentialMatcher) matchJSONValue(decoder *json.Decoder, field string) (
 				return true, nil
 			}
 		}
-		return m.matchText(token, true), nil
+		if m.matchText(token, true) {
+			return true, nil
+		}
+		return len(m.namedHeaders) != 0 && strings.ContainsAny(token, `[{`) &&
+			m.matchMixedLine([]byte(token), `[{`), nil
 	case json.Delim:
 		for decoder.More() {
 			var name string
@@ -527,7 +531,7 @@ func (m credentialMatcher) check(path, root string) error {
 	if err != nil {
 		return err
 	}
-	if len(m.PiModelAliases) != 0 && strings.HasSuffix(rel, "report.json") && containsEscapedPiModelAlias(data, m.PiModelAliases) {
+	if len(m.PiModelAliases) != 0 && containsEscapedPiModelAlias(data, m.PiModelAliases) {
 		return errCaptureCredentials
 	}
 	for _, alias := range m.PiModelAliases {
@@ -551,7 +555,7 @@ func containsEscapedPiModelAlias(data []byte, aliases []string) bool {
 			continue
 		}
 		for _, alias := range aliases {
-			if strings.Contains(decoded, alias) {
+			if strings.Count(decoded, alias) > bytes.Count(literal, []byte(alias)) {
 				return true
 			}
 		}

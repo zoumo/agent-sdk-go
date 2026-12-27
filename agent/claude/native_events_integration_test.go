@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/stretchr/testify/assert"
@@ -460,42 +461,47 @@ func TestClaudeSessionBacklogAfterAttribution(t *testing.T) {
 func TestClaudeNativeResumeStartupCancellation(t *testing.T) {
 	for _, disabled := range []bool{false, true} {
 		t.Run(fmt.Sprintf("disabled=%t", disabled), func(t *testing.T) {
-			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
-			defer cancel()
-			cwd, config := t.TempDir(), newResumeConfigDir(t)
-			id := claudeResumePeerSessionID
-			writeResumeTranscript(t, config, resumeProjectKey(t, cwd), id, cwd)
-			version := newClaudeResumePeer(t, claudeResumePeerScenario{CWD: cwd})
-			peer := newDynamicToolsPeer(t, ctx)
-			core := agentclaude.NewWithStream(agentclaude.Config{
-				Launch: &agentclaude.LaunchOptions{Executable: version.CLIPath, Env: processenv.Complete(withClaudeConfigDir(version.Env, config))},
-			}, func(context.Context, claude.SessionOptions) (agentclaude.TestStreamOpen, error) {
-				return agentclaude.TestStreamOpen{Transport: peer.transport}, nil
+			synctest.Test(t, func(t *testing.T) {
+				ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+				defer cancel()
+				cwd, config := t.TempDir(), newResumeConfigDir(t)
+				id := claudeResumePeerSessionID
+				writeResumeTranscript(t, config, resumeProjectKey(t, cwd), id, cwd)
+				version := newClaudeResumePeer(t, claudeResumePeerScenario{CWD: cwd})
+				peer := newDynamicToolsPeer(t, ctx)
+				core := agentclaude.NewWithStream(agentclaude.Config{
+					Launch: &agentclaude.LaunchOptions{Executable: version.CLIPath, Env: processenv.Complete(withClaudeConfigDir(version.Env, config))},
+				}, func(context.Context, claude.SessionOptions) (agentclaude.TestStreamOpen, error) {
+					return agentclaude.TestStreamOpen{Transport: peer.transport}, nil
+				})
+				_, err := core.Start(ctx)
+				require.NoError(t, err)
+				t.Cleanup(func() { assert.NoError(t, core.Stop(context.Background())) })
+				resumeCtx, cancelResume := context.WithCancel(ctx)
+				defer cancelResume()
+				outcome := attachDynamicTools(resumeCtx, core, "resume", agent.OpenOptions{Cwd: cwd, DisableNativeEvents: disabled})
+				peer.reply(peer.expectControl("initialize").RequestID, `{"current_permission_mode":"bypassPermissions"}`)
+				peer.confirmPermissions()
+				peer.expectControl("get_status")
+				for range 257 {
+					peer.send(`{"type":"keep_alive"}`)
+				}
+				// Peer receipt can precede settlement of the cancellable get_status write.
+				// Cancel only after the in-memory transport and SDK are waiting for the reply.
+				synctest.Wait()
+				cancelResume()
+				select {
+				case result := <-outcome:
+					require.Nil(t, result.session)
+					var detail *agent.Error
+					require.ErrorAs(t, result.err, &detail)
+					require.Equal(t, agentclaude.ErrorReasonResumeIdentityTimeout, detail.Reason)
+					require.Equal(t, agent.ErrorUnavailable, detail.Code)
+				case <-ctx.Done():
+					t.Fatal(ctx.Err())
+				}
+				require.NoError(t, core.Stop(ctx))
 			})
-			_, err := core.Start(ctx)
-			require.NoError(t, err)
-			t.Cleanup(func() { assert.NoError(t, core.Stop(context.Background())) })
-			resumeCtx, cancelResume := context.WithCancel(ctx)
-			defer cancelResume()
-			outcome := attachDynamicTools(resumeCtx, core, "resume", agent.OpenOptions{Cwd: cwd, DisableNativeEvents: disabled})
-			peer.reply(peer.expectControl("initialize").RequestID, `{"current_permission_mode":"bypassPermissions"}`)
-			peer.confirmPermissions()
-			peer.expectControl("get_status")
-			for range 257 {
-				peer.send(`{"type":"keep_alive"}`)
-			}
-			cancelResume()
-			select {
-			case result := <-outcome:
-				require.Nil(t, result.session)
-				var detail *agent.Error
-				require.ErrorAs(t, result.err, &detail)
-				require.Equal(t, agentclaude.ErrorReasonResumeIdentityTimeout, detail.Reason)
-				require.Equal(t, agent.ErrorUnavailable, detail.Code)
-			case <-ctx.Done():
-				t.Fatal(ctx.Err())
-			}
-			require.NoError(t, core.Stop(ctx))
 		})
 	}
 }

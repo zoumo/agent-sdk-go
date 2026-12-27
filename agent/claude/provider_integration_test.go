@@ -194,6 +194,22 @@ func newTestClaudeProviderWithStreamHook(
 	peers ...*mocktest.Session,
 ) *agentclaude.Core {
 	t.Helper()
+	return newTestClaudeProviderWithStreamOptions(t, config, observe, claudeTestStreamOptions{wrap: hook}, peers...)
+}
+
+type claudeTestStreamOptions struct {
+	wrap          claudeTestStreamHook
+	keepInputOpen bool
+}
+
+func newTestClaudeProviderWithStreamOptions(
+	t *testing.T,
+	config agentclaude.Config,
+	observe func(claude.SessionOptions),
+	stream claudeTestStreamOptions,
+	peers ...*mocktest.Session,
+) *agentclaude.Core {
+	t.Helper()
 	config.DisableContextSampling = true
 	var mu sync.Mutex
 	next := 0
@@ -245,17 +261,23 @@ func newTestClaudeProviderWithStreamHook(
 			Stderr: run.Stderr,
 			Wait:   run.WaitError,
 		}
-		if hook != nil {
-			transport = hook(transport)
+		if stream.wrap != nil {
+			transport = stream.wrap(transport)
 		}
 		return agentclaude.TestStreamOpen{
 			Transport: transport,
 			Workspace: requestedWorkspace,
 			Env:       run.Environment(),
 			Started: func(session *claude.Session) {
-				completion := run.CloseInputWhenComplete(session.CloseInput)
+				var completion <-chan error
+				if !stream.keepInputOpen {
+					completion = run.CloseInputWhenComplete(session.CloseInput)
+				}
 				t.Cleanup(func() {
 					_ = session.Close()
+					if completion == nil {
+						return
+					}
 					select {
 					case err := <-completion:
 						if err != nil {

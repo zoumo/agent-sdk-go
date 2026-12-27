@@ -2,6 +2,7 @@ package agentclaude_test
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -76,8 +77,17 @@ func TestInjectRejectsLocalInvalidCanceledAndClosedClaudeInput(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()
 	cwd := t.TempDir()
-	session, _ := openClaudeInteractionSession(t, ctx, cwd, "passed", agent.ToolOptions{},
-		claudeSessionInitFrame(t, "native-inject-invalid", cwd))
+	frames := append(slices.Clone(mockClaudeInit), claudeSessionInitFrame(t, "native-inject-invalid", cwd))
+	peer := prepareClaudePeer(t, "passed", frames...)
+	// The local rejection checks need a live session until the explicit Close below.
+	provider := newTestClaudeProviderWithStreamOptions(t, agentclaude.Config{}, nil, claudeTestStreamOptions{keepInputOpen: true}, peer)
+	_, err := provider.Start(ctx)
+	require.NoError(t, err)
+	session, err := provider.Open(ctx, agent.OpenOptions{Cwd: cwd})
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, session.Close(context.Background())) })
+	_, err = session.Events()
+	require.NoError(t, err)
 	require.Eventually(t, func() bool {
 		return agentclaude.InjectSupportedForTest(session)
 	}, 3*time.Second, time.Millisecond)

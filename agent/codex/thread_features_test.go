@@ -198,6 +198,7 @@ func TestCodexDisableSubagentsPreservesNativeRejection(t *testing.T) {
 		`>{"id":101,"method":"thread/resume","params":{`+base+`,"threadId":"saved","excludeTurns":true}}`,
 		`<{"id":101,`+rejection+`}`,
 	)
+	frames = append(frames, codexCloseFrames(102, "saved")...)
 	core := newTestProvider(t, prepareCodexPeerWithExactFrames(t, "passed", nil, frames...))
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()
@@ -226,6 +227,9 @@ func TestCodexDisableSubagentsPreservesNativeRejection(t *testing.T) {
 		assert.EqualValues(t, -32602, rpc.Code)
 		assert.Equal(t, "synthetic config rejection", rpc.Message)
 	}
+	var failure *agent.OpenFailure
+	require.ErrorAs(t, resumeErr, &failure)
+	assert.True(t, failure.Released)
 }
 
 func TestCodexWarmResumeWithReplaySubmitsThreadFeatures(t *testing.T) {

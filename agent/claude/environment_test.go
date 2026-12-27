@@ -214,14 +214,18 @@ func TestEnvironmentResumeVersionAndLaunchShareEffectiveEnvironment(t *testing.T
 
 func TestEnvironmentDiscoveryUsesEffectiveProcessEnvironment(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
+	// Keep the replay context alive through cleanup after an early exit.
+	t.Cleanup(cancel)
 	cwd, baseDir, effectiveDir := t.TempDir(), t.TempDir(), t.TempDir()
 	frames := append([]string(nil), mockClaudeInit...)
 	frames = append(frames, `<{"type":"system","subtype":"init","session_id":"`+claudeResumePeerSessionID+`","cwd":`+jsonString(t, cwd)+`,"claude_code_version":"2.1.293"}`)
 	peer := prepareClaudePeer(t, "passed", frames...)
+	streamOpts, releaseInput := holdClaudeInput()
+	defer releaseInput()
 	var native *claude.Session
 	provider := agentclaude.NewWithStream(agentclaude.Config{
-		Launch: &agentclaude.LaunchOptions{Env: processenv.Complete([]string{"CLAUDE_CONFIG_DIR=" + baseDir})},
+		DisableContextSampling: true,
+		Launch:                 &agentclaude.LaunchOptions{Env: processenv.Complete([]string{"CLAUDE_CONFIG_DIR=" + baseDir})},
 	}, func(ctx context.Context, options claude.SessionOptions) (agentclaude.TestStreamOpen, error) {
 		args, err := agentclaude.TestifyNativeArgs(options)
 		if err != nil {
@@ -243,7 +247,17 @@ func TestEnvironmentDiscoveryUsesEffectiveProcessEnvironment(t *testing.T) {
 			Transport: claude.StreamTransport{Reader: run.Reader, Writer: run.Writer, Stderr: run.Stderr, Wait: run.WaitError},
 			Env:       options.Env.Entries(), Started: func(session *claude.Session) {
 				native = session
-				completion := run.CloseInputWhenComplete(session.CloseInput)
+				completion := run.CloseInputWhenComplete(func() error {
+					// Keep discovery on a live session after the final replay frame.
+					select {
+					case <-streamOpts.closeInputAfter:
+						return session.CloseInput()
+					case <-run.Done():
+						return nil
+					case <-ctx.Done():
+						return ctx.Err()
+					}
+				})
 				t.Cleanup(func() {
 					_ = session.Close()
 					select {
@@ -275,6 +289,7 @@ func TestEnvironmentDiscoveryUsesEffectiveProcessEnvironment(t *testing.T) {
 	canonical, err := filepath.EvalSymlinks(effectiveDir)
 	require.NoError(t, err)
 	assert.Equal(t, canonical, page.Coverage.ConfigDir)
+	releaseInput()
 	require.NoError(t, session.Close(ctx))
 }
 

@@ -785,10 +785,10 @@ func TestClaudeURLCompletionWaitsForInFlightAccept(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		key := elicitationKey{server: "mcp", id: "flow"}
 		answerDone := make(chan struct{})
-		interaction := &pendingInteraction{ref: "url", elicitation: key, urlAnswerDone: answerDone}
-		session := &session{id: "native-session", interactions: map[agent.InteractionRef]*pendingInteraction{
-			interaction.ref: interaction,
-		}}
+		interaction := &pendingInteraction{elicitation: key, urlAnswerDone: answerDone}
+		session := &session{id: "native-session"}
+		_, err := session.interactions.Register("url", interaction)
+		require.NoError(t, err)
 		matches := make(chan *pendingInteraction, 1)
 		go func() {
 			match, _ := session.claimElicitationCompletion(key)

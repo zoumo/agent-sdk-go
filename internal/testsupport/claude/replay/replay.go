@@ -103,10 +103,10 @@ func Replay(input io.Reader, output io.Writer, capture io.Reader, complete func(
 	outputDone := make(chan error, 1)
 	go func() {
 		_, err := io.Copy(output, run.Reader)
-		outputDone <- err
 		if err != nil {
 			_ = run.Abort()
 		}
+		outputDone <- err
 	}()
 	completionDone := run.CloseInputWhenComplete(func() error {
 		var err error
@@ -123,6 +123,9 @@ func Replay(input io.Reader, output io.Writer, capture io.Reader, complete func(
 	// A successful fixture may have closed its producer while final bytes are
 	// still buffered. Drain the consumer before closing its reader.
 	outputErr := <-outputDone
+	if outputErr != nil && runErr == nil {
+		closeEndpoints()
+	}
 	inputErr := <-inputDone
 	runErr = errors.Join(runErr, outputErr, inputErr, <-completionDone)
 	_ = run.CloseSDK()

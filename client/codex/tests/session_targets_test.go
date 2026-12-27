@@ -360,6 +360,7 @@ func codexSessionTarget(t *testing.T, scenario string) {
 		result := make(chan error, 1)
 		go func() { _, err := s.Submit(waiting, codex.Input{}); result <- err }()
 		codexUntil(t, s, "fixture/submitted")
+		require.NoError(t, c.Call(ctx, "fixture/emit", []json.RawMessage{}, nil))
 		stop()
 		e = <-result
 		var unknown *codex.CallError

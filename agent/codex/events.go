@@ -389,7 +389,7 @@ func (s *session) threadStatusChanged(received codex.Received) ([]agent.Event, e
 		s.mainTurn.observeIdle()
 		interactions = s.takeThreadInteractionsLocked(s.id, "", false)
 	} else if state == agent.StateUnknown {
-		interactions = s.takeAllInteractionsLocked()
+		interactions = s.interactions.Take(nil)
 	}
 	s.overlap.state = nil
 	s.state = &state

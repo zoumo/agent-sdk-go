@@ -468,6 +468,13 @@ func acceptFlow(ctx context.Context, mock *mocktest.Session, path string, policy
 	if terminals == 0 {
 		return errors.New("recording has no observed root terminal")
 	}
+	// Replay half-closes input after full consumption. Let the reader publish
+	// in-flight notifications before Close stops Session admission.
+	select {
+	case <-c.Done():
+	case <-ctx.Done():
+		return ctx.Err()
+	}
 	if err := c.Close(); err != nil {
 		return err
 	}

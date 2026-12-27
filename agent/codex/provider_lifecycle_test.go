@@ -87,7 +87,8 @@ func TestProviderOpenHasOneEventStreamAndCloseKeepsProviderHealthy(t *testing.T)
 		`<{"id":93,"result":{"status":"unsubscribed"}}`,
 	)
 	peerSession := prepareCodexPeer(t, frames...)
-	provider := newTestProvider(t, peerSession)
+	// Finishing the session script must leave the shared peer alive until Core.Stop.
+	provider := newTestProviderWithWrappers(t, peerSession, testCodexInitialize(true), testStreamWrappers{keepInputOpen: true})
 	t.Cleanup(func() { assert.NoError(t, provider.Stop(context.Background())) })
 
 	_, err := provider.Start(ctx)
@@ -123,6 +124,7 @@ func TestProviderOpenHasOneEventStreamAndCloseKeepsProviderHealthy(t *testing.T)
 	client, err := provider.NativeClient()
 	require.NoError(t, err)
 	require.NotNil(t, client)
+	require.NoError(t, provider.Stop(ctx))
 }
 
 func TestProviderStopRejectsOpenSession(t *testing.T) {
@@ -257,10 +259,11 @@ func newTestProviderWithInitialize(
 }
 
 type testStreamWrappers struct {
-	reader    func(io.ReadCloser) io.ReadCloser
-	writer    func(io.WriteCloser) io.WriteCloser
-	tracer    agent.Tracer
-	configure func(*agentcodex.Config)
+	keepInputOpen bool
+	reader        func(io.ReadCloser) io.ReadCloser
+	writer        func(io.WriteCloser) io.WriteCloser
+	tracer        agent.Tracer
+	configure     func(*agentcodex.Config)
 }
 
 func newTestProviderWithWrappers(
@@ -301,7 +304,9 @@ func newTestProviderWithWrappers(
 		Stderr: run.Stderr,
 		Wait:   run.WaitError,
 	}, func(client *codex.Client) {
-		completion = run.CloseInputWhenComplete(client.CloseInput)
+		if !wrappers.keepInputOpen {
+			completion = run.CloseInputWhenComplete(client.CloseInput)
+		}
 	})
 	t.Cleanup(func() {
 		stopCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)

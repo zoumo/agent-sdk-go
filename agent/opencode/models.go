@@ -17,7 +17,7 @@ func (c *Core) ListModels(ctx context.Context, opts agent.ListModelsOptions) (ag
 }
 
 func probeModels(ctx context.Context, conn *connection) (agent.ModelCatalog, error) {
-	native, err := conn.client.ListModels(ctx)
+	native, defaultModel, err := conn.client.ListModelsWithDefault(ctx)
 	if err != nil {
 		if modelRouteUnsupported(err) {
 			return agent.ModelCatalog{}, modelcatalog.Unsupported(err)
@@ -25,13 +25,6 @@ func probeModels(ctx context.Context, conn *connection) (agent.ModelCatalog, err
 		return agent.ModelCatalog{}, modelProbeError(ctx, err)
 	}
 	models := make([]agent.Model, 0, len(native))
-	if len(native) == 0 {
-		return agent.ModelCatalog{Models: models}, nil
-	}
-	defaultModel, err := conn.client.DefaultModel(ctx)
-	if err != nil && !modelRouteUnsupported(err) {
-		return agent.ModelCatalog{}, modelProbeError(ctx, err)
-	}
 	for _, item := range native {
 		model := agent.Model{
 			ID:        item.ProviderID + "/" + item.ID,

@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/zoumo/agent-sdk-go/internal/antigravityconfig"
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 	"github.com/zoumo/agent-sdk-go/replay/internal/corpus"
 	"github.com/zoumo/agent-sdk-go/replay/internal/lifecycle"
@@ -62,7 +63,7 @@ func prepareOfficialCapture(ctx context.Context, run lifecycle.RecordContext, co
 	plan["root"], plan["home"], plan["config"], plan["raw"] = run.OverlayRoot(), execution.Home, execution.Config, filepath.Join(run.ArtifactRoot(), "raw")
 	plan["stdinEOFAction"] = native.StdinEOFAction(fixture.AgentType, plan, run.IsOfficialCapture() && run.Connection() == "main")
 	if corpus.AntigravityOfficialLogin(plan) {
-		execution.RuntimeEnv = antigravityOfficialLoginEnvironment(execution.RuntimeEnv)
+		execution.RuntimeEnv = antigravityconfig.WithoutGeminiAuthentication(execution.RuntimeEnv)
 	}
 	if remote != nil {
 		for _, key := range []string{"cli", "cliVersion", "cliSHA256", "args"} {

@@ -116,6 +116,15 @@ func Record(ctx context.Context, o RecordOptions) (runErr error) {
 	if err := os.MkdirAll(filepath.Join(private, "tmp"), 0o700); err != nil {
 		return err
 	}
+	switch fixture.AgentType {
+	case "claude", "codex", "pi":
+		defer func() {
+			if err := activity.ClearFileCredentials(); err != nil {
+				result["cleanupComplete"] = false
+				runErr = errors.Join(runErr, err)
+			}
+		}()
+	}
 	if caseID := tool.Str(plan["caseId"]); corpus.IsPiExtensionCase(fixture.AgentType, caseID) {
 		if o.URL != "" {
 			return errors.New("recording a Pi extension requires a local executable")
@@ -292,6 +301,7 @@ func Record(ctx context.Context, o RecordOptions) (runErr error) {
 		}
 		return nil
 	}
+	quarantineDriverEvidence := false
 	run, driverErr := runDriver(ctx, driverRunOptions{
 		Activity:   activity,
 		Driver:     driver,
@@ -321,7 +331,24 @@ func Record(ctx context.Context, o RecordOptions) (runErr error) {
 
 			// The parent report is produced after material closure. Apply the
 			// capture credential check at its driver-run evidence location.
-			scan, scanErr := corpus.ScanCaptureCredentialsWithPlan(root, plan, env)
+			var scan string
+			var scanErr error
+			switch fixture.AgentType {
+			case "claude", "codex", "pi":
+				values, err := activity.FileCredentials(ids)
+				if err != nil {
+					scan, scanErr = "unavailable", err
+				} else {
+					sources := corpus.FileCredentialSources{PreparedConfig: lifecycle.PrivateConfigRoot(o.FixtureDir), Saved: values}
+					if fixture.AgentType == "codex" {
+						sources.ExecutionConfig = fixture.Config
+					}
+					scan, scanErr = corpus.ScanCaptureCredentialsWithFiles(root, fixture.AgentType, sources, plan, env)
+				}
+			default:
+				scan, scanErr = corpus.ScanCaptureCredentialsWithPlan(root, plan, env)
+			}
+			quarantineDriverEvidence = scanErr != nil
 			result["credentialScan"] = scan
 			return errors.Join(inspectErr, scanErr)
 		},
@@ -336,6 +363,15 @@ func Record(ctx context.Context, o RecordOptions) (runErr error) {
 	result["driverProcess"] = process
 	if run.ProcessGroupFailed {
 		result["cleanupComplete"] = false
+	} else if quarantineDriverEvidence {
+		if err := os.Rename(root, filepath.Join(private, "quarantined")); err != nil {
+			result["cleanupComplete"] = false
+			return errors.Join(runErr, err)
+		}
+		if err := os.Mkdir(root, 0o700); err != nil {
+			result["cleanupComplete"] = false
+			return errors.Join(runErr, err)
+		}
 	}
 
 	return runErr

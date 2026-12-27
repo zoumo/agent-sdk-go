@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/zoumo/agent-sdk-go/internal/antigravityconfig"
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 	"github.com/zoumo/agent-sdk-go/replay/internal/corpus"
 	"github.com/zoumo/agent-sdk-go/replay/internal/history"
@@ -112,9 +113,24 @@ func (p recordPolicy) Package(_ context.Context, run lifecycle.RecordContext) (*
 
 func captureNative(ctx context.Context, run lifecycle.RecordContext, command string, args []string, remote *capture.ConnectOptions, timeout time.Duration, streams capture.IO) (err error) {
 	execution := run.Execution()
+	provider := run.Fixture().AgentType
+	if run.IsOfficialCapture() {
+		switch provider {
+		case "claude", "codex", "pi":
+			initial, readErr := corpus.ReadCaptureFileCredentials(provider, execution.Config, execution.RuntimeEnv)
+			if readErr != nil {
+				return errors.Join(readErr, run.SaveOfficialFileCredentials(initial, true))
+			}
+			defer func() {
+				current, readErr := corpus.ReadCaptureFileCredentials(provider, execution.Config, execution.RuntimeEnv)
+				initial.Add(current)
+				err = errors.Join(err, readErr, run.SaveOfficialFileCredentials(initial, readErr != nil))
+			}()
+		}
+	}
 	plan := run.Plan()
 	if corpus.AntigravityOfficialLogin(plan) {
-		execution.RuntimeEnv = antigravityOfficialLoginEnvironment(execution.RuntimeEnv)
+		execution.RuntimeEnv = antigravityconfig.WithoutGeminiAuthentication(execution.RuntimeEnv)
 	}
 	var mcp *claudeMCPFixture
 	var model *modelFailureFixture
@@ -294,7 +310,23 @@ func packageNative(run lifecycle.RecordContext) (*corpus.Material, error) {
 	if provenance == "official" {
 		provenance = "capture"
 	}
-	manifest, err := writeCaptureManifest(run.ArtifactRoot(), fixture.AgentType, execution.Config, execution.RuntimeEnv, provenance, nil)
+	scan := corpus.ScanCaptureCredentialsWithEnvironment
+	switch fixture.AgentType {
+	case "claude", "codex", "pi":
+		values, err := run.OfficialFileCredentials()
+		if err != nil {
+			return nil, err
+		}
+		sources := corpus.FileCredentialSources{
+			PreparedConfig:  lifecycle.PrivateConfigRoot(run.FixtureDir()),
+			ExecutionConfig: execution.Config,
+			Saved:           values,
+		}
+		scan = func(root string, env map[string]string) (string, error) {
+			return corpus.ScanCaptureCredentialsWithFiles(root, fixture.AgentType, sources, nil, env)
+		}
+	}
+	manifest, err := writeCaptureManifest(run.ArtifactRoot(), execution.RuntimeEnv, provenance, nil, scan)
 	if err != nil {
 		return nil, err
 	}
@@ -375,7 +407,7 @@ func captureArtifact(run lifecycle.RecordContext, execution lifecycle.Execution)
 	return &artifact, nil
 }
 
-func writeCaptureManifest(root, provider, config string, env map[string]string, provenance string, captureErr error) (map[string]any, error) {
+func writeCaptureManifest(root string, env map[string]string, provenance string, captureErr error, scanCredentials func(string, map[string]string) (string, error)) (map[string]any, error) {
 	files := map[string]any{}
 	entries, err := os.ReadDir(filepath.Join(root, "raw"))
 	if err != nil {
@@ -456,12 +488,6 @@ func writeCaptureManifest(root, provider, config string, env map[string]string, 
 	var rawManifest map[string]any
 	if err := tool.ReadJSON(filepath.Join(root, "raw", "manifest.json"), &rawManifest); err != nil {
 		return nil, err
-	}
-	scanCredentials := corpus.ScanCaptureCredentialsWithEnvironment
-	if provider == "pi" {
-		scanCredentials = func(root string, env map[string]string) (string, error) {
-			return corpus.ScanPiCaptureCredentials(root, config, env)
-		}
 	}
 	scan, scanErr := scanCredentials(root, env)
 	if scanErr != nil {

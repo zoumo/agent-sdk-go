@@ -1,7 +1,6 @@
 package native
 
 import (
-	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -34,15 +33,6 @@ func TestClaudeCasePromptIdentifiesNativeWorkspace(t *testing.T) {
 		}
 	}
 	t.Fatal("missing case system prompt")
-}
-
-func TestClaudeSelectedEndpointCredentials(t *testing.T) {
-	root := t.TempDir()
-	env := map[string]string{"ANTHROPIC_BASE_URL": "other-endpoint", "ANTHROPIC_AUTH_TOKEN": "other-token"}
-	settings := filepath.Join(root, "settings.json")
-	require.NoError(t, tool.WriteJSON(settings, tool.Object{"env": tool.Object{"ANTHROPIC_BASE_URL": "selected-endpoint", "ANTHROPIC_API_KEY": "selected-key"}}))
-	claudeAuthEnvironment(settings, env)
-	require.Equal(t, map[string]string{"ANTHROPIC_BASE_URL": "selected-endpoint", "ANTHROPIC_API_KEY": "selected-key"}, env)
 }
 
 func TestClaudeEffortUsesConfiguredCreationValue(t *testing.T) {

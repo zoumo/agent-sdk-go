@@ -3,15 +3,16 @@ package lifecycle
 import (
 	"path/filepath"
 
+	"github.com/zoumo/agent-sdk-go/internal/piconfig"
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 )
 
 var piAgentProfile = agentProfile{
-	configKey:     "PI_CODING_AGENT_DIR",
-	authFiles:     []string{"auth.json", "models.json"},
+	configKey:     piconfig.ConfigEnv,
+	authFiles:     piconfig.PrivateFiles(),
 	copyAuthFiles: true,
 	environment: func(root string) map[string]string {
-		return map[string]string{"PI_CODING_AGENT_DIR": filepath.Join(root, "config"), "PI_OFFLINE": "1"}
+		return map[string]string{piconfig.ConfigEnv: filepath.Join(root, "config"), "PI_OFFLINE": "1"}
 	},
 	writeConfig: func(root string, _ tool.Object) error {
 		_, err := resetMockConfig(root)

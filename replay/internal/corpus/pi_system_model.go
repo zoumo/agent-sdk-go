@@ -65,10 +65,6 @@ func piPlannedModelSections(name string, data []byte, alias, expected string) (i
 		if err != nil {
 			return 0, false
 		}
-		// An escaped occurrence must not be hidden by the byte-oriented scan.
-		if piDecodedAliasCount(value, alias) > bytes.Count(line, []byte(alias)) {
-			return 0, false
-		}
 		if history && piJSONText(piJSONField(value, "type")) == "message" {
 			total += piSystemModelCount(piJSONField(value, "message"), expected, alias)
 		}
@@ -95,17 +91,6 @@ func piSystemModelCount(message rawjson.Value, expected, alias string) int {
 		return 1
 	}
 	return 0
-}
-
-func piDecodedAliasCount(value rawjson.Value, alias string) int {
-	count := strings.Count(piJSONText(value), alias)
-	for _, key := range value.Keys() {
-		count += strings.Count(key, alias) + piDecodedAliasCount(piJSONField(value, key), alias)
-	}
-	for _, item := range value.Elements() {
-		count += piDecodedAliasCount(item, alias)
-	}
-	return count
 }
 
 func piJSONField(value rawjson.Value, key string) rawjson.Value {

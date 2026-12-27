@@ -65,11 +65,27 @@ export TLA2TOOLS="$tools/tla2tools.jar" LEAN_SYSROOT="$tools/lean"
 3. 无关改动记录理由。模型漂移时更新映射、正反例与重放。契约调整先核对独立判据，记录旧承诺、新承诺和依据。真实缺陷保留路径和影响。无法判断时保留原复核点并阻塞。
 4. 确认产品提交后人工更新清单的覆盖范围、`sources` 和 `commit`，复跑正常入口及故障对照。验证命令不会刷新摘要。
 
+### Codex RPC 回执映射复核
+
+复核点 `193ccf33f17be14793d87455716f6ed8e0c83daa` 对照基线 `f78cdf6657a3b39cd203d1b42eaf7c19477d868b`。基线与原源码清单一致。[ThreadItem 解析](codex-threaditem-source-review.md)与[模型发现](runtime-model-discovery-source-review.md)的文件及摘要均保留。六份清单指向含客户端写入修正和适配器的同一产品提交。
+
+本次把请求的写出、接纳和明确拒绝证据归到 [RPC 回执映射](../agent/codex/rpc_outcome.go)，不改变写入、接附代次、事件排序、交互回答权或 CoreLease 的 Use 范围。配置与注入在写入中断时不再把未确认写完报告为已发送；其他入口保留既有回执约束。按 ID 归档仍先读取元数据，读取失败或已达目标不写入。SessionRecovery 的 ControlGate 故障对照随本地未发送回执重命名，仍模拟错误地确认请求已发。
+
+[伪 RPC 矩阵](../agent/codex/rpc_outcome_test.go)不发送后续事件，核对各入口的业务结果、调用错误与操作调用次数，包括上一笔回执未知后可发送独立输入。
+
+评审修正的复核点为 `7930a8435f40124dfb88bcb1181522df7ef98bfe`。匹配的 `turn/start` 拒绝响应统一返回 `not_applied` 和保留原始 RPC 错误的 `native_rejected`。矩阵覆盖同码异文案及结构化 review、compact 拒绝，对端收尾另核对完整帧序列和解码终态。Input 的原测试选择改用此拒绝行为用例，Go 重放的恢复用例也核对原始拒绝原因。EventStream、Input、InteractionLedger、Interrupt 和 SessionRecovery 更新源码复核点。CoreLease 的受审源码一致，沿用原复核点。
+
+[客户端写入完成记录](../client/codex/client.go)在 `WriteFrame` 返回后立即发布成功事实，避免读循环先持锁结算断线时把完整写入报告为未知写出；[写入完成回归](../client/codex/write_completion_test.go)同时确认短写仍未确认发送且不重试。此调整只修正既有 `Written` 证据的发布时序，不增加等待、状态、原生调用或重试。
+
 ### 实时队列复核
 
 [ADR 0015](../harness/adr/0015-unbounded-live-event-fifo.md) 适用于复核点 `98cc44ff0ab2911b4f9c098a7f73bc8d7c0b5415`。显式回放仍按历史、标记、实时交接并保留首错；EventStream 改为核对有效实时批次不被积压上限拒绝，E5/E6 分别恢复旧条数、字节限制。OpenCode 生命周期仍保留独立附着和终止释放，清单新增动态 FIFO 源码，积压交付由独立 Go 回归覆盖。
 
 Claude 移除恢复 FIFO 的配额后，`claim_session` 仍在原生 ID/CWD 核验前限制尚未归属的原始帧。FIFO 接纳不改变输入许可、中断目标或交互回答权，Input、Interrupt、InteractionLedger 的模型判据不变。SessionRecovery 的显式回放使用相同交接逻辑，不改变恢复与关闭判据。
+
+合流复核点 `d7d31edc65c9ee84fa285f7b9b00e4bfa54b3882` 包含 Codex RPC 评审修复和 main `bd6ee2cc5a6d5e6113c56fb811e423fd428cc243` 的实时 FIFO。EventStream、Input、InteractionLedger、Interrupt 和 SessionRecovery 的清单用该提交追溯双方源码与摘要。EventStream 的回放和故障对照沿用实时队列复核，Input 的原测试继续选用 RPC 拒绝用例，SessionRecovery 的 ControlGate 继续核对未发送回执。
+
+合流复核点 `ce875d400b5a8f4d93ed891bddd251d721e6ea7e` 包含 Codex RPC 回执映射与 main `4608e87236c8b6bca8d478fc473c917add2e1626` 的 Codex/Claude 交互权限统一。EventStream、Input、InteractionLedger、Interrupt 和 SessionRecovery 的清单取双方源码范围的并集并核对合并树摘要；原 RPC 回执判据与交互发布、领取和结算边界同时保留。
 
 ### Codex 显式恢复与归档复核
 
@@ -152,3 +168,20 @@ EventStream 的批次接纳和回放排序未变，接纳回调仍与 Session �
 | Interrupt | 采样代次和列表序号各自独立。后台停止控制只针对任务，前台目标选择、Attempt 复用、等待者取消和迟到回执仍按原工作代次核对。 |
 
 上述模型沿用原搜索上界、证明、重放和故障对照。模型之外的列表新鲜度与原文字节由[终端测试](../agent/codex/background_terminals_test.go)覆盖，凭证隔离见[快照测试](../agent/internal/sessionstatus/background_test.go)，异常响应后刷新、迟到样本和关闭见[采样测试](../agent/claude/context_sampling_integration_test.go)。
+
+## 独立配置目录复核
+
+合入 #253 后，Interrupt 和 OpenCode 清单改用落地主线 `bd6ee2cc5a6d5e6113c56fb811e423fd428cc243` 作为复核点，承接 `3488abbf60a5df78de4bad7aa1c1fcfcdf04eb1b` 的实时队列复核。Interrupt 保留 Claude 会话身份核验前的原始帧边界。OpenCode 纳入 FIFO 源码、积压结算测试及原有生命周期重放。四份配置源码的摘要仍与 `efdfe228` 一致，配置准备仍在调用方创建会话前完成。两个清单沿用 #253 的性质、重放选择与故障对照。
+
+合入主线后，Interrupt 和 OpenCode 清单以 `f78cdf6657a3b39cd203d1b42eaf7c19477d868b` 为主线复核点。该提交包含 #251 的 ThreadItem 解析和 #252 的模型发现，可从主线追溯两次复核的源码与摘要。两份清单在此基础上各补入下表中属于本场景的两个文件，摘要取自 `efdfe228`。合并树逐项核对了 Interrupt 的 143 个文件和 OpenCode 的 19 个文件。配置准备在调用方启动前显式执行，与运行中的模型查询、消息投影和会话资源释放各自独立。
+
+复核点 `efdfe228fe8af707c3299c4b4fa7e73053872d4b`，对照 `ee14d24285afbac0a07772a13baadfcc8d7ca2ca`。当前仓库缺少原清单复核提交对象；落地提交 `7f39922dee63da0673c84b5b594a9a5851444470` 到对照基点，两场景的已审范围和验证文件无差异。旧清单在四个新增文件处阻断对应场景，未进入模型或重放。
+
+| 新增文件 | 与验证边界的关系 |
+|---|---|
+| [Claude 配置入口](../client/claude/config_home.go) | 委托 [`claudeconfig.Prepare(DiskOnly)`](../internal/claudeconfig/config.go)，只筛选并写入磁盘配置和凭据。显式准备不触及前台中断目标、Attempt、写门或回执。 |
+| [Codex 配置入口](../client/codex/config_home.go) | 委托 [`codexconfig.Prepare(nil)`](../internal/codexconfig/config.go)，复制所选路由、模型目录和文件认证，不改调用进程环境，不进入控制 RPC、Turn 代次或恢复交接。 |
+| [OpenCode 配置入口](../client/opencode/config_home.go) | 筛选本地配置及认证，经 [`confighome`](../internal/confighome/files.go) 写入私有目录，失败回滚。调用方显式传入本地启动环境并负责清理；默认 Launch 和远程 Connect 均不隐式准备。不改变 owner、子进程或 control/SSE 资源的获取和释放，也不触及 Session 代次。 |
+| [OpenCode JSONC](../client/opencode/config_jsonc.go) | 仅由配置导入调用，在解码前移除注释和尾逗号；不参与原生响应解码、迟到响应接纳或恢复。 |
+
+保留原模型、性质、上界、假设、重放和变异；只登记原扫描目录中的四个文件。委托路径只作源码复核，不把配置筛选、凭据路由、文件系统准备或真实 Agent 行为算入形式验证覆盖。

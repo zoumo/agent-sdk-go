@@ -48,7 +48,7 @@ type piModelAliasFrame struct {
 }
 
 // Count only the known occurrences of a Pi model alias in typed routing
-// metadata. The credential scan compares this count with the original bytes.
+// metadata.
 // Additional occurrences, including in request or response text, fail the scan.
 func piModelAliasMetadata(path string, data []byte, alias string) int {
 	switch {
@@ -62,23 +62,23 @@ func piModelAliasMetadata(path string, data []byte, alias string) int {
 			return 0
 		}
 		args := manifest.Native.Args
-		prefix := []byte(`"` + alias + "/")
 		count := 0
 		for i := 1; i < len(args); i++ {
-			if string(args[i-1]) == `"--model"` && bytes.HasPrefix(args[i], prefix) {
+			var route string
+			if string(args[i-1]) == `"--model"` && json.Unmarshal(args[i], &route) == nil && strings.HasPrefix(route, alias+"/") {
 				count++
 			}
 		}
 		return count
 	case path == "raw/raw.jsonl" || path == "remote-probe/raw/raw.jsonl":
-		return countPiModelAliasLines(data, alias, func(frame piModelAliasFrame, literal string) int {
+		return countPiModelAliasLines(data, alias, func(frame piModelAliasFrame, alias string) int {
 			switch frame.Direction {
 			case "c2s":
-				if frame.Wire.Type == "set_model" && frame.Wire.ModelID != "" && string(frame.Wire.Provider) == literal {
-					return 1
+				if frame.Wire.Type == "set_model" && frame.Wire.ModelID != "" {
+					return piProviderAliasCount(frame.Wire.Provider, alias)
 				}
 			case "s2c":
-				return piWireModelAliasCount(frame.Wire, literal)
+				return piWireModelAliasCount(frame.Wire, alias)
 			}
 			return 0
 		})
@@ -91,21 +91,24 @@ func piModelAliasMetadata(path string, data []byte, alias string) int {
 
 func countPiModelAliasLines[T any](data []byte, alias string, count func(T, string) int) int {
 	total := 0
-	literal := `"` + alias + `"`
 	for line := range bytes.SplitSeq(data, []byte{'\n'}) {
-		if !bytes.Contains(line, []byte(alias)) {
+		hasLiteralAlias := bytes.Contains(line, []byte(alias))
+		if !hasLiteralAlias && !bytes.ContainsRune(line, '\\') {
 			continue
 		}
 		var value T
 		if json.Unmarshal(line, &value) != nil {
-			return 0
+			if hasLiteralAlias {
+				return 0
+			}
+			continue
 		}
-		total += count(value, literal)
+		total += count(value, alias)
 	}
 	return total
 }
 
-func piWireModelAliasCount(wire piModelAliasEvent, literal string) int {
+func piWireModelAliasCount(wire piModelAliasEvent, alias string) int {
 	switch wire.Type {
 	case "response":
 		if !wire.Success {
@@ -113,64 +116,68 @@ func piWireModelAliasCount(wire piModelAliasEvent, literal string) int {
 		}
 		switch wire.Command {
 		case "get_state":
-			if string(wire.Data.Model.Provider) == literal {
-				return 1
-			}
+			return piProviderAliasCount(wire.Data.Model.Provider, alias)
 		case "set_model":
-			if wire.Data.ID != "" && string(wire.Data.Provider) == literal {
-				return 1
+			if wire.Data.ID != "" {
+				return piProviderAliasCount(wire.Data.Provider, alias)
 			}
 		case "get_entries":
 			count := 0
 			for _, entry := range wire.Data.Entries {
-				count += piHistoryModelAliasCount(entry, literal)
+				count += piHistoryModelAliasCount(entry, alias)
 			}
 			return count
 		case "get_messages":
-			return piMessagesModelAliasCount(wire.Data.Messages, literal)
+			return piMessagesModelAliasCount(wire.Data.Messages, alias)
 		case "get_tree":
-			return piTreeModelAliasCount(wire.Data.Tree, literal)
+			return piTreeModelAliasCount(wire.Data.Tree, alias)
 		}
 	case "message_start", "message_update", "message_end", "turn_end":
-		return piMessageModelAliasCount(wire.Message, literal)
+		return piMessageModelAliasCount(wire.Message, alias)
 	case "agent_end":
-		return piMessagesModelAliasCount(wire.Messages, literal)
+		return piMessagesModelAliasCount(wire.Messages, alias)
 	}
 	return 0
 }
 
-func piHistoryModelAliasCount(entry piModelAliasEntry, literal string) int {
+func piHistoryModelAliasCount(entry piModelAliasEntry, alias string) int {
 	switch entry.Type {
 	case "model_change":
-		if string(entry.Provider) == literal {
-			return 1
-		}
+		return piProviderAliasCount(entry.Provider, alias)
 	case "message":
-		return piMessageModelAliasCount(entry.Message, literal)
+		return piMessageModelAliasCount(entry.Message, alias)
 	}
 	return 0
 }
 
-func piTreeModelAliasCount(nodes []piModelAliasTreeNode, literal string) int {
+func piTreeModelAliasCount(nodes []piModelAliasTreeNode, alias string) int {
 	count := 0
 	for _, node := range nodes {
-		count += piHistoryModelAliasCount(node.Entry, literal)
-		count += piTreeModelAliasCount(node.Children, literal)
+		count += piHistoryModelAliasCount(node.Entry, alias)
+		count += piTreeModelAliasCount(node.Children, alias)
 	}
 	return count
 }
 
-func piMessagesModelAliasCount(messages []piModelAliasMessage, literal string) int {
+func piMessagesModelAliasCount(messages []piModelAliasMessage, alias string) int {
 	count := 0
 	for _, message := range messages {
-		count += piMessageModelAliasCount(message, literal)
+		count += piMessageModelAliasCount(message, alias)
 	}
 	return count
 }
 
-func piMessageModelAliasCount(message piModelAliasMessage, literal string) int {
-	if message.Role == "assistant" && string(message.Provider) == literal {
-		return 1
+func piMessageModelAliasCount(message piModelAliasMessage, alias string) int {
+	if message.Role == "assistant" {
+		return piProviderAliasCount(message.Provider, alias)
 	}
 	return 0
+}
+
+func piProviderAliasCount(literal json.RawMessage, alias string) int {
+	var provider string
+	if json.Unmarshal(literal, &provider) != nil || provider != alias {
+		return 0
+	}
+	return max(1, bytes.Count(literal, []byte(alias)))
 }

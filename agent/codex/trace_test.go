@@ -143,14 +143,13 @@ func TestTraceStartOrSteerSynthetic(t *testing.T) {
 			if test.missingIdentity {
 				require.Error(t, err)
 				assert.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(err))
+			} else if test.nativeNotApplied {
+				require.Equal(t, agent.ErrorNativeRejected, agent.CodeOf(err))
+				assert.Equal(t, agent.InputNotApplied, receipt.Result)
 			} else {
 				require.NoError(t, err)
-				if test.nativeNotApplied {
-					assert.Equal(t, agent.InputNotApplied, receipt.Result)
-				} else {
-					assert.Equal(t, agent.InputApplied, receipt.Result)
-					assert.Equal(t, "turn-a", receipt.Submission)
-				}
+				assert.Equal(t, agent.InputApplied, receipt.Result)
+				assert.Equal(t, "turn-a", receipt.Submission)
 			}
 			assert.Equal(t, 1, recorder.starts)
 			assert.Same(t, submitCtx, recorder.ctx)
@@ -180,10 +179,12 @@ func TestTraceStartOrSteerSynthetic(t *testing.T) {
 			outcome := string(receipt.Result)
 			if test.missingIdentity {
 				outcome = "outcome_unknown"
+			} else if test.nativeNotApplied {
+				outcome = "rejected"
 			}
-			assertDurationCounts(t, ctx, reader, map[[2]string]uint64{
-				{"start_or_steer", "rejected"}: 2, {"start_or_steer", outcome}: 1,
-			}, "start_or_steer")
+			counts := map[[2]string]uint64{{"start_or_steer", "rejected"}: 2}
+			counts[[2]string{"start_or_steer", outcome}]++
+			assertDurationCounts(t, ctx, reader, counts, "start_or_steer")
 		})
 	}
 }

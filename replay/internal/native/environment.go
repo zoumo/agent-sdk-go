@@ -6,7 +6,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
-	"fmt"
 	"maps"
 	"net"
 	"net/url"
@@ -16,8 +15,11 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/pelletier/go-toml/v2"
-
+	"github.com/zoumo/agent-sdk-go/internal/antigravityconfig"
+	"github.com/zoumo/agent-sdk-go/internal/claudeconfig"
+	"github.com/zoumo/agent-sdk-go/internal/codexconfig"
+	"github.com/zoumo/agent-sdk-go/internal/confighome"
+	"github.com/zoumo/agent-sdk-go/internal/piconfig"
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 	"github.com/zoumo/agent-sdk-go/replay/internal/corpus"
 	"github.com/zoumo/agent-sdk-go/replay/internal/protocol"
@@ -64,6 +66,12 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 	probe.Dir = root
 	if isolatedFailure || corpus.AntigravityOfficialLogin(plan) {
 		probe.Env = []string{"PATH=" + o.RuntimeEnv["PATH"], "HOME=" + o.RuntimeEnv["HOME"], "TMPDIR=" + o.RuntimeEnv["TMPDIR"]}
+	} else if plan["provider"] == "claude" {
+		probe.Env = confighome.Entries(claudeProcessEnvironment(root))
+	} else if plan["provider"] == "codex" {
+		probe.Env = confighome.Entries(codexProcessEnvironment(root))
+	} else if plan["provider"] == "pi" || plan["provider"] == "antigravity" {
+		probe.Env = confighome.Entries(piAntigravityProcessDefaults(plan, root))
 	}
 	var trackingErr error
 	track := func(state string, pid int) error {
@@ -186,49 +194,44 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 	env := map[string]string{}
 	if isolatedFailure || len(o.RuntimeEnv) > 0 {
 		maps.Copy(env, o.RuntimeEnv)
-	} else {
-		for _, key := range nativeEnvironmentNames(provider) {
-			if v, ok := os.LookupEnv(key); ok {
-				env[key] = v
-			}
+	} else if provider != "codex" {
+		env = confighome.Select(nativeEnvironmentNames(provider), os.LookupEnv)
+	}
+	if !isolatedFailure && o.Config != "" && provider == "claude" {
+		target := filepath.Join(root, "config")
+		selected, err := claudeconfig.Import(o.Config, claudeconfig.Targets{Config: target, Private: target}, env, claudeconfig.SettingsFirst)
+		if err != nil {
+			return err
+		}
+		for _, name := range claudeconfig.EnvironmentNames() {
+			delete(env, name)
+		}
+		maps.Copy(env, selected)
+		if len(o.RuntimeEnv) > 0 {
+			o.RuntimeEnv = env
 		}
 	}
-	if !isolatedFailure && o.Config != "" && provider != "pi" {
-		files := []string{"config.toml", "auth.json"}
-		if provider == "claude" {
-			files = []string{"settings.json", ".credentials.json"}
-		}
-		configSource := filepath.Join(o.Config, "config.toml")
-		configTarget := filepath.Join(root, "config", "config.toml")
-		for _, name := range files {
-			source := filepath.Join(o.Config, name)
-			if _, e := os.Stat(source); os.IsNotExist(e) {
-				continue
-			} else if e != nil {
-				return e
-			}
-			if err := tool.CopyFile(source, filepath.Join(root, "config", name)); err != nil {
-				return err
+	if !isolatedFailure && o.Config != "" && provider == "codex" {
+		target := filepath.Join(root, "config")
+		lookup := os.LookupEnv
+		if len(o.RuntimeEnv) > 0 {
+			lookup = func(name string) (string, bool) {
+				value, found := env[name]
+				return value, found
 			}
 		}
-		if provider == "claude" {
-			settingsPath := filepath.Join(root, "config", "settings.json")
-			claudeAuthEnvironment(settingsPath, env)
-			// The selected connection is carried in the isolated process env;
-			// retain the native default model, excluding inherited integrations.
-			if err := filterClaudeConfig(filepath.Join(root, "config", "settings.json")); err != nil {
-				return err
+		selected, err := codexconfig.Import(o.Config, codexconfig.Targets{Config: target, Published: target, Private: target}, lookup)
+		if err != nil {
+			return err
+		}
+		for name := range env {
+			if codexconfig.AllowedEnvironmentName(name) {
+				delete(env, name)
 			}
-		} else {
-			if err := filterCodexConfig(filepath.Join(root, "config", "config.toml")); err != nil {
-				return err
-			}
-			if err := codexAuthEnvironment(filepath.Join(root, "config", "config.toml"), env); err != nil {
-				return err
-			}
-			if err := copyCodexModelCatalog(configSource, configTarget, filepath.Join(root, "config", "model-catalog.json")); err != nil {
-				return err
-			}
+		}
+		maps.Copy(env, selected)
+		if len(o.RuntimeEnv) > 0 {
+			o.RuntimeEnv = env
 		}
 	}
 	if provider == "codex" && params["nativeFileTool"] == "apply_patch" {
@@ -257,6 +260,9 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 		}
 	}
 	if provider == "antigravity" {
+		if corpus.AntigravityOfficialLogin(plan) {
+			env = antigravityconfig.WithoutGeminiAuthentication(env)
+		}
 		if plan["caseId"] == "SDK-CASE-044" && profile == "ordinary-resume" {
 			// The official driver sets and reads back this effort on the resume connection.
 			plan["reasoningEffort"] = "medium"
@@ -277,7 +283,7 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 			return err
 		}
 		plan["modelBackend"] = "google"
-		if endpoint := env["GOOGLE_GEMINI_BASE_URL"]; endpoint != "" {
+		if endpoint := env[antigravityconfig.Endpoint]; endpoint != "" {
 			parsed, err := url.Parse(endpoint)
 			if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Hostname() == "" {
 				return errors.New("invalid Antigravity model endpoint")
@@ -290,16 +296,16 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 	}
 	plan["recordingIsolation"] = isolatedRecording
 	// No arbitrary source HOME, dependency installation or SDK version probes.
-	persisted := maps.Clone(env)
-	for _, name := range recordingProxyEnvironmentNames {
-		delete(persisted, name)
+	persisted := confighome.WithoutProxies(env)
+	if provider == "claude" || provider == "codex" || provider == "pi" || provider == "antigravity" {
+		return confighome.WriteJSON(root, "native.env.private.json", persisted)
 	}
 	return tool.WriteJSON(filepath.Join(root, "native.env.private.json"), persisted)
 }
 
 // CopyNativeConfig copies connection and model-routing configuration into the
 // visible config directory. Authentication files stay in privateDestination so
-// an execution overlay can link them for one record run without retaining them.
+// an execution overlay can install them for one record run without retaining them.
 // The source is discovered from the standard environment or HOME location;
 // callers cannot inject an arbitrary configuration path. Generated catalog
 // references name publishedDestination even when destination is still staging.
@@ -308,205 +314,75 @@ func CopyNativeConfig(provider, destination, publishedDestination, privateDestin
 		delete(env, name)
 	}
 	if provider == "pi" {
-		return copyPiConfig(destination, privateDestination, env)
+		if err := os.MkdirAll(destination, 0o700); err != nil {
+			return err
+		}
+		maps.Copy(env, confighome.Select(piconfig.EnvironmentNames(), os.LookupEnv))
+		return piconfig.Import(privateDestination)
 	}
 	if provider == "antigravity" {
-		for _, key := range nativeEnvironmentNames(provider) {
-			if IsRecordingProxyEnvironmentName(key) {
-				continue
-			}
-			if value, ok := os.LookupEnv(key); ok {
-				env[key] = value
-			}
-		}
+		maps.Copy(env, confighome.Select(antigravityconfig.EnvironmentNames(), os.LookupEnv))
 		return os.MkdirAll(destination, 0o700)
 	}
 	if provider != "codex" && provider != "claude" {
 		return errors.New("unsupported provider")
 	}
-	for _, key := range nativeEnvironmentNames(provider) {
-		if IsRecordingProxyEnvironmentName(key) {
-			continue
-		}
-		if value, ok := os.LookupEnv(key); ok {
-			env[key] = value
-		}
-	}
-	name, fallback := "CODEX_HOME", ".codex"
 	if provider == "claude" {
-		name, fallback = "CLAUDE_CONFIG_DIR", ".claude"
-	}
-	source, found := os.LookupEnv(name)
-	if found {
-		if !filepath.IsAbs(source) {
-			return fmt.Errorf("%s must be an absolute path", name)
-		}
-	} else {
-		home, err := os.UserHomeDir()
+		source, err := claudeconfig.Source()
 		if err != nil {
 			return err
 		}
-		source = filepath.Join(home, fallback)
+		if err := os.MkdirAll(destination, 0o700); err != nil {
+			return err
+		}
+		parent := confighome.Select(claudeconfig.EnvironmentNames(), os.LookupEnv)
+		targets := claudeconfig.Targets{Config: destination, Private: privateDestination}
+		selected, err := claudeconfig.Import(source, targets, parent, claudeconfig.SettingsFirst)
+		if err != nil {
+			return err
+		}
+		maps.Copy(env, selected)
+		return nil
 	}
-	info, err := os.Lstat(source)
-	if os.IsNotExist(err) {
-		return os.MkdirAll(destination, 0o700)
-	}
+	source, err := codexconfig.Source()
 	if err != nil {
 		return err
 	}
-	if !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
-		return fmt.Errorf("native configuration source is not an unlinked directory: %s", source)
-	}
-	if err := os.MkdirAll(destination, 0o700); err != nil {
+	targets := codexconfig.Targets{Config: destination, Published: publishedDestination, Private: privateDestination}
+	selected, err := codexconfig.Import(source, targets, os.LookupEnv)
+	if err != nil {
 		return err
 	}
-	configFile, authFile := "config.toml", "auth.json"
-	if provider == "claude" {
-		configFile, authFile = "settings.json", ".credentials.json"
-	}
-	configSource := filepath.Join(source, configFile)
-	from := configSource
-	info, err = os.Lstat(from)
-	if os.IsNotExist(err) {
-		info = nil
-	} else if err != nil {
-		return err
-	} else if !info.Mode().IsRegular() {
-		return fmt.Errorf("native configuration file is not regular: %s", from)
-	}
-	if info != nil {
-		if err := tool.CopyFile(from, filepath.Join(destination, configFile)); err != nil {
-			return err
-		}
-	}
-	from = filepath.Join(source, authFile)
-	info, err = os.Lstat(from)
-	if os.IsNotExist(err) {
-		info = nil
-	} else if err != nil {
-		return err
-	} else if !info.Mode().IsRegular() {
-		return fmt.Errorf("native authentication file is not regular: %s", from)
-	}
-	if info != nil {
-		if err := tool.CopyFile(from, filepath.Join(privateDestination, authFile)); err != nil {
-			return err
-		}
-	}
-	if provider == "claude" {
-		claudeAuthEnvironment(filepath.Join(destination, "settings.json"), env)
-		for _, name := range recordingProxyEnvironmentNames {
-			delete(env, name)
-		}
-		return filterClaudeConfig(filepath.Join(destination, "settings.json"))
-	}
-	if err := codexAuthEnvironment(filepath.Join(destination, "config.toml"), env); err != nil {
-		return err
-	}
-	if err := filterCodexConfig(filepath.Join(destination, "config.toml")); err != nil {
-		return err
-	}
-	return copyCodexModelCatalog(configSource, filepath.Join(destination, "config.toml"), filepath.Join(publishedDestination, "model-catalog.json"))
+	maps.Copy(env, selected)
+	return nil
 }
 
 func nativeEnvironmentNames(provider string) []string {
 	names := append(RecordingProxyEnvironmentNames(), "SSL_CERT_FILE", "SSL_CERT_DIR")
 	switch provider {
-	case "codex":
-		names = append(names,
-			"OPENAI_API_KEY", "OPENAI_BASE_URL", "CODEX_API_KEY",
-		)
 	case "antigravity":
-		names = append(names, "GEMINI_API_KEY", "GOOGLE_GEMINI_BASE_URL")
+		return append(RecordingProxyEnvironmentNames(), antigravityconfig.EnvironmentNames()...)
 	case "pi":
-		names = append(names, "OPENAI_API_KEY", "OPENAI_BASE_URL", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "DEEPSEEK_API_KEY")
+		return append(RecordingProxyEnvironmentNames(), piconfig.EnvironmentNames()...)
 	case "claude":
-		names = append(names,
-			"ANTHROPIC_BASE_URL", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_API_KEY",
-			"ANTHROPIC_CUSTOM_HEADERS", "CLAUDE_CODE_OAUTH_TOKEN",
-			"ANTHROPIC_MODEL", "ANTHROPIC_DEFAULT_SONNET_MODEL",
-			"ANTHROPIC_DEFAULT_OPUS_MODEL", "ANTHROPIC_DEFAULT_HAIKU_MODEL",
-			"ANTHROPIC_DEFAULT_FABLE_MODEL", "ANTHROPIC_SMALL_FAST_MODEL",
-			"CLAUDE_CODE_SUBAGENT_MODEL", "CLAUDE_CODE_AUTO_MODE_MODEL",
-			"CLAUDE_CODE_EFFORT_LEVEL", "CLAUDE_CODE_MAX_CONTEXT_TOKENS",
-			"CLAUDE_CODE_AUTO_COMPACT_WINDOW", "CLAUDE_CODE_MAX_OUTPUT_TOKENS",
-			"CLAUDE_CODE_MODEL_CAPABILITIES", "CLAUDE_CODE_AUTO_MODE_SERVER",
-			"CLAUDE_CODE_DISABLE_EXPLORE_INHERIT_CAP", "ENABLE_TOOL_SEARCH",
-		)
-		for _, tier := range []string{"OPUS", "SONNET", "HAIKU", "FABLE"} {
-			for _, suffix := range []string{"_NAME", "_DESCRIPTION", "_SUPPORTED_CAPABILITIES"} {
-				names = append(names, "ANTHROPIC_DEFAULT_"+tier+"_MODEL"+suffix)
-			}
-		}
+		return append(RecordingProxyEnvironmentNames(), claudeconfig.EnvironmentNames()...)
 	}
 	return names
 }
 
-var recordingProxyEnvironmentNames = []string{
-	"HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY",
-	"http_proxy", "https_proxy", "all_proxy", "no_proxy",
-}
+var recordingProxyEnvironmentNames = confighome.ProxyNames()
 
 // RecordingProxyEnvironmentNames returns the proxy variables forwarded to
 // official recordings by name. Ambient values are read at execution time and
 // are never persisted; explicitly selected configuration is handled separately.
 func RecordingProxyEnvironmentNames() []string {
-	return slices.Clone(recordingProxyEnvironmentNames)
+	return confighome.ProxyNames()
 }
 
 // IsRecordingProxyEnvironmentName reports whether name is an ambient proxy
 // variable forwarded to official recordings.
 func IsRecordingProxyEnvironmentName(name string) bool {
-	return slices.Contains(recordingProxyEnvironmentNames, name)
-}
-
-func copyCodexModelCatalog(sourceConfig, destinationConfig, publishedCatalog string) error {
-	var source struct {
-		Catalog string `toml:"model_catalog_json"`
-	}
-	data, err := os.ReadFile(sourceConfig)
-	if os.IsNotExist(err) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	if err := toml.Unmarshal(data, &source); err != nil {
-		return err
-	}
-	if source.Catalog == "" {
-		return nil
-	}
-	catalog := source.Catalog
-	if !filepath.IsAbs(catalog) {
-		catalog = filepath.Join(filepath.Dir(sourceConfig), catalog)
-	}
-	info, err := os.Lstat(catalog)
-	if err != nil {
-		return fmt.Errorf("codex model catalog: %w", err)
-	}
-	if !info.Mode().IsRegular() {
-		return fmt.Errorf("codex model catalog is not a regular file: %s", catalog)
-	}
-	target := filepath.Join(filepath.Dir(destinationConfig), "model-catalog.json")
-	if err := tool.CopyFile(catalog, target); err != nil {
-		return err
-	}
-	var destination tool.Object
-	data, err = os.ReadFile(destinationConfig)
-	if err != nil {
-		return err
-	}
-	if err := toml.Unmarshal(data, &destination); err != nil {
-		return err
-	}
-	destination["model_catalog_json"] = publishedCatalog
-	data, err = toml.Marshal(destination)
-	if err != nil {
-		return err
-	}
-	return os.WriteFile(destinationConfig, data, 0o600)
+	return confighome.IsProxy(name)
 }
 
 func scrubNative(root string) error {

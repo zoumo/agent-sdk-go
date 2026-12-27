@@ -47,6 +47,9 @@ func TestLaunchPeer(t *testing.T) {
 		fmt.Println("private-output", password)
 	case "silent":
 	default:
+		if mode == "config" {
+			probeLaunchConfig(t)
+		}
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			user, pass, ok := r.BasicAuth()
 			if !ok || user != "opencode" || pass != password || mode == "reject" {

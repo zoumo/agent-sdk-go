@@ -237,6 +237,15 @@ Both constructors complete `initialize` and `initialized` before returning. Each
 
 `client/codex/types` depends only on the Go standard library; generated `Optional[T]` preserves omission, null, zero, empty values, and unknown fields. `ApprovalPolicy` (`untrusted`, `on-request`, `never`) replaces deprecated `AskForApprovalValue` aliases. A shared `Client` (`SessionOptions.Client`) backs multiple independent `Session` owners. The zero `StdioOptions.Env` inherits the parent environment. Set `CODEX_HOME` in `Env` to select a different home.
 
+`codex.PrepareIndependentConfigHome()` creates a private `CODEX_HOME` using
+allowlisted model settings, the selected model provider, its catalog, and
+file-based authentication from the current `CODEX_HOME` or `~/.codex`. It
+does not import workspace trust, approvals, integrations or session state.
+Set the returned path in the child environment, supply only credentials
+matching its endpoint (including any variables named by `env_key` and
+`env_http_headers`), and `defer os.RemoveAll(home)` after a successful call.
+For a blank configuration, create an empty directory instead.
+
 Context cancellation cancels only local waiting and never retries automatically. `CallError` reports `NotSent`, `OutcomeUnknown`, or `Responded` with `*RPCError`, which preserves the server's original error. `DefaultLimits()` bounds per-connection resources (8 MiB frames, 32 outbound frames, 128 pending calls/active requests, 32 owners, 4096 request identities, 64 KiB redacted stderr tail, 30s call / 10s write / 2s shutdown). [Error semantics](../../harness/modules/client/session.md#interface-错误语义) · [Event delivery and limits](../../harness/modules/client/session.md#delivery-event-delivery)
 
 ### Rotate a shared connection before it runs out of request identities

@@ -178,6 +178,11 @@ func TestSessionResumePreservesIdentityLiveOrderAndSeparateResponse(t *testing.T
 	delete(r.UnknownFields, "future")
 	r, _ = s.ResumeResponse()
 	require.Equal(t, "9007199254740993", string(r.UnknownFields["future"]))
+	// The peer emits exactly two notifications. The diagnostic count is read
+	// under the same lock that admits them, so the FIFO can be drained after Close.
+	require.Eventually(t, func() bool {
+		return f.c.Diagnostics().Notifications == 2
+	}, time.Second, time.Millisecond, "both resume notifications must reach the reader before Close")
 	require.NoError(t, s.Close())
 	for _, method := range []string{"future/beforeResume", "future/afterResume"} {
 		got, err := s.Receive(context.Background())

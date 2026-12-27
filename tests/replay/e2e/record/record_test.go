@@ -27,6 +27,19 @@ const recordExecutionTimeout = "30s"
 // The installed tool, environment preparation and recording proxy are real.
 func recordDriverSubstitute(args []string) int {
 	status := args[0]
+	diagnostic := ""
+	var blockQuarantine bool
+	if value, ok := strings.CutPrefix(status, "blocked-quarantine:"); ok {
+		status, blockQuarantine = value, true
+	}
+	if value, ok := strings.CutPrefix(status, "credential-report:"); ok {
+		diagnostic, status = value, "passed"
+	}
+	var releaseReport string
+	requestArgs := args[1:]
+	if len(requestArgs) == 4 && requestArgs[0] == "--release-report" {
+		releaseReport, requestArgs = requestArgs[1], requestArgs[2:]
+	}
 	if status == "hang" {
 		time.Sleep(time.Minute)
 		return 9
@@ -35,7 +48,7 @@ func recordDriverSubstitute(args []string) int {
 		return 9
 	}
 	var req struct{ Materials, Runtime string }
-	if len(args) != 3 || args[1] != "--request" || tool.ReadJSON(args[2], &req) != nil {
+	if len(requestArgs) != 2 || requestArgs[0] != "--request" || tool.ReadJSON(requestArgs[1], &req) != nil {
 		return 2
 	}
 	var runtime struct {
@@ -56,8 +69,11 @@ func recordDriverSubstitute(args []string) int {
 	}
 	provider := tool.Str(plan["provider"])
 	configKey := "CODEX_HOME"
-	if provider == "claude" {
+	switch provider {
+	case "claude":
 		configKey = "CLAUDE_CONFIG_DIR"
+	case "pi":
+		configKey = "PI_CODING_AGENT_DIR"
 	}
 	if _, err := os.Stat(filepath.Join(runtime.Workspace, "numbers.txt")); err != nil {
 		return 4
@@ -98,7 +114,29 @@ func recordDriverSubstitute(args []string) int {
 		"tmp":       os.Getenv("TMPDIR"),
 	}
 	sdk := syntheticSDK(provider)
-	if tool.WriteJSON(filepath.Join(runtime.Output, "report.json"), tool.Object{"provider": plan["provider"], "caseId": plan["caseId"], "storyId": plan["storyId"], "status": status, "branchStatus": status, "captureStatus": "complete", "officialSDK": sdk, "observed": observed}) != nil {
+	report := tool.Object{"provider": plan["provider"], "caseId": plan["caseId"], "storyId": plan["storyId"], "status": status, "branchStatus": status, "captureStatus": "complete", "officialSDK": sdk, "observed": observed}
+	if diagnostic != "" {
+		report["diagnostic"] = diagnostic
+	}
+	if blockQuarantine {
+		if err := os.WriteFile(filepath.Join(filepath.Dir(runtime.Output), "quarantined"), nil, 0o600); err != nil {
+			return 6
+		}
+	}
+	if releaseReport != "" {
+		if err := os.WriteFile(releaseReport+".ready", nil, 0o600); err != nil {
+			return 6
+		}
+	}
+	for releaseReport != "" {
+		if _, err := os.Stat(releaseReport); err == nil {
+			break
+		} else if !os.IsNotExist(err) {
+			return 6
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if tool.WriteJSON(filepath.Join(runtime.Output, "report.json"), report) != nil {
 		return 6
 	}
 	if tool.WriteJSON(filepath.Join(runtime.Output, "result.json"), tool.Object{"status": status, "message": "synthetic-only", "sdk": sdk}) != nil {
@@ -148,6 +186,11 @@ type preparedRecord struct {
 
 func recordProcess(t *testing.T, provider, status, native string) *preparedRecord {
 	t.Helper()
+	return recordProcessWithConfig(t, provider, status, native, nil)
+}
+
+func recordProcessWithConfig(t *testing.T, provider, status, native string, configure func(string)) *preparedRecord {
+	t.Helper()
 	bin := t.TempDir()
 	self, err := os.Executable()
 	require.NoError(t, err)
@@ -167,6 +210,9 @@ func recordProcess(t *testing.T, provider, status, native string) *preparedRecor
 	require.NoError(t, os.WriteFile(cli, append(script[:len(script)-1], []byte(" \"$@\"\n")...), 0o700))
 	config := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(config, "AGENTS.md"), []byte("personal instructions must not be copied"), 0o600))
+	if configure != nil {
+		configure(config)
+	}
 	home := t.TempDir()
 	configKey := "CODEX_HOME"
 	if provider == "claude" {
@@ -241,6 +287,9 @@ func recordVerifyDriverSubstitute(args []string) int {
 }
 
 func syntheticSDK(provider string) tool.Object {
+	if provider == "pi" {
+		return tool.Object{"package": "@earendil-works/pi-coding-agent", "version": "1.10.0"}
+	}
 	if provider == "claude" {
 		return tool.Object{"package": "@anthropic-ai/claude-agent-sdk", "version": "0.3.293"}
 	}
@@ -263,7 +312,10 @@ func (p *preparedRecord) command(t *testing.T, timeout string) *exec.Cmd {
 		args = append(args, "--timeout", timeout)
 	}
 	native := []string{"app-server", "--listen", "stdio://"}
-	if p.provider == "claude" {
+	switch p.provider {
+	case "pi":
+		native = []string{"--mode", "rpc"}
+	case "claude":
 		native = []string{"--output-format", "stream-json", "--input-format", "stream-json", "--permission-prompt-tool", "stdio"}
 	}
 	args = append(args, "--")

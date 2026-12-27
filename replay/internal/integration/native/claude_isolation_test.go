@@ -32,6 +32,8 @@ func claudeIsolationRun(t *testing.T, settings tool.Object, args []string, rejec
 	t.Setenv("CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD", "1")
 	t.Setenv("ANTHROPIC_API_KEY", "synthetic-inherited-key")
 	t.Setenv("ANTHROPIC_AUTH_TOKEN", "synthetic-inherited-token")
+	t.Setenv("CLAUDE_CODE_OAUTH_TOKEN", "synthetic-inherited-oauth")
+	t.Setenv("ANTHROPIC_CUSTOM_HEADERS", "X-Synthetic: inherited")
 	t.Setenv("ANTHROPIC_BASE_URL", "https://synthetic-inherited.invalid")
 	source := t.TempDir()
 	require.NoError(t, tool.WriteJSON(filepath.Join(source, "settings.json"), settings))
@@ -149,7 +151,10 @@ func TestClaudeRecordingRejectsDiscoveryEnvironmentFromSelectedSettings(t *testi
 	}
 	assert.Equal(t, "https://synthetic.invalid", env["ANTHROPIC_BASE_URL"])
 	assert.Equal(t, "synthetic-token", env["ANTHROPIC_AUTH_TOKEN"])
-	assert.NotContains(t, env, "ANTHROPIC_API_KEY", "a selected endpoint must not inherit credentials for another endpoint")
+	for _, name := range []string{"ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_CUSTOM_HEADERS"} {
+		assert.NotContains(t, env, name, "a selected endpoint must not inherit credentials for another endpoint")
+	}
+	assert.Equal(t, true, observed["credentials"])
 	assert.Equal(t, "configured-env-model", env["ANTHROPIC_MODEL"])
 	assert.Equal(t, "configured-child-model", env["ANTHROPIC_DEFAULT_HAIKU_MODEL"])
 	assert.NotContains(t, env, "HTTPS_PROXY")
@@ -196,6 +201,7 @@ func TestClaudeRecordingIsolatesDiscoveryBeforeStartup(t *testing.T) {
 	observed, o, personal := claudeIsolationRun(t, tool.Object{
 		"model": "configured-model", "hooks": tool.Object{"SessionStart": []any{}},
 		"enabledPlugins": tool.Object{"personal": true},
+		"env":            tool.Object{"ANTHROPIC_BASE_URL": "https://synthetic-inherited.invalid"},
 	}, nil)
 	args := tool.Strings(observed["args"])
 	assert.Contains(t, args, "--disable-slash-commands")
@@ -220,6 +226,9 @@ func TestClaudeRecordingIsolatesDiscoveryBeforeStartup(t *testing.T) {
 	assert.Equal(t, filepath.Join(o.Output, "home"), env["HOME"])
 	assert.Equal(t, filepath.Join(o.Output, "config"), env["CLAUDE_CONFIG_DIR"])
 	assert.NotContains(t, env, "CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD")
+	for _, name := range []string{"ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_CUSTOM_HEADERS"} {
+		assert.NotContains(t, env, name, "an explicitly configured recording endpoint owns its credentials")
+	}
 	assert.Equal(t, []string{".credentials.json", "settings.json"}, tool.Strings(observed["configFiles"]))
 	for _, name := range []string{".claude/skills/personal/SKILL.md", ".agents/skills/personal/SKILL.md", ".claude/CLAUDE.md", ".claude/agents/personal.md"} {
 		data, err := os.ReadFile(filepath.Join(personal, name))

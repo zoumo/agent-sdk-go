@@ -258,7 +258,12 @@ func TestStartOrSteerReportsNotAppliedForNonSteerableTurn(t *testing.T) {
 	require.Equal(t, agent.InputApplied, first.Result)
 
 	receipt, err := session.StartOrSteer(ctx, textInput("blocked"))
-	require.NoError(t, err)
+	require.Equal(t, agent.ErrorNativeRejected, agent.CodeOf(err))
+	var rejection *codex.RPCError
+	require.ErrorAs(t, err, &rejection)
+	assert.EqualValues(t, -32603, rejection.Code)
+	assert.Equal(t, "failed to submit turn input: ActiveTurnNotSteerable { turn_kind: Review }", rejection.Message)
+	assert.JSONEq(t, `{"message":"cannot steer a review turn","codexErrorInfo":{"activeTurnNotSteerable":{"turnKind":"review"}}}`, string(rejection.Data))
 	assert.Equal(t, agent.InputNotApplied, receipt.Result)
 	assert.Empty(t, receipt.Submission)
 	require.NotNil(t, receipt.Acceptance.Sent)

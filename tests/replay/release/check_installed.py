@@ -137,6 +137,37 @@ def check_pi_history(root, env, binary, package):
         extension.write_bytes(original)
 
 
+def check_pi_sdk_version_mismatch(root, env, binary, package):
+    sdk_name = "@earendil-works/pi-coding-agent"
+    sdk = package.parent / sdk_name
+    sdk.mkdir(parents=True)
+    entry = sdk / "dist/index.js"
+    entry.parent.mkdir()
+    entry.write_text('throw new Error("mismatched Pi SDK was imported");\n')
+
+    recordings = ROOT / "replay/data/pi/SDK-US-001/SDK-CASE-001"
+    for recording, expected, installed in (
+        ("16dc121daeb0d80d04c843a7", "1.6.0", "1.10.0"),
+        ("9b440b31567607615e3975f5", "1.10.0", "1.6.0"),
+    ):
+        (sdk / "package.json").write_text(json.dumps({
+            "name": sdk_name, "version": installed, "type": "module", "exports": "./dist/index.js",
+        }))
+        fixture = root / f"pi-sdk-mismatch-{expected}"
+        run(root, env, binary, "prepare", "--recording", recordings / recording, "--fixture-dir", fixture)
+        rejected = subprocess.run(
+            [binary, "official", "verify", "--fixture-dir", fixture, "--timeout", "60s"],
+            cwd=root, env=env, capture_output=True, text=True, timeout=90,
+        )
+        assert rejected.returncode != 0, rejected
+        result_path, = fixture.glob("packages/*/verify/*/driver-result.json")
+        result = json.loads(result_path.read_text())
+        assert result["message"] == f"expected {sdk_name}@{expected}", (
+            f"Pi SDK {installed} against recording {expected}", result,
+        )
+        print(f"pi/SDK-CASE-001 rejected SDK {installed} for recording {expected}", flush=True)
+
+
 def check_drivers(root, dist, binary, codex):
     builtin = json.loads(ARCHIVE_DOCS["builtin-manifest.json"].read_text())
     available = {(row["provider"], row["caseId"]): row for row in builtin["coverage"] if row["available"]}
@@ -173,6 +204,7 @@ def check_drivers(root, dist, binary, codex):
         case = available["pi", case_id]
         assert digest(extension) == case["officialSDK"]["extensionSHA256"]
         verify(root, env, binary, pi, case)
+    check_pi_sdk_version_mismatch(root, env, binary, package)
 
 
 def check_installed_drivers(root, dist, binary, codex):

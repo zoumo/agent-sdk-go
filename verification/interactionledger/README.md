@@ -14,14 +14,16 @@ mise run verify:formal:interactionledger -- go-only A2
 
 | 步骤 | 真实边界 | 模型与外部观察 |
 |---|---|---|
-| 登记和 `Validate` | [Codex](../../agent/codex/interactions.go) 和 [Claude](../../agent/claude/interactions.go) 的 `registerInteraction` 在 Session 锁内分配引用和登记原生请求，各自 `session.go` 在发布过程中标记 `admitted`。 | 从已发布、有效的许可请求开始。无效选项被拒绝，保留原引用。 |
+| 登记和 `Validate` | [Codex](../../agent/codex/interactions.go) 和 [Claude](../../agent/claude/interactions.go) 仍先检查原生归属。在同一个 Session 锁内，[Registry](../../agent/internal/interactionledger/registry.go) 分配引用，维护原生 ID 索引和登记顺序。投影失败撤销登记，批次接纳成功后才调用 `Publish`。 | 从已发布、有效的许可请求开始。无效选项被拒绝，保留原引用。 |
 | `Claim` | `answerInteraction` 或 `Answer` 持锁检查当前登记、原生有效性和答案，在解锁前调用 [Slot.Claim](../../agent/internal/interactionledger/interactionledger.go)。 | `Exclusive` 记录每请求在途的回答者。`Isolation` 按成功领取、回执、通知与关闭历史判断仍有资格的请求是否被拒绝。 |
 | `Dispatch` | 解锁后调用 `reply(ctx)`。原生写入见 [Codex 请求](../../client/codex/requests.go) 和 [Claude 权限](../../client/claude/permissions.go)。 | `Delivery` 按对端收到的提交计数。成功计一次，未发计零次，未知枚举零次或一次。 |
 | `Receipt` | 重新加锁，分别 `CompleteSent`、`ReleaseNotSent`、`CompleteTerminal`。已移除时仍需唤醒等待者，剩余登记决定谁能发布关闭。 | `UnknownConsumed`、`NoReopen` 从历史回执和移除事件核对下一次成功领取。Claude 原生请求已取消时，未发也按终态处理。 |
-| `Notify`、`Close` | Codex `resolveInteraction` 处理 `serverRequest/resolved`，Claude `cancelInteraction` 处理 `control_cancel_request`。持锁取走登记。显式关闭经 [BeginClose 和 CloseEvents](../../agent/internal/eventstream/eventstream.go) 取走其余请求。 | `registered` 保留当前登记，`owners` 记录取走请求的结算方。通知只针对主请求，`Isolation` 也检查相邻请求的关闭原因。 |
+| `Notify`、`Close` | Codex 按 `serverRequest/resolved` 的原生 ID 和线程，Claude 按 `control_cancel_request` 的原生 ID 决定撤销对象；持锁调用 Registry `Remove` 同时移除两个索引。关闭、恢复或状态变化按适配器选定范围调用 `Take`，按登记顺序在锁外结算。Claude 已接受 URL 的完成通知仍由适配器处理。 | `registered` 保留当前登记，`owners` 记录取走请求的结算方。通知只针对主请求，`Isolation` 也检查相邻请求的关闭原因。 |
 | `Publish`、`ComponentResolve`、`Repeat` | 释放 Session 锁后，`Resolve` 在回答未完成时释放 Slot 锁等待，醒来后读取终态、已发结果或调用方的回退值，缓存首次结果。 | `Settlement` 检查发布历史、次数、结果和原因，`StableResult` 用不同回退值重读。直接发布的未知结果也按同一外部事件归并。 |
 
 独立原生事件不含回答引用。`TryPublishInteractionBatch` 仍从同批业务请求提取引用，在接纳成功后标记可答。TLC 的 `Publish` 和 Lean 的 `resolve` 观察统一关闭结果。原文出现的位置与批次内容由 Go 重放核对。
+
+共用登记表不改变已发布请求的模型转移或结算优先级。发布前不可答、原生 ID 复用和恢复不属于模型的初始状态或搜索边界，由 [登记表测试](../../agent/internal/interactionledger/registry_test.go)、[Codex 发布](../../agent/codex/interaction_routing_internal_test.go)和[恢复](../../agent/codex/session_recovery_test.go)、[Claude 发布](../../agent/claude/event_isolation_test.go)和[恢复](../../agent/claude/interactions_integration_test.go)从组件及公开 Session 入口核对。删除登记后，旧引用既不能被迟到的发布恢复，也不能经同一个原生 ID 指向新请求。
 
 ## 搜索与证明
 

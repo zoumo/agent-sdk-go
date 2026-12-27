@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"encoding/json"
 	"io"
 	"sync"
 	"testing"
@@ -13,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	agentcodex "github.com/zoumo/agent-sdk-go/agent/codex"
 	"github.com/zoumo/agent-sdk-go/client/codex"
 	codextypes "github.com/zoumo/agent-sdk-go/client/codex/types"
 )
@@ -125,11 +127,12 @@ func TestOutcomeUnknownConsumesInteractionAuthority(t *testing.T) {
 		t,
 		ctx,
 		frames,
+		agent.ToolOptions{},
 		"passed",
 		false,
 		testStreamWrappers{
 			reader: func(reader io.ReadCloser) io.ReadCloser {
-				gate = newGatedFrameReader(reader, []byte("serverRequest/resolved"))
+				gate = newMatchingFrameReader(reader, matchResolution("root-a", codex.StringID("approval-1")))
 				return gate
 			},
 			writer: func(inner io.WriteCloser) io.WriteCloser {
@@ -640,7 +643,7 @@ type gatedFrameChunk struct {
 type gatedFrameReader struct {
 	io.ReadCloser
 
-	target      []byte
+	matches     func([]byte) bool
 	entered     chan struct{}
 	release     chan struct{}
 	closed      chan struct{}
@@ -653,9 +656,44 @@ type gatedFrameReader struct {
 }
 
 func newGatedFrameReader(reader io.ReadCloser, target []byte) *gatedFrameReader {
+	return newMatchingFrameReader(reader, frameContains(string(target)))
+}
+
+func frameContains(marker string) func([]byte) bool {
+	return func(line []byte) bool { return bytes.Contains(line, []byte(marker)) }
+}
+
+func matchResolution(thread string, id codex.ID) func([]byte) bool {
+	return func(line []byte) bool {
+		var frame struct {
+			Method string `json:"method"`
+			Params struct {
+				ThreadID  string   `json:"threadId"`
+				RequestID codex.ID `json:"requestId"`
+			} `json:"params"`
+		}
+		return json.Unmarshal(line, &frame) == nil && frame.Method == "serverRequest/resolved" &&
+			frame.Params.ThreadID == thread && frame.Params.RequestID == id
+	}
+}
+
+func TestResolutionGateMatchesTypedIdentity(t *testing.T) {
+	matches := matchResolution("child-a", codex.IntegerID(0))
+	for _, frame := range []string{
+		`{"method":"serverRequest/resolved","params":{"threadId":"root-a","requestId":0}}`,
+		`{"method":"serverRequest/resolved","params":{"threadId":"child-a","requestId":"0"}}`,
+		`{"method":"serverRequest/resolved","params":{"threadId":"child-a","requestId":1}}`,
+		`{"method":"thread/started","params":{"threadId":"child-a","requestId":0}}`,
+	} {
+		assert.False(t, matches([]byte(frame)), frame)
+	}
+	assert.True(t, matches([]byte("{ \"params\": {\"requestId\": 0, \"threadId\": \"child-a\"}, \"method\": \"serverRequest/resolved\" }\n")))
+}
+
+func newMatchingFrameReader(reader io.ReadCloser, matches func([]byte) bool) *gatedFrameReader {
 	gated := &gatedFrameReader{
 		ReadCloser: reader,
-		target:     append([]byte(nil), target...),
+		matches:    matches,
 		entered:    make(chan struct{}),
 		release:    make(chan struct{}),
 		closed:     make(chan struct{}),
@@ -713,7 +751,7 @@ func (r *gatedFrameReader) Read(data []byte) (int, error) {
 		case <-r.closed:
 			return 0, io.EOF
 		}
-		if !r.gated && bytes.Contains(r.pending, r.target) {
+		if !r.gated && r.matches(r.pending) {
 			r.gated = true
 			close(r.entered)
 			select {
@@ -748,6 +786,7 @@ func openControlledInteractionSession(
 		t,
 		ctx,
 		frames,
+		agent.ToolOptions{},
 		"passed",
 		false,
 		wrappers,
@@ -758,35 +797,18 @@ func openControlledInteractionSessionWithStatus(
 	t *testing.T,
 	ctx context.Context,
 	frames []string,
+	tools agent.ToolOptions,
 	wantReportStatus string,
 	wantCloseError bool,
 	wrappers testStreamWrappers,
 ) (testSession, agent.EventStream) {
 	t.Helper()
-	peerSession := prepareCodexPeerWithStatus(t, wantReportStatus, frames...)
-	provider := newTestProviderWithWrappers(
-		t,
-		peerSession,
-		codextypes.InitializeParams{
-			ClientInfo: codextypes.ClientInfo{Name: "agent-codex-test", Version: "1"},
-			Capabilities: codextypes.Some(codextypes.InitializeCapabilities{
-				ExperimentalAPI: codextypes.Some(true),
-			}),
-		},
-		wrappers,
-	)
-	t.Cleanup(func() {
-		err := provider.Stop(context.Background())
-		if wantReportStatus == "passed" {
-			assert.NoError(t, err)
-		} else {
-			assert.Error(t, err, "a failed replay must remain visible through the provider")
-		}
-	})
+	provider := newControlledInteractionProvider(t, frames, wantReportStatus, wrappers)
 	_, err := provider.Start(ctx)
 	require.NoError(t, err)
 	session, err := provider.Open(ctx, agent.OpenOptions{
-		Cwd: "/synthetic",
+		Cwd:   "/synthetic",
+		Tools: tools,
 	})
 	require.NoError(t, err)
 	t.Cleanup(func() {
@@ -802,6 +824,31 @@ func openControlledInteractionSessionWithStatus(
 	concrete, ok := session.(testSession)
 	require.True(t, ok)
 	return concrete, stream
+}
+
+func newControlledInteractionProvider(
+	t *testing.T,
+	frames []string,
+	wantReportStatus string,
+	wrappers testStreamWrappers,
+) *agentcodex.Core {
+	t.Helper()
+	peerSession := prepareCodexPeerWithStatus(t, wantReportStatus, frames...)
+	provider := newTestProviderWithWrappers(t, peerSession, codextypes.InitializeParams{
+		ClientInfo: codextypes.ClientInfo{Name: "agent-codex-test", Version: "1"},
+		Capabilities: codextypes.Some(codextypes.InitializeCapabilities{
+			ExperimentalAPI: codextypes.Some(true),
+		}),
+	}, wrappers)
+	t.Cleanup(func() {
+		err := provider.Stop(context.Background())
+		if wantReportStatus == "passed" {
+			assert.NoError(t, err)
+		} else {
+			assert.Error(t, err, "a failed replay must remain visible through the provider")
+		}
+	})
+	return provider
 }
 
 func awaitSignal(t *testing.T, signal <-chan struct{}, label string) {

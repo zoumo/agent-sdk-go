@@ -186,11 +186,28 @@ func newTestClaudeProviderWithObserver(
 
 type claudeTestStreamHook func(claude.StreamTransport) claude.StreamTransport
 
+type claudeTestStreamOptions struct {
+	transport       claudeTestStreamHook
+	closeInputAfter <-chan struct{}
+}
+
 func newTestClaudeProviderWithStreamHook(
 	t *testing.T,
 	config agentclaude.Config,
 	observe func(claude.SessionOptions),
 	hook claudeTestStreamHook,
+	peers ...*mocktest.Session,
+) *agentclaude.Core {
+	t.Helper()
+	streamOpts := claudeTestStreamOptions{transport: hook}
+	return newTestClaudeProviderWithStreamOptions(t, config, observe, streamOpts, peers...)
+}
+
+func newTestClaudeProviderWithStreamOptions(
+	t *testing.T,
+	config agentclaude.Config,
+	observe func(claude.SessionOptions),
+	streamOpts claudeTestStreamOptions,
 	peers ...*mocktest.Session,
 ) *agentclaude.Core {
 	t.Helper()
@@ -245,15 +262,25 @@ func newTestClaudeProviderWithStreamHook(
 			Stderr: run.Stderr,
 			Wait:   run.WaitError,
 		}
-		if hook != nil {
-			transport = hook(transport)
+		if streamOpts.transport != nil {
+			transport = streamOpts.transport(transport)
 		}
 		return agentclaude.TestStreamOpen{
 			Transport: transport,
 			Workspace: requestedWorkspace,
 			Env:       run.Environment(),
 			Started: func(session *claude.Session) {
-				completion := run.CloseInputWhenComplete(session.CloseInput)
+				// Some tests still need a live session after the last replay frame.
+				completion := run.CloseInputWhenComplete(func() error {
+					if streamOpts.closeInputAfter != nil {
+						select {
+						case <-streamOpts.closeInputAfter:
+						case <-runCtx.Done():
+							return runCtx.Err()
+						}
+					}
+					return session.CloseInput()
+				})
 				t.Cleanup(func() {
 					_ = session.Close()
 					select {

@@ -70,6 +70,18 @@ Pi 1.6.0 与 1.8.0 的会话目录按以下顺序选择。统一适配器不提�
 
 [Pi 1.6.0 启动顺序](https://github.com/earendil-works/pi/blob/faac585884ae2c013a6b1400f3e9e77f10b34bac/packages/coding-agent/src/main.ts) · [Pi 1.8.0 启动顺序](https://github.com/earendil-works/pi/blob/867444aa64f64a5dd69efe74a620530fa5fd37ea/packages/coding-agent/src/main.ts) · [设置合并](https://github.com/earendil-works/pi/blob/faac585884ae2c013a6b1400f3e9e77f10b34bac/packages/coding-agent/src/core/settings-manager.ts) · [路径解析](https://github.com/earendil-works/pi/blob/faac585884ae2c013a6b1400f3e9e77f10b34bac/packages/coding-agent/src/utils/paths.ts)
 
+## 已保存历史分页快照
+
+`client/pi.ReadSessionHistory(ctx, scope, sessionID, window)` 每次独立查找并校验文件，即使只返回一页也校验到文件末尾。多次调用可读到不同版本。只取一页时可继续使用此入口。多页要复用一个逻辑版本时，调用 `OpenSessionHistorySnapshot(ctx, scope, sessionID) (*SessionHistorySnapshot, error)`，再使用快照的 `Read(ctx, window) (SessionHistory, error)`。两者均不启动 Pi，不跟随 `ParentSession`，也不使用实时 `get_entries` 的游标。
+
+**写方协作是创建快照的前提。** 调用方必须在查找会话前确认没有在途原地改写，并持续排除所有原地改写，直到创建返回。包括迁移在内的各写方都必须参与，保护范围覆盖每次逻辑改写的全部步骤。保留已有前缀的追加（包括补齐残尾）和以完整版本原子替换同名文件仍可进行。SDK 不加锁，也不检测调用方是否满足前提。固定长度双读至多发现所见差异或短读。改后恢复可能躲过比较，合法中间态可能两次都被读到，取长度后以更长版本原地覆盖也可能两次都只读到新版前缀。双读相等不能证明逻辑提交。
+
+在上述前提下，创建成功只对应一个逻辑版本。SDK 沿用明确作用域、精确 ID 查找、已打开文件的身份与头复核，固定该文件及打开时的长度。固定后超出边界的追加不会被读到，原子换名也不会切换读取来源。SDK 一次完整校验并解码边界内的条目。空白行和未完成的无换行残尾不计入窗口，残尾置 `TrailingPartial`；合法无换行记录计入，页外完整记录损坏仍返回 `ErrInvalidHistory`。创建失败或取消不返回快照。
+
+每页按原文件顺序返回，包含其他分支的条目。窗口的 `Offset` 从零开始，`Limit` 为零表示读到尾，负值报错。越界返回空页并保留请求偏移；有后续项时 `HasMore` 为真，`NextOffset` 是下页偏移。每页独立拥有头和条目的原始 JSON、条目切片及非空父 ID 指针。读页取消不交付部分结果，重新读页不受影响。创建返回后，页内和页间发生的任何源文件变更都不会影响该快照。
+
+首屏承担整份历史的解码和保存成本，快照在内存中持有全部解码条目和原始 JSON。创建返回前关闭所有文件，不持有创建的 context。后续页只从内存复制请求范围，无文件读取或 JSON 解码，也不需要继续排除写方。快照无需关闭，丢弃最后的引用后由 GC 回收。
+
 ## 扩展加载
 
 统一 adapter 的 SDK Session 扩展要求 Pi 版本按 SemVer 优先级不低于 `1.10.0`，不设上限。版本检查通过后，仍须确认本次加载的扩展已就绪。会话级 MCP 另须确认注册未失败。最低版本要求不代表未验证的较新版本已兼容。[Replay 扩展来源](../../adr/0007-sdk-replay-package-ownership.md#driver-与共享扩展)

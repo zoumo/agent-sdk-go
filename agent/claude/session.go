@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"sort"
 	"sync"
 	"time"
 
@@ -56,9 +55,7 @@ type session struct {
 	interrupt         *interrupt.Attempt
 	state             *agent.SessionState
 	stateVersion      uint64
-	interactions      map[agent.InteractionRef]*pendingInteraction
-	interactionRefs   map[string]agent.InteractionRef
-	interactionLedger *interactionledger.Ledger
+	interactions      interactionledger.Registry[*pendingInteraction]
 	completedURLs     map[elicitationKey]struct{}
 	resume            *resumeTarget
 	injectSupported   bool
@@ -100,11 +97,9 @@ func newSession(
 			Envelope:  eventenvelope.Envelope{SessionID: sessionID},
 			AgentType: "claude", Disabled: disableNativeEvents, ReportGap: provider.telemetry.RecordMappingGap,
 		},
-		tools:             effectiveTools(tools),
-		interactions:      make(map[agent.InteractionRef]*pendingInteraction),
-		interactionRefs:   make(map[string]agent.InteractionRef),
-		interactionLedger: interactionledger.New("claude-"),
-		resume:            resume,
+		tools:        effectiveTools(tools),
+		interactions: interactionledger.NewRegistry[*pendingInteraction]("claude-"),
+		resume:       resume,
 	}
 	var invalidated []*pendingInteraction
 	created.stream = eventstream.New(eventstream.Hooks{
@@ -435,16 +430,7 @@ func (s *session) closeForOperations() []*pendingInteraction {
 	if s.contextSampling.cancel != nil {
 		s.contextSampling.cancel()
 	}
-	interactions := make([]*pendingInteraction, 0, len(s.interactions))
-	for _, interaction := range s.interactions {
-		interactions = append(interactions, interaction)
-	}
-	s.interactions = make(map[agent.InteractionRef]*pendingInteraction)
-	s.interactionRefs = make(map[string]agent.InteractionRef)
-	sort.Slice(interactions, func(left, right int) bool {
-		return interactions[left].sequence < interactions[right].sequence
-	})
-	return interactions
+	return s.interactions.Take(nil)
 }
 
 func (s *session) observe() {
@@ -570,11 +556,7 @@ func (s *session) ownedNativeObject(raw json.RawMessage) json.RawMessage {
 }
 
 func (s *session) pushEvents(events []agent.Event) error {
-	return s.stream.PublishInteractionBatch(events, &s.mu, func(ref agent.InteractionRef) {
-		if interaction := s.interactions[ref]; interaction != nil {
-			interaction.admitted = true
-		}
-	})
+	return s.stream.PublishInteractionBatch(events, &s.mu, s.interactions.Publish)
 }
 
 func (s *session) updateStateLocked(state agent.SessionState) (*agent.SessionState, string) {

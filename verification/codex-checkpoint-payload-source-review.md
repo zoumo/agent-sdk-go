@@ -21,3 +21,9 @@
 主线的 [Registry 复核](README.md#共享交互登记表复核)保留。实时与补偿发布仍通过 `TryPublishInteractionBatch` 在 Session 锁下调用 `Registry.Publish`；未接纳的批次不开放回答权。命令调用和结果的独立投影发生在批次接纳前，既不登记待答引用，也不推进输入、中断或恢复附着。恢复仍先撤销旧引用，复用原生 ID 不复用回答权。[恢复与补偿组合用例](../agent/codex/session_recovery_test.go)覆盖 Unix 和 TCP 的回放交接及回答权，[发布前不可答用例](../agent/codex/interaction_routing_internal_test.go)覆盖发布门槛。
 
 五份清单沿用主线的模型、重放与故障声明，包括 A5 对共享登记表错误批量撤销的对照；只移动组合复核点并登记其载荷投影摘要。模型依然不证明 Go 载荷的引用隔离，双向修改回归单独检验。
+
+## 与主线 #262、#249 合流复核
+
+组合源码复核点 `d41f3c0ab0592c22dcbd32325dd6c28bc5ffebc1` 的双父为补偿候选 `8b452bed93f7ea632bc118d7dc6c3ed9770deec9` 和主线 `d364860b744f4c8fabbcff416c9e8d051fbfd0a5`。五份清单的覆盖范围是两边的并集，与新主线一致。逐文件核对组合树，五份清单相对新主线仅 [checkpoint.go](../agent/codex/checkpoint.go) 的摘要不同；Background、CoreLease 和 OpenCode 沿用主线清单。
+
+主线的 [RPC 回执](README.md#codex-rpc-回执映射复核)和[独立配置目录](README.md#独立配置目录复核)复核保留。Input 保留匹配的原生拒绝回执用例；SessionRecovery 的 ControlGate 仍核对恢复期间未发送的回执，M4 沿用主线的 `inputNotSent` 替换。Interrupt 保留新增的 Codex 和 Claude 配置入口覆盖；这些入口只准备启动配置，不参与控制 RPC。补偿载荷仍在发布前独立构造，不改变回执证据或 #267 的 Registry 发布与回答权。主线模型、重放和故障声明不变；双向隔离仍由 Go 回归单独验证。

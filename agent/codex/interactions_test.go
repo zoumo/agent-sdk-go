@@ -412,6 +412,7 @@ func TestChildSettlementInvalidatesOnlyItsOwnRequest(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 			defer cancel()
+			resolved := fmt.Sprintf(`<{"method":"serverRequest/resolved","params":{"threadId":%q,"requestId":"other-request"}}`, test.survivor)
 			frames := interactionSessionFrames(
 				`<{"method":"thread/started","params":{"thread":{"id":"child-a","parentThreadId":"root-a"}}}`,
 				`<{"method":"thread/started","params":{"thread":{"id":"child-b","parentThreadId":"root-a"}}}`,
@@ -420,10 +421,11 @@ func TestChildSettlementInvalidatesOnlyItsOwnRequest(t *testing.T) {
 				test.settlement,
 				`>{"id":"other-request","result":{"answers":{"choice":{"answers":["A"]}}}}`,
 				`<{"method":"serverRequest/resolved","params":{"threadId":"child-a","requestId":"child-request"}}`,
-				fmt.Sprintf(`<{"method":"serverRequest/resolved","params":{"threadId":%q,"requestId":"other-request"}}`, test.survivor),
+				resolved,
 			)
 			frames = append(frames, codexCloseFrames(94, "root-a")...)
-			session, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{})
+			// Delay only the survivor resolution until its answer write settles.
+			session, stream, releaseResolution := openSessionWithGatedFrame(t, ctx, frames, resolved[1:], agent.ToolOptions{})
 			submitInteractionTurn(t, ctx, session)
 			require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 			child := nextInteractionRequested(t, ctx, stream)
@@ -439,6 +441,7 @@ func TestChildSettlementInvalidatesOnlyItsOwnRequest(t *testing.T) {
 			receipt, err := session.Answer(ctx, other.Interaction, answer)
 			require.NoError(t, err)
 			require.Equal(t, new(true), receipt.Acceptance.Sent)
+			releaseResolution()
 			require.Equal(t, other.Interaction, nextInteractionClosed(t, ctx, stream).Interaction)
 		})
 	}

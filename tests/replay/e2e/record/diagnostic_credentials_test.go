@@ -13,22 +13,37 @@ import (
 
 func TestRecordQuarantinesEncodedCredentialDiagnostics(t *testing.T) {
 	for _, scenario := range []struct {
-		provider, input, clean, diagnostic string
-		args                               []string
+		provider, input, clean string
+		normal, diagnostics    []string
+		args                   []string
 	}{
 		{
-			provider:   "claude",
-			input:      conformance.RequestOne,
-			clean:      `{"id":1,"result":{"diagnostic":"received {\"abc\":1,\"headers\":{\"X-Flag\":\"abcd\"}}"}}`,
-			diagnostic: `{"id":1,"result":{"diagnostic":"received {\"headers\":{\"X-Flag\":\"abc\"}}"}}`,
-			args:       []string{"--input-format", "stream-json", "--output-format", "stream-json"},
+			provider: "claude",
+			input:    conformance.RequestOne,
+			clean:    `{"id":1,"result":{"diagnostic":"received {\"id\":1,\"headers\":{\"X-Flag\":\"idx\"}}"}}`,
+			normal: []string{
+				`{"id":1,"result":{"diagnostic":"id[0]"}}`,
+				`{"id":1,"result":{"diagnostic":"id[1]"}}`,
+				`{"id":1,"result":{"diagnostic":"id[\"id\"]"}}`,
+			},
+			diagnostics: []string{
+				`{"id":1,"result":{"diagnostic":"received {\"headers\":{\"X-Flag\":\"id\"}}"}}`,
+			},
+			args: []string{"--input-format", "stream-json", "--output-format", "stream-json"},
 		},
 		{
-			provider:   "pi",
-			input:      "{\"type\":\"get_state\"}\n",
-			clean:      `{"type":"message_end","message":{"role":"assistant","provider":"example"}}`,
-			diagnostic: `{"type":"response","command":"get_state","success":false,"diagnostic":"ex\u0061mple"}`,
-			args:       []string{"--mode", "rpc"},
+			provider: "pi",
+			input:    "{\"type\":\"get_state\"}\n",
+			clean:    `{"type":"message_end","message":{"role":"assistant","provider":"example"}}`,
+			normal: []string{
+				`{"type":"message_end","message":{"role":"assistant","provider":"ex\u0061mple"}}`,
+			},
+			diagnostics: []string{
+				`{"type":"response","command":"get_state","success":false,"diagnostic":"ex\u0061mple"}`,
+				`{"type":"message_end","message":{"role":"assistant","provider":"ex\u0061mple","diagnostic":"example"}}`,
+				`{"type":"message_end","message":{"role":"assistant","provider":"ex\u0061mple","diagnostic":"ex\u0061mple"}}`,
+			},
+			args: []string{"--mode", "rpc"},
 		},
 	} {
 		t.Run(scenario.provider, func(t *testing.T) {
@@ -39,9 +54,9 @@ func TestRecordQuarantinesEncodedCredentialDiagnostics(t *testing.T) {
 			switch scenario.provider {
 			case "claude":
 				conformance.WriteJSON(t, filepath.Join(config, "settings.json"), conformance.Object{
-					"env": conformance.Object{"ANTHROPIC_CUSTOM_HEADERS": "X-Flag: abc"},
+					"env": conformance.Object{"ANTHROPIC_CUSTOM_HEADERS": "X-Flag: id"},
 				})
-				checkConfig = "test \"$ANTHROPIC_CUSTOM_HEADERS\" = 'X-Flag: abc'\n"
+				checkConfig = "test \"$ANTHROPIC_CUSTOM_HEADERS\" = 'X-Flag: id'\n"
 			case "pi":
 				env = append(env, "PI_CODING_AGENT_DIR="+config)
 				models := `{"providers":{"example":{"apiKey":"example"}}}`
@@ -54,7 +69,7 @@ func TestRecordQuarantinesEncodedCredentialDiagnostics(t *testing.T) {
 			conformance.WriteJSON(t, planPath, plan)
 			fixture := conformance.PrepareFixture(t, env, "--plan", planPath)
 
-			run := func(frame string) conformance.CommandResult {
+			run := func(t *testing.T, frame string) conformance.CommandResult {
 				t.Helper()
 				script := "#!/bin/sh\nset -eu\n" + checkConfig + "IFS= read -r frame\n" +
 					"printf '%s\\n' " + conformance.ShellQuote(frame) + "\n"
@@ -65,28 +80,49 @@ func TestRecordQuarantinesEncodedCredentialDiagnostics(t *testing.T) {
 				return result
 			}
 
-			clean := run(scenario.clean)
-			require.Zero(t, clean.Code, clean.Stderr)
+			rawPath := filepath.Join("raw", "raw.jsonl")
+			requireCleanAndExport := func(t *testing.T, frame string) {
+				t.Helper()
+				clean := run(t, frame)
+				require.Zero(t, clean.Code, clean.Stderr)
+				material := conformance.FixtureMaterialRootByID(t, fixture, conformance.CurrentMaterialID(t, fixture))
+				raw := exportClaudeCapture(t, env, fixture)[rawPath]
+				require.Contains(t, raw, frame)
+				require.Equal(t, string(conformance.ReadFile(t, filepath.Join(material, rawPath))), raw)
+			}
+			requireCleanAndExport(t, scenario.clean)
+			for _, frame := range scenario.normal {
+				t.Run("normal", func(t *testing.T) {
+					requireCleanAndExport(t, frame)
+				})
+			}
 			currentPath, indexPath := filepath.Join(fixture, "current.json"), filepath.Join(fixture, "packages", "index.json")
 			current, index := conformance.ReadFile(t, currentPath), conformance.ReadFile(t, indexPath)
-			material := conformance.FixtureMaterialRootByID(t, fixture, conformance.CurrentMaterialID(t, fixture))
-			sealed := conformance.ReadAllFiles(t, material)
-			rawPath := filepath.Join("raw", "raw.jsonl")
-			exported := exportClaudeCapture(t, env, fixture)
-			require.Contains(t, exported[rawPath], scenario.clean)
-			require.Equal(t, string(conformance.ReadFile(t, filepath.Join(material, rawPath))), exported[rawPath])
-
-			rejected := run(scenario.diagnostic)
-			assert.Equal(t, 1, rejected.Code)
-			assert.Contains(t, rejected.Stderr, "capture contains selected credentials; private evidence quarantined")
-			assert.NotContains(t, rejected.Stderr, scenario.diagnostic)
-			assert.Equal(t, current, conformance.ReadFile(t, currentPath))
-			assert.Equal(t, index, conformance.ReadFile(t, indexPath))
-			assert.Equal(t, sealed, conformance.ReadAllFiles(t, material))
-			published, err := filepath.Glob(filepath.Join(fixture, "packages", "*", "material"))
+			materials, err := filepath.Glob(filepath.Join(fixture, "packages", "*", "material"))
 			require.NoError(t, err)
-			assert.Equal(t, []string{material}, published)
-			assert.Equal(t, exported, exportClaudeCapture(t, env, fixture))
+			sealed := make(map[string][]byte, len(materials))
+			for _, material := range materials {
+				sealed[material] = conformance.ReadAllFiles(t, material)
+			}
+			exported := exportClaudeCapture(t, env, fixture)
+
+			for _, diagnostic := range scenario.diagnostics {
+				t.Run("quarantine", func(t *testing.T) {
+					rejected := run(t, diagnostic)
+					assert.Equal(t, 1, rejected.Code)
+					assert.Contains(t, rejected.Stderr, "capture contains selected credentials; private evidence quarantined")
+					assert.NotContains(t, rejected.Stderr, diagnostic)
+					assert.Equal(t, current, conformance.ReadFile(t, currentPath))
+					assert.Equal(t, index, conformance.ReadFile(t, indexPath))
+					published, err := filepath.Glob(filepath.Join(fixture, "packages", "*", "material"))
+					require.NoError(t, err)
+					assert.Equal(t, materials, published)
+					for material, content := range sealed {
+						assert.Equal(t, content, conformance.ReadAllFiles(t, material))
+					}
+					assert.Equal(t, exported, exportClaudeCapture(t, env, fixture))
+				})
+			}
 		})
 	}
 }

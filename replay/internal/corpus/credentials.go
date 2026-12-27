@@ -396,57 +396,61 @@ func (m credentialMatcher) containsCredential(data []byte, plainText bool) bool 
 	}
 	// JSON and JSONL follow the same token rules. Do not treat object keys
 	// or non-string scalars as the value of an unrelated named header.
-	if matched, valid := m.matchJSON(data); valid || matched {
+	if matched, valid := m.matchJSON(data, true); valid || matched {
 		return matched
 	}
 	for line := range bytes.SplitSeq(data, []byte{'\n'}) {
-		if matched, valid := m.matchJSON(line); valid || matched {
+		if matched, valid := m.matchJSON(line, true); valid || matched {
 			if matched {
 				return true
 			}
 			continue
 		}
-		if m.matchMixedLine(line, `[{"`) {
+		if m.matchJSONFragments(line, true) {
 			return true
 		}
 	}
 	return false
 }
 
-func (m credentialMatcher) matchMixedLine(line []byte, fragmentStarts string) bool {
-	if m.matchText(string(bytes.TrimSpace(line)), false) {
-		return true
+func (m credentialMatcher) matchJSONFragments(data []byte, scanText bool) bool {
+	fragmentStarts := `[{`
+	if scanText {
+		fragmentStarts = `[{"`
+		if m.matchText(string(bytes.TrimSpace(data)), false) {
+			return true
+		}
 	}
 	textStart := 0
-	for offset := 0; offset < len(line); {
-		next := bytes.IndexAny(line[offset:], fragmentStarts)
+	for offset := 0; offset < len(data); {
+		next := bytes.IndexAny(data[offset:], fragmentStarts)
 		if next < 0 {
 			break
 		}
 		start := offset + next
 		offset = start + 1
-		decoder := json.NewDecoder(bytes.NewReader(line[start:]))
+		decoder := json.NewDecoder(bytes.NewReader(data[start:]))
 		var fragment json.RawMessage
 		if decoder.Decode(&fragment) != nil {
 			continue
 		}
-		if m.matchText(string(bytes.TrimSpace(line[textStart:start])), true) {
+		if scanText && m.matchText(string(bytes.TrimSpace(data[textStart:start])), true) {
 			return true
 		}
-		if matched, _ := m.matchJSON(fragment); matched {
+		if matched, _ := m.matchJSON(fragment, scanText); matched {
 			return true
 		}
 		offset = start + int(decoder.InputOffset())
 		textStart = offset
 	}
-	return m.matchText(string(bytes.TrimSpace(line[textStart:])), true)
+	return scanText && m.matchText(string(bytes.TrimSpace(data[textStart:])), true)
 }
 
-func (m credentialMatcher) matchJSON(data []byte) (matched, valid bool) {
+func (m credentialMatcher) matchJSON(data []byte, scanText bool) (matched, valid bool) {
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.UseNumber()
 	for {
-		matched, err := m.matchJSONValue(decoder, "")
+		matched, err := m.matchJSONValue(decoder, "", scanText)
 		if err != nil {
 			return false, errors.Is(err, io.EOF) && valid
 		}
@@ -457,7 +461,7 @@ func (m credentialMatcher) matchJSON(data []byte) (matched, valid bool) {
 	}
 }
 
-func (m credentialMatcher) matchJSONValue(decoder *json.Decoder, field string) (bool, error) {
+func (m credentialMatcher) matchJSONValue(decoder *json.Decoder, field string, scanText bool) (bool, error) {
 	token, err := decoder.Token()
 	if err != nil {
 		return false, err
@@ -469,11 +473,10 @@ func (m credentialMatcher) matchJSONValue(decoder *json.Decoder, field string) (
 				return true, nil
 			}
 		}
-		if m.matchText(token, true) {
+		if scanText && m.matchText(token, true) {
 			return true, nil
 		}
-		return len(m.namedHeaders) != 0 && strings.ContainsAny(token, `[{`) &&
-			m.matchMixedLine([]byte(token), `[{`), nil
+		return len(m.namedHeaders) != 0 && m.matchJSONFragments([]byte(token), false), nil
 	case json.Delim:
 		for decoder.More() {
 			var name string
@@ -485,13 +488,15 @@ func (m credentialMatcher) matchJSONValue(decoder *json.Decoder, field string) (
 				name, _ = key.(string)
 				// Escaped long selected authentication in object keys was
 				// detectable in existing evidence scans.
-				for _, value := range m.Values {
-					if !shortCredential(value) && strings.Contains(name, value) {
-						return true, nil
+				if scanText {
+					for _, value := range m.Values {
+						if !shortCredential(value) && strings.Contains(name, value) {
+							return true, nil
+						}
 					}
 				}
 			}
-			if matched, err := m.matchJSONValue(decoder, name); matched || err != nil {
+			if matched, err := m.matchJSONValue(decoder, name, scanText); matched || err != nil {
 				return matched, err
 			}
 		}
@@ -531,12 +536,10 @@ func (m credentialMatcher) check(path, root string) error {
 	if err != nil {
 		return err
 	}
-	if len(m.PiModelAliases) != 0 && containsEscapedPiModelAlias(data, m.PiModelAliases) {
-		return errCaptureCredentials
-	}
+	escaped := escapedPiModelAliasCounts(data, m.PiModelAliases)
 	for _, alias := range m.PiModelAliases {
 		path := filepath.ToSlash(rel)
-		count := bytes.Count(data, []byte(alias))
+		count := bytes.Count(data, []byte(alias)) + escaped[alias]
 		sections, valid := piPlannedModelSections(path, data, alias, m.modelSections[alias])
 		if !valid || (count > 0 && count != piModelAliasMetadata(path, data, alias)+sections) {
 			return errCaptureCredentials
@@ -545,20 +548,21 @@ func (m credentialMatcher) check(path, root string) error {
 	return nil
 }
 
-func containsEscapedPiModelAlias(data []byte, aliases []string) bool {
-	if !bytes.ContainsRune(data, '\\') {
-		return false
+func escapedPiModelAliasCounts(data []byte, aliases []string) map[string]int {
+	if len(aliases) == 0 || !bytes.ContainsRune(data, '\\') {
+		return nil
 	}
+	counts := make(map[string]int)
 	for _, literal := range jsonStringLiteral.FindAll(data, -1) {
 		var decoded string
 		if !bytes.ContainsRune(literal, '\\') || json.Unmarshal(literal, &decoded) != nil {
 			continue
 		}
 		for _, alias := range aliases {
-			if strings.Count(decoded, alias) > bytes.Count(literal, []byte(alias)) {
-				return true
+			if added := strings.Count(decoded, alias) - bytes.Count(literal, []byte(alias)); added > 0 {
+				counts[alias] += added
 			}
 		}
 	}
-	return false
+	return counts
 }

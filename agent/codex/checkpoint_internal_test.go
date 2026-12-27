@@ -11,6 +11,7 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/agent"
@@ -498,6 +499,57 @@ func TestCheckpointChangedItem(t *testing.T) {
 		require.Equal(t, original.ItemID, reverted.ItemID)
 		require.NotEqual(t, original.EventID, reverted.EventID)
 		require.NotEqual(t, original.ItemID, test.nextEvent(t).ItemID)
+	})
+}
+
+func TestCheckpointCommandPayloadIsolation(test *testing.T) {
+	const finished = `{"type":"commandExecution","id":"cmd","command":"run","cwd":"/test","commandActions":[],"status":"completed","exitCode":0,"durationMs":4,"aggregatedOutput":"original"}`
+	withCheckpoint(test, func(test *testing.T, run *checkpointRun) {
+		first, next := &run.peers[0], &run.peers[1]
+		first.notifyItem(test, "1", "T3", "completed", checkpointMessage("seen"))
+		run.expect(test, "T3", "seen", agent.EventAgentMessage)
+		require.NoError(test, first.replies.Close())
+		next.resumePage(test, `{"data":[`+checkpointTurn("T3", checkpointMessage("seen"), finished)+`]}`)
+
+		call, ok := run.nextEvent(test).Payload.(agent.ToolCallPayload)
+		require.True(test, ok)
+		require.Equal(test, "cmd", call.ToolCallID)
+		callInput, ok := call.RawInput.(map[string]any)
+		require.True(test, ok)
+		require.Len(test, call.Content, 1)
+		require.NotNil(test, call.Content[0].Text)
+		require.NotNil(test, call.ExitCode)
+		require.NotNil(test, call.DurationMs)
+		callInput["command"] = "edited call"
+		call.Content[0].Text.Text = "edited call"
+		*call.ExitCode = 7
+		*call.DurationMs = 80
+
+		result, ok := run.nextEvent(test).Payload.(agent.ToolResultPayload)
+		require.True(test, ok)
+		require.Equal(test, call.ToolCallID, result.ToolCallID)
+		require.NotNil(test, result.RawInput)
+		resultInput, ok := (*result.RawInput).(map[string]any)
+		require.True(test, ok)
+		require.NotNil(test, result.RawOutput)
+		require.Len(test, result.Content, 1)
+		require.NotNil(test, result.Content[0].Text)
+		require.NotNil(test, result.ExitCode)
+		require.NotNil(test, result.DurationMs)
+		assert.Equal(test, "run", resultInput["command"])
+		assert.Equal(test, "original", *result.RawOutput)
+		assert.Equal(test, *result.RawOutput, result.Content[0].Text.Text)
+		assert.Equal(test, int32(0), *result.ExitCode)
+		assert.InDelta(test, 4, *result.DurationMs, 0)
+
+		resultInput["command"] = "edited result"
+		result.Content[0].Text.Text = "edited result"
+		*result.ExitCode = 9
+		*result.DurationMs = 90
+		assert.Equal(test, "edited call", callInput["command"])
+		assert.Equal(test, "edited call", call.Content[0].Text.Text)
+		assert.Equal(test, int32(7), *call.ExitCode)
+		assert.InDelta(test, 80, *call.DurationMs, 0)
 	})
 }
 

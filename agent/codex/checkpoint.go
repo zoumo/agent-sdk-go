@@ -291,7 +291,7 @@ func (s *session) compensate(ctx context.Context, client *codex.Client, response
 			if observedCommand {
 				projection = s
 			}
-			events, err := projection.retainedItem(source, item, turn)
+			events, err := projection.retainedItem(source, item, turn, native.CommandExecution)
 			if err != nil {
 				return err
 			}
@@ -309,7 +309,7 @@ func (s *session) compensate(ctx context.Context, client *codex.Client, response
 	return nil
 }
 
-func (s *session) retainedItem(source ct.EventIdentity, item parsedThreadItem, turn retainedTurn) ([]agent.Event, error) {
+func (s *session) retainedItem(source ct.EventIdentity, item parsedThreadItem, turn retainedTurn, command *ct.CommandExecutionThreadItem) ([]agent.Event, error) {
 	received := codex.Received{Source: source, Event: &ct.Event{Method: turn.method}}
 	completedAtMs := item.completedAtMs.ValueOr(0)
 	maybeRunning := turn.Status == ct.TurnStatusInProgress && completedAtMs == 0
@@ -328,6 +328,10 @@ func (s *session) retainedItem(source ct.EventIdentity, item parsedThreadItem, t
 				tool.resultStatus == "unknown" {
 				return call, nil
 			}
+		}
+		if len(call) != 0 && command != nil {
+			resultTool := commandTool(command)
+			item.tool = &resultTool
 		}
 		result, err := s.toolResult(received, completedAtMs, item)
 		return append(call, result...), err

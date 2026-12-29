@@ -269,7 +269,12 @@ func TestDiscoverSystemEnvAliases(t *testing.T) {
 					assert.NoFileExists(t, marker)
 					requireDiscoveryFailure(t, found, err, agent.ErrorFailedPrecondition, "discovery_untrusted_path")
 
-					require.NoError(t, os.WriteFile(program, []byte("#!"+interpreter+" sh\n"+body), 0o700))
+					positiveInterpreter := interpreter
+					if name == "symlink" && !pathOnly {
+						positiveInterpreter = filepath.Join(t.TempDir(), "env")
+						require.NoError(t, os.Symlink(systemEnv, positiveInterpreter))
+					}
+					require.NoError(t, os.WriteFile(program, []byte("#!"+positiveInterpreter+" sh\n"+body), 0o700))
 					found, err = codex.Discover(t.Context(), opts)
 					require.NoError(t, err)
 					if pathOnly {

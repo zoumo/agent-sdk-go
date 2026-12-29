@@ -46,7 +46,7 @@ func (search pathSearch) interpreters(ctx context.Context, program, node entry, 
 			return nil, err
 		}
 		chain = append(chain, program)
-		if filepath.Base(program.target) != "env" {
+		if !isEnvInterpreter(program) {
 			continue
 		}
 		switch {
@@ -69,6 +69,19 @@ func (search pathSearch) interpreters(ctx context.Context, program, node entry, 
 		chain = append(chain, program)
 	}
 	return nil, untrustedPath()
+}
+
+func isEnvInterpreter(program entry) bool {
+	if filepath.Base(program.target) == "env" {
+		return true
+	}
+	target := program.trace[len(program.trace)-1]
+	for _, dir := range systemSearchDirs {
+		if systemEnv, err := os.Stat(filepath.Join(dir, "env")); err == nil && os.SameFile(target, systemEnv) {
+			return true
+		}
+	}
+	return false
 }
 
 func splitInterpreter(line string) (string, string) {

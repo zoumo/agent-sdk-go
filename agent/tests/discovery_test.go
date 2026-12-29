@@ -228,6 +228,65 @@ func TestDiscoverNodeShebang(t *testing.T) {
 	require.Equal(t, agent.Installation{Executable: program, Version: "1.10.0"}, found)
 }
 
+func TestDiscoverSystemEnvAliases(t *testing.T) {
+	const systemEnv = "/usr/bin/env"
+	for _, name := range []string{"canonical", "symlink", "case alias"} {
+		t.Run(name, func(t *testing.T) {
+			bin := t.TempDir()
+			interpreter := systemEnv
+			switch name {
+			case "symlink":
+				interpreter = filepath.Join(bin, "launcher")
+				require.NoError(t, os.Symlink(systemEnv, interpreter))
+			case "case alias":
+				interpreter = "/usr/bin/ENV"
+				original, err := os.Stat(systemEnv)
+				require.NoError(t, err)
+				alias, err := os.Stat(interpreter)
+				if os.IsNotExist(err) {
+					t.Skip("system env has no case alias on this filesystem")
+				}
+				require.NoError(t, err)
+				if !os.SameFile(alias, original) {
+					t.Skip("case alias is not the same system env file")
+				}
+			}
+			untrusted := filepath.Join(t.TempDir(), "writable")
+			require.NoError(t, os.Mkdir(untrusted, 0o700))
+			require.NoError(t, os.Chmod(untrusted, 0o777))
+			unsafeShell := filepath.Join(untrusted, "sh")
+			require.NoError(t, os.Symlink("/bin/sh", unsafeShell))
+			t.Setenv("PATH", bin)
+
+			for _, pathOnly := range []bool{true, false} {
+				t.Run(fmt.Sprintf("pathOnly=%t", pathOnly), func(t *testing.T) {
+					program := filepath.Join(bin, "codex")
+					marker := filepath.Join(t.TempDir(), "started")
+					body := fmt.Sprintf("echo called >> %q\necho 'codex-cli 0.179.0'\n", marker)
+					opts := agent.DiscoverOptions{PathOnly: pathOnly}
+					require.NoError(t, os.WriteFile(program, []byte("#!"+interpreter+" "+unsafeShell+"\n"+body), 0o700))
+					found, err := codex.Discover(t.Context(), opts)
+					assert.NoFileExists(t, marker)
+					requireDiscoveryFailure(t, found, err, agent.ErrorFailedPrecondition, "discovery_untrusted_path")
+
+					require.NoError(t, os.WriteFile(program, []byte("#!"+interpreter+" sh\n"+body), 0o700))
+					found, err = codex.Discover(t.Context(), opts)
+					require.NoError(t, err)
+					if pathOnly {
+						require.NoFileExists(t, marker)
+						require.Equal(t, agent.Installation{Executable: program}, found)
+					} else {
+						calls, err := os.ReadFile(marker)
+						require.NoError(t, err)
+						require.Equal(t, "called\n", string(calls))
+						require.Equal(t, agent.Installation{Executable: program, Version: "0.179.0"}, found)
+					}
+				})
+			}
+		})
+	}
+}
+
 func TestDiscoverProbeFailures(t *testing.T) {
 	for _, test := range []struct {
 		name, script, reason string

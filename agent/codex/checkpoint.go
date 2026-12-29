@@ -289,9 +289,13 @@ func (s *session) compensate(ctx context.Context, client *codex.Client, response
 			if turn.commandsOnly && (!observedCommand || !commandFinished(item.tool.resultStatus)) {
 				continue
 			}
-			_, carried := s.overlap.commandIdentities[key]
+			identity, carried := s.overlap.commandIdentities[key]
 			if observedCommand || carried && item.nativeType == "commandExecution" {
 				projection = s
+				if !carried {
+					identity = s.toolIdentities[key]
+				}
+				item.tool.name = identity.toolName
 			}
 			events, err := projection.retainedItem(source, item, turn, native.CommandExecution)
 			if err != nil {
@@ -333,6 +337,7 @@ func (s *session) retainedItem(source ct.EventIdentity, item parsedThreadItem, t
 		}
 		if len(call) != 0 && command != nil {
 			resultTool := commandTool(command)
+			resultTool.name = tool.name
 			item.tool = &resultTool
 		}
 		result, err := s.toolResult(received, completedAtMs, item)

@@ -12,6 +12,7 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/agent"
@@ -253,7 +254,15 @@ func TestCheckpointFailedHandoff(t *testing.T) {
 				anchor := checkpointTurn("T3", checkpointMessage("original"), finished, checkpointMessage("three"))
 				next.respond(page, `"result":{"data":[`+anchor+`]}`)
 				synctest.Wait()
-				test.expect(t, "T3", "cmd", agent.EventAgentToolCall)
+				recoveredCall := test.nextEvent(t)
+				require.Equal(t, agent.EventAgentToolCall, recoveredCall.Type())
+				require.Equal(t, "1", recoveredCall.SessionID)
+				require.Equal(t, call.ItemID, recoveredCall.ItemID)
+				require.Equal(t, "cmd", checkpointEventMeta(t, recoveredCall)["itemId"])
+				require.Equal(t, "T3", checkpointEventMeta(t, recoveredCall)["turnId"])
+				require.Equal(t, "thread/turns/list", checkpointEventMeta(t, recoveredCall)["method"])
+				require.Nil(t, recoveredCall.Replay)
+				assert.Equal(t, "exec_command", recoveredCall.Payload.(agent.ToolCallPayload).ToolName)
 				result := test.nextEvent(t)
 				require.Equal(t, call.ItemID, result.ItemID)
 				require.Equal(t, "exec_command", result.Payload.(agent.ToolResultPayload).ToolName)
@@ -279,6 +288,7 @@ func TestCheckpointFailedHandoff(t *testing.T) {
 					if event.Type() == agent.EventSessionInfoUpdate {
 						break
 					}
+					require.NotEqual(t, agent.EventAgentToolCall, event.Type(), "retry must not redeliver the accepted call")
 					require.NotEqual(t, agent.EventAgentToolResult, event.Type(), "retry must not redeliver the accepted terminal")
 					if event.Type() == agent.EventAgentMessage {
 						items = append(items, event.Meta["codex"].(map[string]any)["turnId"].(string)+"/"+event.Meta["codex"].(map[string]any)["itemId"].(string))
@@ -290,6 +300,7 @@ func TestCheckpointFailedHandoff(t *testing.T) {
 					require.Equal(t, []string{"T6/six"}, items)
 				}
 				test.core.recoveries.checkSlots(t, 0, false)
+				require.Nil(t, test.session.(*session).overlap.commandIdentities)
 			})
 		})
 	}

@@ -576,6 +576,12 @@ func TestCheckpointCommandResultCorrection(t *testing.T) {
 							if scenario.startSeen {
 								require.Equal(t, call.ItemID, recoveredCall.ItemID)
 							}
+							payload := recoveredCall.Payload.(agent.ToolCallPayload)
+							assert.Equal(t, toolName, payload.ToolName)
+							require.Equal(t, "cmd", payload.ToolCallID)
+							require.Equal(t, agent.ToolKindExecute, payload.Kind)
+							require.Equal(t, agent.ToolProviderAgent, payload.Provider)
+							require.Equal(t, "completed", payload.Status)
 							call = recoveredCall
 						}
 						retained := run.nextEvent(t)
@@ -586,7 +592,11 @@ func TestCheckpointCommandResultCorrection(t *testing.T) {
 						require.Equal(t, method, checkpointEventMeta(t, retained)["method"])
 						require.Equal(t, "T3", checkpointEventMeta(t, retained)["turnId"])
 						payload := retained.Payload.(agent.ToolResultPayload)
+						callPayload := call.Payload.(agent.ToolCallPayload)
 						require.Equal(t, "cmd", payload.ToolCallID)
+						require.Equal(t, callPayload.ToolCallID, payload.ToolCallID)
+						require.Equal(t, callPayload.Kind, payload.Kind)
+						require.Equal(t, callPayload.Provider, payload.Provider)
 						require.Equal(t, "completed", payload.Status)
 						require.Equal(t, toolName, payload.ToolName)
 						if scenario.historyOutput {
@@ -667,6 +677,7 @@ func TestCheckpointCommandResultCorrectionInterleaved(t *testing.T) {
 		xHistory, yHistory := command("x", "completed", "A"), command("y", "completed", "A")
 		next.resumePage(t, `{"data":[`+checkpointTurn("T4", xHistory)+","+checkpointTurn("T3", xHistory, yHistory)+`]}`)
 
+		var calls [][2]string
 		var results [][3]string
 		ids := make(map[string]bool)
 		for {
@@ -678,6 +689,8 @@ func TestCheckpointCommandResultCorrectionInterleaved(t *testing.T) {
 			payload, ok := event.Payload.(agent.ToolResultPayload)
 			if !ok {
 				require.Equal(t, agent.EventAgentToolCall, event.Type())
+				call := event.Payload.(agent.ToolCallPayload)
+				calls = append(calls, [2]string{event.ItemID, call.ToolName})
 				continue
 			}
 			require.False(t, ids[event.EventID])
@@ -694,6 +707,11 @@ func TestCheckpointCommandResultCorrectionInterleaved(t *testing.T) {
 			{":T4:x", "commandExecution", "B"},
 			{x.ItemID, "exec_command", "A"},
 		}, results)
+		require.Equal(t, [][2]string{
+			{x.ItemID, "exec_command"},
+			{y.ItemID, "write_stdin"},
+			{":T4:x", "commandExecution"},
+		}, calls)
 		synctest.Wait()
 		next.notifyItem(t, "1", "T3", "completed", command("x", "completed", "C"))
 		require.Equal(t, "stale_native_turn", run.nextEvent(t).Payload.(agent.SessionErrorPayload).Reason)

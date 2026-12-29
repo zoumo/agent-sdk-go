@@ -194,6 +194,133 @@ func TestCheckpointBufferedCommandIdentity(t *testing.T) {
 	}
 }
 
+func TestCheckpointUnlistedCommandResultIdentity(t *testing.T) {
+	const running = `{"type":"commandExecution","id":"cmd","command":"run","cwd":"/test","commandActions":[],"status":"inProgress"}`
+	const finished = `{"type":"commandExecution","id":"cmd","command":"run","cwd":"/test","commandActions":[],"status":"completed","aggregatedOutput":"original"}`
+	const staleApproval = `{"id":"stale","method":"item/commandExecution/requestApproval","params":{"threadId":"1","turnId":"T2","itemId":"cmd","startedAtMs":1700000200000,"command":"run","cwd":"/test","availableDecisions":["accept","decline"]}}`
+	const marker = `{"method":"thread/name/updated","params":{"threadId":"1","threadName":"marker"}}`
+	const startup = "unifiedExecStartup"
+	const interaction = "unifiedExecInteraction"
+	for _, scenario := range []struct {
+		name, source, toolName, output string
+		retry, listed, retain, pending bool
+	}{
+		{name: "same candidate duplicate", source: startup, toolName: "exec_command", output: "original"},
+		{name: "same candidate correction", source: interaction, toolName: "write_stdin", output: "updated"},
+		{name: "retry duplicate", source: interaction, toolName: "write_stdin", output: "original", retry: true},
+		{name: "retry correction", source: startup, toolName: "exec_command", output: "corrected", retry: true},
+		{name: "retry retained source", source: startup, toolName: "exec_command", output: "original", retry: true, retain: true},
+		{name: "retry pending", source: interaction, toolName: "write_stdin", output: "original", retry: true, pending: true},
+		{name: "listed correction", source: interaction, toolName: "write_stdin", output: "updated", listed: true},
+		{name: "default correction", toolName: "commandExecution", output: "updated"},
+	} {
+		for _, native := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s/native=%t", scenario.name, native), func(t *testing.T) {
+				withCheckpointOptions(t, agent.OpenOptions{Cwd: "/test", DisableNativeEvents: !native}, func(t *testing.T, test *checkpointRun) {
+					first, candidate, retry := &test.peers[0], &test.peers[1], &test.peers[2]
+					opened := test.session.(*session)
+					first.notifyItem(t, "1", "T3", "completed", checkpointMessage("anchor"))
+					test.expect(t, "T3", "anchor", agent.EventAgentMessage)
+					require.NoError(t, first.replies.Close())
+
+					newer := checkpointTurn("T4")
+					if scenario.retry {
+						candidate.holdPage = make(chan struct{})
+					}
+					page := `{"data":[` + newer + `],"nextCursor":"older"}`
+					if scenario.retry || scenario.listed {
+						candidate.resumeActive(t, strings.Replace(page, `"data":[`, `"data":[{"id":"T5","status":"inProgress","items":[]},`, 1))
+					} else {
+						candidate.resumePage(t, page)
+					}
+					request := candidate.page(t, "older")
+					candidate.notifyItem(t, "1", "T5", "started", checkpointCommandSource(running, scenario.source))
+					if !scenario.pending {
+						candidate.notifyItem(t, "1", "T5", "completed", finished)
+					}
+					completion := strings.Replace(finished, `"original"`, fmt.Sprintf("%q", scenario.output), 1)
+					if scenario.retain {
+						completion = checkpointCommandSource(completion, scenario.source)
+					}
+					var call, original agent.Event
+					readFirst := func() {
+						t.Helper()
+						call = test.nextEvent(t)
+						require.Equal(t, ":T5:cmd", call.ItemID)
+						require.Equal(t, agent.ToolCallPayload{
+							ToolCallID: "cmd", Kind: agent.ToolKindExecute, ToolName: scenario.toolName, Provider: agent.ToolProviderAgent,
+							Title: "run", RawInput: map[string]any{"command": "run", "cwd": "/test"}, Status: "in_progress",
+						}, call.Payload)
+						if !scenario.pending {
+							original = test.nextEvent(t)
+							checkUnlistedCommandResult(t, original, scenario.toolName, "original")
+							require.NotEqual(t, call.EventID, original.EventID)
+						}
+					}
+					if scenario.retry {
+						release := sync.OnceFunc(func() { close(candidate.holdPage) })
+						defer release()
+						candidate.notifyItem(t, "1", "T5", "completed", checkpointMessage("first"))
+						candidate.notifyLifecycle(t, staleApproval)
+						anchor := checkpointTurn("T3", checkpointMessage("anchor"))
+						candidate.respond(request, `"result":{"data":[`+anchor+`]}`)
+						readFirst()
+						test.expect(t, "T5", "first", agent.EventAgentMessage)
+						synctest.Wait()
+						require.True(t, opened.reconciling)
+						require.True(t, opened.overlap.turns["T5"])
+						require.NoError(t, candidate.replies.Close())
+						synctest.Wait()
+						release()
+						require.Len(t, retry.resumes, 1)
+						retry.notifyItem(t, "1", "T5", "completed", completion)
+						retry.notifyItem(t, "1", "T5", "completed", checkpointMessage("barrier"))
+						synctest.Wait()
+						retry.resumePage(t, `{"data":[`+newer+","+anchor+`],"nextCursor":null}`)
+						retry.notifyLifecycle(t, marker)
+						diagnostic := test.nextEvent(t)
+						require.Equal(t, "stale_native_request", diagnostic.Payload.(agent.SessionErrorPayload).Reason)
+					} else {
+						candidate.notifyItem(t, "1", "T5", "completed", completion)
+						candidate.notifyItem(t, "1", "T5", "completed", checkpointMessage("barrier"))
+						candidate.respond(request, `"result":{"data":[`+checkpointTurn("T3", checkpointMessage("anchor"))+`]}`)
+						candidate.notifyLifecycle(t, marker)
+						readFirst()
+					}
+					if scenario.pending || scenario.output != "original" {
+						result := test.nextEvent(t)
+						checkUnlistedCommandResult(t, result, scenario.toolName, scenario.output)
+						require.NotEqual(t, call.EventID, result.EventID)
+						require.NotEqual(t, original.EventID, result.EventID)
+					} else if native {
+						consumed := test.nextEvent(t)
+						require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventConsumed}, consumed.Payload)
+						require.NotNil(t, consumed.Native)
+						require.JSONEq(t, fmt.Sprintf(`{"method":"item/completed","params":{"threadId":"1","turnId":"T5","completedAtMs":1234,"item":%s}}`, completion), string(consumed.Native.Raw))
+					}
+					test.expect(t, "T5", "barrier", agent.EventAgentMessage)
+					require.Equal(t, agent.EventSessionInfoUpdate, test.nextEvent(t).Type())
+					synctest.Wait()
+					require.Nil(t, opened.overlap.commandIdentities)
+					for _, peer := range test.peers[:3] {
+						require.Empty(t, peer.inputs)
+					}
+				})
+			})
+		}
+	}
+}
+
+func checkUnlistedCommandResult(t *testing.T, event agent.Event, name, output string) {
+	t.Helper()
+	require.Equal(t, ":T5:cmd", event.ItemID)
+	require.Equal(t, agent.ToolResultPayload{
+		ToolCallID: "cmd", Kind: agent.ToolKindExecute, ToolName: name, Provider: agent.ToolProviderAgent,
+		Title: "run", RawInput: new(any(map[string]any{"command": "run", "cwd": "/test"})), RawOutput: new(any(output)),
+		Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: output}}}, Output: providedToolOutput(), Status: "completed",
+	}, event.Payload)
+}
+
 func TestCheckpointRejectedCommandDoesNotRecordIdentity(t *testing.T) {
 	for _, failure := range []string{"closed stream", "replay rejection"} {
 		t.Run(failure, func(t *testing.T) {

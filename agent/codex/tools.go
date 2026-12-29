@@ -98,7 +98,7 @@ func (s *session) toolResult(
 		remembered = false
 	}
 	if mainThread && item.nativeType == "commandExecution" && key.itemID == received.Source.ItemID &&
-		commandFinished(tool.resultStatus) && s.overlap.turns[key.turnID] {
+		commandFinished(tool.resultStatus) {
 		if command, carried := s.overlap.commandIdentities[key]; carried {
 			identity, remembered = command, true
 		}

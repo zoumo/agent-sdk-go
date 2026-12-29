@@ -147,18 +147,81 @@ func TestClaudeReadinessSupportedUnsupportedMissingAndIgnoresDisableNativeEvents
 		cwd := t.TempDir()
 		replayInit := strings.Replace(claudeSessionInitFrame(t, "native-replay", cwd),
 			`"subtype":"init"`, `"subtype":"init","isReplay":true`, 1)
-		streamOpts, releaseInput := holdClaudeInput()
+		release := make(chan struct{})
+		releaseInput := sync.OnceFunc(func() { close(release) })
 		defer releaseInput()
-		session, _ := openClaudeInteractionSessionWithStreamOptions(t, ctx, cwd, "passed", agent.ToolOptions{}, streamOpts,
+
+		var mu sync.Mutex
+		var userFrames [][]byte
+		var buf bytes.Buffer
+		streamOpts := claudeTestStreamOptions{
+			closeInputAfter: release,
+			transport: func(base claude.StreamTransport) claude.StreamTransport {
+				return claude.StreamTransport{
+					Reader: base.Reader,
+					Writer: &capturingWriteCloser{
+						WriteCloser: base.Writer,
+						onWrite: func(p []byte) {
+							mu.Lock()
+							defer mu.Unlock()
+							buf.Write(p)
+							for {
+								idx := bytes.IndexByte(buf.Bytes(), '\n')
+								if idx < 0 {
+									break
+								}
+								line := append([]byte(nil), buf.Bytes()[:idx]...)
+								buf.Next(idx + 1)
+								var header struct {
+									Type string `json:"type"`
+								}
+								if json.Unmarshal(line, &header) == nil && header.Type == "user" {
+									userFrames = append(userFrames, line)
+								}
+							}
+						},
+					},
+				}
+			},
+		}
+		session, stream := openClaudeInteractionSessionWithStreamOptions(t, ctx, cwd, "passed", agent.ToolOptions{}, streamOpts,
 			replayInit,
 		)
+		// Drain the stream deterministically until liveAdmission rejects the
+		// replay init instead of relying on a fixed sleep.
+		var streamErr error
+		for {
+			_, streamErr = stream.Next(ctx)
+			if streamErr != nil {
+				break
+			}
+		}
+		assert.Equal(t, agent.ErrorNativeRejected, agent.CodeOf(streamErr))
+		var agentErr *agent.Error
+		require.ErrorAs(t, streamErr, &agentErr)
+		assert.Equal(t, agentclaude.ErrorReasonInitializeReplayed, agentErr.Reason)
+
 		rr := session.(agent.InjectReadinessReader)
-		// Wait for the replay init to be processed; it must never enable inject.
-		time.Sleep(100 * time.Millisecond)
-		assert.NotEqual(t, agent.InjectReadinessSupported, rr.InjectReadiness().Status)
+		got := rr.InjectReadiness()
+		assert.NotEqual(t, agent.InjectReadinessSupported, got.Status)
+		assert.Equal(t, agent.InjectReadinessUnknown, got.Status)
+		assert.Equal(t, agent.InjectChannelNone, got.Channel)
+		assert.Equal(t, "session_closed", got.Reason)
+
+		mu.Lock()
+		assert.Empty(t, userFrames, "replay init rejection must send zero user frames")
+		mu.Unlock()
+
 		receipt, err := session.(agent.Injector).Inject(ctx, claudeTextInput("ctx"))
 		require.Error(t, err)
+		assert.Equal(t, agent.ErrorClosed, agent.CodeOf(err))
 		assert.Equal(t, agent.Acceptance{Sent: new(false)}, receipt.Acceptance)
+
+		mu.Lock()
+		assert.Empty(t, userFrames, "rejected inject after replay init must send zero user frames")
+		mu.Unlock()
+
+		releaseInput()
 	})
 }
 
@@ -229,7 +292,16 @@ func TestClaudeMeasureInjectMatchesWireFrameAndEnforcesExactFrameBytes(t *testin
 		var mu sync.Mutex
 		var captured []byte
 		var buf bytes.Buffer
+		var closeAfter <-chan struct{}
+		releaseInput := func() {}
+		if !expectSent {
+			release := make(chan struct{})
+			closeAfter = release
+			releaseInput = sync.OnceFunc(func() { close(release) })
+			defer releaseInput()
+		}
 		streamOpts := claudeTestStreamOptions{
+			closeInputAfter: closeAfter,
 			transport: func(base claude.StreamTransport) claude.StreamTransport {
 				return claude.StreamTransport{
 					Reader: base.Reader,
@@ -278,6 +350,7 @@ func TestClaudeMeasureInjectMatchesWireFrameAndEnforcesExactFrameBytes(t *testin
 		measured, err := session.(agent.InjectMeasurer).MeasureInject(input)
 		require.NoError(t, err)
 		receipt, injectErr := session.(agent.Injector).Inject(ctx, input)
+		releaseInput()
 		require.NoError(t, session.Close(ctx))
 		mu.Lock()
 		defer mu.Unlock()

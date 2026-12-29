@@ -29,7 +29,17 @@ func (s *historyScan) deliver(ctx context.Context, entry ct.ThreadItemEntry, pag
 	meta := map[string]any{"atomic": false, "scope": agent.HistoryMainSession, "nativeHome": s.source.NativeHome, "timeSource": timeSource}
 	emit := func(p agent.Payload) error {
 		m := maps.Clone(meta)
-		m["codex"] = map[string]any{"turnId": entry.TurnID, "itemId": item.id}
+		codexMeta := map[string]any{"turnId": entry.TurnID, "itemId": item.id}
+		if item.nativeType != "" {
+			codexMeta["nativeType"] = item.nativeType
+		}
+		if item.clientID != "" {
+			codexMeta["clientId"] = item.clientID
+		}
+		if mode := s.source.Thread.HistoryMode.ValueOr(""); mode != "" {
+			codexMeta["historyMode"] = string(mode)
+		}
+		m["codex"] = codexMeta
 		m["pagination"] = maps.Clone(pagination)
 		var t *time.Time
 		if timestamp != nil {

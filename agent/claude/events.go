@@ -63,8 +63,14 @@ func (s *session) convertReceived(received claude.Received) ([]agent.Event, erro
 
 func (s *session) convertEvent(received claude.Received) ([]agent.Event, error) {
 	event := received.Event
-	if event == nil || event.IsReplay != nil && *event.IsReplay {
+	if event == nil {
 		return nil, nil
+	}
+	if event.IsReplay != nil && *event.IsReplay {
+		if !s.acceptsReplayUserMessage(event) {
+			return nil, nil
+		}
+		return s.userEvent(received)
 	}
 
 	var (
@@ -76,6 +82,8 @@ func (s *session) convertEvent(received claude.Received) ([]agent.Event, error) 
 		if event.System != nil {
 			s.mu.Lock()
 			s.injectSupported = supportsInject(event.System.ClaudeCodeVersion)
+			s.initSeen = true
+			s.initVersion = event.System.ClaudeCodeVersion
 			if s.isMainUsageFrame(received) {
 				s.stopTaskVersion = event.System.ClaudeCodeVersion
 			}
@@ -827,6 +835,8 @@ func (s *session) userMessageEvent(
 	if len(message.Content.Blocks) > len(content) {
 		item = rand.Text()
 	}
+	extras := map[string]any{"blockCount": len(content)}
+	s.annotateUserMessageMeta(received.Event, content, extras)
 	event, err := s.newEvent(
 		received,
 		item,
@@ -835,7 +845,7 @@ func (s *session) userMessageEvent(
 			Content:   content,
 		},
 		nativeEventTime(received.Raw),
-		map[string]any{"blockCount": len(content)},
+		extras,
 	)
 	if err != nil {
 		return nil, err
@@ -1294,6 +1304,15 @@ func claudeEventMeta(received claude.Received, extras map[string]any) map[string
 		}
 		if received.Event.ParentToolUseID != nil {
 			claudeMeta["parentToolUseId"] = *received.Event.ParentToolUseID
+		}
+		if received.Event.IsReplay != nil && *received.Event.IsReplay {
+			claudeMeta["isReplay"] = true
+		}
+		if received.Event.IsSynthetic != nil && *received.Event.IsSynthetic {
+			claudeMeta["isSynthetic"] = true
+		}
+		if received.Event.Origin != nil && received.Event.Origin.Kind != "" {
+			claudeMeta["originKind"] = received.Event.Origin.Kind
 		}
 	}
 	if source := subagentIdentityMeta(received.Source); len(source) != 0 {

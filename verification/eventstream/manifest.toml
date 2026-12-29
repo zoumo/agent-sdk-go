@@ -1,5 +1,5 @@
 id = "eventstream"
-commit = "0da6f76eb1afb4f068e17a5e699ab96a1c4528bb"
+commit = "251b69801a0b8dd2f622ddbbc591e9ffa3665915"
 directories = [
   "agent/internal/eventstream", "internal/queue", "agent/internal/historyreader",
   "agent/internal/eventenvelope",
@@ -78,7 +78,7 @@ tests = [
 "agent/claude/elicitation.go" = "8e890633c514d1d6252d3a22cecfed966be36532b95cf33a41ced498cdcea816"
 "agent/claude/events.go" = "1313096881fdf9b9ae4cc8864e6394273644995749a4b3660992b75b0ab1831a"
 "agent/codex/background_terminals.go" = "6c30efe15989cc65e121f9e7a632e82515875af16997a87c61cd5821eb771ed0"
-"agent/codex/checkpoint.go" = "04768a183a904edc46056bfb6e10e254cb6ac9dea0a4b1010b511ab642a09a7c"
+"agent/codex/checkpoint.go" = "d61e0479d3a9b02a1b313ae9690c64a7f47578dfb57e12a2ade8cc922220aed9"
 "agent/codex/events.go" = "5463dfb2e183382de830ac93603eb8a74fafa9e1d68ce2b13013b9c356bfcdba"
 "agent/codex/history_items.go" = "c71df5ebd5f53a1dd495be2fc395fd51a63845d227e82deba9c3b515d1a3b343"
 "agent/codex/thread_items.go" = "f39f0fe98d215edb0721b23abf1aa0ed27cc6f9103c82936c86b1bb16f432402"

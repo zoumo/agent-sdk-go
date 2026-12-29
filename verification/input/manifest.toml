@@ -1,5 +1,5 @@
 id = "input"
-commit = "0da6f76eb1afb4f068e17a5e699ab96a1c4528bb"
+commit = "251b69801a0b8dd2f622ddbbc591e9ffa3665915"
 directories = ["agent/claude", "agent/codex"]
 files = [
   "internal/codexbridge/bridge.go",
@@ -87,7 +87,7 @@ tests = [
 "agent/claude/tool_identity.go" = "0914aea3f0513a170d06f950158223ad0d99dcde949ce9cf7d5a224034297840"
 "agent/codex/archive.go" = "01c10109db7492d112da2f762194564d0988efa459c88d375d820ccab69c1843"
 "agent/codex/bridge.go" = "a34e5978216de5f43a13c86801d231e4ecc5364d7f789623689857cedda195da"
-"agent/codex/checkpoint.go" = "04768a183a904edc46056bfb6e10e254cb6ac9dea0a4b1010b511ab642a09a7c"
+"agent/codex/checkpoint.go" = "d61e0479d3a9b02a1b313ae9690c64a7f47578dfb57e12a2ade8cc922220aed9"
 "agent/codex/config.go" = "c770b2414c85d481f4ba925399f811cb9c869a9ae041b55f2d377f26ce9bd929"
 "agent/codex/core.go" = "b4ebfab181074c745bcab9c3bb940b86fe5f538ea79083a70a6b996884dfc78e"
 "agent/codex/doc.go" = "0945ff2f5c9c98db8560f395d06a535ff25746ba2ddd5955b91eb62182a44829"

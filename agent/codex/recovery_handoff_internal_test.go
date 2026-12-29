@@ -353,6 +353,146 @@ func TestCheckpointFailedHandoff(t *testing.T) {
 	}
 }
 
+func TestCheckpointRetryDoesNotReopenSettledCommand(t *testing.T) {
+	const running = `{"type":"commandExecution","id":"cmd","source":"unifiedExecStartup","command":"run","cwd":"/test","commandActions":[],"status":"inProgress"}`
+	const finished = `{"type":"commandExecution","id":"cmd","command":"run","cwd":"/test","commandActions":[],"status":"completed","aggregatedOutput":"result"}`
+	const marker = `{"method":"thread/name/updated","params":{"threadId":"1","threadName":"marker"}}`
+	noSource := strings.Replace(running, `"source":"unifiedExecStartup",`, "", 1)
+	corrected := strings.Replace(finished, `"result"`, `"corrected"`, 1)
+	for _, scenario := range []struct {
+		name, retry string
+	}{
+		{name: "same", retry: running},
+		{name: "missing", retry: noSource},
+		{name: "terminal", retry: finished},
+		{name: "pending", retry: noSource},
+		{name: "changed", retry: strings.Replace(noSource, `"/test"`, `"/updated"`, 1)},
+		{name: "corrected", retry: noSource},
+	} {
+		t.Run(scenario.name, func(t *testing.T) {
+			pending := scenario.name == "pending"
+			changed := scenario.name == "changed"
+			correction := scenario.name == "corrected"
+			withCheckpointOptions(t, agent.OpenOptions{Cwd: "/test", DisableNativeEvents: !correction}, func(t *testing.T, test *checkpointRun) {
+				first, failed, retry, next := &test.peers[0], &test.peers[1], &test.peers[2], &test.peers[3]
+				failed.holdPage = make(chan struct{})
+				unblock := sync.OnceFunc(func() { close(failed.holdPage) })
+				defer unblock()
+				first.notifyItem(t, "1", "T3", "completed", checkpointMessage("anchor"))
+				test.expect(t, "T3", "anchor", agent.EventAgentMessage)
+				require.NoError(t, first.replies.Close())
+				fourth := checkpointTurn("T4")
+				if changed {
+					fourth = checkpointTurn("T4", checkpointCommandSource(noSource, "unifiedExecInteraction"))
+				}
+				failed.resumeActive(t, `{"data":[{"id":"T5","status":"inProgress","items":[]},`+fourth+`],"nextCursor":"older"}`)
+				page := failed.page(t, "older")
+				if !pending {
+					failed.notifyItem(t, "1", "T3", "completed", finished)
+				}
+				failed.notifyItem(t, "1", "T5", "completed", checkpointMessage("buffered"))
+				failed.notifyLifecycle(t, `{"id":"stale","method":"item/commandExecution/requestApproval","params":{"threadId":"1","turnId":"T2","itemId":"cmd","startedAtMs":1700000200000,"command":"run","cwd":"/test","availableDecisions":["accept","decline"]}}`)
+				failed.respond(page, `"result":{"data":[`+checkpointTurn("T3", checkpointMessage("anchor"), running)+`]}`)
+
+				call := test.nextEvent(t)
+				require.Equal(t, ":T3:cmd", call.ItemID)
+				require.Equal(t, agent.ToolCallPayload{
+					ToolCallID: "cmd", Kind: agent.ToolKindExecute, ToolName: "exec_command", Provider: agent.ToolProviderAgent,
+					Title: "run", RawInput: map[string]any{"command": "run", "cwd": "/test"}, Status: "in_progress",
+				}, call.Payload)
+				checkResult := func(result agent.Event, output string) {
+					t.Helper()
+					require.Equal(t, call.ItemID, result.ItemID)
+					require.NotEqual(t, call.EventID, result.EventID)
+					require.Equal(t, agent.ToolResultPayload{
+						ToolCallID: "cmd", Kind: agent.ToolKindExecute, ToolName: "exec_command", Provider: agent.ToolProviderAgent,
+						Title: "run", RawInput: new(any(map[string]any{"command": "run", "cwd": "/test"})), RawOutput: new(any(output)),
+						Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: output}}}, Output: providedToolOutput(), Status: "completed",
+					}, result.Payload)
+				}
+				var original agent.Event
+				if !pending {
+					if changed {
+						other := test.nextEvent(t)
+						require.Equal(t, ":T4:cmd", other.ItemID)
+						require.Equal(t, "write_stdin", other.Payload.(agent.ToolCallPayload).ToolName)
+					}
+					original = test.nextEvent(t)
+					checkResult(original, "result")
+				}
+				test.expect(t, "T5", "buffered", agent.EventAgentMessage)
+				synctest.Wait()
+				require.True(t, test.session.(*session).reconciling)
+				require.NoError(t, failed.replies.Close())
+				synctest.Wait()
+				unblock()
+
+				latest := checkpointTurn("T6", checkpointMessage("latest"))
+				if correction {
+					require.Len(t, retry.resumes, 1)
+					retry.notifyItem(t, "1", "T3", "completed", finished)
+					retry.notifyItem(t, "1", "T3", "completed", corrected)
+				}
+				retry.resumePage(t, `{"data":[`+latest+","+checkpointTurn("T3", checkpointMessage("anchor"), scenario.retry)+`],"nextCursor":null}`)
+				retry.notifyLifecycle(t, marker)
+				diagnostic := test.nextEvent(t)
+				require.Equal(t, agent.EventSessionError, diagnostic.Type())
+				require.Equal(t, "stale_native_request", diagnostic.Payload.(agent.SessionErrorPayload).Reason)
+				if scenario.name == "terminal" || changed {
+					update := test.nextEvent(t)
+					require.Equal(t, agent.EventAgentToolCall, update.Type())
+					require.Equal(t, call.ItemID, update.ItemID)
+					require.NotEqual(t, call.EventID, update.EventID)
+					payload := update.Payload.(agent.ToolCallPayload)
+					require.Equal(t, "exec_command", payload.ToolName)
+					if changed {
+						require.Equal(t, "in_progress", payload.Status)
+						require.Equal(t, map[string]any{"command": "run", "cwd": "/updated"}, payload.RawInput)
+					} else {
+						require.Equal(t, "completed", payload.Status)
+					}
+				}
+				test.expect(t, "T6", "latest", agent.EventAgentMessage)
+				if correction {
+					consumed := test.nextEvent(t)
+					require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventConsumed}, consumed.Payload)
+					require.NotNil(t, consumed.Native)
+					require.Contains(t, string(consumed.Native.Raw), finished)
+					update := test.nextEvent(t)
+					checkResult(update, "corrected")
+					require.NotEqual(t, original.EventID, update.EventID)
+				}
+				require.Equal(t, agent.EventSessionInfoUpdate, test.nextEvent(t).Type())
+				require.NoError(t, retry.replies.Close())
+
+				historyResult := finished
+				if correction {
+					historyResult = corrected
+				}
+				history := []string{latest}
+				if changed {
+					history = append(history, checkpointTurn("T4", finished))
+				}
+				history = append(history, checkpointTurn("T3", historyResult))
+				next.resumePage(t, `{"data":[`+strings.Join(history, ",")+`],"nextCursor":null}`)
+				next.notifyLifecycle(t, strings.Replace(marker, "marker", "final", 1))
+				if pending {
+					checkResult(test.nextEvent(t), "result")
+				}
+				if changed {
+					other := test.nextEvent(t)
+					require.Equal(t, ":T4:cmd", other.ItemID)
+					require.Equal(t, "write_stdin", other.Payload.(agent.ToolResultPayload).ToolName)
+				}
+				require.Equal(t, agent.EventSessionInfoUpdate, test.nextEvent(t).Type(), "an accepted terminal must not be recovered again as a pending old command")
+				for _, peer := range &test.peers {
+					require.Empty(t, peer.inputs)
+				}
+			})
+		})
+	}
+}
+
 func TestFailedHandoffPreservesPublishedState(t *testing.T) {
 	type transition struct {
 		previous agent.SessionState

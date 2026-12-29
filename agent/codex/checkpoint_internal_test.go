@@ -22,7 +22,7 @@ type checkpointRun struct {
 	core    *Core
 	session agent.Session
 	stream  agent.EventStream
-	peers   [3]recoveryPeer
+	peers   [4]recoveryPeer
 }
 
 func withCheckpoint(t *testing.T, run func(*testing.T, *checkpointRun)) {

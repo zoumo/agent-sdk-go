@@ -1,5 +1,5 @@
 id = "interactionledger"
-commit = "bdc4d58fd1f03a4595882bd6c89d5f1f7aaf9f39"
+commit = "d37fa6abfaddc7d6a39e903e8aef2d6a7a517fa3"
 directories = ["agent/internal/interactionledger", "agent/codex", "agent/claude", "agent/internal/eventenvelope"]
 files = [
   "agent/interaction.go", "agent/payloads.go", "agent/internal/eventstream/eventstream.go", "internal/uuidv4/uuid.go",
@@ -142,7 +142,7 @@ replay = { test = "TestFormalInteractionLedgerClaudeIsolation", pattern = 'nativ
 "agent/codex/thread_features.go" = "e002fd045a55d03402410ee2bc7320195e3b1cb2fed78dc3e54466e07fd3367c"
 "agent/codex/title.go" = "729e5c4c84b5ea631888871d4801a4cbde68bec363ad70918fdb42257f8c0cdb"
 "agent/codex/thread_items.go" = "f39f0fe98d215edb0721b23abf1aa0ed27cc6f9103c82936c86b1bb16f432402"
-"agent/codex/tools.go" = "225b5d7d905f42e291c9a6b1597918277569cdd4087db17077775a75d477ddda"
+"agent/codex/tools.go" = "6aba96b35bf602ab0da88662d3a79d1581a5ef96b8589df8a3e6b11ece7fc7a4"
 "agent/interaction.go" = "f81994e1cb76f670d60c1f99e8e1b70c2d46cffb9dadb67c8810622f323af310"
 "agent/internal/interactionledger/interactionledger.go" = "b4142aaf355203d88e935985d0bbc66b1a843d3e98f7c15684e1f04d3af51b82"
 "agent/payloads.go" = "e579b0fc162df47bf08af804a99b920ccd334dfe355cb5fb9dae1873cfce6f73"

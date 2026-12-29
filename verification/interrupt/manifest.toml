@@ -1,5 +1,5 @@
 id = "interrupt"
-commit = "bdc4d58fd1f03a4595882bd6c89d5f1f7aaf9f39"
+commit = "d37fa6abfaddc7d6a39e903e8aef2d6a7a517fa3"
 directories = [
   "agent/internal/interrupt", "agent/codex", "agent/claude", "internal/claudecontrol",
   "client/codex", "client/claude",
@@ -86,7 +86,7 @@ tests = [
 "agent/codex/thread_features.go" = "e002fd045a55d03402410ee2bc7320195e3b1cb2fed78dc3e54466e07fd3367c"
 "agent/codex/title.go" = "729e5c4c84b5ea631888871d4801a4cbde68bec363ad70918fdb42257f8c0cdb"
 "agent/codex/thread_items.go" = "f39f0fe98d215edb0721b23abf1aa0ed27cc6f9103c82936c86b1bb16f432402"
-"agent/codex/tools.go" = "225b5d7d905f42e291c9a6b1597918277569cdd4087db17077775a75d477ddda"
+"agent/codex/tools.go" = "6aba96b35bf602ab0da88662d3a79d1581a5ef96b8589df8a3e6b11ece7fc7a4"
 "agent/errors.go" = "53efbe794f8e49c63e98e8b78ab37095bc8e4944fbc8c6bd524aa3edf85829ee"
 "agent/internal/interrupt/attempt.go" = "03b489ef3140853efe5539b93809b078a4088f49060349bbc9233006281fd987"
 "agent/session.go" = "04e2fdd10adcf923a8bb952d27ce735db8da4ce2eef39f36b0767cacb30985a7"

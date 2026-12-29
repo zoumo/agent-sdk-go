@@ -1,5 +1,5 @@
 id = "eventstream"
-commit = "bdc4d58fd1f03a4595882bd6c89d5f1f7aaf9f39"
+commit = "d37fa6abfaddc7d6a39e903e8aef2d6a7a517fa3"
 directories = [
   "agent/internal/eventstream", "internal/queue", "agent/internal/historyreader",
   "agent/internal/eventenvelope",
@@ -82,7 +82,7 @@ tests = [
 "agent/codex/events.go" = "5463dfb2e183382de830ac93603eb8a74fafa9e1d68ce2b13013b9c356bfcdba"
 "agent/codex/history_items.go" = "c71df5ebd5f53a1dd495be2fc395fd51a63845d227e82deba9c3b515d1a3b343"
 "agent/codex/thread_items.go" = "f39f0fe98d215edb0721b23abf1aa0ed27cc6f9103c82936c86b1bb16f432402"
-"agent/codex/tools.go" = "225b5d7d905f42e291c9a6b1597918277569cdd4087db17077775a75d477ddda"
+"agent/codex/tools.go" = "6aba96b35bf602ab0da88662d3a79d1581a5ef96b8589df8a3e6b11ece7fc7a4"
 "agent/codex/session_recovery.go" = "89538efc4a202b1c02f2a30ab11575bb5d72664b48d9397946427eb489b1c2c2"
 "agent/internal/sessionstatus/background.go" = "a00fe53011ba769ebda2faf31cac1e474745ab7a22ffd1b60eb23253ad994bc6"
 "agent/pi/events.go" = "cac10569e36c5e3915a71b9be9b897d4be040ef7494f19376e414da5a278873a"

@@ -502,6 +502,129 @@ func TestCheckpointChangedItem(t *testing.T) {
 	})
 }
 
+func TestCheckpointCommandResultCorrection(t *testing.T) {
+	const running = `{"type":"commandExecution","id":"cmd","command":"run","cwd":"/test","commandActions":[],"status":"inProgress"}`
+	const finished = `{"type":"commandExecution","id":"cmd","command":"run","cwd":"/test","commandActions":[],"status":"completed","exitCode":0,"durationMs":4,"aggregatedOutput":"original"}`
+	for _, page := range []string{"first page", "older page"} {
+		for _, native := range []bool{false, true} {
+			for _, scenario := range []struct {
+				name                              string
+				startSeen, outside, historyOutput bool
+			}{
+				{name: "changed", startSeen: true},
+				{name: "same", startSeen: true, historyOutput: true},
+				{name: "outside", startSeen: true, outside: true},
+				{name: "start unseen"},
+			} {
+				t.Run(fmt.Sprintf("%s/native=%t/%s", page, native, scenario.name), func(t *testing.T) {
+					withCheckpointOptions(t, agent.OpenOptions{Cwd: "/test", DisableNativeEvents: !native}, func(t *testing.T, run *checkpointRun) {
+						first, next := &run.peers[0], &run.peers[1]
+						var call agent.Event
+						if scenario.startSeen {
+							first.notifyItem(t, "1", "T3", "started", running)
+							call = run.nextEvent(t)
+							require.Equal(t, agent.EventAgentToolCall, call.Type())
+						} else {
+							first.notifyItem(t, "1", "T3", "completed", checkpointMessage("seen"))
+							run.expect(t, "T3", "seen", agent.EventAgentMessage)
+						}
+						if scenario.outside {
+							first.notifyItem(t, "1", "T4", "completed", checkpointMessage("seen4"))
+							run.expect(t, "T4", "seen4", agent.EventAgentMessage)
+						}
+						require.NoError(t, first.replies.Close())
+
+						history := finished
+						if !scenario.historyOutput {
+							history = strings.Replace(history, `,"aggregatedOutput":"original"`, "", 1)
+						}
+						buffer := func() {
+							next.notifyItem(t, "1", "T3", "completed", finished)
+							next.notifyItem(t, "1", "T4", "completed", checkpointMessage("barrier"))
+							synctest.Wait()
+						}
+						method := "thread/resume"
+						if page == "first page" {
+							synctest.Wait()
+							require.Len(t, next.resumes, 1)
+							buffer()
+							next.resumePage(t, `{"data":[`+checkpointTurn("T4")+","+checkpointTurn("T3", history)+`]}`)
+						} else {
+							method = "thread/turns/list"
+							next.resumePage(t, `{"data":[`+checkpointTurn("T4")+`],"nextCursor":"older"}`)
+							request := next.page(t, "older")
+							buffer()
+							next.respond(request, `"result":{"data":[`+checkpointTurn("T3", history)+`]}`)
+						}
+
+						if !scenario.outside {
+							recoveredCall := run.nextEvent(t)
+							require.Equal(t, agent.EventAgentToolCall, recoveredCall.Type())
+							require.Nil(t, recoveredCall.Native)
+							if scenario.startSeen {
+								require.Equal(t, call.ItemID, recoveredCall.ItemID)
+							}
+							call = recoveredCall
+						}
+						retained := run.nextEvent(t)
+						require.Equal(t, agent.EventAgentToolResult, retained.Type())
+						require.Equal(t, call.ItemID, retained.ItemID)
+						require.Nil(t, retained.Native)
+						require.Nil(t, retained.Replay)
+						require.Equal(t, method, checkpointEventMeta(t, retained)["method"])
+						require.Equal(t, "T3", checkpointEventMeta(t, retained)["turnId"])
+						payload := retained.Payload.(agent.ToolResultPayload)
+						require.Equal(t, "cmd", payload.ToolCallID)
+						require.Equal(t, "completed", payload.Status)
+						if scenario.historyOutput {
+							require.NotNil(t, payload.RawOutput)
+							require.Equal(t, "original", *payload.RawOutput)
+						} else {
+							require.Nil(t, payload.RawOutput)
+							require.Empty(t, payload.Content)
+						}
+
+						raw := fmt.Sprintf(`{"method":"item/completed","params":{"threadId":"1","turnId":"T3","completedAtMs":1234,"item":%s}}`, finished)
+						if !scenario.outside && !scenario.historyOutput {
+							corrected := run.nextEvent(t)
+							require.Equal(t, agent.EventAgentToolResult, corrected.Type(), "buffered completion must correct the retained result before the barrier")
+							require.Equal(t, retained.ItemID, corrected.ItemID)
+							require.NotEqual(t, retained.EventID, corrected.EventID)
+							require.Nil(t, corrected.Replay)
+							require.Equal(t, "item/completed", checkpointEventMeta(t, corrected)["method"])
+							result := corrected.Payload.(agent.ToolResultPayload)
+							require.Equal(t, payload.ToolCallID, result.ToolCallID)
+							require.Equal(t, payload.Status, result.Status)
+							require.Equal(t, new(int32(0)), result.ExitCode)
+							require.Equal(t, new(float64(4)), result.DurationMs)
+							require.NotNil(t, result.RawOutput)
+							require.Equal(t, "original", *result.RawOutput)
+							require.Equal(t, []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "original"}}}, result.Content)
+							if native {
+								require.NotNil(t, corrected.Native)
+								require.JSONEq(t, raw, string(corrected.Native.Raw))
+							} else {
+								require.Nil(t, corrected.Native)
+							}
+						} else if native {
+							consumed := run.nextEvent(t)
+							require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventConsumed}, consumed.Payload)
+							require.NotNil(t, consumed.Native)
+							require.JSONEq(t, raw, string(consumed.Native.Raw))
+						}
+						run.expect(t, "T4", "barrier", agent.EventAgentMessage)
+						synctest.Wait()
+						require.Empty(t, next.resumes)
+						require.Empty(t, next.pages)
+						require.Empty(t, first.inputs)
+						require.Empty(t, next.inputs)
+					})
+				})
+			}
+		}
+	}
+}
+
 func TestCheckpointCommandPayloadIsolation(test *testing.T) {
 	const finished = `{"type":"commandExecution","id":"cmd","command":"run","cwd":"/test","commandActions":[],"status":"completed","exitCode":0,"durationMs":4,"aggregatedOutput":"original"}`
 	withCheckpoint(test, func(test *testing.T, run *checkpointRun) {

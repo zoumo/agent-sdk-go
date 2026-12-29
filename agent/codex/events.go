@@ -81,13 +81,13 @@ func (s *session) convertEvent(received codex.Received) ([]agent.Event, error) {
 	commandKey := toolIdentityKey{threadID: source.ThreadID, turnID: source.TurnID, itemID: source.ItemID}
 	continuation := isCommandContinuation(received)
 	settled, carried := s.carriedCommands[commandKey]
+	if event.Method == "item/completed" && s.overlap.turns[source.TurnID] && (!carried || continuation) {
+		return s.itemCompleted(received)
+	}
 	if settled && continuation && s.overlap.delivered != nil {
 		return nil, nil
 	}
 	rejectCommand := carried && (settled || !continuation) && mainTurnScopedNotification(event.Method)
-	if !rejectCommand && event.Method == "item/completed" && s.overlap.turns[received.Source.TurnID] {
-		return s.itemCompleted(received)
-	}
 	if rejectCommand || mainTurnScopedNotification(event.Method) &&
 		!s.acceptsMainTurnContent(source.TurnID) && (!continuation || !s.pendingCommand(commandKey)) {
 		return s.notificationGap(

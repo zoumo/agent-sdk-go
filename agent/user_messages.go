@@ -287,6 +287,8 @@ type UserObservation struct {
 // ProjectUser maps one native user.message event or local input.submitted fact
 // into the canonical DialogueUser projection. Non-user events return (nil, nil).
 // It never guesses correlation by text, prefix, digest, turn, or arrival order.
+// Project retained Claude blocks directly from Next before serializing the row.
+// A serialized block alone cannot supply the rest of a multi-block record.
 func ProjectUser(obs UserObservation, known UserCorrelationState) (*DialogueUser, error) {
 	if obs.Event != nil && obs.Submitted != nil {
 		return nil, invalidArgument("ambiguous_user_observation", "user observation must supply either Event or Submitted, not both")
@@ -416,13 +418,25 @@ func projectNativeUser(event Event, explicitDomain string, _ bool, known UserCor
 		link = c
 	}
 
+	var content []ContentBlock
+	if value, present := claudeMeta["userRecord"]; present && origin != "live" {
+		// A block is not a whole-row revision. The adapter retains the other
+		// texts in memory only, keeping them out of serialized event metadata.
+		record, ok := value.(interface{ UserContent() []ContentBlock })
+		if !ok {
+			return nil, invalidArgument("missing_user_record", "project the retained user event before serialization")
+		}
+		content = record.UserContent()
+	} else {
+		content = cloneContentBlocks(payload.Content)
+	}
 	key := formatNativeUserKey(domain, root, isSubagent, sourceThreadID, parentToolUseID, turnID, nativeItemID, event.ItemID, historyMode, origin)
 	projected := &DialogueUser{
 		Key:          key,
 		Source:       DialogueUserSourceNative,
 		Root:         root,
 		Kind:         DialogueUserKindUnverified,
-		Content:      cloneContentBlocks(payload.Content),
+		Content:      content,
 		Link:         link,
 		Origin:       origin,
 		TurnID:       turnID,

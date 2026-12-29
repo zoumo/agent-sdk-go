@@ -221,7 +221,7 @@ func TestCodexOptOutIsObservationGapAndSubmitForwardsClientID(t *testing.T) {
 }
 
 func TestCodexResumeWithCoverageScenarios(t *testing.T) {
-	threadJSON := func(mode, status string, turns string) string {
+	threadJSON := func(mode, status, turns string) string {
 		modeField := ""
 		if mode != "" {
 			modeField = fmt.Sprintf(`,"historyMode":%q`, mode)
@@ -244,6 +244,7 @@ func TestCodexResumeWithCoverageScenarios(t *testing.T) {
 		return fmt.Sprintf(`{"type":"userMessage","id":%q%s,"content":[{"type":"text","text":%q}]}`, id, cid, text)
 	}
 
+	itemAnchor := &agent.HistoryCoverageAnchor{SourceDomain: "/synthetic", SessionID: "root-a", HistoryMode: "paginated", TurnID: "T1", ItemID: "u1"}
 	tests := []struct {
 		name            string
 		mode            string
@@ -255,8 +256,65 @@ func TestCodexResumeWithCoverageScenarios(t *testing.T) {
 		wantGapReason   string
 		wantRebuilt     bool
 		wantNextTurn    string
+		wantNextAnchor  *agent.HistoryCoverageAnchor
 		wantUserContent []string
 	}{
+		{
+			name: "full rebuild saves turn and item",
+			mode: "paginated",
+			initialPage: func(*websocket.Conn) string {
+				return fmt.Sprintf(`{"data":[{"id":"T1","status":"completed","itemsView":"full","items":[%s]}],"nextCursor":null}`, turnItem("u1", "first", ""))
+			},
+			wantStatus:      agent.HistoryCoverageComplete,
+			wantRebuilt:     true,
+			wantNextTurn:    itemAnchor.TurnID,
+			wantNextAnchor:  itemAnchor,
+			wantUserContent: []string{"first"},
+		},
+		{
+			name:   "saved turn is empty",
+			mode:   "paginated",
+			anchor: itemAnchor,
+			initialPage: func(*websocket.Conn) string {
+				return fmt.Sprintf(`{"data":[{"id":"T2","status":"completed","itemsView":"full","items":[%s]},{"id":"T1","status":"completed","itemsView":"full","items":[]}],"nextCursor":null}`, turnItem("u2", "second", ""))
+			},
+			wantStatus:    agent.HistoryCoverageGap,
+			wantGapReason: "anchor_item_lost",
+		},
+		{
+			name:   "item in another turn cannot cover saved turn",
+			mode:   "paginated",
+			anchor: itemAnchor,
+			initialPage: func(*websocket.Conn) string {
+				return fmt.Sprintf(`{"data":[{"id":"T2","status":"completed","itemsView":"full","items":[%s]}],"nextCursor":"p2"}`, turnItem("u1", "first", ""))
+			},
+			turnsList: func(string) string {
+				return fmt.Sprintf(`"result":{"data":[{"id":"T1","status":"completed","itemsView":"full","items":[%s]}],"nextCursor":null}`, turnItem("other", "first", ""))
+			},
+			wantStatus:    agent.HistoryCoverageGap,
+			wantGapReason: "anchor_item_lost",
+		},
+		{
+			name:   "saved item revised before another item and live overlap",
+			mode:   "paginated",
+			anchor: itemAnchor,
+			initialPage: func(conn *websocket.Conn) string {
+				for _, text := range []string{"second", "edited"} {
+					frame := fmt.Sprintf(`{"method":"item/completed","params":{"threadId":"root-a","turnId":"T2","completedAtMs":500,"item":%s}}`, turnItem("u2", text, ""))
+					if err := conn.Write(t.Context(), websocket.MessageText, []byte(frame)); err != nil {
+						return ""
+					}
+				}
+				return fmt.Sprintf(`{"data":[{"id":"T2","status":"completed","itemsView":"full","items":[%s]}],"nextCursor":"p2"}`, turnItem("u2", "second", ""))
+			},
+			turnsList: func(string) string {
+				return fmt.Sprintf(`"result":{"data":[{"id":"T1","status":"completed","itemsView":"full","items":[%s,%s]}],"nextCursor":"older"}`, turnItem("u1", "revised", ""), turnItem("extra", "appended", ""))
+			},
+			wantStatus:      agent.HistoryCoverageComplete,
+			wantNextTurn:    "T2",
+			wantNextAnchor:  &agent.HistoryCoverageAnchor{SourceDomain: "/synthetic", SessionID: "root-a", HistoryMode: "paginated", TurnID: "T2", ItemID: "u2"},
+			wantUserContent: []string{"revised", "appended", "second", "edited"},
+		},
 		{
 			name:   "anchor found with revision and overlap",
 			mode:   "paginated",
@@ -351,6 +409,16 @@ func TestCodexResumeWithCoverageScenarios(t *testing.T) {
 			wantGapReason: "metadata_drifted",
 		},
 		{
+			name:   "legacy full reads missing saved item",
+			mode:   "legacy",
+			anchor: &agent.HistoryCoverageAnchor{SourceDomain: "/synthetic", SessionID: "root-a", HistoryMode: "legacy", TurnID: "T1", ItemID: "item-1"},
+			finalRead: func() string {
+				return fmt.Sprintf(`{"thread":%s}`, threadJSON("legacy", "idle", `{"id":"T1","status":"completed","items":[]}`))
+			},
+			wantStatus:    agent.HistoryCoverageGap,
+			wantGapReason: "anchor_item_lost",
+		},
+		{
 			name:          "history mode changed renumbered ids",
 			mode:          "legacy",
 			anchor:        &agent.HistoryCoverageAnchor{SessionID: "root-a", HistoryMode: "paginated", TurnID: "T1"},
@@ -364,7 +432,8 @@ func TestCodexResumeWithCoverageScenarios(t *testing.T) {
 			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 			defer cancel()
 
-			var readCalls atomic.Int32
+			var readCalls, outboundWrites atomic.Int32
+			t.Cleanup(func() { assert.Zero(t, outboundWrites.Load()) })
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				conn, err := websocket.Accept(w, r, nil)
 				if err != nil {
@@ -410,6 +479,9 @@ func TestCodexResumeWithCoverageScenarios(t *testing.T) {
 						body = `"result":` + resumeResult(threadJSON(tc.mode, "idle", ""), page)
 					case "thread/turns/list":
 						body = tc.turnsList(frame.Params.Cursor)
+					case "turn/start", "turn/steer", "thread/inject_items":
+						outboundWrites.Add(1)
+						return
 					case "thread/unsubscribe":
 						body = `"result":{"status":"unsubscribed"}`
 					default:
@@ -439,8 +511,10 @@ func TestCodexResumeWithCoverageScenarios(t *testing.T) {
 			assert.Equal(t, tc.wantStatus, report.Status)
 			assert.Equal(t, tc.wantGapReason, report.GapReason)
 			assert.Equal(t, tc.wantRebuilt, report.Rebuilt)
+			assert.Equal(t, tc.anchor, report.Anchor)
 			if tc.wantStatus != agent.HistoryCoverageComplete {
 				assert.Nil(t, report.NextAnchor)
+				require.Equal(t, agent.HistoryCoverageGap, report.Status)
 				stream, err := session.Events()
 				require.NoError(t, err)
 				gap := nextEvent(t, ctx, stream)
@@ -449,6 +523,9 @@ func TestCodexResumeWithCoverageScenarios(t *testing.T) {
 			}
 			require.NotNil(t, report.NextAnchor)
 			assert.Equal(t, tc.wantNextTurn, report.NextAnchor.TurnID)
+			if tc.wantNextAnchor != nil {
+				assert.Equal(t, tc.wantNextAnchor, report.NextAnchor)
+			}
 			stream, err := session.Events()
 			require.NoError(t, err)
 			var got []string

@@ -352,6 +352,219 @@ func TestClaudeReplayModeSelectiveAdmissionAndConfigConflicts(t *testing.T) {
 	assert.Nil(t, fmtSub)
 }
 
+func TestClaudeRetainedUserRevisions(t *testing.T) {
+	const original = `[{"type":"text","text":"left"},{"type":"text","text":"right"}]`
+	f := newHistoryFixture(t,
+		`{"type":"user","uuid":"u1","parentUuid":null,"sessionId":"SID","cwd":"CWD","origin":{"kind":"human"},"message":{"role":"user","content":`+original+`}}`,
+		`{"type":"assistant","uuid":"a1","parentUuid":"u1","sessionId":"SID","message":{"role":"assistant","content":"answer"}}`)
+	f.options.DisableNativeEvents = true
+	source, err := os.ReadFile(f.path)
+	require.NoError(t, err)
+	anchor := &agent.HistoryCoverageAnchor{SourceDomain: f.config, SessionID: f.options.SessionID, RecordUUID: "u1"}
+	var known agent.UserCorrelationMap
+	rows := make(map[string][]string)
+	for _, tc := range []struct {
+		name, replacement string
+		anchor            *agent.HistoryCoverageAnchor
+		want              []string
+	}{
+		{name: "rebuild", want: []string{"left", "right"}},
+		{name: "overlap", anchor: anchor, want: []string{"left", "right"}},
+		{name: "revised with repeated text", anchor: anchor, replacement: `[{"type":"text","text":"new"},{"type":"text","text":"new"}]`, want: []string{"new", "new"}},
+		{name: "shortened", anchor: anchor, replacement: `"short"`, want: []string{"short"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+			defer cancel()
+			if tc.replacement != "" {
+				updated := strings.Replace(string(source), original, tc.replacement, 1)
+				require.NoError(t, os.WriteFile(f.path, []byte(updated), 0o600))
+			}
+			s, err := f.provider.ResumeWithCoverage(ctx, agent.RecoveryOptions{ResumeOptions: f.options, Anchor: tc.anchor})
+			require.NoError(t, err)
+			closeSessionOnCleanup(t, s)
+			report := s.Coverage()
+			require.Equal(t, agent.HistoryCoverageComplete, report.Status, report.GapDetail)
+			assert.Equal(t, tc.anchor == nil, report.Rebuilt)
+			stream, err := s.Events()
+			require.NoError(t, err)
+			var items, raw []string
+			for {
+				ev, err := stream.Next(ctx)
+				require.NoError(t, err)
+				if ev.Type() == agent.EventAgentMessage {
+					break
+				}
+				require.Equal(t, agent.EventUserMessage, ev.Type())
+				assert.Nil(t, ev.Native)
+				assert.Nil(t, ev.Replay)
+				items = append(items, ev.ItemID)
+				content := ev.Payload.(agent.UserMessage).Content
+				require.Len(t, content, 1)
+				raw = append(raw, content[0].Text.Text)
+				meta, err := json.Marshal(ev.Meta)
+				require.NoError(t, err)
+				assert.NotContains(t, string(meta), `"left"`)
+				assert.NotContains(t, string(meta), `"right"`)
+				if ev.ItemID == "u1:0" && tc.replacement == "" {
+					wire, err := json.Marshal(ev)
+					require.NoError(t, err)
+					assert.NotContains(t, string(wire), `"right"`)
+					var block agent.Event
+					require.NoError(t, json.Unmarshal(wire, &block))
+					// A detached block lacks the other texts and cannot replace a whole row.
+					partial, err := agent.ProjectUser(agent.UserObservation{Event: &block}, known)
+					assert.Error(t, err)
+					assert.Nil(t, partial)
+				}
+
+				row, err := agent.ProjectUser(agent.UserObservation{Event: &ev, AuthoritativeHistory: true}, known)
+				require.NoError(t, err)
+				require.NotNil(t, row)
+				assert.True(t, row.CountsAsMainlineHuman())
+				assert.Equal(t, f.config, row.NativeDomain)
+				assert.Equal(t, "u1", row.NativeItemID)
+				assert.Equal(t, len(rows) != 0, row.Revision)
+				rows[row.Key] = userTexts(t, row.Content)
+				assert.Equal(t, tc.want, rows[row.Key])
+				known.Record(agent.UserCorrelationEntry{Key: row.Key, Root: row.Root, Domain: row.NativeDomain, Source: row.Source})
+				require.NotEmpty(t, row.Content)
+				row.Content[0].Text.Text = "mutated"
+				assert.Equal(t, raw[len(raw)-1], content[0].Text.Text)
+			}
+			assert.Equal(t, []string{"u1:0", "u1:1"}[:len(tc.want)], items)
+			assert.Equal(t, tc.want, raw)
+			require.Len(t, rows, 1)
+			for _, chunks := range rows {
+				assert.Equal(t, tc.want, chunks)
+			}
+			require.NoError(t, s.Close(ctx))
+			assert.Empty(t, readOpenPeerObservation(t, f.peer.Observation).UserFrames)
+		})
+	}
+}
+
+func TestClaudeRetainedUserSources(t *testing.T) {
+	const wrapped = `[{"type":"text","text":"history\nleft"},{"type":"text","text":"right"}]`
+	f := newHistoryFixture(t,
+		`{"type":"user","uuid":"linked","parentUuid":null,"sessionId":"SID","cwd":"CWD","origin":{"kind":"human"},"user_message_uuid":"attempt","message":{"role":"user","content":`+wrapped+`}}`,
+		`{"type":"user","uuid":"pasted","parentUuid":"linked","sessionId":"SID","origin":{"kind":"human"},"message":{"role":"user","content":`+wrapped+`}}`,
+		`{"type":"assistant","uuid":"call","parentUuid":"pasted","sessionId":"SID","message":{"role":"assistant","content":[{"type":"tool_use","id":"tool","name":"Read","input":{}}]}}`,
+		`{"type":"user","uuid":"mixed","parentUuid":"call","sessionId":"SID","origin":{"kind":"human"},"message":{"role":"user","content":[{"type":"text","text":"one"},{"type":"tool_result","tool_use_id":"tool","content":"output"},{"type":"text","text":"two"}]}}`,
+		`{"type":"assistant","uuid":"end","parentUuid":"mixed","sessionId":"SID","message":{"role":"assistant","content":"answer"}}`)
+	f.options.DisableNativeEvents = true
+	var known agent.UserCorrelationMap
+	known.Record(agent.UserCorrelationEntry{
+		Root: f.options.SessionID, Domain: f.config, Source: agent.DialogueUserSourceLocal,
+		Key: "local", AttemptID: "attempt", InputID: "question", Purpose: agent.UserInputPurposeUser, Prefix: "history\n",
+		Original: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "left"}}, {Text: &agent.ContentBlockText{Text: "right"}}},
+	})
+	rows := make(map[string][]string)
+	for _, mode := range []string{"recovery", "replay"} {
+		t.Run(mode, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+			defer cancel()
+			var session agent.Session
+			if mode == "replay" {
+				session = f.resume(t)
+			} else {
+				s, err := f.provider.ResumeWithCoverage(ctx, agent.RecoveryOptions{ResumeOptions: f.options})
+				require.NoError(t, err)
+				closeSessionOnCleanup(t, s)
+				require.Equal(t, agent.HistoryCoverageComplete, s.Coverage().Status, s.Coverage().GapDetail)
+				session = s
+			}
+			stream, err := session.Events()
+			require.NoError(t, err)
+			var items []string
+			for {
+				ev, err := stream.Next(ctx)
+				require.NoError(t, err)
+				if ev.Type() == agent.EventAgentMessage {
+					break
+				}
+				items = append(items, ev.ItemID)
+				row, err := agent.ProjectUser(agent.UserObservation{Event: &ev, AuthoritativeHistory: true}, known)
+				require.NoError(t, err)
+				if ev.Type() != agent.EventUserMessage {
+					assert.Nil(t, row)
+					continue
+				}
+				require.NotNil(t, row)
+				assert.True(t, row.CountsAsMainlineHuman())
+				assert.Equal(t, mode, row.Origin)
+				assert.Equal(t, f.config, row.NativeDomain)
+				if row.NativeItemID == "linked" {
+					assert.Equal(t, "local", row.AliasOf)
+					assert.Equal(t, "question", row.InputID)
+				} else {
+					assert.Empty(t, row.AliasOf)
+				}
+				rows[row.Key] = userTexts(t, row.Content)
+				known.Record(agent.UserCorrelationEntry{Key: row.Key, Root: row.Root, Domain: row.NativeDomain, Source: row.Source})
+			}
+			assert.Equal(t, []string{"linked:0", "linked:1", "pasted:0", "pasted:1", "tool", "mixed:0", "tool", "mixed:2"}, items)
+			prefix := "native:" + f.config + ":" + f.options.SessionID + ":main:"
+			assert.Equal(t, map[string][]string{
+				prefix + "linked": {"left", "right"},
+				prefix + "pasted": {"history\nleft", "right"},
+				prefix + "mixed":  {"one", "two"},
+			}, rows)
+			if mode == "replay" {
+				end, err := stream.Next(ctx)
+				require.NoError(t, err)
+				assert.Equal(t, agent.EventReplayCompleted, end.Type())
+			}
+			require.NoError(t, session.Close(ctx))
+			assert.Empty(t, readOpenPeerObservation(t, f.peer.Observation).UserFrames)
+		})
+	}
+}
+
+func TestClaudeRetainedUserInvalidBlock(t *testing.T) {
+	f := newHistoryFixture(t, `{"type":"user","uuid":"u1","parentUuid":null,"sessionId":"SID","cwd":"CWD","origin":{"kind":"human"},"message":{"role":"user","content":[{"type":"text","text":"left"},{"type":"tool_result","tool_use_id":"missing"},{"type":"text","text":"right"}]}}`)
+	f.options.DisableNativeEvents = true
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	s, err := f.provider.ResumeWithCoverage(ctx, agent.RecoveryOptions{ResumeOptions: f.options})
+	require.NoError(t, err)
+	closeSessionOnCleanup(t, s)
+	assert.Equal(t, agent.HistoryCoverageGap, s.Coverage().Status)
+	assert.Equal(t, "projection_failed", s.Coverage().GapReason)
+	assert.Nil(t, s.Coverage().NextAnchor)
+	stream, err := s.Events()
+	require.NoError(t, err)
+	gap, err := stream.Next(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, agent.EventSessionError, gap.Type())
+	require.NoError(t, s.Close(ctx))
+
+	// Replay may already have delivered the first block when validation fails.
+	// Its projection must not include text beyond the invalid tool result.
+	replay := f.resume(t)
+	stream, err = replay.Events()
+	require.NoError(t, err)
+	first, err := stream.Next(ctx)
+	require.NoError(t, err)
+	require.Equal(t, "u1:0", first.ItemID)
+	row, err := agent.ProjectUser(agent.UserObservation{Event: &first}, nil)
+	require.NoError(t, err)
+	require.NotNil(t, row)
+	assert.Equal(t, []string{"left"}, userTexts(t, row.Content))
+	_, err = stream.Next(ctx)
+	require.Error(t, err)
+}
+
+func userTexts(t *testing.T, blocks []agent.ContentBlock) []string {
+	t.Helper()
+	var texts []string
+	for _, block := range blocks {
+		require.NotNil(t, block.Text)
+		texts = append(texts, block.Text.Text)
+	}
+	return texts
+}
+
 func TestClaudeResumeWithCoverageAndOrdinaryResume(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()

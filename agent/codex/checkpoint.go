@@ -26,13 +26,14 @@ type turnCheckpoint struct {
 }
 
 type recoveryOverlap struct {
-	beforeResume int
-	state        *agent.SessionState
-	idleTurn     string
-	remaining    int
-	candidate    turnCheckpoint
-	delivered    map[string]turnFacts
-	turns        map[string]bool
+	beforeResume      int
+	state             *agent.SessionState
+	idleTurn          string
+	remaining         int
+	candidate         turnCheckpoint
+	delivered         map[string]turnFacts
+	turns             map[string]bool
+	commandIdentities map[toolIdentityKey]toolIdentity
 }
 
 func (checkpoint *turnCheckpoint) advance(turn string, delivered map[string]turnFacts) {
@@ -288,7 +289,8 @@ func (s *session) compensate(ctx context.Context, client *codex.Client, response
 			if turn.commandsOnly && (!observedCommand || !commandFinished(item.tool.resultStatus)) {
 				continue
 			}
-			if observedCommand {
+			_, carried := s.overlap.commandIdentities[key]
+			if observedCommand || carried && item.nativeType == "commandExecution" {
 				projection = s
 			}
 			events, err := projection.retainedItem(source, item, turn, native.CommandExecution)

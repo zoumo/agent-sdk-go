@@ -91,6 +91,12 @@ func (s *session) toolResult(
 	if mainThread && (identity.kind == agent.ToolKindExecute) != (tool.kind == agent.ToolKindExecute) {
 		remembered = false
 	}
+	if mainThread && item.nativeType == "commandExecution" && key.itemID == received.Source.ItemID &&
+		commandFinished(tool.resultStatus) && s.overlap.turns[key.turnID] {
+		if command, carried := s.overlap.commandIdentities[key]; carried {
+			identity, remembered = command, true
+		}
+	}
 	if remembered {
 		tool.kind = identity.kind
 		tool.name = identity.toolName

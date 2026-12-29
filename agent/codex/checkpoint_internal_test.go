@@ -508,22 +508,33 @@ func TestCheckpointCommandResultCorrection(t *testing.T) {
 	for _, page := range []string{"first page", "older page"} {
 		for _, native := range []bool{false, true} {
 			for _, scenario := range []struct {
-				name                              string
-				startSeen, outside, historyOutput bool
+				name, startSource, historySource, liveSource, toolName string
+				startSeen, outside, historyOutput                      bool
 			}{
 				{name: "changed", startSeen: true},
 				{name: "same", startSeen: true, historyOutput: true},
 				{name: "outside", startSeen: true, outside: true},
 				{name: "start unseen"},
+				{name: "same terminal without sources", startSeen: true, historyOutput: true, startSource: "unifiedExecStartup", toolName: "exec_command"},
+				{name: "changed terminal without sources", startSeen: true, startSource: "unifiedExecInteraction", toolName: "write_stdin"},
+				{name: "same with history source only", startSeen: true, historyOutput: true, startSource: "unifiedExecInteraction", historySource: "unifiedExecInteraction", toolName: "write_stdin"},
+				{name: "same with live source only", startSeen: true, historyOutput: true, startSource: "unifiedExecStartup", liveSource: "unifiedExecStartup", toolName: "exec_command"},
+				{name: "start without source", startSeen: true, historyOutput: true, historySource: "unifiedExecStartup", liveSource: "unifiedExecStartup"},
+				{name: "outside with known start source", startSeen: true, outside: true, startSource: "unifiedExecStartup", toolName: "exec_command"},
 			} {
 				t.Run(fmt.Sprintf("%s/native=%t/%s", page, native, scenario.name), func(t *testing.T) {
 					withCheckpointOptions(t, agent.OpenOptions{Cwd: "/test", DisableNativeEvents: !native}, func(t *testing.T, run *checkpointRun) {
 						first, next := &run.peers[0], &run.peers[1]
+						toolName := scenario.toolName
+						if toolName == "" {
+							toolName = "commandExecution"
+						}
 						var call agent.Event
 						if scenario.startSeen {
-							first.notifyItem(t, "1", "T3", "started", running)
+							first.notifyItem(t, "1", "T3", "started", checkpointCommandSource(running, scenario.startSource))
 							call = run.nextEvent(t)
 							require.Equal(t, agent.EventAgentToolCall, call.Type())
+							require.Equal(t, toolName, call.Payload.(agent.ToolCallPayload).ToolName)
 						} else {
 							first.notifyItem(t, "1", "T3", "completed", checkpointMessage("seen"))
 							run.expect(t, "T3", "seen", agent.EventAgentMessage)
@@ -534,12 +545,13 @@ func TestCheckpointCommandResultCorrection(t *testing.T) {
 						}
 						require.NoError(t, first.replies.Close())
 
-						history := finished
+						history := checkpointCommandSource(finished, scenario.historySource)
+						live := checkpointCommandSource(finished, scenario.liveSource)
 						if !scenario.historyOutput {
 							history = strings.Replace(history, `,"aggregatedOutput":"original"`, "", 1)
 						}
 						buffer := func() {
-							next.notifyItem(t, "1", "T3", "completed", finished)
+							next.notifyItem(t, "1", "T3", "completed", live)
 							next.notifyItem(t, "1", "T4", "completed", checkpointMessage("barrier"))
 							synctest.Wait()
 						}
@@ -576,6 +588,7 @@ func TestCheckpointCommandResultCorrection(t *testing.T) {
 						payload := retained.Payload.(agent.ToolResultPayload)
 						require.Equal(t, "cmd", payload.ToolCallID)
 						require.Equal(t, "completed", payload.Status)
+						require.Equal(t, toolName, payload.ToolName)
 						if scenario.historyOutput {
 							require.NotNil(t, payload.RawOutput)
 							require.Equal(t, "original", *payload.RawOutput)
@@ -584,7 +597,7 @@ func TestCheckpointCommandResultCorrection(t *testing.T) {
 							require.Empty(t, payload.Content)
 						}
 
-						raw := fmt.Sprintf(`{"method":"item/completed","params":{"threadId":"1","turnId":"T3","completedAtMs":1234,"item":%s}}`, finished)
+						raw := fmt.Sprintf(`{"method":"item/completed","params":{"threadId":"1","turnId":"T3","completedAtMs":1234,"item":%s}}`, live)
 						if !scenario.outside && !scenario.historyOutput {
 							corrected := run.nextEvent(t)
 							require.Equal(t, agent.EventAgentToolResult, corrected.Type(), "buffered completion must correct the retained result before the barrier")
@@ -595,6 +608,7 @@ func TestCheckpointCommandResultCorrection(t *testing.T) {
 							result := corrected.Payload.(agent.ToolResultPayload)
 							require.Equal(t, payload.ToolCallID, result.ToolCallID)
 							require.Equal(t, payload.Status, result.Status)
+							require.Equal(t, toolName, result.ToolName)
 							require.Equal(t, new(int32(0)), result.ExitCode)
 							require.Equal(t, new(float64(4)), result.DurationMs)
 							require.NotNil(t, result.RawOutput)
@@ -623,6 +637,65 @@ func TestCheckpointCommandResultCorrection(t *testing.T) {
 			}
 		}
 	}
+}
+
+func checkpointCommandSource(item, source string) string {
+	if source == "" {
+		return item
+	}
+	return fmt.Sprintf(`%s,"source":%q}`, strings.TrimSuffix(item, "}"), source)
+}
+
+func TestCheckpointCommandResultCorrectionInterleaved(t *testing.T) {
+	withCheckpoint(t, func(t *testing.T, run *checkpointRun) {
+		first, next := &run.peers[0], &run.peers[1]
+		command := func(id, status, output string) string {
+			return fmt.Sprintf(`{"type":"commandExecution","id":%q,"command":"run","cwd":"/test","commandActions":[],"status":%q,"aggregatedOutput":%q}`, id, status, output)
+		}
+		first.notifyItem(t, "1", "T3", "started", checkpointCommandSource(command("x", "inProgress", ""), "unifiedExecStartup"))
+		x := run.nextEvent(t)
+		first.notifyItem(t, "1", "T3", "started", checkpointCommandSource(command("y", "inProgress", ""), "unifiedExecInteraction"))
+		y := run.nextEvent(t)
+		require.NoError(t, first.replies.Close())
+		synctest.Wait()
+		require.Len(t, next.resumes, 1)
+		for _, entry := range [][3]string{{"T3", "x", "B"}, {"T3", "x", "B"}, {"T3", "y", "B"}, {"T4", "x", "B"}, {"T3", "x", "A"}} {
+			next.notifyItem(t, "1", entry[0], "completed", command(entry[1], "completed", entry[2]))
+		}
+		next.notifyItem(t, "1", "T4", "completed", checkpointMessage("barrier"))
+		synctest.Wait()
+		xHistory, yHistory := command("x", "completed", "A"), command("y", "completed", "A")
+		next.resumePage(t, `{"data":[`+checkpointTurn("T4", xHistory)+","+checkpointTurn("T3", xHistory, yHistory)+`]}`)
+
+		var results [][3]string
+		ids := make(map[string]bool)
+		for {
+			event := run.nextEvent(t)
+			if event.Type() == agent.EventAgentMessage {
+				require.Equal(t, "barrier", checkpointEventMeta(t, event)["itemId"])
+				break
+			}
+			payload, ok := event.Payload.(agent.ToolResultPayload)
+			if !ok {
+				require.Equal(t, agent.EventAgentToolCall, event.Type())
+				continue
+			}
+			require.False(t, ids[event.EventID])
+			ids[event.EventID] = true
+			require.NotNil(t, payload.RawOutput)
+			results = append(results, [3]string{event.ItemID, payload.ToolName, (*payload.RawOutput).(string)})
+		}
+		require.Equal(t, [][3]string{
+			{x.ItemID, "exec_command", "A"}, {y.ItemID, "write_stdin", "A"}, {":T4:x", "commandExecution", "A"},
+			{x.ItemID, "exec_command", "B"}, {y.ItemID, "write_stdin", "B"}, {":T4:x", "commandExecution", "B"},
+			{x.ItemID, "exec_command", "A"},
+		}, results)
+		synctest.Wait()
+		next.notifyItem(t, "1", "T3", "completed", command("x", "completed", "C"))
+		require.Equal(t, "stale_native_turn", run.nextEvent(t).Payload.(agent.SessionErrorPayload).Reason)
+		require.Empty(t, first.inputs)
+		require.Empty(t, next.inputs)
+	})
 }
 
 func TestCheckpointCommandPayloadIsolation(test *testing.T) {

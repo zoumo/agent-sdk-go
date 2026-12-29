@@ -231,6 +231,8 @@ func TestHandoffBlockedReply(t *testing.T) {
 }
 
 func TestCheckpointFailedHandoff(t *testing.T) {
+	const running = `{"type":"commandExecution","id":"cmd","source":"unifiedExecStartup","command":"run","cwd":"/test","commandActions":[],"status":"inProgress"}`
+	const finished = `{"type":"commandExecution","id":"cmd","command":"run","cwd":"/test","commandActions":[],"status":"completed","aggregatedOutput":"result"}`
 	for _, scenario := range []string{"pruned", "repeated"} {
 		t.Run(scenario, func(t *testing.T) {
 			withCheckpoint(t, func(t *testing.T, test *checkpointRun) {
@@ -240,14 +242,21 @@ func TestCheckpointFailedHandoff(t *testing.T) {
 				defer release()
 				first.notifyItem(t, "1", "T3", "completed", checkpointMessage("original"))
 				test.expect(t, "T3", "original", agent.EventAgentMessage)
+				first.notifyItem(t, "1", "T3", "started", running)
+				call := test.nextEvent(t)
+				require.Equal(t, "exec_command", call.Payload.(agent.ToolCallPayload).ToolName)
 				require.NoError(t, first.replies.Close())
 				next.resumeActive(t, `{"data":[{"id":"T5","status":"inProgress","items":[]},`+checkpointTurn("T4", checkpointMessage("four"))+`],"nextCursor":"older"}`)
 				page := next.page(t, "older")
 				next.notifyItem(t, "1", "T5", "completed", checkpointMessage("live"))
 				next.notifyLifecycle(t, `{"id":"stale","method":"item/commandExecution/requestApproval","params":{"threadId":"1","turnId":"T2","itemId":"cmd","startedAtMs":1700000200000,"command":"echo hello","cwd":"/test","availableDecisions":["accept","decline"]}}`)
-				anchor := checkpointTurn("T3", checkpointMessage("original"), checkpointMessage("three"))
+				anchor := checkpointTurn("T3", checkpointMessage("original"), finished, checkpointMessage("three"))
 				next.respond(page, `"result":{"data":[`+anchor+`]}`)
 				synctest.Wait()
+				test.expect(t, "T3", "cmd", agent.EventAgentToolCall)
+				result := test.nextEvent(t)
+				require.Equal(t, call.ItemID, result.ItemID)
+				require.Equal(t, "exec_command", result.Payload.(agent.ToolResultPayload).ToolName)
 				test.expect(t, "T3", "three", agent.EventAgentMessage)
 				test.expect(t, "T4", "four", agent.EventAgentMessage)
 				test.expect(t, "T5", "live", agent.EventAgentMessage)
@@ -260,6 +269,8 @@ func TestCheckpointFailedHandoff(t *testing.T) {
 				if scenario == "repeated" {
 					history = append(history, checkpointTurn("T5", checkpointMessage("live"), checkpointMessage("missing")), checkpointTurn("T4", checkpointMessage("four")))
 				}
+				require.Len(t, last.resumes, 1)
+				last.notifyItem(t, "1", "T3", "completed", finished)
 				last.resumePage(t, `{"data":[`+strings.Join(append(history, anchor), ",")+`],"nextCursor":null}`)
 				last.notifyLifecycle(t, `{"method":"thread/name/updated","params":{"threadId":"1","threadName":"marker"}}`)
 				var items []string
@@ -268,6 +279,7 @@ func TestCheckpointFailedHandoff(t *testing.T) {
 					if event.Type() == agent.EventSessionInfoUpdate {
 						break
 					}
+					require.NotEqual(t, agent.EventAgentToolResult, event.Type(), "retry must not redeliver the accepted terminal")
 					if event.Type() == agent.EventAgentMessage {
 						items = append(items, event.Meta["codex"].(map[string]any)["turnId"].(string)+"/"+event.Meta["codex"].(map[string]any)["itemId"].(string))
 					}

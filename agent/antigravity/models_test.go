@@ -22,15 +22,19 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent"
 	adapter "github.com/zoumo/agent-sdk-go/agent/antigravity"
 	native "github.com/zoumo/agent-sdk-go/client/antigravity"
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/modelcatalogtest"
 	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
-const modelProbeResult = `{"sessionId":"private","models":{"currentModelId":"native/high","availableModels":[{"modelId":"native/high","name":"Native","description":"Native description"},{"modelId":"another-low"}]},"configOptions":[{"type":"select","category":"model","currentValue":"native/high"},{"type":"select","category":"thought_level","currentValue":"deep","options":[{"value":"deep","description":"Native effort"}]}]}`
+const (
+	modelProbeResult      = `{"sessionId":"private","models":{"currentModelId":"native/high","availableModels":[{"modelId":"native/high","name":"Native","description":"Native description"},{"modelId":"another-low"}]},"configOptions":[{"type":"select","category":"model","currentValue":"native/high"},{"type":"select","category":"thought_level","currentValue":"deep","options":[{"value":"deep","description":"Native effort"}]}]}`
+	mixedModelProbeResult = `{"sessionId":"private","models":{"availableModels":[{"modelId":"partial"},{"modelId":"bad\u0000id"}]}}`
+)
 
 func TestAntigravityModelProbeLifecycle(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()
-	core, launches, observed := newModelProbeCore(t, modelProbeResult, `{"sessionId":"private","models":{}}`)
+	core, launches, observed := newModelProbeCore(t, modelProbeResult, `{"sessionId":"private","models":{}}`, mixedModelProbeResult)
 	var lister agent.ModelLister = core
 	_, err := lister.ListModels(ctx, agent.ListModelsOptions{})
 	assertAgentModelProbeError(t, err, agent.ErrorReasonCoreNotStarted)
@@ -48,6 +52,7 @@ func TestAntigravityModelProbeLifecycle(t *testing.T) {
 		},
 		{ID: "another-low"},
 	}, catalog.Models)
+	assert.NoError(t, (agent.SessionConfig{Model: catalog.Models[0].ID}).Validate())
 	first := nextModelProbe(t, ctx, launches)
 	assertProbeReleased(t, first)
 	require.FileExists(t, observed+"0.exited")
@@ -66,10 +71,36 @@ func TestAntigravityModelProbeLifecycle(t *testing.T) {
 	assert.Equal(t, "deep", cached.Models[0].ReasoningEfforts[0].ID)
 	require.Empty(t, launches)
 
+	modelcatalogtest.CheckRejectedID(t, ctx, core, agent.ListModelsOptions{Refresh: true}, "bad\x00id")
+	assertProbeReleased(t, nextModelProbe(t, ctx, launches))
+	require.FileExists(t, observed+"2.exited")
+	after, err := lister.ListModels(ctx, agent.ListModelsOptions{})
+	require.NoError(t, err)
+	assert.Equal(t, cached, after)
+	require.Empty(t, launches)
+
 	require.NoError(t, core.Stop(ctx))
 	_, err = lister.ListModels(ctx, agent.ListModelsOptions{})
 	assertAgentModelProbeError(t, err, agent.ErrorReasonCoreStopped)
 	require.Empty(t, launches)
+}
+
+func TestAntigravityListModelsRetriesNULModelID(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	core, launches, observed := newModelProbeCore(t, mixedModelProbeResult, `{"sessionId":"private","models":{"availableModels":[]}}`)
+	_, err := core.Start(ctx)
+	require.NoError(t, err)
+	modelcatalogtest.CheckRejectedID(t, ctx, core, agent.ListModelsOptions{}, "bad\x00id")
+	assertProbeReleased(t, nextModelProbe(t, ctx, launches))
+	require.FileExists(t, observed+"0.exited")
+	catalog, err := core.ListModels(ctx, agent.ListModelsOptions{})
+	require.NoError(t, err)
+	assert.Equal(t, []agent.Model{}, catalog.Models)
+	if assert.Len(t, launches, 1) {
+		assertProbeReleased(t, nextModelProbe(t, ctx, launches))
+		require.FileExists(t, observed+"1.exited")
+	}
 }
 
 func TestAntigravityModelProbeWireResults(t *testing.T) {

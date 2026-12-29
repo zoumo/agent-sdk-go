@@ -200,7 +200,7 @@ type DialogueUser struct {
 }
 
 // CountsAsMainlineHuman reports whether this projected entry is a verified
-// mainline human utterance eligible for dialogue counting.
+// mainline human utterance eligible for mainline human counting.
 func (d DialogueUser) CountsAsMainlineHuman() bool {
 	return d.Kind == DialogueUserKindHuman && !d.Conflict && !d.Ambiguous
 }
@@ -229,7 +229,10 @@ type UserCorrelationState interface {
 }
 
 // UserCorrelationMap is an in-memory read-only implementation of
-// UserCorrelationState for callers and tests.
+// UserCorrelationState for callers and tests. Lookups accept zero values while
+// Record initializes and mutates the entry maps.
+//
+//nolint:recvcheck // Lookups accept zero-value maps by value; Record initializes and mutates them.
 type UserCorrelationMap struct {
 	Keys     map[string]UserCorrelationEntry
 	Attempts map[string]UserCorrelationEntry
@@ -389,6 +392,14 @@ func projectNativeUser(event Event, explicitDomain string, _ bool, known UserCor
 
 	sourceThreadID := metaString(codexMeta, "sourceThreadId")
 	parentToolUseID := metaString(claudeMeta, "parentToolUseId")
+	claudeSource := metaObject(claudeMeta, "source")
+	claudeAgentID := metaString(claudeMeta, "agentId")
+	claudeSourceSessionID := metaString(claudeSource, "sessionId")
+	claudeSourceAgentID := metaString(claudeSource, "agentId")
+	claudeSourceTaskID := metaString(claudeSource, "taskId")
+	claudeSourceAssociationID := metaString(claudeSource, "associationId")
+	claudeSourceRunID := metaString(claudeSource, "runId")
+	claudeSourceToolUseID := metaString(claudeSource, "toolUseId")
 	turnID := metaString(codexMeta, "turnId")
 	nativeItemID := metaString(codexMeta, "itemId")
 	if nativeItemID == "" {
@@ -408,7 +419,19 @@ func projectNativeUser(event Event, explicitDomain string, _ bool, known UserCor
 		origin = "recovery"
 	}
 
-	isSubagent := (sourceThreadID != "" && sourceThreadID != root) || parentToolUseID != ""
+	claudeChild := (claudeSourceSessionID != "" && claudeSourceSessionID != root) ||
+		claudeAgentID != "" || claudeSourceAgentID != "" || claudeSourceTaskID != "" ||
+		claudeSourceAssociationID != "" || claudeSourceRunID != "" || claudeSourceToolUseID != ""
+	isSubagent := (sourceThreadID != "" && sourceThreadID != root) || parentToolUseID != "" || claudeChild
+	claudeChildID := claudeAgentID
+	for _, candidate := range []string{claudeSourceAgentID, claudeSourceTaskID, claudeSourceAssociationID, claudeSourceToolUseID, claudeSourceRunID} {
+		if claudeChildID == "" {
+			claudeChildID = candidate
+		}
+	}
+	if claudeChildID == "" && claudeSourceSessionID != "" && claudeSourceSessionID != root {
+		claudeChildID = claudeSourceSessionID
+	}
 	var link string
 	if c := metaString(codexMeta, "clientId"); c != "" {
 		link = c
@@ -430,7 +453,7 @@ func projectNativeUser(event Event, explicitDomain string, _ bool, known UserCor
 	} else {
 		content = cloneContentBlocks(payload.Content)
 	}
-	key := formatNativeUserKey(domain, root, isSubagent, sourceThreadID, parentToolUseID, turnID, nativeItemID, event.ItemID, historyMode, origin)
+	key := formatNativeUserKey(domain, root, isSubagent, sourceThreadID, parentToolUseID, claudeChildID, turnID, nativeItemID, event.ItemID, historyMode, origin)
 	projected := &DialogueUser{
 		Key:          key,
 		Source:       DialogueUserSourceNative,
@@ -548,13 +571,18 @@ func formatLocalUserKey(domain, root, inputID string) string {
 	return "local:" + root + ":" + inputID
 }
 
-func formatNativeUserKey(domain, root string, isSubagent bool, sourceThreadID, parentToolUseID, turnID, nativeItemID, fallbackItemID, historyMode, origin string) string {
+func formatNativeUserKey(domain, root string, isSubagent bool, sourceThreadID, parentToolUseID, childSourceID, turnID, nativeItemID, fallbackItemID, historyMode, origin string) string {
 	scope := "main"
 	if isSubagent {
-		if sourceThreadID != "" && sourceThreadID != root {
+		switch {
+		case sourceThreadID != "" && sourceThreadID != root:
 			scope = "child:" + sourceThreadID
-		} else {
+		case parentToolUseID != "":
 			scope = "child:" + parentToolUseID
+		case childSourceID != "":
+			scope = "child:" + childSourceID
+		default:
+			scope = "child:"
 		}
 	}
 	coord := fallbackItemID

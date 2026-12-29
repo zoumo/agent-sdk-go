@@ -208,6 +208,81 @@ func TestProjectUserCorrelationLateEarlyConflictAndPrefix(t *testing.T) {
 	assert.True(t, aliasedLocal.Revision)
 }
 
+func TestProjectUserClaudeChildAndRootScopes(t *testing.T) {
+	now := time.Now().UTC()
+	event := func(claudeMeta map[string]any, id string) *agent.Event {
+		return &agent.Event{
+			EventID: "00000000-0000-4000-8000-000000000050", SessionID: "s1", Time: now, ItemID: id,
+			Payload: agent.UserMessage{MessageID: id, Content: []agent.ContentBlock{textBlock("text")}},
+			Meta:    map[string]any{"claude": claudeMeta},
+		}
+	}
+
+	root, err := agent.ProjectUser(agent.UserObservation{Event: event(map[string]any{
+		"configDir": "/cfg", "originKind": "human", "uuid": "root-u",
+	}, "root-u")}, nil)
+	require.NoError(t, err)
+	assert.True(t, root.CountsAsMainlineHuman())
+	assert.Equal(t, "native:/cfg:s1:main:root-u", root.Key)
+
+	rootSource, err := agent.ProjectUser(agent.UserObservation{Event: event(map[string]any{
+		"configDir": "/cfg", "originKind": "human", "uuid": "root-src",
+		"source": map[string]any{"sessionId": "s1"},
+	}, "root-src")}, nil)
+	require.NoError(t, err)
+	assert.True(t, rootSource.CountsAsMainlineHuman())
+	assert.Equal(t, "native:/cfg:s1:main:root-src", rootSource.Key)
+
+	child, err := agent.ProjectUser(agent.UserObservation{Event: event(map[string]any{
+		"configDir": "/cfg", "originKind": "human", "uuid": "child-u", "agentId": "child-1",
+	}, "child-u")}, nil)
+	require.NoError(t, err)
+	assert.Equal(t, agent.DialogueUserKindSubagent, child.Kind)
+	assert.False(t, child.CountsAsMainlineHuman())
+	assert.Equal(t, "native:/cfg:s1:child:child-1:child-u", child.Key)
+
+	sourceChild, err := agent.ProjectUser(agent.UserObservation{Event: event(map[string]any{
+		"configDir": "/cfg", "originKind": "human", "uuid": "source-u",
+		"source": map[string]any{"agentId": "child-1"},
+	}, "source-u")}, nil)
+	require.NoError(t, err)
+	assert.Equal(t, agent.DialogueUserKindSubagent, sourceChild.Kind)
+	assert.Equal(t, "native:/cfg:s1:child:child-1:source-u", sourceChild.Key)
+
+	taskChild, err := agent.ProjectUser(agent.UserObservation{Event: event(map[string]any{
+		"configDir": "/cfg", "originKind": "human", "uuid": "task-u",
+		"source": map[string]any{"taskId": "task-7"},
+	}, "task-u")}, nil)
+	require.NoError(t, err)
+	assert.Equal(t, agent.DialogueUserKindSubagent, taskChild.Kind)
+	assert.Equal(t, "native:/cfg:s1:child:task-7:task-u", taskChild.Key)
+
+	foreignSession, err := agent.ProjectUser(agent.UserObservation{Event: event(map[string]any{
+		"configDir": "/cfg", "originKind": "human", "uuid": "foreign-u",
+		"source": map[string]any{"sessionId": "other"},
+	}, "foreign-u")}, nil)
+	require.NoError(t, err)
+	assert.Equal(t, agent.DialogueUserKindSubagent, foreignSession.Kind)
+	assert.Equal(t, "native:/cfg:s1:child:other:foreign-u", foreignSession.Key)
+
+	toolChild, err := agent.ProjectUser(agent.UserObservation{Event: event(map[string]any{
+		"configDir": "/cfg", "originKind": "human", "uuid": "tool-u", "parentToolUseId": "tool-9",
+	}, "tool-u")}, nil)
+	require.NoError(t, err)
+	assert.Equal(t, agent.DialogueUserKindSubagent, toolChild.Kind)
+	assert.Equal(t, "native:/cfg:s1:child:tool-9:tool-u", toolChild.Key)
+
+	isolated, err := agent.ProjectUser(agent.UserObservation{
+		Event: event(map[string]any{
+			"configDir": "/cfg", "originKind": "human", "uuid": "child-u", "agentId": "child-1",
+		}, "child-u"),
+		NativeDomain: "/other",
+	}, nil)
+	require.NoError(t, err)
+	assert.Equal(t, "native:/other:s1:child:child-1:child-u", isolated.Key)
+	assert.NotEqual(t, child.Key, isolated.Key)
+}
+
 func TestProjectUserFiltersNonHumanAndIsolatesLegacy(t *testing.T) {
 	now := time.Now().UTC()
 	cases := []struct {
@@ -219,6 +294,10 @@ func TestProjectUserFiltersNonHumanAndIsolatesLegacy(t *testing.T) {
 		{"synthetic", map[string]any{"claude": map[string]any{"isSynthetic": true}}, agent.DialogueUserKindSynthetic},
 		{"interrupt", map[string]any{"claude": map[string]any{"isInterrupt": true}}, agent.DialogueUserKindInterrupt},
 		{"subagent", map[string]any{"claude": map[string]any{"parentToolUseId": "tool-1", "originKind": "human"}}, agent.DialogueUserKindSubagent},
+		{"claude agent id", map[string]any{"claude": map[string]any{"agentId": "child-1", "originKind": "human"}}, agent.DialogueUserKindSubagent},
+		{"claude source agent id", map[string]any{"claude": map[string]any{"source": map[string]any{"agentId": "child-1"}, "originKind": "human"}}, agent.DialogueUserKindSubagent},
+		{"claude source task id", map[string]any{"claude": map[string]any{"source": map[string]any{"taskId": "task-1"}, "originKind": "human"}}, agent.DialogueUserKindSubagent},
+		{"claude foreign source session", map[string]any{"claude": map[string]any{"source": map[string]any{"sessionId": "other"}, "originKind": "human"}}, agent.DialogueUserKindSubagent},
 		{"tool result", map[string]any{"claude": map[string]any{"isToolResult": true}}, agent.DialogueUserKindToolResult},
 		{"inject purpose", map[string]any{"purpose": "inject"}, agent.DialogueUserKindInject},
 		{"system purpose", map[string]any{"purpose": "system"}, agent.DialogueUserKindSystem},

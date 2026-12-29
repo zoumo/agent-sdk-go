@@ -91,6 +91,10 @@ func (tools retainedTools) deliverBlocks(ctx context.Context, m claude.SessionMe
 	}
 	frameIndex, coordinate := retainedCoordinate(envelope, "apiBlockIndex")
 	parent := rawString(envelope, "parent_tool_use_id")
+	agentID, err := retainedAgentID(envelope)
+	if err != nil {
+		return err
+	}
 	projectEvidence := "unavailable"
 	if _, ok := envelope["cwd"]; ok {
 		projectEvidence = "matched"
@@ -105,6 +109,9 @@ func (tools retainedTools) deliverBlocks(ctx context.Context, m claude.SessionMe
 		record.Meta["claude"] = native
 		if parent != "" {
 			native["parentToolUseId"] = parent
+		}
+		if agentID != "" {
+			native["agentId"] = agentID
 		}
 		if response != "" {
 			native["responseId"] = response
@@ -173,6 +180,32 @@ func (tools retainedTools) deliverBlocks(ctx context.Context, m claude.SessionMe
 		}
 	}
 	return nil
+}
+
+func retainedAgentID(envelope map[string]json.RawMessage) (string, error) {
+	agentID := ""
+	for _, name := range []string{"agentId", "agent_id"} {
+		raw, present := envelope[name]
+		if !present {
+			continue
+		}
+		raw = bytes.TrimSpace(raw)
+		if len(raw) == 0 || bytes.Equal(raw, []byte("null")) {
+			continue
+		}
+		value, ok := visibleString(raw)
+		if !ok {
+			return "", errors.New("claude: invalid retained agent id")
+		}
+		if value == "" {
+			continue
+		}
+		if agentID != "" && agentID != value {
+			return "", errors.New("claude: conflicting retained agent id")
+		}
+		agentID = value
+	}
+	return agentID, nil
 }
 
 // A transcript record has one user identity but still emits one event per

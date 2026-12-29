@@ -191,92 +191,138 @@ done
 	assert.Contains(t, string(data), `以下为历史。\n当前问题：改为 10 分钟`)
 }
 
+func openClaudeStreamSession(t *testing.T, cfg agentclaude.Config, frames []string) (context.Context, agent.Session, agent.EventStream) {
+	t.Helper()
+	cwd := t.TempDir()
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	t.Cleanup(cancel)
+	inR, inW := io.Pipe()
+	outR, outW := io.Pipe()
+	cfg.DisableContextSampling = true
+	assignedCh := make(chan string, 1)
+	core := agentclaude.NewWithStream(cfg, func(_ context.Context, opts claude.SessionOptions) (agentclaude.TestStreamOpen, error) {
+		assignedCh <- opts.SessionID
+		return agentclaude.TestStreamOpen{
+			Transport: claude.StreamTransport{Reader: outR, Writer: inW},
+			Workspace: cwd,
+			Env:       []string{"HOME=" + cwd},
+		}, nil
+	})
+	_, err := core.Start(ctx)
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, core.Stop(context.Background())) })
+
+	go func() {
+		defer inR.Close()
+		defer outW.Close()
+		assignedID := <-assignedCh
+		writeResponse := func(payload map[string]any) bool {
+			resp, err := json.Marshal(payload)
+			if err != nil {
+				_ = outW.CloseWithError(err)
+				return false
+			}
+			if _, err := outW.Write(append(resp, '\n')); err != nil {
+				_ = outW.CloseWithError(err)
+				return false
+			}
+			return true
+		}
+		dec := json.NewDecoder(inR)
+		for {
+			var req struct {
+				Type      string `json:"type"`
+				RequestID string `json:"request_id"`
+				Request   struct {
+					Subtype string `json:"subtype"`
+				} `json:"request"`
+			}
+			if dec.Decode(&req) != nil {
+				return
+			}
+			if req.Type == "control_request" && req.Request.Subtype == "initialize" {
+				if !writeResponse(map[string]any{
+					"type": "control_response",
+					"response": map[string]any{
+						"subtype": "success", "request_id": req.RequestID,
+						"response": map[string]any{"current_permission_mode": "bypassPermissions"},
+					},
+				}) {
+					return
+				}
+			} else if req.Type == "control_request" && req.Request.Subtype == "get_settings" {
+				if !writeResponse(map[string]any{
+					"type": "control_response",
+					"response": map[string]any{
+						"subtype": "success", "request_id": req.RequestID,
+						"response": map[string]any{"effective": map[string]any{"sandbox": map[string]any{"enabled": false}}},
+					},
+				}) {
+					return
+				}
+				for _, f := range frames {
+					if assignedID != "" {
+						f = strings.ReplaceAll(f, "claude-r1", assignedID)
+					}
+					f = strings.ReplaceAll(f, "/synthetic", cwd)
+					if _, err := outW.Write([]byte(f + "\n")); err != nil {
+						_ = outW.CloseWithError(err)
+						return
+					}
+				}
+			} else if req.Type == "control_request" && req.Request.Subtype == "claim_session" {
+				sid := assignedID
+				if sid == "" {
+					sid = "claude-r1"
+				}
+				if !writeResponse(map[string]any{
+					"type": "control_response",
+					"response": map[string]any{
+						"subtype": "success", "request_id": req.RequestID,
+						"response": map[string]any{"status": "ok", "session_id": sid, "cwd": cwd},
+					},
+				}) {
+					return
+				}
+			}
+		}
+	}()
+
+	session, err := core.Open(ctx, agent.OpenOptions{Cwd: cwd, DisableNativeEvents: true})
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = session.Close(context.Background()) })
+
+	stream, err := session.Events()
+	require.NoError(t, err)
+	return ctx, session, stream
+}
+
+func runClaudeStream(t *testing.T, cfg agentclaude.Config, frames []string) (agent.UserCapabilities, *agent.InputSubmittedFact, []agent.Event) {
+	t.Helper()
+	ctx, session, stream := openClaudeStreamSession(t, cfg, frames)
+	var events []agent.Event
+	for {
+		readCtx, stop := context.WithTimeout(ctx, 150*time.Millisecond)
+		ev, nextErr := stream.Next(readCtx)
+		stop()
+		if nextErr != nil {
+			break
+		}
+		events = append(events, ev)
+	}
+	caps := session.(agent.UserCapabilityReporter).UserCapabilities(agent.UserInputOperationSubmit)
+	res, err := session.(agent.UserInputSubmitter).SubmitUserInput(ctx, agent.UserSubmitRequest{
+		InputID: "q-permanent", AttemptID: "att-permanent", Purpose: agent.UserInputPurposeUser,
+		Original: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "hi"}}},
+	})
+	require.NoErrorf(t, err, "events=%+v caps=%+v", events, caps)
+	return caps, res.Submitted, events
+}
+
 func TestClaudeReplayModeSelectiveAdmissionAndConfigConflicts(t *testing.T) {
 	runWithStream := func(t *testing.T, cfg agentclaude.Config, frames []string) (agent.UserCapabilities, *agent.InputSubmittedFact, []agent.Event) {
 		t.Helper()
-		cwd := t.TempDir()
-		ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
-		defer cancel()
-		inR, inW := io.Pipe()
-		outR, outW := io.Pipe()
-		cfg.DisableContextSampling = true
-		assignedCh := make(chan string, 1)
-		core := agentclaude.NewWithStream(cfg, func(_ context.Context, opts claude.SessionOptions) (agentclaude.TestStreamOpen, error) {
-			assignedCh <- opts.SessionID
-			return agentclaude.TestStreamOpen{
-				Transport: claude.StreamTransport{Reader: outR, Writer: inW},
-				Workspace: cwd,
-				Env:       []string{"HOME=" + cwd},
-			}, nil
-		})
-		_, err := core.Start(ctx)
-		require.NoError(t, err)
-		t.Cleanup(func() { assert.NoError(t, core.Stop(context.Background())) })
-
-		go func() {
-			defer inR.Close()
-			defer outW.Close()
-			assignedID := <-assignedCh
-			dec := json.NewDecoder(inR)
-			for {
-				var req struct {
-					Type      string `json:"type"`
-					RequestID string `json:"request_id"`
-					Request   struct {
-						Subtype string `json:"subtype"`
-					} `json:"request"`
-				}
-				if dec.Decode(&req) != nil {
-					return
-				}
-				if req.Type == "control_request" && req.Request.Subtype == "initialize" {
-					resp, _ := json.Marshal(map[string]any{
-						"type": "control_response",
-						"response": map[string]any{
-							"subtype": "success", "request_id": req.RequestID,
-							"response": map[string]any{"current_permission_mode": "bypassPermissions"},
-						},
-					})
-					_, _ = outW.Write(append(resp, '\n'))
-				} else if req.Type == "control_request" && req.Request.Subtype == "get_settings" {
-					resp, _ := json.Marshal(map[string]any{
-						"type": "control_response",
-						"response": map[string]any{
-							"subtype": "success", "request_id": req.RequestID,
-							"response": map[string]any{"effective": map[string]any{"sandbox": map[string]any{"enabled": false}}},
-						},
-					})
-					_, _ = outW.Write(append(resp, '\n'))
-					for _, f := range frames {
-						if assignedID != "" {
-							f = strings.ReplaceAll(f, "claude-r1", assignedID)
-						}
-						f = strings.ReplaceAll(f, "/synthetic", cwd)
-						_, _ = outW.Write([]byte(f + "\n"))
-					}
-				} else if req.Type == "control_request" && req.Request.Subtype == "claim_session" {
-					sid := assignedID
-					if sid == "" {
-						sid = "claude-r1"
-					}
-					resp, _ := json.Marshal(map[string]any{
-						"type": "control_response",
-						"response": map[string]any{
-							"subtype": "success", "request_id": req.RequestID,
-							"response": map[string]any{"status": "ok", "session_id": sid, "cwd": cwd},
-						},
-					})
-					_, _ = outW.Write(append(resp, '\n'))
-				}
-			}
-		}()
-
-		session, err := core.Open(ctx, agent.OpenOptions{Cwd: cwd, DisableNativeEvents: true})
-		require.NoError(t, err)
-		t.Cleanup(func() { _ = session.Close(context.Background()) })
-
-		stream, err := session.Events()
-		require.NoError(t, err)
+		ctx, session, stream := openClaudeStreamSession(t, cfg, frames)
 		// Wait briefly for init and staged frames to be projected.
 		var events []agent.Event
 		for {
@@ -685,6 +731,243 @@ func TestClaudeResumeWithCoverageAndOrdinaryResume(t *testing.T) {
 	t.Cleanup(func() { _ = ordinary.Close(context.Background()) })
 	_, ok := ordinary.(agent.RecoverableSession)
 	assert.False(t, ok)
+}
+
+func TestClaudeMainAndChildInitCapabilities(t *testing.T) {
+	const (
+		marker   = `{"type":"user","session_id":"claude-r1","uuid":"marker","origin":{"kind":"human"},"message":{"role":"user","content":"barrier"}}`
+		child    = `{"type":"system","subtype":"init","session_id":"claude-r1","agent_id":"child-1","cwd":"/synthetic","claude_code_version":"2.1.341"}`
+		childNew = `{"type":"system","subtype":"init","session_id":"claude-r1","agent_id":"child-1","cwd":"/synthetic","claude_code_version":"2.2.0"}`
+		main     = `{"type":"system","subtype":"init","session_id":"claude-r1","cwd":"/synthetic","claude_code_version":"2.1.341"}`
+		mainNew  = `{"type":"system","subtype":"init","session_id":"claude-r1","cwd":"/synthetic","claude_code_version":"2.2.0"}`
+	)
+	cases := []struct {
+		name        string
+		frames      []string
+		wantStatus  agent.UserCapabilityStatus
+		wantBasis   string
+		wantWritten bool
+	}{
+		{
+			name:       "no init",
+			frames:     []string{marker},
+			wantStatus: agent.UserCapabilityUnknown,
+			wantBasis:  "cli_version_unconfirmed",
+		},
+		{
+			name:       "child init only",
+			frames:     []string{child, marker},
+			wantStatus: agent.UserCapabilityUnknown,
+			wantBasis:  "cli_version_unconfirmed",
+		},
+		{
+			name:       "unverified child init only",
+			frames:     []string{childNew, marker},
+			wantStatus: agent.UserCapabilityUnknown,
+			wantBasis:  "cli_version_unconfirmed",
+		},
+		{
+			name:        "main init",
+			frames:      []string{main, marker},
+			wantStatus:  agent.UserCapabilityUnsupported,
+			wantBasis:   "claude_2_1_341_default_stream_json_no_replay",
+			wantWritten: true,
+		},
+		{
+			name:        "child then main init",
+			frames:      []string{childNew, main, marker},
+			wantStatus:  agent.UserCapabilityUnsupported,
+			wantBasis:   "claude_2_1_341_default_stream_json_no_replay",
+			wantWritten: true,
+		},
+		{
+			name:        "main init then child newer",
+			frames:      []string{main, childNew, marker},
+			wantStatus:  agent.UserCapabilityUnsupported,
+			wantBasis:   "claude_2_1_341_default_stream_json_no_replay",
+			wantWritten: true,
+		},
+		{
+			name:       "unverified main then child verified",
+			frames:     []string{mainNew, child, marker},
+			wantStatus: agent.UserCapabilityUnknown,
+			wantBasis:  "unverified_init_cli_version",
+		},
+		{
+			name:       "child verified then unverified main",
+			frames:     []string{child, mainNew, marker},
+			wantStatus: agent.UserCapabilityUnknown,
+			wantBasis:  "unverified_init_cli_version",
+		},
+		{
+			name:        "main verified with intervening child newer",
+			frames:      []string{main, childNew, main, marker},
+			wantStatus:  agent.UserCapabilityUnsupported,
+			wantBasis:   "claude_2_1_341_default_stream_json_no_replay",
+			wantWritten: true,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			caps, submitted, _ := runClaudeStream(t, agentclaude.Config{}, tc.frames)
+			assert.Equal(t, tc.wantStatus, caps.Echo.Status)
+			assert.Equal(t, tc.wantBasis, caps.Echo.Basis)
+			if tc.wantWritten {
+				require.NotNil(t, submitted)
+				assert.Equal(t, "input.submitted", submitted.Type)
+				assert.Equal(t, agent.UserSubmitEvidenceWritten, submitted.Evidence)
+			} else {
+				assert.Nil(t, submitted)
+			}
+		})
+	}
+}
+
+func TestClaudeChildUserVisibilityAndProjection(t *testing.T) {
+	const (
+		mainInit    = `{"type":"system","subtype":"init","session_id":"claude-r1","cwd":"/synthetic","claude_code_version":"2.1.341"}`
+		rootReplay  = `{"type":"user","session_id":"claude-r1","uuid":"root-replay","isReplay":true,"origin":{"kind":"human"},"message":{"role":"user","content":"from root"}}`
+		childReplay = `{"type":"user","session_id":"claude-r1","agent_id":"child-1","uuid":"child-replay","isReplay":true,"origin":{"kind":"human"},"message":{"role":"user","content":"from child"}}`
+		toolReplay  = `{"type":"user","session_id":"claude-r1","parent_tool_use_id":"tool-9","uuid":"tool-replay","isReplay":true,"origin":{"kind":"human"},"message":{"role":"user","content":"from tool"}}`
+		marker      = `{"type":"user","session_id":"claude-r1","uuid":"marker","origin":{"kind":"human"},"message":{"role":"user","content":"barrier"}}`
+		childLive   = `{"type":"user","session_id":"claude-r1","agent_id":"child-1","uuid":"child-live","origin":{"kind":"human"},"message":{"role":"user","content":"live child"}}`
+		rootLive    = `{"type":"user","session_id":"claude-r1","uuid":"root-live","origin":{"kind":"human"},"message":{"role":"user","content":"live root"}}`
+	)
+
+	t.Run("replay excludes child and tool frames while keeping root mainline", func(t *testing.T) {
+		caps, submitted, events := runClaudeStream(t, agentclaude.Config{ReplayUserMessages: true}, []string{
+			mainInit, childReplay, toolReplay, rootReplay, marker,
+		})
+		assert.Equal(t, agent.UserCapabilitySupported, caps.Echo.Status)
+		assert.Nil(t, submitted)
+		texts := make(map[string][]agent.ContentBlock)
+		for _, ev := range events {
+			if ev.Type() != agent.EventUserMessage {
+				continue
+			}
+			row, err := agent.ProjectUser(agent.UserObservation{Event: &ev}, nil)
+			require.NoError(t, err)
+			require.NotNil(t, row)
+			require.Truef(t, row.CountsAsMainlineHuman(), "unexpected non-mainline user event: %+v", row)
+			text := row.Content[0].Text.Text
+			texts[text] = row.Content
+		}
+		assert.Contains(t, texts, "from root")
+		assert.Contains(t, texts, "barrier")
+		assert.NotContains(t, texts, "from child")
+		assert.NotContains(t, texts, "from tool")
+	})
+
+	t.Run("live child agent id stays visible but is not mainline human", func(t *testing.T) {
+		_, _, events := runClaudeStream(t, agentclaude.Config{}, []string{
+			mainInit, childLive, rootLive, marker,
+		})
+		rows := make(map[string]*agent.DialogueUser)
+		for _, ev := range events {
+			if ev.Type() != agent.EventUserMessage {
+				continue
+			}
+			row, err := agent.ProjectUser(agent.UserObservation{Event: &ev}, nil)
+			require.NoError(t, err)
+			require.NotNil(t, row)
+			rows[row.Content[0].Text.Text] = row
+		}
+		childRow := rows["live child"]
+		require.NotNil(t, childRow)
+		assert.Equal(t, agent.DialogueUserKindSubagent, childRow.Kind)
+		assert.False(t, childRow.CountsAsMainlineHuman())
+		assert.Contains(t, childRow.Key, ":child:child-1:child-live")
+		rootRow := rows["live root"]
+		require.NotNil(t, rootRow)
+		assert.Equal(t, agent.DialogueUserKindHuman, rootRow.Kind)
+		assert.True(t, rootRow.CountsAsMainlineHuman())
+		assert.Contains(t, rootRow.Key, ":main:")
+		markerRow := rows["barrier"]
+		require.NotNil(t, markerRow)
+		assert.True(t, markerRow.CountsAsMainlineHuman())
+	})
+}
+
+func TestClaudeRetainedChildUserProjection(t *testing.T) {
+	f := newHistoryFixture(t,
+		`{"type":"user","uuid":"root","parentUuid":null,"sessionId":"SID","cwd":"CWD","origin":{"kind":"human"},"message":{"role":"user","content":"root question"}}`,
+		`{"type":"user","uuid":"child","parentUuid":"root","sessionId":"SID","agentId":"child-1","origin":{"kind":"human"},"message":{"role":"user","content":"child question"}}`,
+		`{"type":"user","uuid":"child2","parentUuid":"child","sessionId":"SID","agent_id":"child-2","origin":{"kind":"human"},"message":{"role":"user","content":"child snake question"}}`,
+		`{"type":"assistant","uuid":"end","parentUuid":"child2","sessionId":"SID","message":{"role":"assistant","content":"answer"}}`)
+	f.options.DisableNativeEvents = true
+	for _, mode := range []string{"recovery", "replay"} {
+		t.Run(mode, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+			defer cancel()
+			var session agent.Session
+			if mode == "replay" {
+				session = f.resume(t)
+			} else {
+				s, err := f.provider.ResumeWithCoverage(ctx, agent.RecoveryOptions{ResumeOptions: f.options})
+				require.NoError(t, err)
+				closeSessionOnCleanup(t, s)
+				require.Equal(t, agent.HistoryCoverageComplete, s.Coverage().Status, s.Coverage().GapDetail)
+				session = s
+			}
+			stream, err := session.Events()
+			require.NoError(t, err)
+			rows := make(map[string]*agent.DialogueUser)
+			for {
+				ev, err := stream.Next(ctx)
+				require.NoError(t, err)
+				if ev.Type() == agent.EventAgentMessage {
+					break
+				}
+				if ev.Type() != agent.EventUserMessage {
+					continue
+				}
+				row, err := agent.ProjectUser(agent.UserObservation{Event: &ev, AuthoritativeHistory: true}, nil)
+				require.NoError(t, err)
+				require.NotNil(t, row)
+				assert.Equal(t, f.config, row.NativeDomain)
+				assert.Equal(t, mode, row.Origin)
+				rows[row.Content[0].Text.Text] = row
+			}
+			rootRow := rows["root question"]
+			require.NotNil(t, rootRow)
+			assert.Equal(t, agent.DialogueUserKindHuman, rootRow.Kind)
+			assert.True(t, rootRow.CountsAsMainlineHuman())
+			assert.Contains(t, rootRow.Key, ":main:root")
+			childRow := rows["child question"]
+			require.NotNil(t, childRow)
+			assert.Equal(t, agent.DialogueUserKindSubagent, childRow.Kind)
+			assert.False(t, childRow.CountsAsMainlineHuman())
+			assert.Contains(t, childRow.Key, ":child:child-1:child")
+			child2Row := rows["child snake question"]
+			require.NotNil(t, child2Row)
+			assert.Equal(t, agent.DialogueUserKindSubagent, child2Row.Kind)
+			assert.False(t, child2Row.CountsAsMainlineHuman())
+			assert.Contains(t, child2Row.Key, ":child:child-2:child2")
+			if mode == "replay" {
+				end, err := stream.Next(ctx)
+				require.NoError(t, err)
+				assert.Equal(t, agent.EventReplayCompleted, end.Type())
+			}
+			require.NoError(t, session.Close(ctx))
+			assert.Empty(t, readOpenPeerObservation(t, f.peer.Observation).UserFrames)
+		})
+	}
+}
+
+func TestClaudeRetainedConflictingAgentIDIsRejected(t *testing.T) {
+	f := newHistoryFixture(t,
+		`{"type":"user","uuid":"u1","parentUuid":null,"sessionId":"SID","cwd":"CWD","agentId":"child-1","agent_id":"child-2","origin":{"kind":"human"},"message":{"role":"user","content":"ambiguous child"}}`,
+		`{"type":"assistant","uuid":"end","parentUuid":"u1","sessionId":"SID","message":{"role":"assistant","content":"answer"}}`)
+	f.options.DisableNativeEvents = true
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	s, err := f.provider.ResumeWithCoverage(ctx, agent.RecoveryOptions{ResumeOptions: f.options})
+	require.NoError(t, err)
+	closeSessionOnCleanup(t, s)
+	report := s.Coverage()
+	assert.Equal(t, agent.HistoryCoverageGap, report.Status)
+	assert.Equal(t, "projection_failed", report.GapReason)
+	assert.Nil(t, report.NextAnchor)
 }
 
 func claudeProjectKey(dir string) string {

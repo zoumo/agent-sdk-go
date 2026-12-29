@@ -24,6 +24,11 @@ type heldResume struct {
 	id   json.RawMessage
 }
 
+type recoveryQuerySample struct {
+	caps      agent.UserCapabilities
+	readiness agent.InjectReadinessInfo
+}
+
 func TestSessionRecoveryLiveAuthority(t *testing.T) {
 	testSessionRecoveryLiveAuthority(t, false)
 }
@@ -158,6 +163,86 @@ func testSessionRecoveryLiveAuthority(t *testing.T, checkpoint bool) {
 				}
 			}
 			held := drop()
+			liveCaps := opened.(agent.UserCapabilityReporter)
+			liveReady := opened.(agent.InjectReadinessReader)
+			liveSamples := make(chan recoveryQuerySample, 1)
+			liveStop := make(chan struct{})
+			liveDone := make(chan struct{})
+			var liveQueries, liveInvalid atomic.Int32
+			go func() {
+				defer close(liveDone)
+				for {
+					sample := recoveryQuerySample{
+						caps:      liveCaps.UserCapabilities(agent.UserInputOperationSubmit),
+						readiness: liveReady.InjectReadiness(),
+					}
+					liveQueries.Add(1)
+					if sample.caps.Correlation.Status != agent.UserCapabilitySupported ||
+						sample.caps.History != (agent.UserCapabilityFact{
+							Status: agent.UserCapabilityUnknown,
+							Basis:  "history_mode_unconfirmed",
+						}) ||
+						sample.caps.Echo.Status != sample.caps.External.Status ||
+						(sample.caps.Echo.Status != agent.UserCapabilityNotReady &&
+							sample.caps.Echo.Status != agent.UserCapabilitySupported) ||
+						(sample.readiness.Status == agent.InjectReadinessNotReady && sample.readiness.Reason != "session_recovering") ||
+						(sample.readiness.Status == agent.InjectReadinessUnknown && sample.readiness.Reason != "no_authoritative_capability_query") ||
+						(sample.readiness.Status != agent.InjectReadinessNotReady && sample.readiness.Status != agent.InjectReadinessUnknown) {
+						liveInvalid.Add(1)
+					}
+					select {
+					case liveSamples <- sample:
+					default:
+					}
+					select {
+					case <-ctx.Done():
+						return
+					case <-liveStop:
+						return
+					default:
+					}
+				}
+			}()
+			firstLive := <-liveSamples
+			require.Equal(t, agent.UserCapabilities{
+				Echo: agent.UserCapabilityFact{
+					Status: agent.UserCapabilityNotReady,
+					Basis:  "attachment_recovering",
+				},
+				External: agent.UserCapabilityFact{
+					Status: agent.UserCapabilityNotReady,
+					Basis:  "attachment_recovering",
+				},
+				History: agent.UserCapabilityFact{
+					Status: agent.UserCapabilityUnknown,
+					Basis:  "history_mode_unconfirmed",
+				},
+				Correlation: agent.UserCapabilityFact{
+					Status: agent.UserCapabilitySupported,
+					Basis:  "client_user_message_id_passthrough_optional",
+				},
+			}, firstLive.caps)
+			require.Equal(t, agent.InjectReadinessNotReady, firstLive.readiness.Status)
+			require.Equal(t, "session_recovering", firstLive.readiness.Reason)
+			liveHeld := liveCaps.UserCapabilities(agent.UserInputOperationSubmit)
+			require.Equal(t, firstLive.caps, liveHeld)
+			require.Equal(t, firstLive.readiness, liveReady.InjectReadiness())
+			heldSubmit, heldSubmitErr := opened.(agent.UserInputSubmitter).SubmitUserInput(ctx, agent.UserSubmitRequest{
+				InputID:   "held-snapshot",
+				AttemptID: "00000000-0000-4000-8000-000000000002",
+				Purpose:   agent.UserInputPurposeUser,
+				Original:  textInput("held snapshot").Content,
+			})
+			require.Equal(t, agent.ErrorUnavailable, agent.CodeOf(heldSubmitErr))
+			require.Equal(t, agent.InputNotApplied, heldSubmit.Receipt.Result)
+			require.Equal(t, new(false), heldSubmit.Receipt.Acceptance.Sent)
+			require.Nil(t, heldSubmit.Submitted)
+			require.Equal(t, liveHeld, heldSubmit.Capabilities)
+			heldInject, heldInjectErr := opened.(agent.HistoryInjector).InjectHistory(ctx, []agent.HistoryMessage{
+				{Role: agent.HistoryRoleUser, Content: textInput("held context").Content[0]},
+			})
+			require.Equal(t, agent.ErrorUnavailable, agent.CodeOf(heldInjectErr))
+			require.Equal(t, new(false), heldInject.Acceptance.Sent)
 			require.Equal(t, old, nextInteractionClosed(t, ctx, stream).Interaction)
 			require.Empty(t, pendingInteractionEvents(t, opened))
 			answer := agent.PermissionAnswer{Outcome: agent.PermissionSelected, OptionID: "allow-once"}
@@ -200,6 +285,10 @@ func testSessionRecoveryLiveAuthority(t *testing.T, checkpoint bool) {
 				}
 			}
 			fresh := nextInteractionRequested(t, ctx, stream).Interaction
+			close(liveStop)
+			<-liveDone
+			require.Positive(t, liveQueries.Load())
+			require.Zero(t, liveInvalid.Load())
 			toolEvent = nextEvent(t, ctx, stream)
 			require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventConsumed}, toolEvent.Payload)
 			requireCodexRaw(t, toolEvent, tool)
@@ -210,6 +299,17 @@ func testSessionRecoveryLiveAuthority(t *testing.T, checkpoint bool) {
 				require.Equal(t, "complete", event.Payload.(agent.AgentMessage).Content[0].Text.Text)
 			}
 			require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+			recoveredCaps := liveCaps.UserCapabilities(agent.UserInputOperationSubmit)
+			require.Equal(t, agent.UserCapabilitySupported, recoveredCaps.Echo.Status)
+			require.Equal(t, agent.UserCapabilitySupported, recoveredCaps.External.Status)
+			require.Equal(t, agent.UserCapabilitySupported, recoveredCaps.Correlation.Status)
+			require.Equal(t, agent.UserCapabilityFact{
+				Status: agent.UserCapabilityUnknown,
+				Basis:  "history_mode_unconfirmed",
+			}, recoveredCaps.History)
+			recoveredReady := liveReady.InjectReadiness()
+			require.Equal(t, agent.InjectReadinessUnknown, recoveredReady.Status)
+			require.Equal(t, "no_authoritative_capability_query", recoveredReady.Reason)
 			require.NotEqual(t, old, fresh)
 			require.Equal(t, "root-a", opened.ID())
 			ticker := time.NewTicker(time.Millisecond)

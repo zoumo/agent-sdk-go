@@ -255,11 +255,12 @@ func (s *session) rememberLocalAttempt(attemptID string) {
 	s.localAttempts[attemptID] = struct{}{}
 }
 
-func (s *session) acceptsReplayUserMessage(event *claude.Event) bool {
+func (s *session) acceptsReplayUserMessage(received claude.Received) bool {
+	event := received.Event
 	if !s.replayUserMessages || event == nil || event.Type != "user" || event.User == nil {
 		return false
 	}
-	if event.SessionID != "" && event.SessionID != s.id {
+	if !s.isMainUsageFrame(received) {
 		return false
 	}
 	if event.ParentToolUseID != nil && *event.ParentToolUseID != "" {
@@ -285,7 +286,8 @@ func (s *session) acceptsReplayUserMessage(event *claude.Event) bool {
 	return true
 }
 
-func (s *session) annotateUserMessageMeta(event *claude.Event, content []agent.ContentBlock, extras map[string]any) {
+func (s *session) annotateUserMessageMeta(received claude.Received, content []agent.ContentBlock, extras map[string]any) {
+	event := received.Event
 	if s.configDir != "" {
 		extras["configDir"] = s.configDir
 	}
@@ -311,7 +313,7 @@ func (s *session) annotateUserMessageMeta(event *claude.Event, content []agent.C
 	// live non-synthetic root user frame carries our tracked attemptID, stop
 	// synthesizing local input.submitted on future attempts.
 	if !s.replayUserMessages &&
-		(event.ParentToolUseID == nil || *event.ParentToolUseID == "") &&
+		s.isMainUsageFrame(received) &&
 		(event.IsSynthetic == nil || !*event.IsSynthetic) &&
 		(event.Origin == nil || event.Origin.Kind == "" || event.Origin.Kind == "human") {
 		candidate := ""

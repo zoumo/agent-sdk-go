@@ -539,6 +539,153 @@ func TestCodexResumeWithCoverageScenarios(t *testing.T) {
 	}
 }
 
+func TestCodexResumeWithCoverageDomainStableKeys(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	const thread = `{"id":"root-a","sessionId":"sess-1","cliVersion":"0.179.0","createdAt":10,"updatedAt":20,"cwd":"/synthetic","ephemeral":false,"modelProvider":"openai","preview":"","projectId":null,"source":"appServer","status":{"type":"idle"},"turns":[],"historyMode":"paginated"}`
+	item := func(id, text string) string {
+		return fmt.Sprintf(`{"type":"userMessage","id":%q,"content":[{"type":"text","text":%q}]}`, id, text)
+	}
+	var outboundWrites atomic.Int32
+	t.Cleanup(func() { assert.Zero(t, outboundWrites.Load()) })
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		conn, err := websocket.Accept(w, r, nil)
+		if err != nil {
+			return
+		}
+		defer conn.CloseNow()
+		sctx := r.Context()
+		for {
+			_, data, err := conn.Read(sctx)
+			if err != nil {
+				return
+			}
+			var frame struct {
+				ID     json.RawMessage `json:"id"`
+				Method string          `json:"method"`
+				Params struct {
+					Cursor string `json:"cursor"`
+				} `json:"params"`
+			}
+			if json.Unmarshal(data, &frame) != nil {
+				return
+			}
+			var body string
+			switch frame.Method {
+			case "initialize":
+				body = `"result":{"userAgent":"codex-cli 0.179.0","codexHome":"/synthetic/","platformFamily":"unix","platformOs":"linux"}`
+			case "initialized":
+				continue
+			case "config/read":
+				body = `"result":` + configuredCodexFeature
+			case "thread/read":
+				body = `"result":{"thread":` + thread + `}`
+			case "thread/resume":
+				for _, text := range []string{"second", "edited"} {
+					live := fmt.Sprintf(`{"method":"item/completed","params":{"threadId":"root-a","turnId":"T2","completedAtMs":500,"item":%s}}`, item("u2", text))
+					if conn.Write(sctx, websocket.MessageText, []byte(live)) != nil {
+						return
+					}
+				}
+				body = `"result":{"thread":` + thread + `,"initialTurnsPage":{"data":[{"id":"T2","status":"completed","itemsView":"full","items":[` +
+					item("u2", "second") + `]}],"nextCursor":"p2"},"approvalPolicy":"never","approvalsReviewer":"user","cwd":"/synthetic","model":"gpt-5","modelProvider":"openai","sandbox":{"type":"dangerFullAccess"}}`
+			case "thread/turns/list":
+				if frame.Params.Cursor != "p2" {
+					body = `"error":{"code":-32000,"message":"unexpected cursor"}`
+					break
+				}
+				body = `"result":{"data":[{"id":"T1","status":"completed","itemsView":"full","items":[` +
+					item("u1", "revised") + `]}],"nextCursor":null}`
+			case "turn/start", "turn/steer", "thread/inject_items":
+				outboundWrites.Add(1)
+				return
+			case "thread/unsubscribe":
+				body = `"result":{"status":"unsubscribed"}`
+			default:
+				return
+			}
+			_ = conn.Write(sctx, websocket.MessageText, []byte(fmt.Sprintf(`{"id":%s,%s}`, frame.ID, body)))
+		}
+	}))
+	defer server.Close()
+
+	core := agentcodex.New(agentcodex.Config{Connect: agentcodex.Endpoint("ws" + strings.TrimPrefix(server.URL, "http"))})
+	_, err := core.Start(ctx)
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, core.Stop(context.Background())) })
+
+	session, err := core.ResumeWithCoverage(ctx, agent.RecoveryOptions{
+		ResumeOptions: agent.ResumeOptions{
+			SessionID:   "root-a",
+			OpenOptions: agent.OpenOptions{Cwd: "/synthetic", DisableNativeEvents: true},
+		},
+		Anchor: &agent.HistoryCoverageAnchor{
+			SourceDomain: "/synthetic", SessionID: "root-a", HistoryMode: "paginated", TurnID: "T1", ItemID: "u1",
+		},
+	})
+	require.NoError(t, err)
+	defer func() { assert.NoError(t, session.Close(context.Background())) }()
+	report := session.Coverage()
+	require.Equal(t, agent.HistoryCoverageComplete, report.Status, report.GapDetail)
+	require.NotNil(t, report.NextAnchor)
+	assert.Equal(t, "/synthetic", report.NextAnchor.SourceDomain)
+	assert.Equal(t, "T2", report.NextAnchor.TurnID)
+	assert.Equal(t, "u2", report.NextAnchor.ItemID)
+
+	stream, err := session.Events()
+	require.NoError(t, err)
+	var automatic, scoped agent.UserCorrelationMap
+	var u2Keys []string
+	u2Origins := make(map[string]int)
+	for range 3 {
+		ev := nextEvent(t, ctx, stream)
+		require.Equal(t, agent.EventUserMessage, ev.Type())
+		assert.Equal(t, "/synthetic", ev.Meta["nativeHome"])
+		auto, err := agent.ProjectUser(agent.UserObservation{Event: &ev}, automatic)
+		require.NoError(t, err)
+		require.NotNil(t, auto)
+		explicit, err := agent.ProjectUser(agent.UserObservation{Event: &ev, NativeDomain: "/synthetic"}, scoped)
+		require.NoError(t, err)
+		require.NotNil(t, explicit)
+		isolated, err := agent.ProjectUser(agent.UserObservation{Event: &ev, NativeDomain: "/other"}, scoped)
+		require.NoError(t, err)
+		require.NotNil(t, isolated)
+		assert.Equal(t, "/synthetic", auto.NativeDomain)
+		assert.Equal(t, auto.Key, explicit.Key)
+		assert.Equal(t, auto.Revision, explicit.Revision)
+		assert.Equal(t, "/other", isolated.NativeDomain)
+		if auto.TurnID == "T2" && auto.NativeItemID == "u2" {
+			assert.Equal(t, "native:/other:root-a:main:T2:u2", isolated.Key)
+		}
+		assert.NotEqual(t, auto.Key, isolated.Key)
+		assert.False(t, isolated.Revision)
+		if auto.NativeItemID == "u2" {
+			u2Keys = append(u2Keys, auto.Key)
+			u2Origins[auto.Origin]++
+			assert.Equal(t, "native:/synthetic:root-a:main:T2:u2", auto.Key)
+		}
+		automatic.Record(agent.UserCorrelationEntry{Key: auto.Key, Root: auto.Root, Domain: auto.NativeDomain, Source: auto.Source})
+		scoped.Record(agent.UserCorrelationEntry{Key: explicit.Key, Root: explicit.Root, Domain: explicit.NativeDomain, Source: explicit.Source})
+	}
+	require.Len(t, u2Keys, 2)
+	assert.Equal(t, u2Keys[0], u2Keys[1])
+	assert.Equal(t, map[string]int{"recovery": 1, "live": 1}, u2Origins)
+	secondU2, err := agent.ProjectUser(agent.UserObservation{
+		Event: &agent.Event{
+			EventID: "00000000-0000-4000-8000-000000000099", SessionID: "root-a", ItemID: "T2:u2",
+			Payload: agent.UserMessage{MessageID: "u2", Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "edited"}}}},
+			Meta: map[string]any{
+				"nativeHome": "/synthetic",
+				"codex": map[string]any{
+					"nativeType": "userMessage", "sourceThreadId": "root-a", "turnId": "T2", "itemId": "u2", "method": "item/completed",
+				},
+			},
+		},
+	}, automatic)
+	require.NoError(t, err)
+	assert.True(t, secondU2.Revision)
+}
+
 func TestCodexOrdinaryResumeDoesNotImplementRecoverable(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()

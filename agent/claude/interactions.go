@@ -36,13 +36,14 @@ type pendingInteraction struct {
 	urlAnswerDone chan struct{}
 }
 
-func (s *session) convertRequest(received claude.Received) ([]agent.Event, error) {
+func (s *session) convertRequest(ctx context.Context, received claude.Received) ([]agent.Event, error) {
 	if received.Request == nil {
 		return nil, nil
 	}
 	request := *received.Request
 	if request.ID() == "" {
 		return s.rejectUnsupportedRequest(
+			ctx,
 			received,
 			"native_request_identity_missing",
 			"Claude control request has no identity",
@@ -51,6 +52,7 @@ func (s *session) convertRequest(received claude.Received) ([]agent.Event, error
 	}
 	if request.Method() != "can_use_tool" && request.Method() != "elicitation" {
 		return s.rejectUnsupportedRequest(
+			ctx,
 			received,
 			"native_request_unsupported",
 			"Claude control request is not supported by this adapter",
@@ -71,6 +73,7 @@ func (s *session) convertRequest(received claude.Received) ([]agent.Event, error
 	s.mu.Unlock()
 	if !attributed {
 		return s.rejectUnsupportedRequest(
+			ctx,
 			received,
 			"interaction_attribution_unknown",
 			"Claude interaction cannot be attributed to current session work",
@@ -78,11 +81,12 @@ func (s *session) convertRequest(received claude.Received) ([]agent.Event, error
 		)
 	}
 	if request.Method() == "elicitation" {
-		return s.elicitationInteraction(received, request)
+		return s.elicitationInteraction(ctx, received, request)
 	}
 	metadata, err := handle.Metadata()
 	if err != nil {
 		return s.rejectUnsupportedRequest(
+			ctx,
 			received,
 			"native_request_invalid",
 			"Claude permission request cannot be decoded",
@@ -90,7 +94,7 @@ func (s *session) convertRequest(received claude.Received) ([]agent.Event, error
 		)
 	}
 	if metadata.ToolName == "AskUserQuestion" {
-		return s.questionInteraction(received, request, metadata)
+		return s.questionInteraction(ctx, received, request, metadata)
 	}
 	return s.permissionInteraction(received, request, metadata)
 }
@@ -140,12 +144,14 @@ func (s *session) permissionInteraction(
 }
 
 func (s *session) questionInteraction(
+	ctx context.Context,
 	received claude.Received,
 	request claude.IncomingRequest,
 	metadata claude.PermissionMetadata,
 ) ([]agent.Event, error) {
 	if metadata.ToolUseID == "" {
 		return s.rejectUnsupportedRequest(
+			ctx,
 			received,
 			"permission_tool_identity_missing",
 			"Claude permission request has no tool-use identity",
@@ -154,6 +160,7 @@ func (s *session) questionInteraction(
 	}
 	if !s.tools.Elicitation {
 		return s.rejectUnsupportedRequest(
+			ctx,
 			received,
 			agent.ErrorReasonElicitationToolDisabled,
 			"Claude questions are disabled for this session",
@@ -163,6 +170,7 @@ func (s *session) questionInteraction(
 	var input claude.AskUserQuestionInput
 	if err := json.Unmarshal(metadata.Input, &input); err != nil || len(input.Questions) == 0 {
 		return s.rejectUnsupportedRequest(
+			ctx,
 			received,
 			"questions_input_invalid",
 			"Claude AskUserQuestion input has no valid questions",
@@ -250,6 +258,7 @@ func cloneClaudeQuestions(questions []claude.Question) []claude.Question {
 }
 
 func (s *session) rejectUnsupportedRequest(
+	ctx context.Context,
 	received claude.Received,
 	reason string,
 	message string,
@@ -257,14 +266,17 @@ func (s *session) rejectUnsupportedRequest(
 ) ([]agent.Event, error) {
 	rejected := false
 	if received.Request != nil {
-		ctx := received.Request.Context()
-		if ctx == nil {
-			ctx = context.Background()
+		rejectCtx := ctx //nolint:contextcheck // Prefers the native request lifecycle context when present.
+		if requestCtx := received.Request.Context(); requestCtx != nil {
+			rejectCtx = requestCtx
+		}
+		if rejectCtx == nil {
+			rejectCtx = context.Background()
 		}
 		if received.Request.Method() == "elicitation" {
-			rejected = received.Request.ReplyElicitation(ctx, "decline", nil) == nil
+			rejected = received.Request.ReplyElicitation(rejectCtx, "decline", nil) == nil
 		} else {
-			rejected = received.Request.Deny(ctx, claude.DenialOptions{Message: denial}) == nil
+			rejected = received.Request.Deny(rejectCtx, claude.DenialOptions{Message: denial}) == nil
 		}
 	}
 	event, err := s.newEvent(

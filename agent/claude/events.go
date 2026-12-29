@@ -2,6 +2,7 @@ package agentclaude
 
 import (
 	"bytes"
+	"context"
 	"crypto/rand"
 	"encoding/json"
 	"errors"
@@ -42,12 +43,12 @@ const (
 
 var errNonTextToolResult = errors.New("claude tool result contains a non-text block")
 
-func (s *session) convertReceived(received claude.Received) ([]agent.Event, error) {
+func (s *session) convertReceived(ctx context.Context, received claude.Received) ([]agent.Event, error) {
 	switch received.Kind {
 	case claude.ReceivedNative:
 		return s.convertEvent(received)
 	case claude.ReceivedRequest:
-		return s.convertRequest(received)
+		return s.convertRequest(ctx, received)
 	case claude.ReceivedObservation:
 		return s.observationGap(received)
 	case claudecontrol.LiveUnmapped:
@@ -67,7 +68,7 @@ func (s *session) convertEvent(received claude.Received) ([]agent.Event, error) 
 		return nil, nil
 	}
 	if event.IsReplay != nil && *event.IsReplay {
-		if !s.acceptsReplayUserMessage(event) {
+		if !s.acceptsReplayUserMessage(received) {
 			return nil, nil
 		}
 		return s.userEvent(received)
@@ -79,18 +80,14 @@ func (s *session) convertEvent(received claude.Received) ([]agent.Event, error) 
 	)
 	switch {
 	case event.Type == "system" && event.Subtype == "init":
-		if event.System != nil {
+		if event.System != nil && s.isMainUsageFrame(received) {
 			s.mu.Lock()
 			s.initSeen = true
 			s.initVersion = event.System.ClaudeCodeVersion
-			if s.isMainUsageFrame(received) {
-				s.recordInjectInitLocked(event.System.ClaudeCodeVersion)
-				s.stopTaskVersion = event.System.ClaudeCodeVersion
-			}
+			s.recordInjectInitLocked(event.System.ClaudeCodeVersion)
+			s.stopTaskVersion = event.System.ClaudeCodeVersion
 			s.mu.Unlock()
-			if s.isMainUsageFrame(received) {
-				s.usageVersion = event.System.ClaudeCodeVersion
-			}
+			s.usageVersion = event.System.ClaudeCodeVersion
 			if len(event.System.SlashCommands) != 0 {
 				return s.initialCommandsEvent(*event)
 			}
@@ -836,7 +833,7 @@ func (s *session) userMessageEvent(
 		item = rand.Text()
 	}
 	extras := map[string]any{"blockCount": len(content)}
-	s.annotateUserMessageMeta(received.Event, content, extras)
+	s.annotateUserMessageMeta(received, content, extras)
 	event, err := s.newEvent(
 		received,
 		item,

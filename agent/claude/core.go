@@ -397,7 +397,8 @@ func (p *Core) openNativeSession(
 	if identity == "" && native != nil {
 		identity, _ = native.SessionID()
 	}
-	created, err := newSession( //nolint:contextcheck // Session background rejection uses session lifetime, not open ctx.
+	created, err := newSession(
+		ctx,
 		p,
 		native,
 		identity,

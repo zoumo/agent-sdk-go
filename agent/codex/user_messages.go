@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/client/codex"
 	ct "github.com/zoumo/agent-sdk-go/client/codex/types"
 )
 
@@ -21,6 +22,7 @@ func (s *session) UserCapabilities(_ agent.UserInputOperation) agent.UserCapabil
 	closed := s.closed
 	recovering := s.recoveringLocked()
 	hasSharedClient := s.client != nil
+	native := s.native
 	optOut := slices.Contains(s.provider.optOutMethods, "item/completed")
 	s.mu.Unlock()
 
@@ -77,12 +79,12 @@ func (s *session) UserCapabilities(_ agent.UserInputOperation) agent.UserCapabil
 		}
 	}
 
-	caps.History = s.historyCapability()
+	caps.History = historyCapability(native)
 	return caps
 }
 
-func (s *session) historyCapability() agent.UserCapabilityFact {
-	if s.native == nil {
+func historyCapability(native *codex.Session) agent.UserCapabilityFact {
+	if native == nil {
 		return agent.UserCapabilityFact{
 			Status: agent.UserCapabilityUnknown,
 			Basis:  "attachment_unavailable",
@@ -90,9 +92,9 @@ func (s *session) historyCapability() agent.UserCapabilityFact {
 	}
 	var thread ct.Thread
 	var ok bool
-	if resp, resumed := s.native.ResumeResponse(); resumed {
+	if resp, resumed := native.ResumeResponse(); resumed {
 		thread, ok = resp.Thread, true
-	} else if resp, started := s.native.StartResponse(); started {
+	} else if resp, started := native.StartResponse(); started {
 		thread, ok = resp.Thread, true
 	}
 	if !ok {

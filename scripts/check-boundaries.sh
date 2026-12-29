@@ -142,6 +142,7 @@ for adapter in "${providers[@]}"; do
           github.com/zoumo/agent-sdk-go/mcp|\
           github.com/zoumo/agent-sdk-go/agent/"$adapter"|\
           github.com/zoumo/agent-sdk-go/agent/internal/corelease|\
+          github.com/zoumo/agent-sdk-go/agent/internal/discovery|\
           github.com/zoumo/agent-sdk-go/agent/internal/dynamictools|\
           github.com/zoumo/agent-sdk-go/agent/internal/historyreader|\
           github.com/zoumo/agent-sdk-go/agent/internal/modelcatalog|\
@@ -368,6 +369,8 @@ while rows.strip():
         sys.exit(f'{path} must not import agent/internal/interrupt')
     if module + 'agent/internal/modelcatalog' in item.get('Imports', []) and relative_path not in adapter_paths:
         sys.exit(f'{path} must not import agent/internal/modelcatalog')
+    if module + 'agent/internal/discovery' in item.get('Imports', []) and relative_path not in adapter_paths:
+        sys.exit(f'{path} must not import agent/internal/discovery')
     dependencies = item.get('Imports', []) + item.get('TestImports', []) + item.get('XTestImports', [])
     for dependency in dependencies:
         if dependency == acp_binding or dependency.startswith(acp_binding + '/'):

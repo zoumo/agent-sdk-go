@@ -686,8 +686,12 @@ func TestCheckpointCommandResultCorrectionInterleaved(t *testing.T) {
 			results = append(results, [3]string{event.ItemID, payload.ToolName, (*payload.RawOutput).(string)})
 		}
 		require.Equal(t, [][3]string{
-			{x.ItemID, "exec_command", "A"}, {y.ItemID, "write_stdin", "A"}, {":T4:x", "commandExecution", "A"},
-			{x.ItemID, "exec_command", "B"}, {y.ItemID, "write_stdin", "B"}, {":T4:x", "commandExecution", "B"},
+			{x.ItemID, "exec_command", "A"},
+			{y.ItemID, "write_stdin", "A"},
+			{":T4:x", "commandExecution", "A"},
+			{x.ItemID, "exec_command", "B"},
+			{y.ItemID, "write_stdin", "B"},
+			{":T4:x", "commandExecution", "B"},
 			{x.ItemID, "exec_command", "A"},
 		}, results)
 		synctest.Wait()

@@ -1,5 +1,5 @@
 id = "sessionrecovery"
-commit = "29bba5abdc9cf53706d03b5639bdf8a93e168383"
+commit = "0da6f76eb1afb4f068e17a5e699ab96a1c4528bb"
 directories = []
 files = [
   "agent/codex/archive.go", "agent/codex/history.go", "agent/codex/session_recovery.go", "agent/codex/checkpoint.go", "agent/codex/events.go",
@@ -20,11 +20,11 @@ tests = ["TestResumeWithReplayFinalMetadataFailure", "TestResumeWithReplayReject
 "agent/codex/rpc_outcome.go" = "8323db16b2f6bf57baca970f7d2c4a8ce119f9900741dd1dbb6a8cc8644f7e2a"
 "agent/codex/archive.go" = "01c10109db7492d112da2f762194564d0988efa459c88d375d820ccab69c1843"
 "agent/codex/history.go" = "daa0152f95dc02f3f6ba23a6f69f418242e583eab5b76980d7976929972da02c"
-"agent/codex/session_recovery.go" = "1230aa1d4e9f3c7c48e4d2ebb8b3068b7d3b2f99fcec00f597d83540f89025de"
-"agent/codex/checkpoint.go" = "145d284b4dff16e022fe43de695cc00981c98ed8540f322a3c0bae73459d5121"
+"agent/codex/session_recovery.go" = "03237f4a8e6fe3d2b47d6d57e0cc9b087727c800c0ab348bcd2ff5c712f89905"
+"agent/codex/checkpoint.go" = "04768a183a904edc46056bfb6e10e254cb6ac9dea0a4b1010b511ab642a09a7c"
 "agent/codex/events.go" = "5463dfb2e183382de830ac93603eb8a74fafa9e1d68ce2b13013b9c356bfcdba"
 "agent/codex/thread_items.go" = "f39f0fe98d215edb0721b23abf1aa0ed27cc6f9103c82936c86b1bb16f432402"
-"agent/codex/tools.go" = "46f11aef7b681697f7fbe27f6c49c2760509c4e873e26319e945529da34ab1f7"
+"agent/codex/tools.go" = "ccf4aaa3773c9e9af8aeec587935af480ebff2037586ca6778b90d4366ee85b9"
 "agent/codex/core.go" = "b4ebfab181074c745bcab9c3bb940b86fe5f538ea79083a70a6b996884dfc78e"
 "agent/codex/session.go" = "ab971ccfd179f668860fff23ecee5ae5810cf0925c468ba45a3ca14961f30630"
 "agent/internal/corelease/corelease.go" = "361cd0ac5e72df7bf124b5b82a92d80f7c5d8d6bfd85e1c24f87d3b31bf20f96"

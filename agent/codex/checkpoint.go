@@ -106,7 +106,7 @@ func (s *session) publishObserved(received codex.Received, events []agent.Event,
 		filtered = append(filtered, event)
 	}
 	if len(filtered) == 0 {
-		s.recordObservedCommand(source, events)
+		s.recordObservedCommand(source, events, false)
 	}
 	batch, err := s.observedBatch(received, append(filtered, terminalEvents...))
 	if err != nil {
@@ -115,7 +115,7 @@ func (s *session) publishObserved(received codex.Received, events []agent.Event,
 	if accepted, err := s.stream.TryPublishInteractionBatch(batch, &s.mu, s.interactions.Publish); err != nil || !accepted {
 		return err
 	}
-	s.recordObservedCommand(source, batch)
+	s.recordObservedCommand(source, batch, received.Event == nil && s.overlap.turns[source.TurnID])
 	if source.TurnID != checkpoint.current && !s.overlap.turns[source.TurnID] {
 		s.mu.Lock()
 		active := s.mainTurn.activeTurnID()
@@ -147,12 +147,12 @@ func (s *session) publishObserved(received codex.Received, events []agent.Event,
 func (s *session) publishObservedBatch(source ct.EventIdentity, events []agent.Event) error {
 	accepted, err := s.stream.TryPublishInteractionBatch(events, &s.mu, s.interactions.Publish)
 	if err == nil && accepted {
-		s.recordObservedCommand(source, events)
+		s.recordObservedCommand(source, events, false)
 	}
 	return err
 }
 
-func (s *session) recordObservedCommand(source ct.EventIdentity, events []agent.Event) {
+func (s *session) recordObservedCommand(source ct.EventIdentity, events []agent.Event, acceptedHistory bool) {
 	if source.ThreadID != s.id || source.TurnID == "" || source.ItemID == "" {
 		return
 	}
@@ -160,8 +160,15 @@ func (s *session) recordObservedCommand(source ct.EventIdentity, events []agent.
 	for _, event := range events {
 		switch payload := event.Payload.(type) {
 		case agent.ToolCallPayload:
-			if payload.Kind == agent.ToolKindExecute && payload.ToolCallID == key.itemID && payload.Status == "in_progress" && !s.pendingCommand(key) {
-				s.rememberToolIdentity(key, toolIdentity{kind: payload.Kind, toolName: payload.ToolName, provider: payload.Provider})
+			if payload.Kind != agent.ToolKindExecute || payload.ToolCallID != key.itemID {
+				continue
+			}
+			identity := toolIdentity{kind: payload.Kind, toolName: payload.ToolName, provider: payload.Provider}
+			if _, known := s.overlap.commandIdentities[key]; acceptedHistory && !known {
+				s.overlap.commandIdentities[key] = identity
+			}
+			if payload.Status == "in_progress" && !s.pendingCommand(key) {
+				s.rememberToolIdentity(key, identity)
 			}
 		case agent.ToolResultPayload:
 			if payload.Kind != agent.ToolKindExecute || payload.ToolCallID != key.itemID || !s.pendingCommand(key) {

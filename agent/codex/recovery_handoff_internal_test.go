@@ -232,10 +232,19 @@ func TestHandoffBlockedReply(t *testing.T) {
 }
 
 func TestCheckpointFailedHandoff(t *testing.T) {
-	const running = `{"type":"commandExecution","id":"cmd","source":"unifiedExecStartup","command":"run","cwd":"/test","commandActions":[],"status":"inProgress"}`
+	const running = `{"type":"commandExecution","id":"cmd","command":"run","cwd":"/test","commandActions":[],"status":"inProgress"}`
 	const finished = `{"type":"commandExecution","id":"cmd","command":"run","cwd":"/test","commandActions":[],"status":"completed","aggregatedOutput":"result"}`
-	for _, scenario := range []string{"pruned", "repeated"} {
-		t.Run(scenario, func(t *testing.T) {
+	for _, scenario := range []struct {
+		name, historySource, toolName                    string
+		startSeen, repeated, bufferedRetry, runningFirst bool
+	}{
+		{name: "pruned", toolName: "exec_command", startSeen: true, bufferedRetry: true},
+		{name: "repeated", toolName: "exec_command", startSeen: true, repeated: true, bufferedRetry: true},
+		{name: "startup first seen in history", historySource: "unifiedExecStartup", toolName: "exec_command"},
+		{name: "interaction first seen in history with buffered retry", historySource: "unifiedExecInteraction", toolName: "write_stdin", repeated: true, bufferedRetry: true},
+		{name: "in-progress history completes on retry", historySource: "unifiedExecInteraction", toolName: "write_stdin", bufferedRetry: true, runningFirst: true},
+	} {
+		t.Run(scenario.name, func(t *testing.T) {
 			withCheckpoint(t, func(t *testing.T, test *checkpointRun) {
 				first, next, last := &test.peers[0], &test.peers[1], &test.peers[2]
 				next.holdPage = make(chan struct{})
@@ -243,29 +252,41 @@ func TestCheckpointFailedHandoff(t *testing.T) {
 				defer release()
 				first.notifyItem(t, "1", "T3", "completed", checkpointMessage("original"))
 				test.expect(t, "T3", "original", agent.EventAgentMessage)
-				first.notifyItem(t, "1", "T3", "started", running)
-				call := test.nextEvent(t)
-				require.Equal(t, "exec_command", call.Payload.(agent.ToolCallPayload).ToolName)
+				itemID := ":T3:cmd"
+				if scenario.startSeen {
+					first.notifyItem(t, "1", "T3", "started", checkpointCommandSource(running, "unifiedExecStartup"))
+					call := test.nextEvent(t)
+					require.Equal(t, scenario.toolName, call.Payload.(agent.ToolCallPayload).ToolName)
+					itemID = call.ItemID
+				}
 				require.NoError(t, first.replies.Close())
 				next.resumeActive(t, `{"data":[{"id":"T5","status":"inProgress","items":[]},`+checkpointTurn("T4", checkpointMessage("four"))+`],"nextCursor":"older"}`)
 				page := next.page(t, "older")
 				next.notifyItem(t, "1", "T5", "completed", checkpointMessage("live"))
 				next.notifyLifecycle(t, `{"id":"stale","method":"item/commandExecution/requestApproval","params":{"threadId":"1","turnId":"T2","itemId":"cmd","startedAtMs":1700000200000,"command":"echo hello","cwd":"/test","availableDecisions":["accept","decline"]}}`)
-				anchor := checkpointTurn("T3", checkpointMessage("original"), finished, checkpointMessage("three"))
+				command := finished
+				if scenario.runningFirst {
+					command = running
+				}
+				anchor := checkpointTurn("T3", checkpointMessage("original"), checkpointCommandSource(command, scenario.historySource), checkpointMessage("three"))
 				next.respond(page, `"result":{"data":[`+anchor+`]}`)
 				synctest.Wait()
 				recoveredCall := test.nextEvent(t)
 				require.Equal(t, agent.EventAgentToolCall, recoveredCall.Type())
 				require.Equal(t, "1", recoveredCall.SessionID)
-				require.Equal(t, call.ItemID, recoveredCall.ItemID)
+				require.Equal(t, itemID, recoveredCall.ItemID)
 				require.Equal(t, "cmd", checkpointEventMeta(t, recoveredCall)["itemId"])
 				require.Equal(t, "T3", checkpointEventMeta(t, recoveredCall)["turnId"])
 				require.Equal(t, "thread/turns/list", checkpointEventMeta(t, recoveredCall)["method"])
 				require.Nil(t, recoveredCall.Replay)
-				assert.Equal(t, "exec_command", recoveredCall.Payload.(agent.ToolCallPayload).ToolName)
-				result := test.nextEvent(t)
-				require.Equal(t, call.ItemID, result.ItemID)
-				require.Equal(t, "exec_command", result.Payload.(agent.ToolResultPayload).ToolName)
+				assert.Equal(t, scenario.toolName, recoveredCall.Payload.(agent.ToolCallPayload).ToolName)
+				if scenario.runningFirst {
+					require.Equal(t, "in_progress", recoveredCall.Payload.(agent.ToolCallPayload).Status)
+				} else {
+					result := test.nextEvent(t)
+					require.Equal(t, itemID, result.ItemID)
+					require.Equal(t, scenario.toolName, result.Payload.(agent.ToolResultPayload).ToolName)
+				}
 				test.expect(t, "T3", "three", agent.EventAgentMessage)
 				test.expect(t, "T4", "four", agent.EventAgentMessage)
 				test.expect(t, "T5", "live", agent.EventAgentMessage)
@@ -275,32 +296,58 @@ func TestCheckpointFailedHandoff(t *testing.T) {
 				synctest.Wait()
 				release()
 				history := []string{checkpointTurn("T6", checkpointMessage("six"))}
-				if scenario == "repeated" {
+				if scenario.repeated {
 					history = append(history, checkpointTurn("T5", checkpointMessage("live"), checkpointMessage("missing")), checkpointTurn("T4", checkpointMessage("four")))
 				}
 				require.Len(t, last.resumes, 1)
-				last.notifyItem(t, "1", "T3", "completed", finished)
-				last.resumePage(t, `{"data":[`+strings.Join(append(history, anchor), ",")+`],"nextCursor":null}`)
+				if scenario.bufferedRetry {
+					last.notifyItem(t, "1", "T3", "completed", finished)
+				}
+				retryAnchor := checkpointTurn("T3", checkpointMessage("original"), finished, checkpointMessage("three"))
+				last.resumePage(t, `{"data":[`+strings.Join(append(history, retryAnchor), ",")+`],"nextCursor":null}`)
 				last.notifyLifecycle(t, `{"method":"thread/name/updated","params":{"threadId":"1","threadName":"marker"}}`)
 				var items []string
+				var commands []agent.Event
 				for {
 					event := test.nextEvent(t)
 					if event.Type() == agent.EventSessionInfoUpdate {
 						break
 					}
-					require.NotEqual(t, agent.EventAgentToolCall, event.Type(), "retry must not redeliver the accepted call")
-					require.NotEqual(t, agent.EventAgentToolResult, event.Type(), "retry must not redeliver the accepted terminal")
+					if scenario.runningFirst {
+						if event.Type() == agent.EventAgentToolCall || event.Type() == agent.EventAgentToolResult {
+							commands = append(commands, event)
+						}
+					} else {
+						require.NotEqual(t, agent.EventAgentToolCall, event.Type(), "retry must not redeliver the accepted call")
+						require.NotEqual(t, agent.EventAgentToolResult, event.Type(), "retry must not redeliver the accepted terminal")
+					}
 					if event.Type() == agent.EventAgentMessage {
 						items = append(items, event.Meta["codex"].(map[string]any)["turnId"].(string)+"/"+event.Meta["codex"].(map[string]any)["itemId"].(string))
 					}
 				}
-				if scenario == "repeated" {
+				if scenario.runningFirst {
+					require.Len(t, commands, 2)
+					completedCall, result := commands[0], commands[1]
+					require.Equal(t, agent.EventAgentToolCall, completedCall.Type())
+					require.Equal(t, agent.EventAgentToolResult, result.Type())
+					require.Equal(t, itemID, completedCall.ItemID)
+					require.Equal(t, itemID, result.ItemID)
+					require.NotEqual(t, recoveredCall.EventID, completedCall.EventID)
+					require.Equal(t, scenario.toolName, completedCall.Payload.(agent.ToolCallPayload).ToolName)
+					require.Equal(t, "completed", completedCall.Payload.(agent.ToolCallPayload).Status)
+					payload := result.Payload.(agent.ToolResultPayload)
+					require.Equal(t, scenario.toolName, payload.ToolName)
+					require.Equal(t, "completed", payload.Status)
+					require.Equal(t, new(any("result")), payload.RawOutput)
+				}
+				if scenario.repeated {
 					require.Equal(t, []string{"T5/missing", "T6/six"}, items)
 				} else {
 					require.Equal(t, []string{"T6/six"}, items)
 				}
 				test.core.recoveries.checkSlots(t, 0, false)
 				require.Nil(t, test.session.(*session).overlap.commandIdentities)
+				require.False(t, test.session.(*session).pendingCommand(toolIdentityKey{threadID: "1", turnID: "T3", itemID: "cmd"}))
 			})
 		})
 	}

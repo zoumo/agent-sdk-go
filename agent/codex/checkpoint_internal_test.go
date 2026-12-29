@@ -517,10 +517,16 @@ func TestCheckpointCommandResultCorrection(t *testing.T) {
 				{name: "start unseen"},
 				{name: "same terminal without sources", startSeen: true, historyOutput: true, startSource: "unifiedExecStartup", toolName: "exec_command"},
 				{name: "changed terminal without sources", startSeen: true, startSource: "unifiedExecInteraction", toolName: "write_stdin"},
-				{name: "same with history source only", startSeen: true, historyOutput: true, startSource: "unifiedExecInteraction", historySource: "unifiedExecInteraction", toolName: "write_stdin"},
-				{name: "same with live source only", startSeen: true, historyOutput: true, startSource: "unifiedExecStartup", liveSource: "unifiedExecStartup", toolName: "exec_command"},
-				{name: "start without source", startSeen: true, historyOutput: true, historySource: "unifiedExecStartup", liveSource: "unifiedExecStartup"},
+				{name: "same with source on start and snapshot", startSeen: true, historyOutput: true, startSource: "unifiedExecInteraction", historySource: "unifiedExecInteraction", toolName: "write_stdin"},
+				{name: "same with source on start and buffered completion", startSeen: true, historyOutput: true, startSource: "unifiedExecStartup", liveSource: "unifiedExecStartup", toolName: "exec_command"},
+				{name: "default start with sourced completions", startSeen: true, historyOutput: true, historySource: "unifiedExecStartup", liveSource: "unifiedExecStartup"},
 				{name: "outside with known start source", startSeen: true, outside: true, startSource: "unifiedExecStartup", toolName: "exec_command"},
+				{name: "startup first seen in unchanged snapshot", historyOutput: true, historySource: "unifiedExecStartup", toolName: "exec_command"},
+				{name: "startup first seen in corrected snapshot", historySource: "unifiedExecStartup", toolName: "exec_command"},
+				{name: "interaction first seen in unchanged snapshot", historyOutput: true, historySource: "unifiedExecInteraction", toolName: "write_stdin"},
+				{name: "interaction first seen in corrected snapshot", historySource: "unifiedExecInteraction", toolName: "write_stdin"},
+				{name: "conflicting buffered source after first seen snapshot", historyOutput: true, historySource: "unifiedExecInteraction", liveSource: "unifiedExecStartup", toolName: "write_stdin"},
+				{name: "default first seen in snapshot with sourced completion", historyOutput: true, liveSource: "unifiedExecStartup"},
 			} {
 				t.Run(fmt.Sprintf("%s/native=%t/%s", page, native, scenario.name), func(t *testing.T) {
 					withCheckpointOptions(t, agent.OpenOptions{Cwd: "/test", DisableNativeEvents: !native}, func(t *testing.T, run *checkpointRun) {
@@ -672,10 +678,15 @@ func TestCheckpointCommandResultCorrectionInterleaved(t *testing.T) {
 		for _, entry := range [][3]string{{"T3", "x", "B"}, {"T3", "x", "B"}, {"T3", "y", "B"}, {"T4", "x", "B"}, {"T3", "x", "A"}} {
 			next.notifyItem(t, "1", entry[0], "completed", command(entry[1], "completed", entry[2]))
 		}
+		next.notifyLifecycle(t, `{"method":"thread/started","params":{"thread":{"id":"child-a","parentThreadId":"1"}}}`)
+		next.notifyItem(t, "child-a", "T3", "completed", command("history", "completed", "A"))
+		next.notifyItem(t, "1", "T3", "completed", command("history", "completed", "B"))
+		next.notifyItem(t, "1", "T4", "completed", command("history", "completed", "A"))
 		next.notifyItem(t, "1", "T4", "completed", checkpointMessage("barrier"))
 		synctest.Wait()
 		xHistory, yHistory := command("x", "completed", "A"), command("y", "completed", "A")
-		next.resumePage(t, `{"data":[`+checkpointTurn("T4", xHistory)+","+checkpointTurn("T3", xHistory, yHistory)+`]}`)
+		history := command("history", "completed", "A")
+		next.resumePage(t, `{"data":[`+checkpointTurn("T4", xHistory, history)+","+checkpointTurn("T3", xHistory, yHistory, checkpointCommandSource(history, "unifiedExecStartup"))+`]}`)
 
 		var calls [][2]string
 		var results [][3]string
@@ -701,16 +712,22 @@ func TestCheckpointCommandResultCorrectionInterleaved(t *testing.T) {
 		require.Equal(t, [][3]string{
 			{x.ItemID, "exec_command", "A"},
 			{y.ItemID, "write_stdin", "A"},
+			{":T3:history", "exec_command", "A"},
 			{":T4:x", "commandExecution", "A"},
+			{":T4:history", "commandExecution", "A"},
 			{x.ItemID, "exec_command", "B"},
 			{y.ItemID, "write_stdin", "B"},
 			{":T4:x", "commandExecution", "B"},
 			{x.ItemID, "exec_command", "A"},
+			{"child-a:T3:history", "commandExecution", "A"},
+			{":T3:history", "exec_command", "B"},
 		}, results)
 		require.Equal(t, [][2]string{
 			{x.ItemID, "exec_command"},
 			{y.ItemID, "write_stdin"},
+			{":T3:history", "exec_command"},
 			{":T4:x", "commandExecution"},
+			{":T4:history", "commandExecution"},
 		}, calls)
 		synctest.Wait()
 		next.notifyItem(t, "1", "T3", "completed", command("x", "completed", "C"))

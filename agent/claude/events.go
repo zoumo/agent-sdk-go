@@ -81,10 +81,10 @@ func (s *session) convertEvent(received claude.Received) ([]agent.Event, error) 
 	case event.Type == "system" && event.Subtype == "init":
 		if event.System != nil {
 			s.mu.Lock()
-			s.injectSupported = supportsInject(event.System.ClaudeCodeVersion)
 			s.initSeen = true
 			s.initVersion = event.System.ClaudeCodeVersion
 			if s.isMainUsageFrame(received) {
+				s.recordInjectInitLocked(event.System.ClaudeCodeVersion)
 				s.stopTaskVersion = event.System.ClaudeCodeVersion
 			}
 			s.mu.Unlock()

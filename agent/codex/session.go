@@ -24,6 +24,10 @@ var (
 	_ agent.PendingInteractionReader = (*session)(nil)
 	_ agent.Session                  = (*session)(nil)
 	_ agent.Injector                 = (*session)(nil)
+	_ agent.HistoryInjector          = (*session)(nil)
+	_ agent.InjectReadinessReader    = (*session)(nil)
+	_ agent.InjectHistoryMeasurer    = (*session)(nil)
+	_ agent.InjectMeasurer           = (*session)(nil)
 	_ agent.Archiver                 = (*session)(nil)
 	_ agent.ConfigController         = (*session)(nil)
 )
@@ -47,10 +51,11 @@ type session struct {
 	stream         *eventstream.Stream
 	nativeEvents   eventenvelope.NativeSource
 
-	mu       sync.Mutex
-	closed   bool
-	mainTurn mainTurnOwnership
-	state    *agent.SessionState
+	mu          sync.Mutex
+	closed      bool
+	mainTurn    mainTurnOwnership
+	state       *agent.SessionState
+	injectState injectAttachmentState
 
 	interactions interactionledger.Registry[*pendingInteraction]
 

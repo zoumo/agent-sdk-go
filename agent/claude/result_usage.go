@@ -101,8 +101,10 @@ func (s *session) resultUsageEvents(received claude.Received) ([]agent.Event, er
 
 	var turnID string
 	if result.Origin == nil || result.Origin.Kind == "human" {
+		emptyZeroTurn := !result.IsError && result.Subtype == "success" && result.Result == "" &&
+			fields["num_turns"] != nil && strings.TrimSpace(string(fields["num_turns"])) == "0"
 		turnID = s.settleForegroundUsage(received.Event.UserMessageUUID, fields["user_message_uuids"],
-			missingResult || fields["resume_reason"] != nil && string(fields["resume_reason"]) != "null")
+			emptyZeroTurn || missingResult || fields["resume_reason"] != nil && string(fields["resume_reason"]) != "null")
 	}
 	var payload agent.UsageUpdatePayload
 	success := !result.IsError && result.Subtype == "success" &&

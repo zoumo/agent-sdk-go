@@ -199,6 +199,7 @@ func (p *Core) openCoverageSession(
 	if err != nil {
 		return nil, abortAfterOpenFailure(native, err)
 	}
+	created.setInjectStartupMode(nativeAttachment{resumeID: options.SessionID})
 	created.configDir = target.configDir
 	created.userArgs = inspectClaudeUserArgs(p.config)
 	created.replayUserMessages = created.userArgs.effectiveReplay()

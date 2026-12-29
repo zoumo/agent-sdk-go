@@ -1,8 +1,8 @@
 id = "sessionrecovery"
-commit = "d41f3c0ab0592c22dcbd32325dd6c28bc5ffebc1"
+commit = "29bba5abdc9cf53706d03b5639bdf8a93e168383"
 directories = []
 files = [
-  "agent/codex/archive.go", "agent/codex/history.go", "agent/codex/session_recovery.go", "agent/codex/checkpoint.go",
+  "agent/codex/archive.go", "agent/codex/history.go", "agent/codex/session_recovery.go", "agent/codex/checkpoint.go", "agent/codex/events.go",
   "agent/codex/thread_items.go", "agent/codex/tools.go", "agent/codex/core.go", "agent/codex/rpc_outcome.go", "agent/codex/session.go",
   "agent/internal/corelease/corelease.go", "agent/internal/eventstream/replay.go", "client/codex/session_observation.go",
   "agent/internal/interactionledger/registry.go",
@@ -22,6 +22,7 @@ tests = ["TestResumeWithReplayFinalMetadataFailure", "TestResumeWithReplayReject
 "agent/codex/history.go" = "daa0152f95dc02f3f6ba23a6f69f418242e583eab5b76980d7976929972da02c"
 "agent/codex/session_recovery.go" = "1230aa1d4e9f3c7c48e4d2ebb8b3068b7d3b2f99fcec00f597d83540f89025de"
 "agent/codex/checkpoint.go" = "145d284b4dff16e022fe43de695cc00981c98ed8540f322a3c0bae73459d5121"
+"agent/codex/events.go" = "5463dfb2e183382de830ac93603eb8a74fafa9e1d68ce2b13013b9c356bfcdba"
 "agent/codex/thread_items.go" = "f39f0fe98d215edb0721b23abf1aa0ed27cc6f9103c82936c86b1bb16f432402"
 "agent/codex/tools.go" = "46f11aef7b681697f7fbe27f6c49c2760509c4e873e26319e945529da34ab1f7"
 "agent/codex/core.go" = "b4ebfab181074c745bcab9c3bb940b86fe5f538ea79083a70a6b996884dfc78e"

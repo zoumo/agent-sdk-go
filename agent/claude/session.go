@@ -27,6 +27,8 @@ var (
 	_ agent.PendingInteractionReader = (*session)(nil)
 	_ agent.Session                  = (*session)(nil)
 	_ agent.Injector                 = (*session)(nil)
+	_ agent.InjectReadinessReader    = (*session)(nil)
+	_ agent.InjectMeasurer           = (*session)(nil)
 	_ agent.ConfigController         = (*session)(nil)
 	_ agent.LocalProcessOwner        = (*session)(nil)
 )
@@ -59,6 +61,7 @@ type session struct {
 	completedURLs     map[elicitationKey]struct{}
 	resume            *resumeTarget
 	injectSupported   bool
+	injectReadiness   injectReadinessState
 	contextSampling   contextSampling
 	foreground        foregroundUsage
 
@@ -219,6 +222,7 @@ func (s *session) StartOrSteer(
 	}
 	s.mu.Lock()
 	s.foreground.add(submissionID)
+	s.injectReadiness.inputAttempted = true
 	s.mu.Unlock()
 
 	priority := "next"

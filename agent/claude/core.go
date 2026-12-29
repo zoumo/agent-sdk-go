@@ -410,6 +410,7 @@ func (p *Core) openNativeSession(
 	if err != nil {
 		return nil, abortAfterOpenFailure(native, err)
 	}
+	created.setInjectStartupMode(attachment)
 	return created, nil
 }
 

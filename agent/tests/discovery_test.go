@@ -184,7 +184,8 @@ func TestDiscoverProbeEnvironment(t *testing.T) {
 test -z "${NODE_OPTIONS-}"
 test -z "${XDG_CONFIG_HOME-}"
 test -z "${BASH_ENV-}"
-test -d "$HOME" && test "$HOME" != %q
+test -d "$HOME"
+test "$HOME" != %q
 test -z "$(ls -A "$HOME")"
 test -z "$(ls -A .)"
 test "$PWD" != "$HOME"
@@ -207,6 +208,24 @@ exec /usr/bin/env node --version
 	require.NoError(t, err)
 	_, err = os.Stat(strings.TrimSpace(string(data)))
 	require.ErrorIs(t, err, fs.ErrNotExist)
+}
+
+func TestDiscoverNodeShebang(t *testing.T) {
+	bin, nodeDir := t.TempDir(), t.TempDir()
+	program := filepath.Join(bin, "pi")
+	marker := filepath.Join(bin, "started")
+	require.NoError(t, os.WriteFile(program, []byte("#!/usr/bin/env node\n"), 0o700))
+	node := fmt.Sprintf("#!/bin/sh\nset -eu\ntest \"$#\" -eq 2\ntest \"$1\" = %q\ntest \"$2\" = --version\ntouch %q\necho 1.10.0\n", program, marker)
+	require.NoError(t, os.WriteFile(filepath.Join(nodeDir, "node"), []byte(node), 0o700))
+	t.Setenv("PATH", bin+":"+nodeDir)
+	found, err := pi.Discover(t.Context(), agent.DiscoverOptions{PathOnly: true})
+	require.NoError(t, err)
+	require.Equal(t, agent.Installation{Executable: program}, found)
+	require.NoFileExists(t, marker)
+	found, err = pi.Discover(t.Context(), agent.DiscoverOptions{})
+	require.NoError(t, err)
+	require.FileExists(t, marker)
+	require.Equal(t, agent.Installation{Executable: program, Version: "1.10.0"}, found)
 }
 
 func TestDiscoverProbeFailures(t *testing.T) {
@@ -306,10 +325,58 @@ func TestDiscoverProbeCleanup(t *testing.T) {
 	}
 }
 
+func TestDiscoverProbeScratch(t *testing.T) {
+	t.Run("does not follow links", func(t *testing.T) {
+		bin, external := t.TempDir(), t.TempDir()
+		marker := filepath.Join(external, "keep")
+		require.NoError(t, os.WriteFile(marker, nil, 0o600))
+		writeDiscoveryCLI(t, bin, "codex", fmt.Sprintf("ln -s %q \"$HOME/link\"\necho 'codex-cli 0.179.0'\n", external))
+		t.Setenv("PATH", bin)
+		found, err := codex.Discover(t.Context(), agent.DiscoverOptions{})
+		require.NoError(t, err)
+		require.Equal(t, "0.179.0", found.Version)
+		require.FileExists(t, marker)
+	})
+
+	t.Run("redacts cleanup errors", func(t *testing.T) {
+		if os.Geteuid() == 0 {
+			t.Skip("root can remove directories without search permission")
+		}
+		bin := t.TempDir()
+		record := filepath.Join(bin, "scratch")
+		writeDiscoveryCLI(t, bin, "codex", fmt.Sprintf(`printf '%%s\n' "$TMPDIR" > %q
+mkdir "$HOME/synthetic-secret"
+touch "$HOME/synthetic-secret/item"
+chmod 000 "$HOME/synthetic-secret"
+echo 'codex-cli 0.179.0'
+`, record))
+		t.Setenv("PATH", bin)
+		found, err := codex.Discover(t.Context(), agent.DiscoverOptions{})
+		data, readErr := os.ReadFile(record)
+		require.NoError(t, readErr)
+		scratch := strings.TrimSpace(string(data))
+		require.Equal(t, "/tmp", filepath.Dir(scratch))
+		require.True(t, strings.HasPrefix(filepath.Base(scratch), "agent-sdk-discover-"))
+		locked := filepath.Join(scratch, "home", "synthetic-secret")
+		for _, dir := range []string{scratch, filepath.Dir(locked), locked} {
+			info, statErr := os.Lstat(dir)
+			require.NoError(t, statErr)
+			require.True(t, info.IsDir())
+		}
+		t.Cleanup(func() {
+			require.NoError(t, os.Chmod(locked, 0o700))
+			require.NoError(t, os.RemoveAll(scratch))
+		})
+		requireDiscoveryFailure(t, found, err, agent.ErrorUnavailable, "discovery_probe_cleanup")
+		assert.NotContains(t, err.Error(), scratch)
+		assert.NotContains(t, err.Error(), "synthetic-secret")
+	})
+}
+
 func writeDiscoveryCLI(t *testing.T, dir, name, script string) string {
 	t.Helper()
 	program := filepath.Join(dir, name)
-	require.NoError(t, os.WriteFile(program, []byte("#!/bin/sh\nset -eu\ntest \"$#\" -eq 1 && test \"$1\" = --version\n"+script), 0o700))
+	require.NoError(t, os.WriteFile(program, []byte("#!/bin/sh\nset -eu\ntest \"$#\" -eq 1\ntest \"$1\" = --version\n"+script), 0o700))
 	return program
 }
 

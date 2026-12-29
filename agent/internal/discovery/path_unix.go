@@ -23,8 +23,9 @@ type pathSearch struct {
 }
 
 type entry struct {
-	path  string
-	trace []fs.FileInfo
+	path   string
+	target string
+	trace  []fs.FileInfo
 }
 
 func searchPath() (pathSearch, error) {
@@ -94,13 +95,17 @@ func (search pathSearch) find(ctx context.Context, command string) (entry, error
 		if _, err := exec.LookPath(target); err != nil {
 			return entry{}, untrustedPath()
 		}
-		return entry{path: path, trace: trace}, nil
+		return entry{path: path, target: target, trace: trace}, nil
 	}
 	return entry{}, fs.ErrNotExist
 }
 
 func (search pathSearch) inspect(ctx context.Context, path string) (string, []fs.FileInfo, error) {
-	var trace []fs.FileInfo
+	root, err := os.Lstat("/")
+	if err != nil || !trusted(root) || !trustedACL("/") {
+		return "", nil, untrustedPath()
+	}
+	trace := []fs.FileInfo{root}
 	resolved := "/"
 	links := 0
 	for parts := strings.Split(path, "/"); len(parts) > 0; {
@@ -118,7 +123,7 @@ func (search pathSearch) inspect(ctx context.Context, path string) (string, []fs
 		}
 		next := filepath.Join(resolved, part)
 		info, err := os.Lstat(next)
-		if err != nil || !trusted(info) || (search.project != nil && os.SameFile(info, search.project)) {
+		if err != nil || !trusted(info) || !trustedACL(next) || (search.project != nil && os.SameFile(info, search.project)) {
 			return "", nil, untrustedPath()
 		}
 		trace = append(trace, info)
@@ -143,11 +148,11 @@ func (search pathSearch) inspect(ctx context.Context, path string) (string, []fs
 }
 
 func (search pathSearch) recheck(ctx context.Context, initial entry) error {
-	_, trace, err := search.inspect(ctx, initial.path)
+	target, trace, err := search.inspect(ctx, initial.path)
 	if err != nil {
 		return err
 	}
-	if len(trace) != len(initial.trace) {
+	if target != initial.target || len(trace) != len(initial.trace) {
 		return untrustedPath()
 	}
 	for index, info := range trace {

@@ -5,6 +5,7 @@ package discovery
 import (
 	"context"
 	"errors"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -39,11 +40,21 @@ func (probe Probe) Discover(ctx context.Context, opts agent.DiscoverOptions) (ag
 		return agent.Installation{}, err
 	}
 	result := agent.Installation{Executable: selected.path}
+	node, nodeChain, nodeErr := search.versionNode(ctx)
+	chain, err := search.interpreters(ctx, selected, node, nodeErr)
+	if err != nil {
+		return agent.Installation{}, err
+	}
+	entries := append([]entry{selected}, chain...)
 	if !opts.PathOnly {
 		if probe.Platform != "" && probe.Platform != runtime.GOOS+"/"+runtime.GOARCH {
 			return agent.Installation{}, failure(agent.ErrorUnsupported, "discovery_unsupported_platform")
 		}
-		output, err := search.versionOutput(ctx, selected)
+		if node.path != "" {
+			entries = append(entries, node)
+			entries = append(entries, nodeChain...)
+		}
+		output, err := search.versionOutput(ctx, entries, node)
 		if err != nil {
 			return agent.Installation{}, err
 		}
@@ -52,7 +63,7 @@ func (probe Probe) Discover(ctx context.Context, opts agent.DiscoverOptions) (ag
 			return agent.Installation{}, err
 		}
 	}
-	if err := search.recheck(ctx, selected); err != nil {
+	if err := search.recheckPrograms(ctx, entries); err != nil {
 		return agent.Installation{}, err
 	}
 	if err := ctx.Err(); err != nil {
@@ -61,12 +72,55 @@ func (probe Probe) Discover(ctx context.Context, opts agent.DiscoverOptions) (ag
 	return result, nil
 }
 
-func (search pathSearch) versionOutput(ctx context.Context, selected entry) (string, error) {
+func (search pathSearch) versionNode(ctx context.Context) (entry, []entry, error) {
+	node, err := search.find(ctx, "node")
+	if errors.Is(err, fs.ErrNotExist) {
+		return entry{}, nil, nil
+	}
+	if err != nil {
+		return entry{}, nil, err
+	}
+	chain, err := search.interpreters(ctx, node, entry{}, untrustedPath())
+	if err != nil {
+		return entry{}, nil, err
+	}
+	return node, chain, nil
+}
+
+func (search pathSearch) recheckPrograms(ctx context.Context, entries []entry) error {
+	for _, program := range entries {
+		if err := search.recheck(ctx, program); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (search pathSearch) versionOutput(ctx context.Context, entries []entry, node entry) (version string, resultErr error) {
 	scratch, err := os.MkdirTemp("/tmp", "agent-sdk-discover-")
 	if err != nil {
 		return "", failure(agent.ErrorUnavailable, "discovery_probe_environment")
 	}
-	defer os.RemoveAll(scratch)
+	original, err := os.Lstat(scratch)
+	if err != nil || !original.IsDir() {
+		return "", failure(agent.ErrorUnavailable, "discovery_probe_environment")
+	}
+	defer func() {
+		current, err := os.Lstat(scratch)
+		if err == nil {
+			if os.SameFile(original, current) {
+				err = os.RemoveAll(scratch)
+			} else {
+				err = fs.ErrExist
+			}
+		}
+		switch {
+		case ctx.Err() != nil:
+			version, resultErr = "", ctx.Err()
+		case err != nil:
+			version, resultErr = "", failure(agent.ErrorUnavailable, "discovery_probe_cleanup")
+		}
+	}()
 	home, work := filepath.Join(scratch, "home"), filepath.Join(scratch, "work")
 	for _, dir := range []string{home, work} {
 		if err := os.Mkdir(dir, 0o700); err != nil {
@@ -75,10 +129,7 @@ func (search pathSearch) versionOutput(ctx context.Context, selected entry) (str
 	}
 
 	path := "/usr/bin:/bin"
-	if node, err := search.find(ctx, "node"); err == nil {
-		if err := search.recheck(ctx, node); err != nil {
-			return "", err
-		}
+	if node.path != "" {
 		if err := os.Symlink(node.path, filepath.Join(scratch, "node")); err != nil {
 			return "", failure(agent.ErrorUnavailable, "discovery_probe_environment")
 		}
@@ -88,14 +139,14 @@ func (search pathSearch) versionOutput(ctx context.Context, selected entry) (str
 	runCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	output := versionOutput{cancel: cancel}
-	cmd := exec.CommandContext(runCtx, selected.path, "--version")
+	cmd := exec.CommandContext(runCtx, entries[0].path, "--version")
 	cmd.Dir = work
 	cmd.Env = []string{"PATH=" + path, "HOME=" + home, "TMPDIR=" + scratch, "LC_ALL=C"}
 	cmd.Stdout = &output
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Cancel = func() error { return killGroup(cmd.Process.Pid) }
 	cmd.WaitDelay = waitDelay
-	if err := search.recheck(ctx, selected); err != nil {
+	if err := search.recheckPrograms(ctx, entries); err != nil {
 		return "", err
 	}
 	err = cmd.Run()

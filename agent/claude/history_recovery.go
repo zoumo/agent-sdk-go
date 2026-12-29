@@ -332,7 +332,6 @@ func readClaudeCoverage(
 		if cm, ok := r.Meta["claude"].(map[string]any); ok {
 			cm["configDir"] = target.configDir
 			cm["origin"] = "recovery"
-			annotateClaudeHistoryUserMeta(r.Native, r.Payload, cm)
 		}
 		eventTime := time.Now().UTC()
 		if r.Time != nil {
@@ -381,42 +380,4 @@ func claudeCoverageGapReason(err error) string {
 		return qerr.Kind
 	}
 	return "transcript_read_failed"
-}
-
-func annotateClaudeHistoryUserMeta(raw json.RawMessage, payload agent.Payload, cm map[string]any) {
-	msg, ok := payload.(agent.UserMessage)
-	if !ok {
-		return
-	}
-	var env struct {
-		IsSynthetic *bool `json:"isSynthetic"`
-		Origin      *struct {
-			Kind string `json:"kind"`
-		} `json:"origin"`
-		UserMessageUUID *string `json:"user_message_uuid"`
-	}
-	if len(raw) > 0 && json.Unmarshal(raw, &env) == nil {
-		if env.IsSynthetic != nil && *env.IsSynthetic {
-			cm["isSynthetic"] = true
-		}
-		if env.Origin != nil && env.Origin.Kind != "" {
-			cm["originKind"] = env.Origin.Kind
-			if env.Origin.Kind == "local_command_run" || env.Origin.Kind == "command" {
-				cm["isCommandReplay"] = true
-			}
-		}
-		if env.UserMessageUUID != nil && *env.UserMessageUUID != "" {
-			cm["clientId"] = *env.UserMessageUUID
-			cm["userMessageUuid"] = *env.UserMessageUUID
-		}
-	}
-	if len(msg.Content) == 1 && msg.Content[0].Text != nil {
-		text := msg.Content[0].Text.Text
-		if agent.IsClaudeInterruptPlaceholder(text) {
-			cm["isInterrupt"] = true
-		}
-		if isClaudeCommandText(text) {
-			cm["isCommandReplay"] = true
-		}
-	}
 }

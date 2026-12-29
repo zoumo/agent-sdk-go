@@ -377,6 +377,11 @@ func (s *session) catchUpLegacyCoverage(
 			report.GapDetail = "legacy anchor turn was not found in full read"
 			return report
 		}
+		if !hasCoverageItem(turns[found].Turn, anchor.ItemID) {
+			report.GapReason = "anchor_item_lost"
+			report.GapDetail = "saved item was not found in the anchor turn"
+			return report
+		}
 		turns = turns[found:]
 	} else {
 		report.Rebuilt = true
@@ -398,6 +403,14 @@ func (s *session) catchUpLegacyCoverage(
 		report.NextAnchor = &copied
 	}
 	return report
+}
+
+// Turn-only anchors can cover an empty turn. An item anchor must still be
+// present in that same turn, even when its content has been revised.
+func hasCoverageItem(turn ct.Turn, itemID string) bool {
+	return itemID == "" || slices.ContainsFunc(turn.Items, func(item ct.ThreadItem) bool {
+		return parseThreadItem(item).id == itemID
+	})
 }
 
 func collectCoverageTurns(
@@ -427,7 +440,9 @@ func collectCoverageTurns(
 			seen[turn.ID] = true
 			turns = append(turns, retainedTurn{Turn: turn, method: method})
 			if anchor != nil && anchor.TurnID != "" && turn.ID == anchor.TurnID {
-				foundAnchor = true
+				if !hasCoverageItem(turn, anchor.ItemID) {
+					return nil, false, "anchor_item_lost", "saved item was not found in the anchor turn"
+				}
 				return turns, true, "", ""
 			}
 		}

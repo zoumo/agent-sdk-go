@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"unicode/utf8"
 )
@@ -60,7 +61,10 @@ func ValidateHistoryMessages(messages []HistoryMessage) error {
 	}
 	for i, message := range messages {
 		if err := ValidateHistoryMessage(message); err != nil {
-			agentErr := err.(*Error)
+			var agentErr *Error
+			if !errors.As(err, &agentErr) || agentErr == nil {
+				return fmt.Errorf("history message[%d]: %w", i, err)
+			}
 			return &Error{
 				Code:    agentErr.Code,
 				Reason:  agentErr.Reason,

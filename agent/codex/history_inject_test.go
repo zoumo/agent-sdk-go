@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"strings"
@@ -228,7 +229,7 @@ func TestInjectHistoryPartialWriteAndDisconnectPreserveEvidence(t *testing.T) {
 		{"disconnect after write", false, agent.Acceptance{Sent: new(true)}, codex.ErrUnexpectedEOF},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			var stopCause error = tc.wantCause
+			stopCause := tc.wantCause
 			withRPCOutcomePeer(t, stopCause, func(t *testing.T, ctx context.Context, _ *agentcodex.Core, peer *formalInputPeer, writer *rpcOutcomeWriter) {
 				synctest.Wait()
 				start := len(writer.methods)
@@ -286,40 +287,11 @@ func TestInjectHistoryMeasuresEscapingMultibyteAndEnforcesExactFrameBoundary(t *
 		defer writer.Close()
 
 		var captured []byte
-		peerDone := make(chan struct{})
-		go func() {
-			defer close(peerDone)
-			dec := json.NewDecoder(input)
-			enc := json.NewEncoder(output)
-			for {
-				var raw json.RawMessage
-				if err := dec.Decode(&raw); err != nil {
-					return
-				}
-				var req struct {
-					ID     json.RawMessage `json:"id"`
-					Method string          `json:"method"`
-				}
-				_ = json.Unmarshal(raw, &req)
-				switch req.Method {
-				case "initialize":
-					_ = enc.Encode(map[string]any{"id": req.ID, "result": json.RawMessage(`{"userAgent":"synthetic","codexHome":"/synthetic","platformFamily":"unix","platformOs":"linux"}`)})
-				case "initialized":
-				case "config/read":
-					_ = enc.Encode(map[string]any{"id": req.ID, "result": json.RawMessage(configuredCodexFeature)})
-				case "thread/start":
-					started := json.RawMessage(codexThreadStartResult("root-a"))
-					_ = enc.Encode(map[string]any{"id": req.ID, "result": started})
-				case "thread/inject_items":
-					mu.Lock()
-					captured = append([]byte(nil), bytes.TrimSpace(raw)...)
-					mu.Unlock()
-					_ = enc.Encode(map[string]any{"id": req.ID, "result": map[string]any{}})
-				case "thread/unsubscribe":
-					_ = enc.Encode(map[string]any{"id": req.ID, "result": map[string]any{"status": "unsubscribed"}})
-				}
-			}
-		}()
+		peer := startHistoryInjectPeer(input, output, func(raw json.RawMessage) {
+			mu.Lock()
+			captured = append([]byte(nil), bytes.TrimSpace(raw)...)
+			mu.Unlock()
+		})
 
 		cfg := agentcodex.Config{}
 		if maxFrameBytes > 0 {
@@ -328,7 +300,7 @@ func TestInjectHistoryMeasuresEscapingMultibyteAndEnforcesExactFrameBoundary(t *
 		core := codexstream.NewCore(cfg, codexstream.Transport{Reader: reader, Writer: writer}, nil)
 		t.Cleanup(func() {
 			_ = core.Stop(context.Background())
-			<-peerDone
+			assert.NoError(t, peer.wait())
 		})
 		_, err := core.Start(ctx)
 		require.NoError(t, err)
@@ -346,12 +318,12 @@ func TestInjectHistoryMeasuresEscapingMultibyteAndEnforcesExactFrameBoundary(t *
 		receipt, injectErr := session.(agent.HistoryInjector).InjectHistory(ctx, messages)
 		require.NoError(t, session.Close(ctx))
 		require.NoError(t, core.Stop(ctx))
-		<-peerDone
+		require.NoError(t, peer.wait())
 		mu.Lock()
 		if expectSent {
 			actualWireFrame = append([]byte(nil), captured...)
 		} else {
-			assert.Empty(t, captured, fmt.Sprintf("must not write oversized frame (limit=%d)", maxFrameBytes))
+			assert.Empty(t, captured, "must not write oversized frame (limit=%d)", maxFrameBytes)
 		}
 		mu.Unlock()
 		return measured, receipt, injectErr
@@ -393,43 +365,20 @@ func TestInjectHistoryMeasuresEscapingMultibyteAndEnforcesExactFrameBoundary(t *
 	input, writer := io.Pipe()
 	defer reader.Close()
 	defer writer.Close()
-	peerDone := make(chan struct{})
 	var preflightCaptured []byte
-	go func() {
-		defer close(peerDone)
-		dec := json.NewDecoder(input)
-		enc := json.NewEncoder(output)
-		for {
-			var raw json.RawMessage
-			if err := dec.Decode(&raw); err != nil {
-				return
-			}
-			var req struct {
-				ID     json.RawMessage `json:"id"`
-				Method string          `json:"method"`
-			}
-			_ = json.Unmarshal(raw, &req)
-			switch req.Method {
-			case "initialize":
-				_ = enc.Encode(map[string]any{"id": req.ID, "result": json.RawMessage(`{"userAgent":"synthetic","codexHome":"/synthetic","platformFamily":"unix","platformOs":"linux"}`)})
-			case "initialized":
-			case "config/read":
-				_ = enc.Encode(map[string]any{"id": req.ID, "result": json.RawMessage(configuredCodexFeature)})
-			case "thread/start":
-				_ = enc.Encode(map[string]any{"id": req.ID, "result": json.RawMessage(codexThreadStartResult("root-a"))})
-			case "thread/inject_items":
-				preflightCaptured = append([]byte(nil), bytes.TrimSpace(raw)...)
-				_ = enc.Encode(map[string]any{"id": req.ID, "result": map[string]any{}})
-			case "thread/unsubscribe":
-				_ = enc.Encode(map[string]any{"id": req.ID, "result": map[string]any{"status": "unsubscribed"}})
-			}
-		}
-	}()
+	peer := startHistoryInjectPeer(input, output, func(raw json.RawMessage) {
+		preflightCaptured = append([]byte(nil), bytes.TrimSpace(raw)...)
+	})
 	core := codexstream.NewCore(agentcodex.Config{Limits: codex.Limits{MaxFrameBytes: exactLen}}, codexstream.Transport{Reader: reader, Writer: writer}, nil)
+	t.Cleanup(func() {
+		_ = core.Stop(context.Background())
+		assert.NoError(t, peer.wait())
+	})
 	_, err = core.Start(ctx)
 	require.NoError(t, err)
 	session, err := core.Open(ctx, agent.OpenOptions{Cwd: "/synthetic"})
 	require.NoError(t, err)
+	t.Cleanup(func() { _ = session.Close(context.Background()) })
 	_, receiptSmall, errSmall := func() (agent.InjectEncodingMeasurement, agent.InjectReceipt, error) {
 		m, _ := session.(agent.InjectHistoryMeasurer).MeasureInjectHistory(largeMessages)
 		r, e := session.(agent.HistoryInjector).InjectHistory(ctx, largeMessages)
@@ -437,10 +386,105 @@ func TestInjectHistoryMeasuresEscapingMultibyteAndEnforcesExactFrameBoundary(t *
 	}()
 	require.NoError(t, session.Close(ctx))
 	require.NoError(t, core.Stop(ctx))
-	<-peerDone
+	require.NoError(t, peer.wait())
 	require.Error(t, errSmall)
 	assert.Equal(t, agent.ErrorResourceExhausted, agent.CodeOf(errSmall))
 	assert.ErrorIs(t, errSmall, codex.ErrFrameTooLarge)
 	assert.Equal(t, agent.Acceptance{Sent: new(false)}, receiptSmall.Acceptance)
 	assert.Empty(t, preflightCaptured)
+}
+
+type historyInjectPeer struct {
+	done chan struct{}
+	err  error
+}
+
+func startHistoryInjectPeer(input io.ReadCloser, output io.WriteCloser, onInject func(json.RawMessage)) *historyInjectPeer {
+	peer := &historyInjectPeer{done: make(chan struct{})}
+	go func() {
+		defer close(peer.done)
+		peer.err = serveHistoryInjectPeer(input, output, onInject)
+	}()
+	return peer
+}
+
+func (peer *historyInjectPeer) wait() error {
+	select {
+	case <-peer.done:
+		return peer.err
+	case <-time.After(5 * time.Second):
+		return errors.New("synthetic Codex peer did not stop")
+	}
+}
+
+func serveHistoryInjectPeer(input io.ReadCloser, output io.WriteCloser, onInject func(json.RawMessage)) error {
+	defer output.Close()
+	defer input.Close()
+	dec := json.NewDecoder(input)
+	enc := json.NewEncoder(output)
+	for {
+		var raw json.RawMessage
+		if err := dec.Decode(&raw); err != nil {
+			if errors.Is(err, io.EOF) {
+				return nil
+			}
+			return err
+		}
+		var req struct {
+			ID     json.RawMessage `json:"id"`
+			Method string          `json:"method"`
+		}
+		if err := json.Unmarshal(raw, &req); err != nil {
+			return err
+		}
+		var result string
+		switch req.Method {
+		case "initialize":
+			result = `{"userAgent":"synthetic","codexHome":"/synthetic","platformFamily":"unix","platformOs":"linux"}`
+		case "initialized":
+			continue
+		case "config/read":
+			result = configuredCodexFeature
+		case "thread/start":
+			result = codexThreadStartResult("root-a")
+		case "thread/inject_items":
+			onInject(raw)
+			result = `{}`
+		case "thread/unsubscribe":
+			result = `{"status":"unsubscribed"}`
+		default:
+			return fmt.Errorf("unexpected Codex request %q", req.Method)
+		}
+		if err := enc.Encode(struct {
+			ID     json.RawMessage `json:"id"`
+			Result json.RawMessage `json:"result"`
+		}{ID: req.ID, Result: json.RawMessage(result)}); err != nil {
+			return err
+		}
+	}
+}
+
+type failingHistoryInjectWriter struct{ err error }
+
+func (writer failingHistoryInjectWriter) Write([]byte) (int, error) { return 0, writer.err }
+func (failingHistoryInjectWriter) Close() error                     { return nil }
+
+func TestHistoryInjectPeerPropagatesResponseWriteFailure(t *testing.T) {
+	failure := errors.New("synthetic response write failure")
+	peer := startHistoryInjectPeer(
+		io.NopCloser(strings.NewReader(`{"id":1,"method":"initialize"}`+"\n")),
+		failingHistoryInjectWriter{err: failure},
+		func(json.RawMessage) {},
+	)
+	require.ErrorIs(t, peer.wait(), failure)
+}
+
+func TestValidateHistoryMessagesPreservesMessageIndex(t *testing.T) {
+	err := agent.ValidateHistoryMessages([]agent.HistoryMessage{
+		historyMsg(agent.HistoryRoleUser, "ok"),
+		historyMsg("system", "no"),
+	})
+	require.Error(t, err)
+	assert.Equal(t, agent.ErrorInvalidArgument, agent.CodeOf(err))
+	assert.Contains(t, err.Error(), "history message[1]:")
 }

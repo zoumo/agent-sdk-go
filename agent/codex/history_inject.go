@@ -89,7 +89,7 @@ func (s *session) recordInjectOutcomeLocked(native *codex.Session, outcome rpcOu
 }
 
 func (s *session) MeasureInjectHistory(messages []agent.HistoryMessage) (agent.InjectEncodingMeasurement, error) {
-	items, _, err := encodeHistoryItems(messages)
+	items, err := encodeHistoryItems(messages)
 	if err != nil {
 		return agent.InjectEncodingMeasurement{}, err
 	}
@@ -175,7 +175,7 @@ func (s *session) InjectHistory(ctx context.Context, messages []agent.HistoryMes
 			nil,
 		)
 	}
-	items, _, err := encodeHistoryItems(messages)
+	items, err := encodeHistoryItems(messages)
 	if err != nil {
 		return receipt, err
 	}
@@ -246,12 +246,11 @@ func (s *session) InjectHistory(ctx context.Context, messages []agent.HistoryMes
 	return receipt, mapHistoryInjectError(injectErr)
 }
 
-func encodeHistoryItems(messages []agent.HistoryMessage) ([]json.RawMessage, bool, error) {
+func encodeHistoryItems(messages []agent.HistoryMessage) ([]json.RawMessage, error) {
 	if err := agent.ValidateHistoryMessages(messages); err != nil {
-		return nil, false, err
+		return nil, err
 	}
 	items := make([]json.RawMessage, 0, len(messages))
-	hasAssistant := false
 	for _, msg := range messages {
 		var (
 			role    string
@@ -268,7 +267,6 @@ func encodeHistoryItems(messages []agent.HistoryMessage) ([]json.RawMessage, boo
 			}}
 		case agent.HistoryRoleAssistant:
 			role = "assistant"
-			hasAssistant = true
 			content = []codextypes.ContentItem{{
 				OutputText: &codextypes.OutputTextContentItem{
 					Type: codextypes.OutputTextContentItemTypeOutputText,
@@ -276,7 +274,7 @@ func encodeHistoryItems(messages []agent.HistoryMessage) ([]json.RawMessage, boo
 				},
 			}}
 		default:
-			return nil, false, adapterError(
+			return nil, adapterError(
 				agent.ErrorInvalidArgument,
 				"invalid_history_role",
 				"unsupported history message role",
@@ -289,11 +287,11 @@ func encodeHistoryItems(messages []agent.HistoryMessage) ([]json.RawMessage, boo
 			Content: content,
 		})
 		if err != nil {
-			return nil, false, nativeOperationError("inject_history", err)
+			return nil, nativeOperationError("inject_history", err)
 		}
 		items = append(items, raw)
 	}
-	return items, hasAssistant, nil
+	return items, nil
 }
 
 func mapHistoryInjectError(err error) error {

@@ -3,7 +3,11 @@ type: Capability Matrix
 title: Provider 能力矩阵
 description: 汇总统一 Agent 四组能力边界及 Codex、Claude、Pi、Antigravity 的能力取值。
 status: stable
-generated: { by: "antigravity/gemini-4-neon", at: "2026-12-11T05:27:00Z" }
+sources:
+  - id: core
+    resource: /modules/agent/core.tsp
+    title: Core 与 Session 接口和回执
+generated: { by: "codex/gpt-6", at: "2026-12-29T17:30:12Z" }
 ---
 
 # Provider 能力矩阵
@@ -94,13 +98,25 @@ Codex、Claude、Pi、Antigravity 和 OpenCode 的 Core 都实现可选的 [`Mod
 | 接口 | Codex | Claude | Pi | Antigravity |
 | --- | --- | --- | --- | --- |
 | `ReplayCore` | ✓ | ✓ | ✓ | ✗ |
+| [`CoverageCore`](design.md#按原生锚点补读) | ✓（主 thread） | ✓（保留的活动主链） | ✗ | ✗ |
+| `RecoverableSession` | 仅 `ResumeWithCoverage` | 仅 `ResumeWithCoverage` | ✗ | ✗ |
+| [`UserCapabilityReporter`](design.md#结构化用户输入与补录) | ✓ | ✓ | ✗ | ✗ |
+| `UserInputSubmitter` | ✓（透传尝试 ID） | ✓（按本次回显证据判定补录） | ✗ | ✗ |
 | `HistoryReader` | ✗ | ✗ | ✗ | ✓（ACP 声明 `loadSession`） |
 | `ConfigController` | ✓（接口断言恒成立，调用需实验能力） | ✓ | ✓（模型更新需明确 provider） | ✓ |
 | `Injector` | ✓ | ✓ | 条件（`Config.EnableInject` 且 Session 扩展通过检查） | ✗ |
+| [`InjectReadinessReader`](design.md#注入就绪与批量历史) | ✓（按本次附着） | ✓（主会话实时 init） | ✗ | ✗ |
+| `InjectMeasurer` | ✓（信封上界） | ✓（实际帧） | ✗ | ✗ |
+| `HistoryInjector` | ✓ | ✗ | ✗ | ✗ |
+| `InjectHistoryMeasurer` | ✓ | ✗ | ✗ | ✗ |
 | `SessionArchiver`（Core 按 ID 操作） | ✓ | ✗ | ✗ | ✗ |
 | `Archiver` | ✓ | ✗ | ✗ | ✗ |
 | `TitleSetter` | ✓（目标服务器须支持 `thread/name/set`） | ✓（目标 CLI 须支持 [`rename_session`](../claude/native-protocol.md#主会话重命名)） | ✓（目标 Pi 须支持 [`set_session_name`](../pi/native-protocol.md#设置会话标题)） | ✗ |
 | `PendingInteractionReader` | ✓ | ✓ | ✗ | ✗ |
+
+用户消息和注入接口的存在只说明可调用。当前回显、提交关联、历史覆盖和混合角色支持须分别查证。`ProjectUser` 是 SDK 函数，无需 Session 接口断言。[^core]
+
+[^core]: [可选接口、投影函数和证据类型](core.tsp)。
 
 ### C 组会话选项
 

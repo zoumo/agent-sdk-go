@@ -3,7 +3,11 @@ type: Contract
 title: 统一实时事件
 description: 定义单 Session 实时流的交付、终止、事件身份、内容与工具语义。
 status: stable
-generated: { by: "codex/gpt-6", at: "2026-12-01T16:57:50Z" }
+sources:
+  - id: core
+    resource: /modules/agent/core.tsp
+    title: Core 与 Session 接口和回执
+generated: { by: "codex/gpt-6", at: "2026-12-29T17:30:12Z" }
 ---
 
 # 统一实时事件
@@ -29,6 +33,22 @@ generated: { by: "codex/gpt-6", at: "2026-12-01T16:57:50Z" }
 1. Y 的消息增量先到，A 立即读到统一内容增量。此时尚无 Y 开始的证据。
 2. Y 的 `turn/started` 到达，A 观察到 Y 活跃。在有 X 的场景中，X 迟到的 `turn/completed` 只结算 X，前台仍为 Y。
 3. Y 的 `turn/completed` 到达，A 读到 Y 的终态。全程无需 A 追加输入。
+
+### 用户观察与规范投影
+
+`user.message` 只来自原生观察。适配器须在关闭原文交付时仍保留投影需要的来源、发生坐标、用途和可证的关联。`input.submitted` 仅由结构化提交返回。需要规范用户消息的调用方将这两路分别交给 [ProjectUser](design.md#用户消息归并)，按规范键应用返回的 `DialogueUser` 或修订。`Next` 不重复交付本地事实或规范视图。非用户事件按原路处理。[^core]
+
+Claude 保留历史中一个 UUID 可有多个文本块。原生投影仍逐块交付，各有独立条目标识。调用方必须在序列化、裁剪元数据或跨进程传输之前，直接用 `Next` 返回的 Go 事件调用 `ProjectUser`，随后持久化规范行。每块的规范投影都包含该记录完整、有序的可交付文本，重复块保留，缩短修订不保留旧尾块。
+
+记录级正文仅在内存中共享。`_meta.claude.userRecord` 序列化时只保留 `textBlocks` 计数。保留该标记但丢失记录对象时，投影返回 `invalid_argument / missing_user_record` 和空结果。不能用反序列化后的单块或去掉标记的残块覆盖整行。显式回放的 `replay.native` 仍按回放合同保留原始记录。
+
+### 补读与实时交界
+
+[ResumeWithCoverage](design.md#按原生锚点补读) 先缓冲新附着的实时观察，按原生正序交付核实过的主线历史，再按接收顺序交付缓冲和后续实时事件。按可信来源和发生键核对重叠，重复事实不新增条目，完整内容有变化时保留修订。旧工作和审批不取得执行或回答资格。
+
+该入口使用普通 `EventStream`。历史来源通过元数据区分，覆盖结论由 `Coverage()` 返回，不发送 `session.replay_completed`。已附着但补读不能证明连续时，沿用 `session.error`，原因 `history_coverage_gap`。调用方保留已有观察和缺口，随后收到实时事件也不能消除未核实范围。[^core]
+
+[^core]: [用户观察、结构化提交和覆盖报告](core.tsp)。
 
 ### 历史回放流
 

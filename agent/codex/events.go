@@ -559,7 +559,14 @@ func (s *session) completeThreadMessage(received codex.Received, completedAtMs i
 	default:
 		return s.unsupportedNativeEvent(received, item.id, item.nativeType, "")
 	}
-	event, err := s.newEvent(received, received.Event.Method, item.id, payload, unixMilliOrNow(completedAtMs), nil)
+	var extras map[string]any
+	if item.nativeType == "userMessage" {
+		extras = map[string]any{"nativeType": item.nativeType}
+		if item.clientID != "" {
+			extras["clientId"] = item.clientID
+		}
+	}
+	event, err := s.newEvent(received, received.Event.Method, item.id, payload, unixMilliOrNow(completedAtMs), extras)
 	if err != nil {
 		return events, err
 	}

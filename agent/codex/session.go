@@ -36,6 +36,8 @@ type session struct {
 	id             string
 	native         *codex.Session
 	client         *codex.Client
+	serverInfo     codextypes.InitializeResponse
+	coverage       *agent.HistoryCoverageReport
 	recovery       *recoveryPlan
 	checkpoint     turnCheckpoint
 	overlap        recoveryOverlap
@@ -170,12 +172,23 @@ func (s *session) Events() (agent.EventStream, error) {
 func (s *session) StartOrSteer(
 	ctx context.Context,
 	input agent.Input,
+) (agent.InputReceipt, error) {
+	return s.startOrSteerWithClientID(ctx, input, "")
+}
+
+func (s *session) startOrSteerWithClientID(
+	ctx context.Context,
+	input agent.Input,
+	clientUserMessageID string,
 ) (receipt agent.InputReceipt, err error) {
 	ctx, observation := s.provider.telemetry.BeginSubmission(ctx)
 	defer func() { observation.End(receipt, err) }()
 	nativeInput, err := encodeInput(input)
 	if err != nil {
 		return inputNotSent(), err
+	}
+	if clientUserMessageID != "" {
+		nativeInput.ClientUserMessageID = codextypes.Some(clientUserMessageID)
 	}
 
 	s.mu.Lock()

@@ -40,6 +40,7 @@ type Core struct {
 	telemetry       telemetry.Telemetry
 	dial            func(context.Context) (*codex.Client, error)
 	experimentalAPI bool
+	optOutMethods   []string
 	leases          *corelease.Core[*codex.Client, *session]
 	models          modelcatalog.Cache
 	process         atomic.Pointer[localProcess]
@@ -54,12 +55,14 @@ func New(config Config) *Core {
 	connection, child, configErr := freezeConnection(config)
 	capabilities, _ := config.Initialize.Capabilities.Get()
 	experimentalAPI := capabilities.ExperimentalAPI.ValueOr(false)
+	optOutMethods, _ := capabilities.OptOutNotificationMethods.Get()
 	core := &Core{
 		config:          connection,
 		child:           child,
 		configErr:       configErr,
 		telemetry:       telemetry.New("codex", config.TracerProvider, config.MeterProvider, config.Tracer),
 		experimentalAPI: experimentalAPI,
+		optOutMethods:   optOutMethods,
 	}
 	core.dial = core.connect
 	if child != nil {
@@ -408,6 +411,7 @@ func (p *Core) attachSession(
 				"Codex did not confirm the requested approval and sandbox settings", nil)
 		}
 		created := newSession(p, native, tools, dynamicTools, process, options.DisableNativeEvents) //nolint:contextcheck // Session teardown runs on session lifetime, not open ctx.
+		created.serverInfo = client.ServerInfo()
 		if p.threadIDs != nil {
 			created.client = client
 			created.recovery = recoveryOptions(resolved, native)

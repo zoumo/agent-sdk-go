@@ -45,22 +45,30 @@ type session struct {
 	nativeEvents    eventenvelope.NativeSource
 	releaseErr      error
 
-	mu                sync.Mutex
-	closed            bool
-	submitting        bool
-	submittingVersion uint64
-	injecting         bool
-	workActive        bool
-	activeSubmit      string
-	interrupt         *interrupt.Attempt
-	state             *agent.SessionState
-	stateVersion      uint64
-	interactions      interactionledger.Registry[*pendingInteraction]
-	completedURLs     map[elicitationKey]struct{}
-	resume            *resumeTarget
-	injectSupported   bool
-	contextSampling   contextSampling
-	foreground        foregroundUsage
+	mu                 sync.Mutex
+	closed             bool
+	submitting         bool
+	submittingVersion  uint64
+	injecting          bool
+	workActive         bool
+	activeSubmit       string
+	interrupt          *interrupt.Attempt
+	state              *agent.SessionState
+	stateVersion       uint64
+	interactions       interactionledger.Registry[*pendingInteraction]
+	completedURLs      map[elicitationKey]struct{}
+	resume             *resumeTarget
+	injectSupported    bool
+	contextSampling    contextSampling
+	foreground         foregroundUsage
+	configDir          string
+	userArgs           claudeUserArgs
+	replayUserMessages bool
+	initSeen           bool
+	initVersion        string
+	echoCounterexample bool
+	localAttempts      map[string]struct{}
+	coverage           *agent.HistoryCoverageReport
 
 	lanes  map[string]*claudeLane
 	blocks map[claudeBlockKey]*claudeBlock
@@ -89,6 +97,7 @@ func newSession(
 			nil,
 		)
 	}
+	userArgs := inspectClaudeUserArgs(provider.config)
 	created := &session{
 		provider: provider,
 		native:   native,
@@ -97,9 +106,12 @@ func newSession(
 			Envelope:  eventenvelope.Envelope{SessionID: sessionID},
 			AgentType: "claude", Disabled: disableNativeEvents, ReportGap: provider.telemetry.RecordMappingGap,
 		},
-		tools:        effectiveTools(tools),
-		interactions: interactionledger.NewRegistry[*pendingInteraction]("claude-"),
-		resume:       resume,
+		tools:              effectiveTools(tools),
+		interactions:       interactionledger.NewRegistry[*pendingInteraction]("claude-"),
+		resume:             resume,
+		configDir:          configDirFromResume(resume),
+		userArgs:           userArgs,
+		replayUserMessages: userArgs.effectiveReplay(),
 	}
 	var invalidated []*pendingInteraction
 	created.stream = eventstream.New(eventstream.Hooks{
@@ -180,6 +192,14 @@ func (s *session) Events() (agent.EventStream, error) {
 func (s *session) StartOrSteer(
 	ctx context.Context,
 	input agent.Input,
+) (agent.InputReceipt, error) {
+	return s.startOrSteerWithID(ctx, input, "")
+}
+
+func (s *session) startOrSteerWithID(
+	ctx context.Context,
+	input agent.Input,
+	attemptID string,
 ) (receipt agent.InputReceipt, err error) {
 	ctx, observation := s.provider.telemetry.BeginSubmission(ctx)
 	defer func() { observation.End(receipt, err) }()
@@ -213,9 +233,12 @@ func (s *session) StartOrSteer(
 	observation.AfterAdmission(ctx)
 	traceCarrier := observation.Carrier()
 
-	submissionID, err := s.newSubmissionID(stateVersion)
-	if err != nil {
-		return claudeInputNotApplied(), err
+	submissionID := attemptID
+	if submissionID == "" {
+		submissionID, err = s.newSubmissionID(stateVersion)
+		if err != nil {
+			return claudeInputNotApplied(), err
+		}
 	}
 	s.mu.Lock()
 	s.foreground.add(submissionID)

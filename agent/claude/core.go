@@ -469,6 +469,7 @@ func (p *Core) nativeOptions(
 		InitializeTimeout:  config.InitializeTimeout,
 		ShutdownTimeout:    config.ShutdownTimeout,
 		Limits:             config.Limits,
+		ReplayUserMessages: config.ReplayUserMessages,
 	}
 	if !tools.ElicitationEnabled() {
 		options.DisallowedTools = []string{"AskUserQuestion"}

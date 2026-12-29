@@ -185,3 +185,9 @@ EventStream 的批次接纳和回放排序未变，接纳回调仍与 Session �
 | [OpenCode JSONC](../client/opencode/config_jsonc.go) | 仅由配置导入调用，在解码前移除注释和尾逗号；不参与原生响应解码、迟到响应接纳或恢复。 |
 
 保留原模型、性质、上界、假设、重放和变异；只登记原扫描目录中的四个文件。委托路径只作源码复核，不把配置筛选、凭据路由、文件系统准备或真实 Agent 行为算入形式验证覆盖。
+
+## 本机安装发现复核
+
+产品复核点 `542af1e217f35e209c606c0df6cb098003bd4b22`，对照落地基线 `5a9db753b71d4fbfaaea2f218ba811981a2f1c96`。原 Input、InteractionLedger 与 Interrupt 复核提交 `d41f3c0a` 在本地不可用；四份旧清单的 76、86、144、21 个源码摘要和文件集合均与落地基线相同。旧清单在 PR #270 的新增发现文件处拒绝通过。在冻结产品提交中，原摘要无变化；Input、InteractionLedger 与 Interrupt 各增列 [Claude](../agent/claude/discovery.go) 和 [Codex](../agent/codex/discovery.go)，OpenCode 增列其[发现入口](../agent/opencode/discovery.go)。
+
+适配器只委托本机路径检查和独立版本子进程，不进入 Core。发现不提交或结算 Input，不登记交互 Slot 或领取回答权，不更新中断代次或 Attempt，不持有 OpenCode 服务 owner、连接、SSE 或 Session。路径信任、程序版本与子进程清理不在这些模型覆盖范围内，另由 SDK 假程序测试。四组模型、证明、重放、故障对照和源码扫描范围均不变。

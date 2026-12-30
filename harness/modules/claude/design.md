@@ -7,7 +7,7 @@ sources:
   - id: agent
     resource: /modules/agent/design.md
     title: 统一 Agent 的 Core 与 Session
-generated: { by: "codex/gpt-6", at: "2026-12-29T17:30:12Z" }
+generated: { by: "codex/gpt-6", at: "2026-12-30T04:36:56Z" }
 ---
 
 # Claude 统一适配器
@@ -27,7 +27,7 @@ Claude adapter 将一个原生 Claude Session 暴露为一个 `agent.Session`。
 `Config.ReplayUserMessages` 透传给原生 `Options.ReplayUserMessages`。默认保持原启动参数，显式开启仅向交互进程传 `--replay-user-messages`，不传给版本探针。原生 `Session.CLIVersion()` 返回启动前确认的版本，未探测的调用方自有流返回空串。版本、双向 stream-json、实际开关及操作语义须相互印证。[^agent]
 
 - 对已核实的 Claude Code 2.1.341 默认启动，普通输入无常规回显，可在 `system/init` 之前决定是否[补录](../agent/design.md#结构化用户输入与补录)。`AttemptID` 作为提交 UUID，正常写出只能给出 `written`。出现本次附着的回显反例后停止后续补录。独立的原生用户观察仍可到达。
-- 已核实回显模式时优先使用原生副本。按根会话、来源、用途、UUID、父调用和合成标记核对 replay，排除命令、工具结果、子线程、合成输入和中断占位。未知版本、覆盖参数、冲突或未证实启用的模式均不能据以补录。仅有 UUID 不足以认定作者或结算工作。
+- 已核实回显模式时优先使用原生副本。按根会话、来源、用途、UUID、父调用和合成标记核对 replay，排除命令、工具结果、子线程（含仅带 `agent_id` 的子来源）、合成输入和中断占位；任一条被排除的记录不生成统一 `user.message`，多条文本块中任一块命中排除条件即整条排除。开启原生事件时仍按原文交付规则处理原帧。未知版本、覆盖参数、冲突或未证实启用的模式均不能据以补录。仅有 UUID 不足以认定作者或结算工作。
 
 ## 单条注入的就绪依据
 

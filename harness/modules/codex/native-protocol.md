@@ -7,7 +7,7 @@ sources:
   - id: agent
     resource: /modules/agent/design.md
     title: 统一 Agent 的 Core 与 Session
-generated: { by: "codex/gpt-6", at: "2026-12-29T17:30:12Z" }
+generated: { by: "codex/gpt-6", at: "2026-12-30T04:36:56Z" }
 ---
 
 # Codex 原生协议
@@ -133,7 +133,7 @@ Codex 0.177.3 会在工作退出后重新分配 `processId`，而停止请求无
 
 ## 按原生锚点补读
 
-[ResumeWithCoverage](../agent/design.md#按原生锚点补读) 在同一来源核对 `nativeHome`、根 thread、目录和历史模式。通过 `thread/resume` 的 `excludeTurns` 与 `initialTurnsPage` 固定上界，沿同一连接、同一 thread 的 `thread/turns/list` 以降序、`itemsView=full` 读到重叠 Turn。无锚点时需要明确的穷尽证据。复核来源后按正序交付。缺页、循环游标、重复 Turn、摘要视图、模式改变或元数据漂移均不能证明连续。
+[ResumeWithCoverage](../agent/design.md#按原生锚点补读) 在同一来源核对 `nativeHome`、根 thread、目录和历史模式。目标主线程须已结算，活动线程不能作为补读源。通过 `thread/resume` 的 `excludeTurns` 与 `initialTurnsPage` 固定上界，沿同一连接、同一 thread 的 `thread/turns/list` 以降序、`itemsView=full` 读到重叠 Turn。无锚点时需要明确的穷尽证据。复核来源后按正序交付。缺页、循环游标、重复 Turn、分页 Item 视图缺失或未显式标为完整、锚点历史模式缺失或改变、未结算或状态冲突的 Turn、以及元数据漂移均不能证明连续。
 
 只有 `TurnID` 的旧锚点按整轮重叠。另存 `ItemID` 时必须在该轮内找到同一项，缺失报告 `anchor_item_lost`，保留 `Anchor`，不返回 `NextAnchor`。其他轮的同名项和同文异号项均无效。明确的 legacy 源缺少分页入口时，核对两次完整 `thread/read` 的来源及有序内容，仍须核实锚点。legacy 可能重编 Item ID，历史与实时的发生键隔离。[^agent]
 

@@ -479,6 +479,15 @@ func (s *session) receiveUntilTerminal(recovering bool) (error, bool) {
 		if err := deliver(received); err != nil {
 			return err, true
 		}
+		// Automatic recovery drains its own prefix in finishHandoff. Only
+		// ResumeWithCoverage can enter this loop with a pending handoff.
+		if s.overlap.remaining > 0 {
+			s.overlap.remaining--
+			if s.overlap.remaining == 0 {
+				s.checkpoint = s.overlap.candidate
+				s.overlap = recoveryOverlap{}
+			}
+		}
 	}
 }
 

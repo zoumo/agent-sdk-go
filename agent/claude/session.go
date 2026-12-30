@@ -69,6 +69,7 @@ type session struct {
 	replayUserMessages bool
 	initSeen           bool
 	initVersion        string
+	initConflict       bool
 	echoCounterexample bool
 	localAttempts      map[string]struct{}
 	coverage           *agent.HistoryCoverageReport

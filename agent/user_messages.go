@@ -62,7 +62,7 @@ const (
 
 // UserSubmitRequest separates the caller's original ordered content blocks
 // from an optional history prefix that must travel in the same ordinary input.
-// AttemptID is an opaque correlation token persisted by the caller before send.
+// AttemptID is an opaque UUID persisted by the caller before send.
 type UserSubmitRequest struct {
 	InputID   string           `json:"inputId"`
 	AttemptID string           `json:"attemptId"`
@@ -78,6 +78,9 @@ func (r UserSubmitRequest) Validate() error {
 	}
 	if r.AttemptID == "" {
 		return invalidArgument("missing_attempt_id", "user submit attemptId is required")
+	}
+	if !validUUID(r.AttemptID) {
+		return invalidArgument("invalid_attempt_id", "user submit attemptId must be a UUID")
 	}
 	switch r.Purpose {
 	case UserInputPurposeUser, UserInputPurposeInternal, UserInputPurposeCommand, UserInputPurposeContext:
@@ -265,6 +268,11 @@ func (m *UserCorrelationMap) Record(entry UserCorrelationEntry) {
 	if entry.Key != "" {
 		m.Keys[entry.Key] = entry
 	}
+	// A later revision may omit the attempt token. Only the caller can
+	// confirm which native key belongs to a particular submission.
+	if entry.Source == DialogueUserSourceLocal && entry.LinkedNativeKey != "" && entry.AttemptID != "" {
+		m.Keys[entry.LinkedNativeKey] = entry
+	}
 	if entry.Root != "" && entry.AttemptID != "" {
 		if m.Attempts == nil {
 			m.Attempts = make(map[string]UserCorrelationEntry)
@@ -321,6 +329,12 @@ func projectSubmittedUser(fact InputSubmittedFact, original []ContentBlock, doma
 	if fact.Root == "" || fact.InputID == "" || fact.AttemptID == "" {
 		return nil, invalidArgument("missing_submitted_identity", "submitted fact requires root, inputId, and attemptId")
 	}
+	if !validUUID(fact.AttemptID) {
+		return nil, invalidArgument("invalid_attempt_id", "submitted fact attemptId must be a UUID")
+	}
+	if fact.Purpose != UserInputPurposeUser {
+		return nil, invalidArgument("invalid_submitted_purpose", "submitted fact purpose must be user")
+	}
 	if fact.Evidence != UserSubmitEvidenceWritten && fact.Evidence != UserSubmitEvidenceAccepted {
 		return nil, invalidArgument("invalid_submitted_evidence", "submitted fact evidence must be written or accepted")
 	}
@@ -328,12 +342,11 @@ func projectSubmittedUser(fact InputSubmittedFact, original []ContentBlock, doma
 		return nil, err
 	}
 	key := formatLocalUserKey(domain, fact.Root, fact.InputID)
-	kind := purposeToDialogueKind(fact.Purpose)
 	projected := &DialogueUser{
 		Key:          key,
 		Source:       DialogueUserSourceLocal,
 		Root:         fact.Root,
-		Kind:         kind,
+		Kind:         DialogueUserKindHuman,
 		Content:      cloneContentBlocks(original),
 		Link:         fact.AttemptID,
 		InputID:      fact.InputID,
@@ -348,7 +361,7 @@ func projectSubmittedUser(fact InputSubmittedFact, original []ContentBlock, doma
 		projected.Revision = true
 	}
 	if existing, ok := known.ByAttempt(fact.Root, fact.AttemptID); ok {
-		if domainMismatch(domain, existing.Domain) {
+		if domainMismatch(domain, existing.Domain) || existing.Purpose != "" && existing.Purpose != fact.Purpose {
 			projected.Conflict = true
 			projected.Ambiguous = true
 			projected.Kind = DialogueUserKindUnverified
@@ -493,65 +506,63 @@ func projectNativeUser(event Event, explicitDomain string, _ bool, known UserCor
 		return maybeMarkRevision(projected, known), nil
 	}
 
-	// Attempt strictly verified 1:1 correlation using opaque attempt link.
-	if link != "" && known != nil {
-		if entry, ok := known.ByAttempt(root, link); ok {
-			if domainMismatch(domain, entry.Domain) {
-				projected.Conflict = true
-				projected.Ambiguous = true
-				projected.Kind = DialogueUserKindUnverified
-				return projected, nil
-			}
-			// Detect reused clientId mapped to a different native occurrence.
-			if entry.LinkedNativeKey != "" && entry.LinkedNativeKey != key {
-				projected.Conflict = true
-				projected.Ambiguous = true
-				projected.Kind = DialogueUserKindUnverified
-				return projected, nil
-			}
-			if entry.Source == DialogueUserSourceNative && entry.Key != "" && entry.Key != key {
-				projected.Conflict = true
-				projected.Ambiguous = true
-				projected.Kind = DialogueUserKindUnverified
-				return projected, nil
-			}
-			projected.InputID = entry.InputID
-			projected.Kind = purposeToDialogueKind(entry.Purpose)
-			if len(entry.Original) > 0 {
-				// Strip wrapper/prefix strictly via verified 1:1 attempt link.
-				projected.Content = cloneContentBlocks(entry.Original)
-			}
-			projected.Evidence = "native"
-			if entry.Source == DialogueUserSourceLocal && entry.Key != "" && entry.Key != key {
-				projected.AliasOf = entry.Key
-				projected.Revision = true
-			}
-			return maybeMarkRevision(projected, known), nil
+	if known != nil && applyUserCorrelation(projected, known) {
+		return projected, nil
+	}
+	projected.Author = "unknown"
+	if metaString(claudeMeta, "originKind") == "human" {
+		projected.Kind = DialogueUserKindHuman
+		projected.Evidence = "native"
+	}
+	return projected, nil
+}
+
+// The host can verify an independent native purpose or a one-to-one local
+// attempt. A bare client ID, including one on a root userMessage, proves neither.
+func applyUserCorrelation(row *DialogueUser, known UserCorrelationState) bool {
+	prior, seen := known.ByKey(row.Key)
+	row.Revision = seen
+	entry := prior
+	if row.Link != "" {
+		if attempt, ok := known.ByAttempt(row.Root, row.Link); ok {
+			entry = attempt
 		}
 	}
-
-	// No verified local link: classify strictly from explicit native provenance.
-	switch {
-	case metaString(codexMeta, "nativeType") == "userMessage" && sourceThreadID == root:
-		projected.Kind = DialogueUserKindHuman
-		projected.Author = "unknown"
-		projected.Evidence = "native"
-	case metaString(codexMeta, "nativeType") == "userMessage" && origin == "recovery" && sourceThreadID == "":
-		// Verified recovery read against the root thread carries no separate sourceThreadId.
-		projected.Kind = DialogueUserKindHuman
-		projected.Author = "unknown"
-		projected.Evidence = "native"
-	case metaString(claudeMeta, "originKind") == "human":
-		projected.Kind = DialogueUserKindHuman
-		projected.Author = "unknown"
-		projected.Evidence = "native"
-	default:
-		// Role=user alone without trusted provenance stays unverified.
-		projected.Kind = DialogueUserKindUnverified
-		projected.Author = "unknown"
+	kind := purposeToDialogueKind(entry.Purpose)
+	if kind == DialogueUserKindUnverified || entry.Source != DialogueUserSourceLocal && entry.Source != DialogueUserSourceNative {
+		return false
 	}
-
-	return maybeMarkRevision(projected, known), nil
+	if entry.Root != row.Root || domainMismatch(row.NativeDomain, entry.Domain) ||
+		entry.LinkedNativeKey != "" && entry.LinkedNativeKey != row.Key ||
+		entry.Source == DialogueUserSourceNative && entry.Key != row.Key ||
+		seen && prior.AttemptID != "" && row.Link != "" && prior.AttemptID != row.Link ||
+		seen && prior.Purpose != "" && prior.Purpose != entry.Purpose {
+		row.Conflict = true
+		row.Ambiguous = true
+		return true
+	}
+	if entry.Source == DialogueUserSourceLocal {
+		if entry.AttemptID == "" || entry.AttemptID != row.Link && entry.LinkedNativeKey != row.Key {
+			return false
+		}
+		if entry.Key != "" && entry.Key != row.Key {
+			row.AliasOf = entry.Key
+			row.Revision = true
+		}
+	} else {
+		row.Author = "unknown"
+	}
+	if row.Link == "" {
+		row.Link = entry.AttemptID
+	}
+	row.InputID = entry.InputID
+	row.Kind = kind
+	if len(entry.Original) > 0 && entry.AttemptID != "" {
+		// Only a verified local attempt can supply the unwrapped question.
+		row.Content = cloneContentBlocks(entry.Original)
+	}
+	row.Evidence = "native"
+	return true
 }
 
 func maybeMarkRevision(projected *DialogueUser, known UserCorrelationState) *DialogueUser {
@@ -564,43 +575,48 @@ func maybeMarkRevision(projected *DialogueUser, known UserCorrelationState) *Dia
 	return projected
 }
 
-func formatLocalUserKey(domain, root, inputID string) string {
-	if domain != "" {
-		return "local:" + domain + ":" + root + ":" + inputID
+// Escape each opaque segment, including the escape byte itself. Keep the
+// domain slot even when empty so it cannot shift the scope or coordinates.
+var userKeyEscape = strings.NewReplacer("%", "%25", ":", "%3A")
+
+func userKey(parts ...string) string {
+	for i, part := range parts {
+		parts[i] = userKeyEscape.Replace(part)
 	}
-	return "local:" + root + ":" + inputID
+	return strings.Join(parts, ":")
+}
+
+func formatLocalUserKey(domain, root, inputID string) string {
+	return userKey("local", domain, root, inputID)
 }
 
 func formatNativeUserKey(domain, root string, isSubagent bool, sourceThreadID, parentToolUseID, childSourceID, turnID, nativeItemID, fallbackItemID, historyMode, origin string) string {
-	scope := "main"
+	parts := []string{"native", domain, root}
 	if isSubagent {
 		switch {
 		case sourceThreadID != "" && sourceThreadID != root:
-			scope = "child:" + sourceThreadID
+			childSourceID = sourceThreadID
 		case parentToolUseID != "":
-			scope = "child:" + parentToolUseID
-		case childSourceID != "":
-			scope = "child:" + childSourceID
-		default:
-			scope = "child:"
+			childSourceID = parentToolUseID
 		}
+		parts = append(parts, "child", childSourceID)
+	} else {
+		parts = append(parts, "main")
 	}
-	coord := fallbackItemID
-	if turnID != "" && nativeItemID != "" {
-		coord = turnID + ":" + nativeItemID
-	} else if nativeItemID != "" {
-		coord = nativeItemID
+	// A single ID (Claude UUID) and a turn/item pair have different arity.
+	// Tagged coordinates always include both slots, even for a missing turn.
+	legacy := historyMode == "legacy" && origin != "live"
+	if legacy {
+		parts = append(parts, "legacy")
 	}
-	prefix := "native"
-	if domain != "" {
-		prefix = "native:" + domain
+	if nativeItemID == "" {
+		parts = append(parts, "fallback", turnID, fallbackItemID)
+	} else if turnID != "" || legacy {
+		parts = append(parts, turnID, nativeItemID)
+	} else {
+		parts = append(parts, nativeItemID)
 	}
-	if historyMode == "legacy" && origin != "live" {
-		// Legacy Codex history may renumber live IDs to item-N; isolate keys so
-		// live and legacy observations are never merged without a proven alias.
-		return prefix + ":" + root + ":" + scope + ":legacy:" + coord
-	}
-	return prefix + ":" + root + ":" + scope + ":" + coord
+	return userKey(parts...)
 }
 
 func purposeToDialogueKind(purpose UserInputPurpose) DialogueUserKind {

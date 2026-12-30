@@ -82,8 +82,14 @@ func (s *session) convertEvent(received claude.Received) ([]agent.Event, error) 
 	case event.Type == "system" && event.Subtype == "init":
 		if event.System != nil && s.isMainUsageFrame(received) {
 			s.mu.Lock()
-			s.initSeen = true
-			s.initVersion = event.System.ClaudeCodeVersion
+			// Echo evidence is version-specific even when both versions
+			// support injection. Contradictions last for this attachment.
+			if !s.initSeen {
+				s.initSeen = true
+				s.initVersion = event.System.ClaudeCodeVersion
+			} else if s.initVersion != event.System.ClaudeCodeVersion {
+				s.initConflict = true
+			}
 			s.recordInjectInitLocked(event.System.ClaudeCodeVersion)
 			s.stopTaskVersion = event.System.ClaudeCodeVersion
 			s.mu.Unlock()
@@ -833,7 +839,7 @@ func (s *session) userMessageEvent(
 		item = rand.Text()
 	}
 	extras := map[string]any{"blockCount": len(content)}
-	s.annotateUserMessageMeta(received, content, extras)
+	s.annotateUserMessageMeta(received, extras)
 	event, err := s.newEvent(
 		received,
 		item,

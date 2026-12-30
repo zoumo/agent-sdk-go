@@ -48,6 +48,44 @@ func TestEncodeUserSubmitContent(t *testing.T) {
 	require.Error(t, err)
 }
 
+func TestUserSubmitIdentityAndPurpose(t *testing.T) {
+	req := agent.UserSubmitRequest{
+		InputID: "q", AttemptID: "A0100000-0000-4000-8000-000000000001", Purpose: agent.UserInputPurposeUser,
+		Original: []agent.ContentBlock{textBlock("ask")},
+	}
+	fact := agent.InputSubmittedFact{
+		Type: "input.submitted", EventID: "00000000-0000-4000-8000-000000000002", Root: "root", Source: "local",
+		InputID: req.InputID, AttemptID: req.AttemptID, Purpose: req.Purpose, Evidence: agent.UserSubmitEvidenceAccepted,
+	}
+	project := func(f agent.InputSubmittedFact) (*agent.DialogueUser, error) {
+		return agent.ProjectUser(agent.UserObservation{Submitted: &f, Original: req.Original}, nil)
+	}
+	require.NoError(t, req.Validate())
+	row, err := project(fact)
+	require.NoError(t, err)
+	require.NotNil(t, row)
+	assert.Equal(t, req.AttemptID, row.Link)
+	for _, id := range []string{"", "attempt-1", "00000000-0000-4000-8000-00000000000g", "000000000000-4000-8000-0000000000000"} {
+		badReq, badFact := req, fact
+		badReq.AttemptID, badFact.AttemptID = id, id
+		assert.Equal(t, agent.ErrorInvalidArgument, agent.CodeOf(badReq.Validate()), id)
+		got, err := project(badFact)
+		assert.Equal(t, agent.ErrorInvalidArgument, agent.CodeOf(err), id)
+		assert.Nil(t, got)
+	}
+	for _, purpose := range []agent.UserInputPurpose{"", "other", agent.UserInputPurposeContext, agent.UserInputPurposeCommand, agent.UserInputPurposeInternal} {
+		req.Purpose, fact.Purpose = purpose, purpose
+		if purpose == "" || purpose == "other" {
+			assert.Equal(t, agent.ErrorInvalidArgument, agent.CodeOf(req.Validate()))
+		} else {
+			assert.NoError(t, req.Validate())
+		}
+		got, err := project(fact)
+		assert.Equal(t, agent.ErrorInvalidArgument, agent.CodeOf(err), string(purpose))
+		assert.Nil(t, got)
+	}
+}
+
 func TestProjectUserZeroLocalDuplicatesAndSameText(t *testing.T) {
 	now := time.Now().UTC()
 	var known agent.UserCorrelationMap
@@ -80,10 +118,14 @@ func TestProjectUserZeroLocalDuplicatesAndSameText(t *testing.T) {
 	assert.Equal(t, agent.DialogueUserKindSubagent, wrong.Kind)
 	assert.False(t, wrong.CountsAsMainlineHuman())
 
-	// Same root, same text, two distinct items: both kept as distinct mainline human items.
+	// Root provenance proves visibility. A bare client ID adds no proof of purpose.
 	first, err := agent.ProjectUser(agent.UserObservation{Event: makeEvent("n1", "n1", "t1", "u1", "same", "ext-1")}, known)
 	require.NoError(t, err)
-	require.True(t, first.CountsAsMainlineHuman())
+	require.NotNil(t, first)
+	assert.Equal(t, agent.DialogueUserKindUnverified, first.Kind)
+	assert.False(t, first.CountsAsMainlineHuman())
+	assert.Empty(t, first.InputID)
+	assert.Empty(t, first.AliasOf)
 	assert.Equal(t, "unknown", first.Author)
 	assert.Equal(t, "ext-1", first.Link)
 	known.Record(agent.UserCorrelationEntry{Key: first.Key, Root: first.Root, Domain: first.NativeDomain, Source: first.Source})
@@ -97,7 +139,10 @@ func TestProjectUserZeroLocalDuplicatesAndSameText(t *testing.T) {
 	// Distinct item u2 with identical text gets a distinct key.
 	second, err := agent.ProjectUser(agent.UserObservation{Event: makeEvent("n1", "n1", "t1", "u2", "same", "")}, known)
 	require.NoError(t, err)
-	require.True(t, second.CountsAsMainlineHuman())
+	require.NotNil(t, second)
+	assert.Equal(t, agent.DialogueUserKindUnverified, second.Kind)
+	assert.False(t, second.CountsAsMainlineHuman())
+	assert.Equal(t, first.Content, second.Content)
 	assert.NotEqual(t, first.Key, second.Key)
 	assert.False(t, second.Revision)
 }
@@ -115,7 +160,7 @@ func TestProjectUserCorrelationLateEarlyConflictAndPrefix(t *testing.T) {
 		Root:      "n2",
 		Source:    "local",
 		InputID:   "q2",
-		AttemptID: "attempt-2",
+		AttemptID: "00000000-0000-4000-8000-000000000002",
 		Purpose:   agent.UserInputPurposeUser,
 		Evidence:  agent.UserSubmitEvidenceWritten,
 	}
@@ -125,7 +170,7 @@ func TestProjectUserCorrelationLateEarlyConflictAndPrefix(t *testing.T) {
 	assert.Equal(t, "written", localRow.Evidence)
 	assert.Equal(t, original, localRow.Content)
 	known.Record(agent.UserCorrelationEntry{
-		Key: localRow.Key, Root: "n2", Domain: "/home-a", InputID: "q2", AttemptID: "attempt-2",
+		Key: localRow.Key, Root: "n2", Domain: "/home-a", InputID: "q2", AttemptID: "00000000-0000-4000-8000-000000000002",
 		Purpose: agent.UserInputPurposeUser, Original: original, Prefix: prefix, Evidence: "written",
 		Source: agent.DialogueUserSourceLocal,
 	})
@@ -138,7 +183,7 @@ func TestProjectUserCorrelationLateEarlyConflictAndPrefix(t *testing.T) {
 		Payload:   agent.UserMessage{MessageID: "u2", Content: []agent.ContentBlock{textBlock(prefix + "改为 10 分钟，只讨论。")}},
 		Meta: map[string]any{
 			"nativeHome": "/home-a",
-			"codex":      map[string]any{"nativeType": "userMessage", "sourceThreadId": "n2", "turnId": "t1", "itemId": "u2", "clientId": "attempt-2"},
+			"codex":      map[string]any{"nativeType": "userMessage", "sourceThreadId": "n2", "turnId": "t1", "itemId": "u2", "clientId": "00000000-0000-4000-8000-000000000002"},
 		},
 	}
 	upgraded, err := agent.ProjectUser(agent.UserObservation{Event: lateNative}, known)
@@ -150,7 +195,7 @@ func TestProjectUserCorrelationLateEarlyConflictAndPrefix(t *testing.T) {
 
 	// Reused clientId on a DIFFERENT native item MUST conflict and never merge.
 	known.Record(agent.UserCorrelationEntry{
-		Key: localRow.Key, Root: "n2", Domain: "/home-a", InputID: "q2", AttemptID: "attempt-2",
+		Key: localRow.Key, Root: "n2", Domain: "/home-a", InputID: "q2", AttemptID: "00000000-0000-4000-8000-000000000002",
 		Purpose: agent.UserInputPurposeUser, Original: original, Prefix: prefix, Evidence: "native",
 		Source: agent.DialogueUserSourceLocal, LinkedNativeKey: upgraded.Key,
 	})
@@ -158,7 +203,7 @@ func TestProjectUserCorrelationLateEarlyConflictAndPrefix(t *testing.T) {
 	reused.ItemID = "t1:u3"
 	reused.Meta = map[string]any{
 		"nativeHome": "/home-a",
-		"codex":      map[string]any{"nativeType": "userMessage", "sourceThreadId": "n2", "turnId": "t1", "itemId": "u3", "clientId": "attempt-2"},
+		"codex":      map[string]any{"nativeType": "userMessage", "sourceThreadId": "n2", "turnId": "t1", "itemId": "u3", "clientId": "00000000-0000-4000-8000-000000000002"},
 	}
 	conflicted, err := agent.ProjectUser(agent.UserObservation{Event: &reused}, known)
 	require.NoError(t, err)
@@ -171,14 +216,15 @@ func TestProjectUserCorrelationLateEarlyConflictAndPrefix(t *testing.T) {
 	crossDomain := *lateNative
 	crossDomain.Meta = map[string]any{
 		"nativeHome": "/home-b",
-		"codex":      map[string]any{"nativeType": "userMessage", "sourceThreadId": "n2", "turnId": "t1", "itemId": "u4", "clientId": "attempt-2"},
+		"codex":      map[string]any{"nativeType": "userMessage", "sourceThreadId": "n2", "turnId": "t1", "itemId": "u4", "clientId": "00000000-0000-4000-8000-000000000002"},
 	}
 	crossRes, err := agent.ProjectUser(agent.UserObservation{Event: &crossDomain}, known)
 	require.NoError(t, err)
 	assert.True(t, crossRes.Conflict)
 	assert.False(t, crossRes.CountsAsMainlineHuman())
 
-	// Manual human paste of identical prefix text with NO matching link stays a NEW human entry.
+	// A pasted wrapper stays visible. The host can confirm an independent
+	// human input at this native key without claiming a local submission.
 	pasted := *lateNative
 	pasted.ItemID = "t1:u5"
 	pasted.Meta = map[string]any{
@@ -187,25 +233,151 @@ func TestProjectUserCorrelationLateEarlyConflictAndPrefix(t *testing.T) {
 	}
 	pastedRow, err := agent.ProjectUser(agent.UserObservation{Event: &pasted}, known)
 	require.NoError(t, err)
-	assert.True(t, pastedRow.CountsAsMainlineHuman())
+	assert.False(t, pastedRow.CountsAsMainlineHuman())
+	assert.Equal(t, agent.DialogueUserKindUnverified, pastedRow.Kind)
 	assert.Empty(t, pastedRow.AliasOf)
 	assert.Equal(t, prefix+"改为 10 分钟，只讨论。", pastedRow.Content[0].Text.Text)
+	known.Record(agent.UserCorrelationEntry{
+		Key: pastedRow.Key, Root: pastedRow.Root, Domain: pastedRow.NativeDomain,
+		Source: agent.DialogueUserSourceNative, Purpose: agent.UserInputPurposeUser, Original: pastedRow.Content,
+	})
+	confirmed, err := agent.ProjectUser(agent.UserObservation{Event: &pasted}, known)
+	require.NoError(t, err)
+	assert.True(t, confirmed.CountsAsMainlineHuman())
+	assert.True(t, confirmed.Revision)
+	assert.Equal(t, pastedRow.Key, confirmed.Key)
+	assert.Equal(t, pastedRow.Content, confirmed.Content)
+	assert.Empty(t, confirmed.AliasOf)
+	assert.Empty(t, confirmed.InputID)
+	// Verifying an independent author must not freeze a previous version of the text.
+	pasted.Payload = agent.UserMessage{MessageID: "u5", Content: []agent.ContentBlock{textBlock("edited paste")}}
+	edited, err := agent.ProjectUser(agent.UserObservation{Event: &pasted}, known)
+	require.NoError(t, err)
+	require.True(t, edited.Revision)
+	assert.True(t, edited.CountsAsMainlineHuman())
+	assert.Equal(t, confirmed.Key, edited.Key)
+	assert.Equal(t, "edited paste", edited.Content[0].Text.Text)
+	assert.Empty(t, edited.AliasOf)
 
 	// 2. Native first, then local submitted aliases to native key.
 	var nativeFirst agent.UserCorrelationMap
 	nativeFirst.Record(agent.UserCorrelationEntry{
 		Key: "native:/home-a:n2:main:t1:u9", Root: "n2", Domain: "/home-a",
-		AttemptID: "attempt-9", Source: agent.DialogueUserSourceNative,
+		AttemptID: "00000000-0000-4000-8000-000000000009", Source: agent.DialogueUserSourceNative,
 	})
 	fact9 := &agent.InputSubmittedFact{
 		Type: "input.submitted", EventID: "00000000-0000-4000-8000-000000000019",
-		Root: "n2", Source: "local", InputID: "q9", AttemptID: "attempt-9",
+		Root: "n2", Source: "local", InputID: "q9", AttemptID: "00000000-0000-4000-8000-000000000009",
 		Purpose: agent.UserInputPurposeUser, Evidence: agent.UserSubmitEvidenceWritten,
 	}
 	aliasedLocal, err := agent.ProjectUser(agent.UserObservation{Submitted: fact9, Original: original, NativeDomain: "/home-a"}, nativeFirst)
 	require.NoError(t, err)
 	assert.Equal(t, "native:/home-a:n2:main:t1:u9", aliasedLocal.AliasOf)
 	assert.True(t, aliasedLocal.Revision)
+
+	// A verified non-human purpose contradicts the late local user fact.
+	entry, ok := nativeFirst.ByAttempt(fact9.Root, fact9.AttemptID)
+	require.True(t, ok)
+	entry.Purpose = agent.UserInputPurposeInternal
+	nativeFirst.Record(entry)
+	mismatch, err := agent.ProjectUser(agent.UserObservation{Submitted: fact9, Original: original, NativeDomain: "/home-a"}, nativeFirst)
+	require.NoError(t, err)
+	assert.True(t, mismatch.Conflict)
+	assert.True(t, mismatch.Ambiguous)
+	assert.Empty(t, mismatch.AliasOf)
+	assert.False(t, mismatch.CountsAsMainlineHuman())
+}
+
+func TestProjectUserKeepsVerifiedPurposeOnRevision(t *testing.T) {
+	const attempt = "00000000-0000-4000-8000-000000000025"
+	meta := map[string]any{"nativeType": "userMessage", "turnId": "t", "itemId": "i", "method": "thread/resume"}
+	ev := &agent.Event{
+		SessionID: "root", ItemID: "t:i", Meta: map[string]any{"codex": meta},
+		Payload: agent.UserMessage{MessageID: "i", Content: []agent.ContentBlock{textBlock("same")}},
+	}
+	obs := agent.UserObservation{Event: ev, NativeDomain: "/home", AuthoritativeHistory: true}
+	var known agent.UserCorrelationMap
+	pending := agent.UserCorrelationEntry{
+		Key: "local:/home:root:q", Root: "root", Domain: "/home", InputID: "q", AttemptID: attempt,
+		Source: agent.DialogueUserSourceLocal, Purpose: agent.UserInputPurposeInternal,
+		Original: []agent.ContentBlock{textBlock("same")},
+	}
+	known.Record(pending)
+	unlinked, err := agent.ProjectUser(obs, known)
+	require.NoError(t, err)
+	require.NotNil(t, unlinked)
+	assert.Equal(t, agent.DialogueUserKindUnverified, unlinked.Kind)
+	assert.False(t, unlinked.CountsAsMainlineHuman())
+	assert.Empty(t, unlinked.InputID)
+	assert.Empty(t, unlinked.AliasOf)
+	stored, ok := known.ByAttempt("root", attempt)
+	require.True(t, ok)
+	assert.Equal(t, pending, stored)
+
+	meta["clientId"] = attempt
+	linked, err := agent.ProjectUser(obs, known)
+	require.NoError(t, err)
+	require.Equal(t, agent.DialogueUserKindSynthetic, linked.Kind)
+	assert.Equal(t, pending.Key, linked.AliasOf)
+	pending.LinkedNativeKey = linked.Key
+	known.Record(pending)
+	delete(meta, "clientId")
+	ev.Payload = agent.UserMessage{MessageID: "i", Content: []agent.ContentBlock{textBlock("new wrapper")}}
+	weak, err := agent.ProjectUser(obs, known)
+	require.NoError(t, err)
+	assert.Equal(t, linked, weak)
+	meta["clientId"] = "different"
+	conflict, err := agent.ProjectUser(obs, known)
+	require.NoError(t, err)
+	assert.True(t, conflict.Conflict)
+	assert.True(t, conflict.Ambiguous)
+	assert.False(t, conflict.CountsAsMainlineHuman())
+	assert.Empty(t, conflict.AliasOf)
+}
+
+func TestProjectUserKeySegments(t *testing.T) {
+	native := func(domain, root, child, turn, item, mode string) string {
+		t.Helper()
+		ev := &agent.Event{
+			SessionID: root, ItemID: "irrelevant", Payload: agent.UserMessage{MessageID: item, Content: []agent.ContentBlock{textBlock("same")}},
+			Meta: map[string]any{"codex": map[string]any{"sourceThreadId": child, "turnId": turn, "itemId": item, "method": "thread/read", "historyMode": mode}},
+		}
+		row, err := agent.ProjectUser(agent.UserObservation{Event: ev, NativeDomain: domain}, nil)
+		require.NoError(t, err)
+		return row.Key
+	}
+	local := func(domain, root, intent string) string {
+		t.Helper()
+		fact := agent.InputSubmittedFact{
+			Type: "input.submitted", Root: root, Source: "local", InputID: intent,
+			EventID: "00000000-0000-4000-8000-000000000003", AttemptID: "00000000-0000-4000-8000-000000000004",
+			Purpose: agent.UserInputPurposeUser, Evidence: agent.UserSubmitEvidenceWritten,
+		}
+		row, err := agent.ProjectUser(agent.UserObservation{Submitted: &fact, Original: []agent.ContentBlock{textBlock("same")}, NativeDomain: domain}, nil)
+		require.NoError(t, err)
+		return row.Key
+	}
+	keys := []string{
+		native("d", "r", "", "x:y", "z", ""), native("d", "r", "", "x", "y:z", ""),
+		native("d", "r", "", "x%3Ay", "z", ""), native("d", "r", "", "x", "y%3Az", ""),
+		native("d:r", "s", "", "x", "z", ""), native("d", "r:s", "", "x", "z", ""),
+		native("", "d", "", "main", "z", ""), native("d", "main", "", "", "z", ""),
+		native("d", "r", "c:d", "x", "z", ""), native("d", "r", "c", "d:x", "z", ""),
+		native("d", "r", "", "legacy", "z", ""), native("d", "r", "", "", "z", "legacy"),
+		native("d", "r", "", "x", "z", "legacy"), native("d", "r", "", "x", "z", ""), native("d", "r", "main", "x", "z", ""),
+		local("d", "r:s", "q"), local("d", "r", "s:q"), local("d:r", "s", "q"), local("d", "r%3As", "q"),
+		local("", "d:r", "q"), local("d", "r", "q"),
+	}
+	seen := make(map[string]int)
+	for i, key := range keys {
+		if j, ok := seen[key]; ok {
+			t.Errorf("coordinates %d and %d collided at %q", j, i, key)
+		}
+		seen[key] = i
+	}
+	assert.Equal(t, keys[0], native("d", "r", "r", "x:y", "z", "paginated"))
+	assert.Equal(t, "native:d:r:main:x:z", native("d", "r", "", "x", "z", ""))
+	assert.Equal(t, "local:d:r:q", local("d", "r", "q"))
 }
 
 func TestProjectUserClaudeChildAndRootScopes(t *testing.T) {

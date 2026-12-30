@@ -53,15 +53,15 @@ while IFS= read -r line; do
       ;;
     *'"type":"user"'*)
       case "$line" in
-        *'"uuid":"attempt-1"'*)
+        *'"uuid":"00000000-0000-4000-8000-000000000001"'*)
           # Emit an independent external user observation alongside no local echo.
           printf '{"type":"user","session_id":"claude-n2","uuid":"ext-u1","origin":{"kind":"human"},"message":{"role":"user","content":"external hello"}}\n'
           ;;
-        *'"uuid":"attempt-counterexample"'*)
+        *'"uuid":"00000000-0000-4000-8000-000000000002"'*)
           # Unexpectedly echo the local attempt to prove counterexample stops future synthesis.
-          printf '{"type":"user","session_id":"claude-n2","uuid":"echo-1","user_message_uuid":"attempt-counterexample","origin":{"kind":"human"},"message":{"role":"user","content":"trigger echo"}}\n'
+          printf '{"type":"user","session_id":"claude-n2","uuid":"echo-1","user_message_uuid":"00000000-0000-4000-8000-000000000002","origin":{"kind":"human"},"message":{"role":"user","content":"trigger echo"}}\n'
           ;;
-        *'"uuid":"attempt-after-init"'*)
+        *'"uuid":"00000000-0000-4000-8000-000000000010"'*)
           ;;
       esac
       ;;
@@ -99,7 +99,7 @@ done
 	orig := []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "改为 10 分钟"}}}
 	prefix := "以下为历史。\n当前问题："
 	res, err := submitter.SubmitUserInput(ctx, agent.UserSubmitRequest{
-		InputID: "q2", AttemptID: "attempt-1", Purpose: agent.UserInputPurposeUser,
+		InputID: "q2", AttemptID: "00000000-0000-4000-8000-000000000001", Purpose: agent.UserInputPurposeUser,
 		Original: orig, Prefix: prefix,
 	})
 	require.NoError(t, err)
@@ -110,7 +110,7 @@ done
 	assert.Equal(t, "input.submitted", res.Submitted.Type)
 	assert.Equal(t, "local", res.Submitted.Source)
 	assert.Equal(t, "q2", res.Submitted.InputID)
-	assert.Equal(t, "attempt-1", res.Submitted.AttemptID)
+	assert.Equal(t, "00000000-0000-4000-8000-000000000001", res.Submitted.AttemptID)
 	assert.Equal(t, agent.UserSubmitEvidenceWritten, res.Submitted.Evidence)
 
 	// ProjectUser shows ONLY Original (never merged prefix).
@@ -140,7 +140,7 @@ done
 
 	// Non-human purpose NEVER synthesizes input.submitted.
 	ctxRes, err := submitter.SubmitUserInput(ctx, agent.UserSubmitRequest{
-		InputID: "ctx-1", AttemptID: "attempt-ctx", Purpose: agent.UserInputPurposeContext,
+		InputID: "ctx-1", AttemptID: "00000000-0000-4000-8000-000000000003", Purpose: agent.UserInputPurposeContext,
 		Original: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "background"}}},
 	})
 	require.NoError(t, err)
@@ -151,7 +151,7 @@ done
 	canceledCtx, cancelNow := context.WithCancel(ctx)
 	cancelNow()
 	canceledRes, err := submitter.SubmitUserInput(canceledCtx, agent.UserSubmitRequest{
-		InputID: "q-cancel", AttemptID: "attempt-cancel", Purpose: agent.UserInputPurposeUser,
+		InputID: "q-cancel", AttemptID: "00000000-0000-4000-8000-000000000004", Purpose: agent.UserInputPurposeUser,
 		Original: orig,
 	})
 	require.Error(t, err)
@@ -159,7 +159,7 @@ done
 
 	// Unexpected echo matching tracked attempt triggers counterexample -> echo becomes unknown.
 	_, err = submitter.SubmitUserInput(ctx, agent.UserSubmitRequest{
-		InputID: "q-ce", AttemptID: "attempt-counterexample", Purpose: agent.UserInputPurposeUser,
+		InputID: "q-ce", AttemptID: "00000000-0000-4000-8000-000000000002", Purpose: agent.UserInputPurposeUser,
 		Original: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "trigger echo"}}},
 	})
 	require.NoError(t, err)
@@ -169,7 +169,7 @@ done
 
 	// Subsequent attempt must NOT synthesize input.submitted after counterexample.
 	afterCE, err := submitter.SubmitUserInput(ctx, agent.UserSubmitRequest{
-		InputID: "q-after-ce", AttemptID: "attempt-after-ce", Purpose: agent.UserInputPurposeUser,
+		InputID: "q-after-ce", AttemptID: "00000000-0000-4000-8000-000000000005", Purpose: agent.UserInputPurposeUser,
 		Original: orig,
 	})
 	require.NoError(t, err)
@@ -178,7 +178,7 @@ done
 	// Closed session rejection NEVER synthesizes input.submitted.
 	require.NoError(t, session.Close(context.Background()))
 	closedRes, err := submitter.SubmitUserInput(ctx, agent.UserSubmitRequest{
-		InputID: "q-closed", AttemptID: "attempt-closed", Purpose: agent.UserInputPurposeUser,
+		InputID: "q-closed", AttemptID: "00000000-0000-4000-8000-000000000006", Purpose: agent.UserInputPurposeUser,
 		Original: orig,
 	})
 	require.Error(t, err)
@@ -302,20 +302,22 @@ func runClaudeStream(t *testing.T, cfg agentclaude.Config, frames []string) (age
 	ctx, session, stream := openClaudeStreamSession(t, cfg, frames)
 	var events []agent.Event
 	for {
-		readCtx, stop := context.WithTimeout(ctx, 150*time.Millisecond)
-		ev, nextErr := stream.Next(readCtx)
-		stop()
-		if nextErr != nil {
+		ev, nextErr := stream.Next(ctx)
+		require.NoError(t, nextErr)
+		events = append(events, ev)
+		if msg, ok := ev.Payload.(agent.UserMessage); ok && msg.MessageID == "marker" {
 			break
 		}
-		events = append(events, ev)
 	}
 	caps := session.(agent.UserCapabilityReporter).UserCapabilities(agent.UserInputOperationSubmit)
 	res, err := session.(agent.UserInputSubmitter).SubmitUserInput(ctx, agent.UserSubmitRequest{
-		InputID: "q-permanent", AttemptID: "att-permanent", Purpose: agent.UserInputPurposeUser,
+		InputID: "q-permanent", AttemptID: "00000000-0000-4000-8000-000000000007", Purpose: agent.UserInputPurposeUser,
 		Original: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "hi"}}},
 	})
 	require.NoErrorf(t, err, "events=%+v caps=%+v", events, caps)
+	require.Equal(t, agent.InputApplied, res.Receipt.Result)
+	require.Equal(t, new(true), res.Receipt.Acceptance.Sent)
+	require.Equal(t, caps, res.Capabilities)
 	return caps, res.Submitted, events
 }
 
@@ -336,7 +338,7 @@ func TestClaudeReplayModeSelectiveAdmissionAndConfigConflicts(t *testing.T) {
 		}
 		caps := session.(agent.UserCapabilityReporter).UserCapabilities(agent.UserInputOperationSubmit)
 		res, err := session.(agent.UserInputSubmitter).SubmitUserInput(ctx, agent.UserSubmitRequest{
-			InputID: "q1", AttemptID: "att-1", Purpose: agent.UserInputPurposeUser,
+			InputID: "q1", AttemptID: "00000000-0000-4000-8000-000000000008", Purpose: agent.UserInputPurposeUser,
 			Original: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "hi"}}},
 		})
 		require.NoErrorf(t, err, "events=%+v caps=%+v", events, caps)
@@ -493,7 +495,7 @@ func TestClaudeRetainedUserRevisions(t *testing.T) {
 func TestClaudeRetainedUserSources(t *testing.T) {
 	const wrapped = `[{"type":"text","text":"history\nleft"},{"type":"text","text":"right"}]`
 	f := newHistoryFixture(t,
-		`{"type":"user","uuid":"linked","parentUuid":null,"sessionId":"SID","cwd":"CWD","origin":{"kind":"human"},"user_message_uuid":"attempt","message":{"role":"user","content":`+wrapped+`}}`,
+		`{"type":"user","uuid":"linked","parentUuid":null,"sessionId":"SID","cwd":"CWD","origin":{"kind":"human"},"user_message_uuid":"00000000-0000-4000-8000-000000000009","message":{"role":"user","content":`+wrapped+`}}`,
 		`{"type":"user","uuid":"pasted","parentUuid":"linked","sessionId":"SID","origin":{"kind":"human"},"message":{"role":"user","content":`+wrapped+`}}`,
 		`{"type":"assistant","uuid":"call","parentUuid":"pasted","sessionId":"SID","message":{"role":"assistant","content":[{"type":"tool_use","id":"tool","name":"Read","input":{}}]}}`,
 		`{"type":"user","uuid":"mixed","parentUuid":"call","sessionId":"SID","origin":{"kind":"human"},"message":{"role":"user","content":[{"type":"text","text":"one"},{"type":"tool_result","tool_use_id":"tool","content":"output"},{"type":"text","text":"two"}]}}`,
@@ -502,7 +504,7 @@ func TestClaudeRetainedUserSources(t *testing.T) {
 	var known agent.UserCorrelationMap
 	known.Record(agent.UserCorrelationEntry{
 		Root: f.options.SessionID, Domain: f.config, Source: agent.DialogueUserSourceLocal,
-		Key: "local", AttemptID: "attempt", InputID: "question", Purpose: agent.UserInputPurposeUser, Prefix: "history\n",
+		Key: "local", AttemptID: "00000000-0000-4000-8000-000000000009", InputID: "question", Purpose: agent.UserInputPurposeUser, Prefix: "history\n",
 		Original: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "left"}}, {Text: &agent.ContentBlockText{Text: "right"}}},
 	})
 	rows := make(map[string][]string)
@@ -740,6 +742,8 @@ func TestClaudeMainAndChildInitCapabilities(t *testing.T) {
 		childNew = `{"type":"system","subtype":"init","session_id":"claude-r1","agent_id":"child-1","cwd":"/synthetic","claude_code_version":"2.2.0"}`
 		main     = `{"type":"system","subtype":"init","session_id":"claude-r1","cwd":"/synthetic","claude_code_version":"2.1.341"}`
 		mainNew  = `{"type":"system","subtype":"init","session_id":"claude-r1","cwd":"/synthetic","claude_code_version":"2.2.0"}`
+		old      = `{"type":"system","subtype":"init","session_id":"claude-r1","cwd":"/synthetic","claude_code_version":"2.1.258"}`
+		missing  = `{"type":"system","subtype":"init","session_id":"claude-r1","cwd":"/synthetic"}`
 	)
 	cases := []struct {
 		name        string
@@ -754,6 +758,14 @@ func TestClaudeMainAndChildInitCapabilities(t *testing.T) {
 			wantStatus: agent.UserCapabilityUnknown,
 			wantBasis:  "cli_version_unconfirmed",
 		},
+		{"missing version", []string{missing, marker}, agent.UserCapabilityUnknown, "cli_version_unconfirmed", false},
+		{"missing then verified", []string{missing, main, marker}, agent.UserCapabilityUnknown, "init_version_conflict", false},
+		{"verified then missing", []string{main, missing, marker}, agent.UserCapabilityUnknown, "init_version_conflict", false},
+		{"old then verified", []string{old, main, marker}, agent.UserCapabilityUnknown, "init_version_conflict", false},
+		{"verified then old", []string{main, old, marker}, agent.UserCapabilityUnknown, "init_version_conflict", false},
+		{"same injection support but distinct versions", []string{mainNew, main, marker}, agent.UserCapabilityUnknown, "init_version_conflict", false},
+		{"conflict persists", []string{main, old, child, main, main, marker}, agent.UserCapabilityUnknown, "init_version_conflict", false},
+		{"fresh attachment", []string{main, main, marker}, agent.UserCapabilityUnsupported, "claude_2_1_341_default_stream_json_no_replay", true},
 		{
 			name:       "child init only",
 			frames:     []string{child, marker},
@@ -819,6 +831,164 @@ func TestClaudeMainAndChildInitCapabilities(t *testing.T) {
 			} else {
 				assert.Nil(t, submitted)
 			}
+		})
+	}
+}
+
+func TestClaudeReplayedInitRejectsAssignedSession(t *testing.T) {
+	ctx, session, stream := openClaudeStreamSession(t, agentclaude.Config{}, []string{
+		`{"type":"system","subtype":"init","session_id":"claude-r1","cwd":"/synthetic","claude_code_version":"2.1.341","isReplay":true}`,
+	})
+	for {
+		ev, err := stream.Next(ctx)
+		if err != nil {
+			var detail *agent.Error
+			require.ErrorAs(t, err, &detail)
+			assert.Equal(t, agent.ErrorNativeRejected, detail.Code)
+			assert.Equal(t, agentclaude.ErrorReasonInitializeReplayed, detail.Reason)
+			break
+		}
+		assert.NotEqual(t, agent.EventUserMessage, ev.Type())
+	}
+	caps := session.(agent.UserCapabilityReporter).UserCapabilities(agent.UserInputOperationSubmit)
+	assert.Equal(t, agent.UserCapabilityNotReady, caps.Echo.Status)
+}
+
+func TestClaudeLaunchAndInitEvidence(t *testing.T) {
+	for _, tc := range []struct{ launch, init string }{{"2.1.342", "2.1.341"}, {"2.1.341", ""}} {
+		t.Run(tc.launch, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+			defer cancel()
+			cwd := t.TempDir()
+			peer := newClaudeResumePeer(t, claudeResumePeerScenario{
+				CWD: cwd, VersionOutput: tc.launch + " (Claude Code)\n", WaitForUser: true,
+				BeforeInput: []string{
+					`{"type":"system","subtype":"init","session_id":"__SESSION_ID__","cwd":"__CWD__","claude_code_version":"` + tc.init + `"}`,
+					`{"type":"user","session_id":"__SESSION_ID__","uuid":"barrier","message":{"role":"user","content":"ready"}}`,
+				},
+			})
+			core := agentclaude.New(agentclaude.Config{
+				Launch:                 &agentclaude.LaunchOptions{Executable: peer.CLIPath, Env: processenv.Complete(peer.Env)},
+				DisableContextSampling: true,
+			})
+			_, err := core.Start(ctx)
+			require.NoError(t, err)
+			t.Cleanup(func() { assert.NoError(t, core.Stop(context.Background())) })
+			session, err := core.Open(ctx, agent.OpenOptions{Cwd: cwd, DisableNativeEvents: true})
+			require.NoError(t, err)
+			closeSessionOnCleanup(t, session)
+			stream, err := session.Events()
+			require.NoError(t, err)
+			for {
+				ev, err := stream.Next(ctx)
+				require.NoError(t, err)
+				if msg, ok := ev.Payload.(agent.UserMessage); ok && msg.MessageID == "barrier" {
+					break
+				}
+			}
+			res, err := session.(agent.UserInputSubmitter).SubmitUserInput(ctx, agent.UserSubmitRequest{
+				InputID: "q", AttemptID: "00000000-0000-4000-8000-000000000008", Purpose: agent.UserInputPurposeUser,
+				Original: claudeTextInput("question").Content,
+			})
+			require.NoError(t, err)
+			assert.Equal(t, agent.InputApplied, res.Receipt.Result)
+			assert.Equal(t, new(true), res.Receipt.Acceptance.Sent)
+			assert.Equal(t, agent.UserCapabilityUnknown, res.Capabilities.Echo.Status)
+			assert.Nil(t, res.Submitted)
+			require.NoError(t, session.Close(ctx))
+			assert.Len(t, readOpenPeerObservation(t, peer.Observation).UserFrames, 1)
+		})
+	}
+}
+
+func TestClaudeMultiBlockUserMarkers(t *testing.T) {
+	const (
+		interrupt = `[{"type":"text","text":"hello"},{"type":"text","text":"[Request interrupted by user]"}]`
+		command   = `[{"type":"text","text":"<command-name>/help</command-name>"},{"type":"text","text":"hello"}]`
+		output    = `[{"type":"text","text":"a"},{"type":"text","text":"<local-command-stdout>ok</local-command-stdout>"},{"type":"text","text":"b"}]`
+		paste     = `[{"type":"text","text":"hello"},{"type":"text","text":"说明 [Request interrupted by user] 与 <command-name>/help</command-name>"}]`
+	)
+	cases := []struct {
+		id, blocks string
+		kind       agent.DialogueUserKind
+		count      int
+	}{
+		{"interrupted", interrupt, agent.DialogueUserKindInterrupt, 2},
+		{"command", command, agent.DialogueUserKindCommand, 2},
+		{"output", output, agent.DialogueUserKindCommand, 3},
+		{"paste", paste, agent.DialogueUserKindHuman, 2},
+	}
+	frames := []string{`{"type":"system","subtype":"init","session_id":"claude-r1","cwd":"/synthetic","claude_code_version":"2.1.341"}`}
+	var lines []string
+	parent := "null"
+	for _, tc := range cases {
+		body := `"origin":{"kind":"human"},"message":{"role":"user","content":` + tc.blocks + `}}`
+		prefix := `{"type":"user","session_id":"claude-r1","uuid":"`
+		frames = append(frames, prefix+tc.id+`",`+body, prefix+`replay-`+tc.id+`","isReplay":true,`+body)
+		lines = append(lines, `{"type":"user","sessionId":"SID","cwd":"CWD","parentUuid":`+parent+`,"uuid":"`+tc.id+`",`+body)
+		parent = `"` + tc.id + `"`
+	}
+	frames = append(frames, `{"type":"user","session_id":"claude-r1","uuid":"marker","message":{"role":"user","content":"done"}}`)
+	lines = append(lines, `{"type":"assistant","uuid":"end","parentUuid":"paste","sessionId":"SID","message":{"role":"assistant","content":"done"}}`)
+	check := func(t *testing.T, ev agent.Event, id string, kind agent.DialogueUserKind, count int) {
+		t.Helper()
+		row, err := agent.ProjectUser(agent.UserObservation{Event: &ev}, nil)
+		require.NoError(t, err)
+		require.NotNil(t, row)
+		assert.Equal(t, id, row.NativeItemID)
+		assert.Equal(t, kind, row.Kind)
+		assert.Equal(t, kind == agent.DialogueUserKindHuman, row.CountsAsMainlineHuman())
+		assert.Len(t, row.Content, count)
+	}
+	t.Run("live and stream replay", func(t *testing.T) {
+		_, submitted, events := runClaudeStream(t, agentclaude.Config{ReplayUserMessages: true}, frames)
+		require.Nil(t, submitted)
+		users := make(map[string]agent.Event)
+		for _, ev := range events {
+			if msg, ok := ev.Payload.(agent.UserMessage); ok {
+				assert.NotContains(t, users, msg.MessageID)
+				users[msg.MessageID] = ev
+			}
+		}
+		for _, tc := range cases {
+			check(t, users[tc.id], tc.id, tc.kind, tc.count)
+			if tc.kind != agent.DialogueUserKindHuman {
+				assert.NotContains(t, users, "replay-"+tc.id)
+			}
+		}
+		check(t, users["replay-paste"], "replay-paste", agent.DialogueUserKindHuman, 2)
+		check(t, users["marker"], "marker", agent.DialogueUserKindUnverified, 1)
+		assert.Len(t, users, len(cases)+2)
+	})
+	f := newHistoryFixture(t, lines...)
+	f.options.DisableNativeEvents = true
+	for _, mode := range []string{"replay", "recovery"} {
+		t.Run(mode, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+			defer cancel()
+			var session agent.Session
+			if mode == "replay" {
+				session = f.resume(t)
+			} else {
+				s, err := f.provider.ResumeWithCoverage(ctx, agent.RecoveryOptions{ResumeOptions: f.options})
+				require.NoError(t, err)
+				closeSessionOnCleanup(t, s)
+				require.Equal(t, agent.HistoryCoverageComplete, s.Coverage().Status)
+				session = s
+			}
+			stream, err := session.Events()
+			require.NoError(t, err)
+			for _, tc := range cases {
+				for range tc.count {
+					ev, err := stream.Next(ctx)
+					require.NoError(t, err)
+					check(t, ev, tc.id, tc.kind, tc.count)
+				}
+			}
+			end, err := stream.Next(ctx)
+			require.NoError(t, err)
+			assert.Equal(t, agent.EventAgentMessage, end.Type())
+			require.NoError(t, session.Close(ctx))
 		})
 	}
 }

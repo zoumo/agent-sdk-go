@@ -91,9 +91,9 @@ func TestCodexZeroSubmitSharedRootWebSocket(t *testing.T) {
 	conn := <-ready
 	frames := []string{
 		`{"method":"item/completed","params":{"threadId":"wrong-root","turnId":"ext","completedAtMs":100,"item":{"type":"userMessage","id":"u0","content":[{"type":"text","text":"same"}]}}}`,
-		`{"method":"item/completed","params":{"threadId":"root-a","turnId":"ext","completedAtMs":101,"item":{"type":"userMessage","id":"u1","clientId":"ext-client","content":[{"type":"text","text":"same"}]}}}`,
-		`{"method":"item/completed","params":{"threadId":"root-a","turnId":"ext","completedAtMs":101,"item":{"type":"userMessage","id":"u1","clientId":"ext-client","content":[{"type":"text","text":"same"}]}}}`,
-		`{"method":"item/completed","params":{"threadId":"root-a","turnId":"ext","completedAtMs":102,"item":{"type":"userMessage","id":"u2","content":[{"type":"text","text":"same"}]}}}`,
+		`{"method":"item/completed","params":{"threadId":"root-a","turnId":"ext","completedAtMs":101,"item":{"type":"userMessage","id":"u1","clientId":"00000000-0000-4000-8000-000000000041","content":[{"type":"text","text":"same"}]}}}`,
+		`{"method":"item/completed","params":{"threadId":"root-a","turnId":"ext","completedAtMs":101,"item":{"type":"userMessage","id":"u1","clientId":"00000000-0000-4000-8000-000000000041","content":[{"type":"text","text":"same"}]}}}`,
+		`{"method":"item/completed","params":{"threadId":"root-a","turnId":"ext","completedAtMs":102,"item":{"type":"userMessage","id":"u2","clientId":"00000000-0000-4000-8000-000000000042","content":[{"type":"text","text":"same"}]}}}`,
 	}
 	for _, f := range frames {
 		require.NoError(t, conn.Write(ctx, websocket.MessageText, []byte(f)))
@@ -101,8 +101,8 @@ func TestCodexZeroSubmitSharedRootWebSocket(t *testing.T) {
 
 	var known agent.UserCorrelationMap
 	distinct := make(map[string]*agent.DialogueUser)
-	// u1 duplicate is deduplicated by publishObserved and wrong-root is filtered,
-	// so Next delivers exactly two distinct mainline human items: u1 and u2.
+	// Two external observations survive duplicate suppression and root filtering.
+	// Neither their text nor the other client's identifiers prove authorship.
 	for range 2 {
 		ev := nextEvent(t, ctx, stream)
 		assert.Nil(t, ev.Native)
@@ -110,21 +110,27 @@ func TestCodexZeroSubmitSharedRootWebSocket(t *testing.T) {
 		row, projErr := agent.ProjectUser(agent.UserObservation{Event: &ev}, known)
 		require.NoError(t, projErr)
 		require.NotNil(t, row)
-		assert.True(t, row.CountsAsMainlineHuman())
+		assert.Equal(t, agent.DialogueUserSourceNative, row.Source)
+		assert.Equal(t, "same", row.Content[0].Text.Text)
+		assert.Equal(t, "unknown", row.Author)
+		assert.Equal(t, agent.DialogueUserKindUnverified, row.Kind)
+		assert.False(t, row.CountsAsMainlineHuman())
+		assert.Empty(t, row.AliasOf)
+		assert.Empty(t, row.InputID)
 		distinct[row.Key] = row
 		known.Record(agent.UserCorrelationEntry{Key: row.Key, Root: row.Root, Domain: row.NativeDomain, Source: row.Source})
 	}
 	assert.Len(t, distinct, 2)
 	assert.Equal(t, int32(0), outboundWrites.Load())
 
-	foundExtClient := false
+	links := make(map[string]string)
 	for _, row := range distinct {
-		if row.NativeItemID == "u1" {
-			assert.Equal(t, "ext-client", row.Link)
-			foundExtClient = true
-		}
+		links[row.NativeItemID] = row.Link
 	}
-	assert.True(t, foundExtClient)
+	assert.Equal(t, map[string]string{
+		"u1": "00000000-0000-4000-8000-000000000041",
+		"u2": "00000000-0000-4000-8000-000000000042",
+	}, links)
 }
 
 func TestCodexOptOutIsObservationGapAndSubmitForwardsClientID(t *testing.T) {
@@ -208,7 +214,7 @@ func TestCodexOptOutIsObservationGapAndSubmitForwardsClientID(t *testing.T) {
 	submitter := session.(agent.UserInputSubmitter)
 	res, err := submitter.SubmitUserInput(ctx, agent.UserSubmitRequest{
 		InputID:   "q2",
-		AttemptID: "attempt-uuid-2",
+		AttemptID: "00000000-0000-4000-8000-000000000022",
 		Purpose:   agent.UserInputPurposeUser,
 		Original:  []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "final question"}}},
 		Prefix:    "history prefix\n",
@@ -216,7 +222,7 @@ func TestCodexOptOutIsObservationGapAndSubmitForwardsClientID(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, agent.InputApplied, res.Receipt.Result)
 	assert.Nil(t, res.Submitted) // Codex never synthesizes local input.submitted.
-	assert.Equal(t, "attempt-uuid-2", <-gotClientID)
+	assert.Equal(t, "00000000-0000-4000-8000-000000000022", <-gotClientID)
 	assert.Equal(t, "history prefix\nfinal question", <-gotText)
 }
 
@@ -373,6 +379,59 @@ func TestCodexResumeWithCoverageScenarios(t *testing.T) {
 			wantGapReason: "page_read_failed",
 		},
 		{
+			name: "initial page without itemsView",
+			mode: "paginated",
+			initialPage: func(*websocket.Conn) string {
+				return fmt.Sprintf(`{"data":[{"id":"T1","status":"completed","items":[%s]}],"nextCursor":null}`, turnItem("u1", "first", ""))
+			},
+			wantStatus:    agent.HistoryCoverageGap,
+			wantGapReason: "incomplete_item_view",
+		},
+		{
+			name:   "anchor page without itemsView",
+			mode:   "paginated",
+			anchor: itemAnchor,
+			initialPage: func(*websocket.Conn) string {
+				return `{"data":[{"id":"T2","status":"completed","itemsView":"full","items":[]}],"nextCursor":"p2"}`
+			},
+			turnsList: func(string) string {
+				return fmt.Sprintf(`"result":{"data":[{"id":"T1","status":"completed","items":[%s]}],"nextCursor":null}`, turnItem("u1", "first", ""))
+			},
+			wantStatus:    agent.HistoryCoverageGap,
+			wantGapReason: "incomplete_item_view",
+		},
+		{
+			name:   "saved history mode cannot be verified",
+			anchor: itemAnchor,
+			initialPage: func(*websocket.Conn) string {
+				return fmt.Sprintf(`{"data":[{"id":"T1","status":"completed","itemsView":"full","items":[%s]}],"nextCursor":null}`, turnItem("u1", "first", ""))
+			},
+			wantStatus:    agent.HistoryCoverageGap,
+			wantGapReason: "history_mode_unverified",
+		},
+		{
+			name: "idle thread conflicts with inProgress tail",
+			mode: "paginated",
+			initialPage: func(*websocket.Conn) string {
+				return fmt.Sprintf(`{"data":[{"id":"T1","status":"inProgress","itemsView":"full","items":[%s]}],"nextCursor":null}`, turnItem("u1", "first", ""))
+			},
+			wantStatus:    agent.HistoryCoverageGap,
+			wantGapReason: "turn_status_conflict",
+		},
+		{
+			name:   "legacy full reads without itemsView and turn-only anchor",
+			mode:   "legacy",
+			anchor: &agent.HistoryCoverageAnchor{SessionID: "root-a", TurnID: "T1"},
+			finalRead: func() string {
+				turn := fmt.Sprintf(`{"id":"T1","status":"completed","items":[%s]}`, turnItem("u1", "first", ""))
+				return fmt.Sprintf(`{"thread":%s}`, threadJSON("legacy", "idle", turn))
+			},
+			wantStatus:      agent.HistoryCoverageComplete,
+			wantNextTurn:    "T1",
+			wantNextAnchor:  &agent.HistoryCoverageAnchor{SourceDomain: "/synthetic", SessionID: "root-a", HistoryMode: "legacy", TurnID: "T1", ItemID: "u1"},
+			wantUserContent: []string{"first"},
+		},
+		{
 			name:   "summary view gap",
 			mode:   "paginated",
 			anchor: &agent.HistoryCoverageAnchor{SessionID: "root-a", TurnID: "T1"},
@@ -407,6 +466,16 @@ func TestCodexResumeWithCoverageScenarios(t *testing.T) {
 			},
 			wantStatus:    agent.HistoryCoverageGap,
 			wantGapReason: "metadata_drifted",
+		},
+		{
+			name: "legacy idle thread conflicts with inProgress tail",
+			mode: "legacy",
+			finalRead: func() string {
+				turn := fmt.Sprintf(`{"id":"T1","status":"inProgress","items":[%s]}`, turnItem("u1", "first", ""))
+				return fmt.Sprintf(`{"thread":%s}`, threadJSON("legacy", "idle", turn))
+			},
+			wantStatus:    agent.HistoryCoverageGap,
+			wantGapReason: "turn_status_conflict",
 		},
 		{
 			name:   "legacy full reads missing saved item",

@@ -19,6 +19,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentclaude "github.com/zoumo/agent-sdk-go/agent/claude"
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/modelcatalogtest"
 	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
@@ -39,11 +40,12 @@ func TestListModelsLifecycleAndCache(t *testing.T) {
 	setModelPeerScenario(t, directory, "models")
 	expected := agent.ModelCatalog{Models: []agent.Model{
 		{ID: "default", Name: "Default (recommended)", Description: "Native default", IsDefault: true},
-		{ID: "custom[1m]", Name: "Native custom", ReasoningEfforts: []agent.ReasoningEffort{{ID: "high"}, {ID: "native-extra"}}},
+		{ID: "org/custom[1m]", Name: "Native custom", ReasoningEfforts: []agent.ReasoningEffort{{ID: "high"}, {ID: "native-extra"}}},
 	}}
 	catalog, err := lister.ListModels(ctx, agent.ListModelsOptions{})
 	require.NoError(t, err)
 	require.Equal(t, expected, catalog)
+	assert.NoError(t, (agent.SessionConfig{Model: catalog.Models[1].ID}).Validate())
 	catalog.Models[1].ReasoningEfforts[0].ID = "mutated"
 
 	setModelPeerScenario(t, directory, "abnormal-exit")
@@ -58,6 +60,12 @@ func TestListModelsLifecycleAndCache(t *testing.T) {
 	require.Equal(t, expected, catalog)
 	requireProbeCount(t, directory, 2)
 
+	setModelPeerScenario(t, directory, "model-with-nul")
+	modelcatalogtest.CheckRejectedID(t, ctx, core, agent.ListModelsOptions{Refresh: true}, "bad\x00id")
+	catalog, err = lister.ListModels(ctx, agent.ListModelsOptions{})
+	require.NoError(t, err)
+	assert.Equal(t, expected, catalog)
+
 	setModelPeerScenario(t, directory, "empty")
 	catalog, err = lister.ListModels(ctx, agent.ListModelsOptions{Refresh: true})
 	require.NoError(t, err)
@@ -68,10 +76,24 @@ func TestListModelsLifecycleAndCache(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, catalog.Models)
 	require.Empty(t, catalog.Models)
-	requireProbeCount(t, directory, 3)
+	requireProbeCount(t, directory, 4)
 	require.NoError(t, core.Stop(ctx))
 	_, err = lister.ListModels(ctx, agent.ListModelsOptions{})
 	requireModelListError(t, err, agent.ErrorClosed, agent.ErrorReasonCoreStopped)
+}
+
+func TestListModelsRetriesNULModelID(t *testing.T) {
+	ctx := t.Context()
+	core, directory := newClaudeModelPeer(t)
+	_, err := core.Start(ctx)
+	require.NoError(t, err)
+	setModelPeerScenario(t, directory, "model-with-nul")
+	modelcatalogtest.CheckRejectedID(t, ctx, core, agent.ListModelsOptions{}, "bad\x00id")
+	setModelPeerScenario(t, directory, "empty")
+	catalog, err := core.ListModels(ctx, agent.ListModelsOptions{})
+	require.NoError(t, err)
+	assert.Equal(t, []agent.Model{}, catalog.Models)
+	requireProbeCount(t, directory, 2)
 }
 
 func TestListModelsProbeFailures(t *testing.T) {
@@ -260,9 +282,11 @@ func runClaudeModelPeer(directory string) int {
 		fmt.Print(`{"type":"control_response","response":{"request_id":"unrelated","subtype":"success","response":{}}}` + "\n")
 		payload = `{"models":[
 			{"value":"default","resolvedModel":"native-revision","displayName":"Default (recommended)","description":"Native default"},
-			{"value":"custom[1m]","resolvedModel":"custom","displayName":"Native custom","supportsEffort":true,"supportedEffortLevels":["high","native-extra"]},
-			{"value":"disabled-placeholder","disabled":true}
+			{"value":"org/custom[1m]","resolvedModel":"custom","displayName":"Native custom","supportsEffort":true,"supportedEffortLevels":["high","native-extra"]},
+			{"value":"disabled\u0000id","disabled":true}
 		]}`
+	case "model-with-nul":
+		payload = `{"models":[{"value":"partial"},{"value":"bad\u0000id"}]}`
 	case "empty":
 	default:
 		return 89

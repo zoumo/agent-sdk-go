@@ -18,3 +18,11 @@
 [Antigravity 探针](../agent/antigravity/models.go)在 Use 内通过隔离的 ACP 进程取目录，临时原生探测会话不进入 SDK 业务 Session 登记；探针客户端和临时目录在回调内清理。它不改变现有场景的状态转换，也不是这些模型的提供方协议证明。
 
 原目录枚举保留，补录进入其范围的 Codex、Claude、OpenCode 文件；Pi 的 `models.go` 是目录投影，不属于 EventStream 清单。已有模型、Lean 证明、边界、重放选择和变异判据均不变。除 formal 重放外，[共享缓存取消测试](../agent/internal/modelcatalog/cache_test.go)阻塞探测清理，检查最后一个调用者退出后 Stop 仍拒绝；[Codex](../agent/codex/models_test.go)、[Claude](../agent/claude/models_test.go)、[OpenCode](../agent/opencode/models_test.go)、[Pi](../agent/pi/models_test.go)和 [Antigravity](../agent/antigravity/models_test.go)由受控对端另测调用和清理。此记录是源码与验证范围复核，不代替独立评审或人类审批。
+
+## #257 最终模型 ID 校验
+
+产品复核点 `037dc901fe227cfe1c29285366b4538819988a77`，对照 `5a9db753b71d4fbfaaea2f218ba811981a2f1c96`。基点与原 CoreLease 清单一致；产品提交沿用原清单时，检查仅报告共享缓存源码摘要变化。
+
+[共享缓存](../agent/internal/modelcatalog/cache.go)在探测和原生清理返回后、取得缓存锁前，以 [SessionConfig.Validate](../agent/session_config.go) 检查投影后的模型 ID。该校验只读目录值，不领取资源、不调用对端，也不验证目录元数据。失败作为探测错误交给既有的等待者结算路径；缓存发布条件仍要求成功且存在等待者，普通读可继续使用旧快照。原生错误不经过这次校验；被过滤的条目不进入校验范围。
+
+外层和探测的内层 `Use`、取消顺序与原生清理范围不变。若停止获准，外层已无可发布的等待者，迟到校验也不能补发快照；该路径不会登记或注销会话、启动恢复或改变释放回调。`NoEarlyStop`、`NoLiveStop`、`ReleaseOnce` 和 `Terminal` 的转移映射不变，目录内容的有效性由五端离线对端测试验证，不属于 CoreLease 模型。保留源码覆盖范围、模型、Go 重放选择及变异判据。

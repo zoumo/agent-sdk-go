@@ -2,6 +2,21 @@ import "./events.tsp";
 
 namespace AgentSDK;
 
+/** 各适配器独立提供的本机安装发现，不属于 Core。 */
+op discover(options: DiscoverOptions): Installation | OperationError;
+
+model DiscoverOptions {
+  /** 仅查找入口，不执行版本命令。 */
+  pathOnly?: boolean;
+}
+
+model Installation {
+  /** 可执行入口的绝对路径，保留符号链接入口。 */
+  executable: NonEmptyString;
+  /** pathOnly 时不填。 */
+  version?: NonEmptyString;
+}
+
 /** 进程内启动声明。四种适配器均可省略，默认使用各自的程序和 stdio。 */
 model LaunchOptions {
   executable?: string;

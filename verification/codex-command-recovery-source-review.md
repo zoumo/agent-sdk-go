@@ -97,3 +97,9 @@
 | SessionRecovery | 同一候选及失败重试共用既有身份表。无命中仍沿用原投影，非终态和不同坐标不借名。历史窗口仍限定补偿和旧终态特例；窗口外旧轮仅补结果资格不变。交接、终止和下次独立恢复继续沿用原清理、代次、租约和控制门禁。 |
 
 [公开流回归](../agent/codex/recovery_command_identity_internal_test.go)分别以同候选历史未列出新轮、首候选列出而失败重试未列出为输入，核对两种来源、可比较同内容与真实更正、保留来源、列入历史、初始默认名及真正待完成对照。哨兵前的更正必须实际交付且沿用同 ItemID 与调用关联，原生重复帧的原文保持不变。模型不刻画命令名称或完整载荷；仅同步上述五份源码复核点与摘要，不改模型、重放选择或变异判据。
+
+## 与本机安装发现合流（#270）
+
+将主线 `c7601cf1e26c6b4e79a9db1218e74e297fa84b73` 与恢复冻结版 `cc113506526597e0d7bef86f180e2b12c61d8c2d` 合流。Input、InteractionLedger、Interrupt 的清单以 `d37fa6abfaddc7d6a39e903e8aef2d6a7a517fa3` 追溯恢复复核，并保留 [#270 的发现复核](README.md#本机安装发现复核) `542af1e217f35e209c606c0df6cb098003bd4b22` 落地主线后的覆盖。三份清单结合两边的源码路径和实际摘要；发现入口与恢复文件分别与各自父树一致。OpenCode 的发现覆盖和 EventStream、SessionRecovery 的恢复覆盖分别沿用其原清单。
+
+[Codex](../agent/codex/discovery.go) 与 [Claude](../agent/claude/discovery.go) 的发现入口只委托 [本机探测](../agent/internal/discovery/probe_unix.go)，不创建 Session 或调用恢复投影。它们不进入 Input 派发及回执、InteractionLedger 回答权、Interrupt 的活动 Turn 或 Attempt；路径信任和版本进程边界仍由发现用例覆盖。恢复侧仍只在同次交接的已接纳命令上复用身份，沿用原接纳、结算和事件比较，并不调用发现。两边的模型、证明、重放与变异判据均未改变。

@@ -59,24 +59,31 @@ func (s *session) recordInjectInitLocked(version string) {
 		s.injectSupported = false
 		return
 	}
+	if current := s.injectReadiness.version; current != "" && current != version {
+		s.injectReadiness.outcome = injectInitVersionConflict
+		s.injectSupported = false
+		return
+	}
 	supported := supportsInject(version)
 	switch s.injectReadiness.outcome {
 	case injectInitSupported:
 		if !supported {
 			s.injectReadiness.outcome = injectInitVersionConflict
 			s.injectSupported = false
+			return
 		}
+		s.injectSupported = true
 		return
 	case injectInitUnsupported:
 		if supported {
 			s.injectReadiness.outcome = injectInitVersionConflict
 			s.injectSupported = false
+			return
 		}
+		s.injectSupported = false
 		return
 	case injectInitVersionMissing:
-		// First non-empty version replaces missing state? Stay fail-closed on
-		// conflicting observations; missing version followed by concrete version
-		// is treated as ambiguous.
+		// Missing version followed by concrete version is ambiguous.
 		s.injectReadiness.outcome = injectInitVersionConflict
 		s.injectSupported = false
 		return

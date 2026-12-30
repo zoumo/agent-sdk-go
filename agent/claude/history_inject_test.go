@@ -225,6 +225,284 @@ func TestClaudeReadinessSupportedUnsupportedMissingAndIgnoresDisableNativeEvents
 	})
 }
 
+func TestClaudeInjectVersionConflictsStayUnknownAndRejectWrites(t *testing.T) {
+	const sessionID = "claude-inject"
+	type initSpec struct {
+		version string
+		agentID string
+	}
+	cases := []struct {
+		name              string
+		inits             []initSpec
+		injectText        string
+		wantStatus        agent.InjectReadinessStatus
+		wantChannel       agent.InjectChannel
+		wantReason        string
+		wantEchoStatus    agent.UserCapabilityStatus
+		wantEchoBasis     string
+		wantInjectWritten bool
+	}{
+		{
+			name:           "same supported class distinct versions",
+			inits:          []initSpec{{"2.1.341", ""}, {"2.1.342", ""}},
+			injectText:     "blocked-supported",
+			wantStatus:     agent.InjectReadinessUnknown,
+			wantChannel:    agent.InjectChannelSingle,
+			wantReason:     "init_version_conflict",
+			wantEchoStatus: agent.UserCapabilityUnknown,
+			wantEchoBasis:  "init_version_conflict",
+		},
+		{
+			name:           "same unsupported class distinct versions",
+			inits:          []initSpec{{"2.1.258", ""}, {"2.1.292", ""}},
+			injectText:     "blocked-unsupported",
+			wantStatus:     agent.InjectReadinessUnknown,
+			wantChannel:    agent.InjectChannelSingle,
+			wantReason:     "init_version_conflict",
+			wantEchoStatus: agent.UserCapabilityUnknown,
+			wantEchoBasis:  "init_version_conflict",
+		},
+		{
+			name:           "conflict persists after repeated versions",
+			inits:          []initSpec{{"2.1.341", ""}, {"2.1.342", ""}, {"2.1.341", ""}, {"2.1.342", ""}},
+			injectText:     "blocked-repeat",
+			wantStatus:     agent.InjectReadinessUnknown,
+			wantChannel:    agent.InjectChannelSingle,
+			wantReason:     "init_version_conflict",
+			wantEchoStatus: agent.UserCapabilityUnknown,
+			wantEchoBasis:  "init_version_conflict",
+		},
+		{
+			name:              "same supported version repeated stays supported",
+			inits:             []initSpec{{"2.1.341", ""}, {"2.1.341", ""}},
+			injectText:        "positive",
+			wantStatus:        agent.InjectReadinessSupported,
+			wantChannel:       agent.InjectChannelSingle,
+			wantReason:        "init_version_supported",
+			wantEchoStatus:    agent.UserCapabilityUnsupported,
+			wantEchoBasis:     "claude_2_1_341_default_stream_json_no_replay",
+			wantInjectWritten: true,
+		},
+		{
+			name:           "same unsupported version repeated stays unsupported",
+			inits:          []initSpec{{"2.1.258", ""}, {"2.1.258", ""}},
+			injectText:     "blocked-same-unsupported",
+			wantStatus:     agent.InjectReadinessUnsupported,
+			wantChannel:    agent.InjectChannelNone,
+			wantReason:     "init_version_unsupported",
+			wantEchoStatus: agent.UserCapabilityUnknown,
+			wantEchoBasis:  "unverified_init_cli_version",
+		},
+		{
+			name: "child init versions stay isolated from main",
+			inits: []initSpec{
+				{"2.1.342", "child-1"},
+				{"2.1.341", ""},
+				{"2.1.258", "child-1"},
+			},
+			injectText:        "child-isolated",
+			wantStatus:        agent.InjectReadinessSupported,
+			wantChannel:       agent.InjectChannelSingle,
+			wantReason:        "init_version_supported",
+			wantEchoStatus:    agent.UserCapabilityUnsupported,
+			wantEchoBasis:     "claude_2_1_341_default_stream_json_no_replay",
+			wantInjectWritten: true,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+			defer cancel()
+			cwd := t.TempDir()
+			frames := make([]string, 0, len(tc.inits)+2)
+			for _, init := range tc.inits {
+				frames = append(frames, claudeInjectVersionInitFrame(t, sessionID, cwd, init.version, init.agentID))
+			}
+			frames = append(frames, claudeInjectMarkerFrame(sessionID))
+			if tc.wantInjectWritten {
+				frames = append(frames, claudeInjectFrame(t, tc.injectText))
+			}
+			capture := &claudeInjectWriteCapture{}
+			session, stream := openClaudeInjectSessionWithCapture(t, ctx, cwd, capture, frames...)
+			drainClaudeInjectMarker(t, ctx, stream)
+
+			info := session.(agent.InjectReadinessReader).InjectReadiness()
+			assert.Equal(t, tc.wantStatus, info.Status)
+			assert.Equal(t, tc.wantChannel, info.Channel)
+			assert.Equal(t, tc.wantReason, info.Reason)
+			caps := session.(agent.UserCapabilityReporter).UserCapabilities(agent.UserInputOperationSubmit)
+			assert.Equal(t, tc.wantEchoStatus, caps.Echo.Status)
+			assert.Equal(t, tc.wantEchoBasis, caps.Echo.Basis)
+
+			receipt, err := session.(agent.Injector).Inject(ctx, claudeTextInput(tc.injectText))
+			if tc.wantInjectWritten {
+				require.NoError(t, err)
+				assert.Equal(t, agent.Acceptance{Sent: new(true)}, receipt.Acceptance)
+				out := capture.userFrames()
+				require.Len(t, out, 1)
+				assert.Contains(t, string(out[0]), tc.injectText)
+				return
+			}
+			require.Error(t, err)
+			assert.Equal(t, agent.ErrorUnsupported, agent.CodeOf(err))
+			assert.Equal(t, agent.Acceptance{Sent: new(false)}, receipt.Acceptance)
+			assert.Empty(t, capture.userFrames())
+		})
+	}
+}
+
+func TestClaudeInjectNewConnectionResetsVersionConflict(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	cwd := t.TempDir()
+	firstFrames := append(append([]string(nil), mockClaudeInit...),
+		claudeInjectVersionInitFrame(t, "claude-first", cwd, "2.1.341", ""),
+		claudeInjectVersionInitFrame(t, "claude-first", cwd, "2.1.342", ""),
+		claudeInjectMarkerFrame("claude-first"),
+	)
+	secondFrames := append(append([]string(nil), mockClaudeInit...),
+		claudeInjectVersionInitFrame(t, "claude-second", cwd, "2.1.341", ""),
+		claudeInjectMarkerFrame("claude-second"),
+		claudeInjectFrame(t, "fresh"),
+	)
+	firstPeer := prepareClaudePeer(t, "passed", firstFrames...)
+	secondPeer := prepareClaudePeer(t, "passed", secondFrames...)
+	capture := &claudeInjectWriteCapture{}
+	provider := newTestClaudeProviderWithStreamOptions(
+		t,
+		agentclaude.Config{},
+		nil,
+		claudeTestStreamOptions{transport: claudeInjectCaptureTransport(capture)},
+		firstPeer,
+		secondPeer,
+	)
+	_, err := provider.Start(ctx)
+	require.NoError(t, err)
+
+	first, err := provider.Open(ctx, agent.OpenOptions{Cwd: cwd})
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = first.Close(context.Background()) })
+	firstStream, err := first.Events()
+	require.NoError(t, err)
+	drainClaudeInjectMarker(t, ctx, firstStream)
+	firstReadiness := first.(agent.InjectReadinessReader).InjectReadiness()
+	assert.Equal(t, agent.InjectReadinessUnknown, firstReadiness.Status)
+	assert.Equal(t, agent.InjectChannelSingle, firstReadiness.Channel)
+	assert.Equal(t, "init_version_conflict", firstReadiness.Reason)
+	receipt, err := first.(agent.Injector).Inject(ctx, claudeTextInput("blocked-first"))
+	require.Error(t, err)
+	assert.Equal(t, agent.ErrorUnsupported, agent.CodeOf(err))
+	assert.Equal(t, agent.Acceptance{Sent: new(false)}, receipt.Acceptance)
+	assert.Empty(t, capture.userFrames())
+	require.NoError(t, first.Close(ctx))
+
+	second, err := provider.Open(ctx, agent.OpenOptions{Cwd: cwd})
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = second.Close(context.Background()) })
+	secondStream, err := second.Events()
+	require.NoError(t, err)
+	drainClaudeInjectMarker(t, ctx, secondStream)
+	secondReadiness := second.(agent.InjectReadinessReader).InjectReadiness()
+	assert.Equal(t, agent.InjectReadinessSupported, secondReadiness.Status)
+	assert.Equal(t, agent.InjectChannelSingle, secondReadiness.Channel)
+	assert.Equal(t, "init_version_supported", secondReadiness.Reason)
+	receipt, err = second.(agent.Injector).Inject(ctx, claudeTextInput("fresh"))
+	require.NoError(t, err)
+	assert.Equal(t, agent.Acceptance{Sent: new(true)}, receipt.Acceptance)
+	out := capture.userFrames()
+	require.Len(t, out, 1)
+	assert.Contains(t, string(out[0]), "fresh")
+	require.NoError(t, second.Close(ctx))
+}
+
+type claudeInjectWriteCapture struct {
+	mu      sync.Mutex
+	partial []byte
+	frames  [][]byte
+}
+
+func (c *claudeInjectWriteCapture) record(p []byte) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.partial = append(c.partial, p...)
+	for {
+		idx := bytes.IndexByte(c.partial, '\n')
+		if idx < 0 {
+			return
+		}
+		line := append([]byte(nil), c.partial[:idx]...)
+		c.partial = c.partial[idx+1:]
+		var header struct {
+			Type string `json:"type"`
+		}
+		if json.Unmarshal(line, &header) == nil && header.Type == "user" {
+			c.frames = append(c.frames, line)
+		}
+	}
+}
+
+func (c *claudeInjectWriteCapture) userFrames() [][]byte {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return append([][]byte(nil), c.frames...)
+}
+
+func claudeInjectCaptureTransport(capture *claudeInjectWriteCapture) claudeTestStreamHook {
+	return func(base claude.StreamTransport) claude.StreamTransport {
+		base.Writer = &capturingWriteCloser{WriteCloser: base.Writer, onWrite: capture.record}
+		return base
+	}
+}
+
+func openClaudeInjectSessionWithCapture(
+	t *testing.T,
+	ctx context.Context,
+	cwd string,
+	capture *claudeInjectWriteCapture,
+	frames ...string,
+) (agent.Session, agent.EventStream) {
+	t.Helper()
+	streamOpts := claudeTestStreamOptions{transport: claudeInjectCaptureTransport(capture)}
+	return openClaudeInteractionSessionWithStreamOptions(
+		t,
+		ctx,
+		cwd,
+		"passed",
+		agent.ToolOptions{},
+		streamOpts,
+		frames...,
+	)
+}
+
+func claudeInjectVersionInitFrame(t *testing.T, sessionID, cwd, version, agentID string) string {
+	t.Helper()
+	frame := claudeSessionInitFrame(t, sessionID, cwd)
+	frame = strings.Replace(frame, `"claude_code_version":"2.1.341"`, `"claude_code_version":"`+version+`"`, 1)
+	if agentID != "" {
+		frame = strings.Replace(frame,
+			`"session_id":"`+sessionID+`"`,
+			`"session_id":"`+sessionID+`","agent_id":"`+agentID+`"`,
+			1)
+	}
+	return frame
+}
+
+func claudeInjectMarkerFrame(sessionID string) string {
+	return `<{"type":"user","session_id":"` + sessionID +
+		`","uuid":"inject-marker","origin":{"kind":"human"},"message":{"role":"user","content":"BARRIER"}}`
+}
+
+func drainClaudeInjectMarker(t *testing.T, ctx context.Context, stream agent.EventStream) {
+	t.Helper()
+	for {
+		event, err := stream.Next(ctx)
+		require.NoError(t, err)
+		if msg, ok := event.Payload.(agent.UserMessage); ok && msg.MessageID == "inject-marker" {
+			return
+		}
+	}
+}
+
 func TestClaudeInjectEmptyResultAndLateIdleDoNotSettleNextQuery(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()

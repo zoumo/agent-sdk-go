@@ -297,7 +297,7 @@ func openClaudeStreamSession(t *testing.T, cfg agentclaude.Config, frames []stri
 	return ctx, session, stream
 }
 
-func runClaudeStream(t *testing.T, cfg agentclaude.Config, frames []string) (agent.UserCapabilities, *agent.InputSubmittedFact, []agent.Event) {
+func runClaudeStream(t *testing.T, cfg agentclaude.Config, frames []string) (agent.UserCapabilities, agent.InjectReadinessInfo, *agent.InputSubmittedFact, []agent.Event) {
 	t.Helper()
 	ctx, session, stream := openClaudeStreamSession(t, cfg, frames)
 	var events []agent.Event
@@ -310,6 +310,7 @@ func runClaudeStream(t *testing.T, cfg agentclaude.Config, frames []string) (age
 		}
 	}
 	caps := session.(agent.UserCapabilityReporter).UserCapabilities(agent.UserInputOperationSubmit)
+	readiness := session.(agent.InjectReadinessReader).InjectReadiness()
 	res, err := session.(agent.UserInputSubmitter).SubmitUserInput(ctx, agent.UserSubmitRequest{
 		InputID: "q-permanent", AttemptID: "00000000-0000-4000-8000-000000000007", Purpose: agent.UserInputPurposeUser,
 		Original: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "hi"}}},
@@ -318,7 +319,7 @@ func runClaudeStream(t *testing.T, cfg agentclaude.Config, frames []string) (age
 	require.Equal(t, agent.InputApplied, res.Receipt.Result)
 	require.Equal(t, new(true), res.Receipt.Acceptance.Sent)
 	require.Equal(t, caps, res.Capabilities)
-	return caps, res.Submitted, events
+	return caps, readiness, res.Submitted, events
 }
 
 func TestClaudeReplayModeSelectiveAdmissionAndConfigConflicts(t *testing.T) {
@@ -746,11 +747,14 @@ func TestClaudeMainAndChildInitCapabilities(t *testing.T) {
 		missing  = `{"type":"system","subtype":"init","session_id":"claude-r1","cwd":"/synthetic"}`
 	)
 	cases := []struct {
-		name        string
-		frames      []string
-		wantStatus  agent.UserCapabilityStatus
-		wantBasis   string
-		wantWritten bool
+		name             string
+		frames           []string
+		wantStatus       agent.UserCapabilityStatus
+		wantBasis        string
+		wantWritten      bool
+		wantInjectStatus agent.InjectReadinessStatus
+		wantInjectChan   agent.InjectChannel
+		wantInjectReason string
 	}{
 		{
 			name:       "no init",
@@ -758,14 +762,58 @@ func TestClaudeMainAndChildInitCapabilities(t *testing.T) {
 			wantStatus: agent.UserCapabilityUnknown,
 			wantBasis:  "cli_version_unconfirmed",
 		},
-		{"missing version", []string{missing, marker}, agent.UserCapabilityUnknown, "cli_version_unconfirmed", false},
-		{"missing then verified", []string{missing, main, marker}, agent.UserCapabilityUnknown, "init_version_conflict", false},
-		{"verified then missing", []string{main, missing, marker}, agent.UserCapabilityUnknown, "init_version_conflict", false},
-		{"old then verified", []string{old, main, marker}, agent.UserCapabilityUnknown, "init_version_conflict", false},
-		{"verified then old", []string{main, old, marker}, agent.UserCapabilityUnknown, "init_version_conflict", false},
-		{"same injection support but distinct versions", []string{mainNew, main, marker}, agent.UserCapabilityUnknown, "init_version_conflict", false},
-		{"conflict persists", []string{main, old, child, main, main, marker}, agent.UserCapabilityUnknown, "init_version_conflict", false},
-		{"fresh attachment", []string{main, main, marker}, agent.UserCapabilityUnsupported, "claude_2_1_341_default_stream_json_no_replay", true},
+		{
+			name:       "missing version",
+			frames:     []string{missing, marker},
+			wantStatus: agent.UserCapabilityUnknown,
+			wantBasis:  "cli_version_unconfirmed",
+		},
+		{
+			name:       "missing then verified",
+			frames:     []string{missing, main, marker},
+			wantStatus: agent.UserCapabilityUnknown,
+			wantBasis:  "init_version_conflict",
+		},
+		{
+			name:       "verified then missing",
+			frames:     []string{main, missing, marker},
+			wantStatus: agent.UserCapabilityUnknown,
+			wantBasis:  "init_version_conflict",
+		},
+		{
+			name:       "old then verified",
+			frames:     []string{old, main, marker},
+			wantStatus: agent.UserCapabilityUnknown,
+			wantBasis:  "init_version_conflict",
+		},
+		{
+			name:       "verified then old",
+			frames:     []string{main, old, marker},
+			wantStatus: agent.UserCapabilityUnknown,
+			wantBasis:  "init_version_conflict",
+		},
+		{
+			name:             "same injection support but distinct versions",
+			frames:           []string{mainNew, main, marker},
+			wantStatus:       agent.UserCapabilityUnknown,
+			wantBasis:        "init_version_conflict",
+			wantInjectStatus: agent.InjectReadinessUnknown,
+			wantInjectChan:   agent.InjectChannelSingle,
+			wantInjectReason: "init_version_conflict",
+		},
+		{
+			name:       "conflict persists",
+			frames:     []string{main, old, child, main, main, marker},
+			wantStatus: agent.UserCapabilityUnknown,
+			wantBasis:  "init_version_conflict",
+		},
+		{
+			name:        "fresh attachment",
+			frames:      []string{main, main, marker},
+			wantStatus:  agent.UserCapabilityUnsupported,
+			wantBasis:   "claude_2_1_341_default_stream_json_no_replay",
+			wantWritten: true,
+		},
 		{
 			name:       "child init only",
 			frames:     []string{child, marker},
@@ -821,9 +869,14 @@ func TestClaudeMainAndChildInitCapabilities(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			caps, submitted, _ := runClaudeStream(t, agentclaude.Config{}, tc.frames)
+			caps, readiness, submitted, _ := runClaudeStream(t, agentclaude.Config{}, tc.frames)
 			assert.Equal(t, tc.wantStatus, caps.Echo.Status)
 			assert.Equal(t, tc.wantBasis, caps.Echo.Basis)
+			if tc.wantInjectStatus != "" {
+				assert.Equal(t, tc.wantInjectStatus, readiness.Status)
+				assert.Equal(t, tc.wantInjectChan, readiness.Channel)
+				assert.Equal(t, tc.wantInjectReason, readiness.Reason)
+			}
 			if tc.wantWritten {
 				require.NotNil(t, submitted)
 				assert.Equal(t, "input.submitted", submitted.Type)
@@ -941,7 +994,7 @@ func TestClaudeMultiBlockUserMarkers(t *testing.T) {
 		assert.Len(t, row.Content, count)
 	}
 	t.Run("live and stream replay", func(t *testing.T) {
-		_, submitted, events := runClaudeStream(t, agentclaude.Config{ReplayUserMessages: true}, frames)
+		_, _, submitted, events := runClaudeStream(t, agentclaude.Config{ReplayUserMessages: true}, frames)
 		require.Nil(t, submitted)
 		users := make(map[string]agent.Event)
 		for _, ev := range events {
@@ -1005,7 +1058,7 @@ func TestClaudeChildUserVisibilityAndProjection(t *testing.T) {
 	)
 
 	t.Run("replay excludes child and tool frames while keeping root mainline", func(t *testing.T) {
-		caps, submitted, events := runClaudeStream(t, agentclaude.Config{ReplayUserMessages: true}, []string{
+		caps, _, submitted, events := runClaudeStream(t, agentclaude.Config{ReplayUserMessages: true}, []string{
 			mainInit, childReplay, toolReplay, rootReplay, marker,
 		})
 		assert.Equal(t, agent.UserCapabilitySupported, caps.Echo.Status)
@@ -1029,7 +1082,7 @@ func TestClaudeChildUserVisibilityAndProjection(t *testing.T) {
 	})
 
 	t.Run("live child agent id stays visible but is not mainline human", func(t *testing.T) {
-		_, _, events := runClaudeStream(t, agentclaude.Config{}, []string{
+		_, _, _, events := runClaudeStream(t, agentclaude.Config{}, []string{
 			mainInit, childLive, rootLive, marker,
 		})
 		rows := make(map[string]*agent.DialogueUser)

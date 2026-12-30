@@ -155,6 +155,9 @@ func (h *replayAttachment) read(ctx context.Context, consume historyreader.Consu
 
 	emit := func(ctx context.Context, r historyreader.Record) error {
 		r.Meta["query"] = h.evidence(baseline.Coverage)
+		if _, user := r.Payload.(agent.UserMessage); user {
+			r.Meta["claude"].(map[string]any)["configDir"] = h.target.configDir
+		}
 		return consume(ctx, r)
 	}
 	tools := make(retainedTools)

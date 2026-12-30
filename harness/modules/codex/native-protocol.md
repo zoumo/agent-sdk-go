@@ -3,6 +3,11 @@ type: Module Design
 title: Codex 原生协议
 description: 定义 app-server schema 的来源、生成与兼容范围，以及 stdio、Unix 和 WebSocket 连接的初始化、断线与资源归属。
 status: stable
+sources:
+  - id: agent
+    resource: /modules/agent/design.md
+    title: 统一 Agent 的 Core 与 Session
+generated: { by: "codex/gpt-6", at: "2026-12-30T04:36:56Z" }
 ---
 
 # Codex 原生协议
@@ -59,6 +64,17 @@ stdio 以换行分隔 JSON 信封。两种 WebSocket 传输均关闭压缩，每
 
 构造要求非空且未取消的 context。对 Unix 和网络 WebSocket，调用方期限和 `Limits.CallTimeout` 中先到者约束从拨号到写完 `initialized` 的整个过程，升级和初始化不分别重置期限。握手阻塞或响应畸形时仍须响应取消和超时，错误保留 `context.Canceled` 或 `context.DeadlineExceeded`。成功返回后，取消构造 context 不关闭 Client。后续 RPC 使用各自的 context。
 
+## 用户消息与历史注入
+
+同一运行中 app-server、同一根 thread 且未屏蔽 `item/completed` 时，按原生完成项观察普通输入及同线程其他写者的消息。无需本地提交。仅共用目录或开启实验 API 不能证明共享订阅。屏蔽通知属于观测缺口，不能据此补录。结构化提交在支持的路径把 `AttemptID` 传给 `clientUserMessageId`。实时与历史有据时保留来源、Turn、Item、`userMessage` 类型及可选 `clientId`。后者只是关联线索。[用户消息归并](../agent/design.md#用户消息归并)
+
+`InjectHistory` 对当前根 thread 只发一次 `thread/inject_items`。按原顺序将 user 编为 `message` 的 `input_text`，assistant 编为 `message` 的 `output_text`。原 `Inject` 仍只追加一条 user。两条路径均不发 `turn/start` 或 `turn/steer`，与输入及未结写入互斥。[^agent]
+
+- 无权威能力查询时，`InjectReadiness` 对批量通道报告 `unknown`。真实业务调用收到匹配的成功响应，只证实相应通道本次接纳，不能据此置 `MixedRolesVerified`。`-32601` 表示该方法不支持，`-32602`、其他拒绝或断线不能据此改判。共享连接恢复中报告 `not_ready`，更换附着后丢弃旧判据。
+- 两种注入按实际编码的 params 计量负载。请求 ID 尚未分配时，信封计入可用 ID 的最大编码长度，标记 `Conservative`。原生 `Session.MaxFrameBytes()` 返回当前连接的出站帧限制，未知时返回 0。写出前用真实请求 ID 再检查最终帧。
+
+[^agent]: [注入就绪与批量历史](../agent/design.md#注入就绪与批量历史)。
+
 ## 后台 Terminal
 
 `thread/backgroundTerminals/list` 和 `thread/backgroundTerminals/terminate` 需要启用实验 API。原生 Session 将请求绑定到自己的 `threadId`。列表沿同一附着的 `nextCursor` 拉取完整页链。查询失败、重复游标、空身份、重复进程身份和超限均使整次观察无效。停止请求使用原生 `processId`，响应中的 `terminated` 表示原生停止结果。原生进程身份与 OS PID 分开。SDK 不调用批量清理。
@@ -114,6 +130,12 @@ Codex 0.177.3 会在工作退出后重新分配 `processId`，而停止请求无
 ## 升级验收
 
 登记新提交、材料摘要及许可。比较稳定与实验导出中的增删和变更，核对方法覆盖与生成差异，对缺省、空值和未知分支执行往返检查。用固定录制核对请求、反向回答及通知的顺序。声明服务器行为时，须给出相应 CLI 或远端目标与传输场景。[测试分层](../../principles/testing.md)
+
+## 按原生锚点补读
+
+[ResumeWithCoverage](../agent/design.md#按原生锚点补读) 在同一来源核对 `nativeHome`、根 thread、目录和历史模式。目标主线程须已结算，活动线程不能作为补读源。通过 `thread/resume` 的 `excludeTurns` 与 `initialTurnsPage` 固定上界，沿同一连接、同一 thread 的 `thread/turns/list` 以降序、`itemsView=full` 读到重叠 Turn。无锚点时需要明确的穷尽证据。复核来源后按正序交付。缺页、循环游标、重复 Turn、分页 Item 视图缺失或未显式标为完整、锚点历史模式缺失或改变、未结算或状态冲突的 Turn、以及元数据漂移均不能证明连续。
+
+只有 `TurnID` 的旧锚点按整轮重叠。另存 `ItemID` 时必须在该轮内找到同一项，缺失报告 `anchor_item_lost`，保留 `Anchor`，不返回 `NextAnchor`。其他轮的同名项和同文异号项均无效。明确的 legacy 源缺少分页入口时，核对两次完整 `thread/read` 的来源及有序内容，仍须核实锚点。legacy 可能重编 Item ID，历史与实时的发生键隔离。[^agent]
 
 ## 附着历史读取
 

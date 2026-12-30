@@ -55,14 +55,15 @@ func (s *session) Inject(ctx context.Context, input agent.Input) (receipt agent.
 		receipt.Acceptance = configAcceptance(submitErr)
 		return receipt, nativeOperationError("inject", submitErr)
 	}
-	sent := true
-	receipt.Acceptance = agent.Acceptance{Sent: &sent}
 	if !submission.Written {
+		receipt.Acceptance = agent.Acceptance{}
 		return receipt, adapterError(
 			agent.ErrorOutcomeUnknown, agent.ErrorReasonForCode("inject", agent.ErrorOutcomeUnknown),
 			"Claude inject returned without write evidence", nil,
 		)
 	}
+	sent := true
+	receipt.Acceptance = agent.Acceptance{Sent: &sent}
 	return receipt, nil
 }
 

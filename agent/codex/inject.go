@@ -47,13 +47,14 @@ func (s *session) Inject(ctx context.Context, input agent.Input) (receipt agent.
 	var write codexbridge.InputWrite
 	ctx = codexbridge.TrackInput(ctx, &write)
 	injectErr := native.Inject(ctx, []json.RawMessage{item})
+	outcome := mapRPCOutcome(injectErr)
 	s.mu.Lock()
 	if native == s.native {
 		s.mainTurn.writeDone = write.Done
 		s.mainTurn.endInject()
+		s.recordInjectOutcomeLocked(native, outcome, false)
 	}
 	s.mu.Unlock()
-	outcome := mapRPCOutcome(injectErr)
 	receipt.Acceptance = outcome.acceptance
 	if outcome.rejection != nil && outcome.rejection.Code == -32601 {
 		return receipt, adapterError(

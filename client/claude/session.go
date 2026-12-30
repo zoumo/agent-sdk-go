@@ -66,6 +66,7 @@ type Session struct {
 	traceCurrent  TraceContext
 	traceKnown    bool
 	mu            sync.Mutex
+	cliVersion    string
 	fifo          queue.Queue[Received]
 	closed        bool
 	outputSettled bool
@@ -211,8 +212,23 @@ func (s *Session) SessionID() (string, bool) {
 	return id, id != ""
 }
 func (s *Session) RequestedResumeID() string { return s.requestedID }
-func (s *Session) Done() <-chan struct{}     { return s.done }
-func (s *Session) Err() error                { s.mu.Lock(); defer s.mu.Unlock(); return s.cause }
+
+// CLIVersion returns the stable version confirmed before process launch.
+// It is empty when the Session was opened over caller-supplied streams without
+// running a CLI version probe.
+func (s *Session) CLIVersion() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.cliVersion
+}
+
+func (s *Session) setCLIVersion(version string) {
+	s.mu.Lock()
+	s.cliVersion = version
+	s.mu.Unlock()
+}
+func (s *Session) Done() <-chan struct{} { return s.done }
+func (s *Session) Err() error            { s.mu.Lock(); defer s.mu.Unlock(); return s.cause }
 func (s *Session) Submit(ctx context.Context, input Input) (Submission, error) {
 	if ctx == nil {
 		return Submission{}, dispatchFailure("submit", queue.ErrNilContext)

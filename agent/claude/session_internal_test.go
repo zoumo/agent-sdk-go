@@ -98,7 +98,7 @@ func TestRelationshipObservationBecomesDiagnosticGap(t *testing.T) {
 		},
 	}
 
-	events, err := session.convertReceived(received)
+	events, err := session.convertReceived(t.Context(), received)
 	require.NoError(t, err)
 	require.Len(t, events, 1)
 	payload, ok := events[0].Payload.(agent.SessionErrorPayload)
@@ -114,7 +114,7 @@ func TestRelationshipObservationBecomesDiagnosticGap(t *testing.T) {
 		t.Run(reason, func(t *testing.T) {
 			confirmed := received
 			confirmed.Observation = &claude.Observation{Reason: reason}
-			events, err := session.convertReceived(confirmed)
+			events, err := session.convertReceived(t.Context(), confirmed)
 			require.NoError(t, err)
 			assert.Empty(t, events)
 		})
@@ -123,7 +123,7 @@ func TestRelationshipObservationBecomesDiagnosticGap(t *testing.T) {
 
 func TestForwardingNotConfirmedRemainsDiagnosticGap(t *testing.T) {
 	session := &session{id: "native-session"}
-	events, err := session.convertReceived(claude.Received{
+	events, err := session.convertReceived(t.Context(), claude.Received{
 		Kind: claude.ReceivedObservation,
 		Observation: &claude.Observation{
 			Reason:   "forwarding-not-confirmed",
@@ -762,7 +762,7 @@ func TestSemanticSystemNotificationBecomesUnsupportedNativeEvent(t *testing.T) {
 			raw := json.RawMessage(
 				`{"type":"system","subtype":"` + subtype + `","session_id":"native-session"}`,
 			)
-			events, err := session.convertReceived(claude.Received{
+			events, err := session.convertReceived(t.Context(), claude.Received{
 				Kind: claude.ReceivedNative,
 				Event: &claude.Event{
 					Type:    "system",

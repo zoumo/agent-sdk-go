@@ -26,6 +26,16 @@ func (p localProcess) WaitExit(ctx context.Context) (agent.ProcessExit, error) {
 	return agent.ProcessExit{Expected: exit.Expected, WaitErr: exit.WaitErr}, err
 }
 
+type releaseWaiter interface {
+	WaitRelease(context.Context) error
+}
+
+// waitRelease detaches release waiting from the open context: caller
+// cancellation or deadline cannot end cleanup before native teardown settles.
+func waitRelease(ctx context.Context, process releaseWaiter) error {
+	return process.WaitRelease(context.WithoutCancel(ctx))
+}
+
 func (p localProcess) WaitRelease(ctx context.Context) error {
 	if ctx == nil {
 		return queue.ErrNilContext

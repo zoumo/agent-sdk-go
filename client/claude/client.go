@@ -87,6 +87,9 @@ type Options struct {
 	// supports --await-claim and is mutually exclusive with SessionID and
 	// ResumeID.
 	ClaimSession bool
+	// ReplayUserMessages enables native --replay-user-messages on stream-json
+	// launches without forwarding the flag to --version probes.
+	ReplayUserMessages bool
 	// ResumeID asks a fresh CLI process to resume its native session. It is
 	// passed literally; the SDK does not replay messages or restore pending work.
 	ResumeID string
@@ -390,6 +393,7 @@ func openInteraction(ctx context.Context, options Options, session *Session) (*i
 	c := newInteraction(options, session)
 	c.cmd, c.stdin, c.stdout, c.stderr = cmd, inputW, outputR, errorR
 	if session != nil {
+		session.setCLIVersion(version.String())
 		if session.bindClient(c) {
 			// A terminated owner cannot admit records from this process.
 			c.mu.Lock()
@@ -1444,6 +1448,9 @@ func interactionArgs(options Options) ([]string, error) {
 	}
 	if options.ClaimSession {
 		args = append(args, "--await-claim")
+	}
+	if options.ReplayUserMessages {
+		args = append(args, "--replay-user-messages")
 	}
 	return args, nil
 }

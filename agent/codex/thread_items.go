@@ -14,6 +14,7 @@ type itemHeader struct {
 
 type parsedThreadItem struct {
 	itemHeader
+	clientID         string
 	textContent      []agent.ContentBlock
 	phase            string
 	unsupportedInput *string
@@ -25,7 +26,9 @@ type parsedThreadItem struct {
 func parseThreadItem(item ct.ThreadItem) parsedThreadItem {
 	if native := item.UserMessage; native != nil {
 		header := itemHeader{"userMessage", native.ID, native.StartedAtMs, native.CompletedAtMs}
-		return parseUserMessage(header, native.Content)
+		parsed := parseUserMessage(header, native.Content)
+		parsed.clientID = native.ClientID.ValueOr("")
+		return parsed
 	}
 	if native := item.HookPrompt; native != nil {
 		header := itemHeader{"hookPrompt", native.ID, native.StartedAtMs, native.CompletedAtMs}
@@ -111,7 +114,7 @@ func parseThreadItem(item ct.ThreadItem) parsedThreadItem {
 	if len(item.Unknown) != 0 {
 		_ = json.Unmarshal(item.Unknown, &unknown)
 	}
-	return parsedThreadItem{itemHeader: itemHeader{unknown.Type, unknown.ID, unknown.StartedAtMs, unknown.CompletedAtMs}}
+	return parsedThreadItem{itemHeader: itemHeader{nativeType: unknown.Type, id: unknown.ID, startedAtMs: unknown.StartedAtMs, completedAtMs: unknown.CompletedAtMs}}
 }
 
 func (header itemHeader) withTool(tool unifiedToolItem) parsedThreadItem {

@@ -3,6 +3,11 @@ type: Module Design
 title: Claude 统一适配器
 description: 定义 Claude adapter 与原生 Session 之间的身份、实时观察和回答权限边界。
 status: stable
+sources:
+  - id: agent
+    resource: /modules/agent/design.md
+    title: 统一 Agent 的 Core 与 Session
+generated: { by: "codex/gpt-6", at: "2026-12-30T04:36:56Z" }
 ---
 
 # Claude 统一适配器
@@ -15,7 +20,26 @@ Claude adapter 将一个原生 Claude Session 暴露为一个 `agent.Session`。
 | 观察 | 消息与思考按可识别的原生 content block 交付；一次 response 可以产生多条完整事件。每个工具结果与原调用关联。[实时条目身份](item-identity.md) · [工具身份映射](../agent/events.md#provider-映射) |
 | 回答或关闭 | adapter 将原请求绑定到不透明的交互引用。URL 交互在同一 Session 和 MCP 服务的原生完成通知到达后结算；等待期间关闭 Session 会使请求过期。[交互与回答权限](../agent/design.md#交互与回答权限) |
 
-恢复后的实时流只交付当前附着的新观察。调用方可通过 `ResumeWithReplay` 消费同一附着的历史，也可在原生层独立查询 transcript。[统一历史读取合同](../agent/design.md) · [原生主链选择](../client/history-query.md)
+普通 `Resume` 只交付当前附着的新观察。调用方可通过 `ResumeWithReplay` 消费同一附着的历史，通过 `ResumeWithCoverage` 按原生边界补读，也可在原生层独立查询 transcript。[统一历史读取合同](../agent/design.md) · [原生主链选择](../client/history-query.md)
+
+## 用户回显与原问
+
+`Config.ReplayUserMessages` 透传给原生 `Options.ReplayUserMessages`。默认保持原启动参数，显式开启仅向交互进程传 `--replay-user-messages`，不传给版本探针。原生 `Session.CLIVersion()` 返回启动前确认的版本，未探测的调用方自有流返回空串。版本、双向 stream-json、实际开关及操作语义须相互印证。[^agent]
+
+- 对已核实的 Claude Code 2.1.341 默认启动，普通输入无常规回显，可在 `system/init` 之前决定是否[补录](../agent/design.md#结构化用户输入与补录)。`AttemptID` 作为提交 UUID，正常写出只能给出 `written`。出现本次附着的回显反例后停止后续补录。独立的原生用户观察仍可到达。
+- 已核实回显模式时优先使用原生副本。按根会话、来源、用途、UUID、父调用和合成标记核对 replay，排除命令、工具结果、子线程（含仅带 `agent_id` 的子来源）、合成输入和中断占位；任一条被排除的记录不生成统一 `user.message`，多条文本块中任一块命中排除条件即整条排除。开启原生事件时仍按原文交付规则处理原帧。未知版本、覆盖参数、冲突或未证实启用的模式均不能据以补录。仅有 UUID 不足以认定作者或结算工作。
+
+## 单条注入的就绪依据
+
+`InjectReadiness` 只采用本次主会话的实时 `system/init` 判断版本支持。回放、子 Agent、旧连接、回显配置及原文开关不能放行注入。缺失或矛盾的版本依据保留 `unknown`。独立到达 init 的启动模式在等待中报告 `not_ready`，普通恢复与按锚点恢复使用同一判据。默认 `--await-claim` 仅凭首问早于 init 的帧序无法确认因果，报告 `unknown`。只有证实当前模式必须首问才能初始化时才置 `RequiresFirstInputForInit`。不得发探测问题。[^agent]
+
+本端仅提供单条 `Inject`。支持时发送 `shouldQuery=false`，后续普通问题单独使用 `priority="next"`、`shouldQuery=true`。空的零轮结果或迟到的 idle 不足以结算后续问题。`MeasureInject` 按同一编码器量算 JSON 帧，负载与信封字节数相同。原生 `Session.MaxFrameBytes()` 返回连接的出站帧上限，无法取得时返回 0。
+
+## 按记录补读
+
+`ResumeWithCoverage` 沿用[恢复身份核验](#身份确认)，按配置目录、工作目录、Session ID 和路径核实保留的活动主链。两次扫描须核对覆盖范围、文件身份及有序记录内容。按 `RecordUUID` 包含锚点重读，保留此前工具调用与随后结果的关联。记录丢失、范围不完整或扫描变化时报告缺口。历史逐块事件与完整用户记录的关系见[用户观察与规范投影](../agent/events.md#用户观察与规范投影)。
+
+[^agent]: [用户消息、补读与注入合同](../agent/design.md)。
 
 ## 实时原生事件
 

@@ -1,11 +1,16 @@
 id = "sessionrecovery"
-commit = "d37fa6abfaddc7d6a39e903e8aef2d6a7a517fa3"
+commit = "1c6ce98652c3caf6ed5c0693814b6cb77ad98c0b"
 directories = []
 files = [
   "agent/codex/archive.go", "agent/codex/history.go", "agent/codex/session_recovery.go", "agent/codex/checkpoint.go", "agent/codex/events.go",
   "agent/codex/thread_items.go", "agent/codex/tools.go", "agent/codex/core.go", "agent/codex/rpc_outcome.go", "agent/codex/session.go",
   "agent/internal/corelease/corelease.go", "agent/internal/eventstream/replay.go", "client/codex/session_observation.go",
   "agent/internal/interactionledger/registry.go",
+  "agent/codex/history_recovery.go",
+  "agent/codex/history_inject.go",
+  "agent/codex/user_messages.go",
+  "agent/codex/inject.go",
+  "agent/user_messages.go",
 ]
 module = "SessionRecovery"
 rules = ["SingleOwner", "LeaseClean", "IdentityBound", "ReplayBound", "ControlGate", "NoImplicitInput", "GenerationIsolation", "ReleaseOnce", "ArchiveGate"]
@@ -21,16 +26,21 @@ tests = ["TestResumeWithReplayFinalMetadataFailure", "TestResumeWithReplayReject
 "agent/codex/archive.go" = "01c10109db7492d112da2f762194564d0988efa459c88d375d820ccab69c1843"
 "agent/codex/history.go" = "daa0152f95dc02f3f6ba23a6f69f418242e583eab5b76980d7976929972da02c"
 "agent/codex/session_recovery.go" = "89538efc4a202b1c02f2a30ab11575bb5d72664b48d9397946427eb489b1c2c2"
-"agent/codex/checkpoint.go" = "3291c0691d36c7c0960e39c26e55b365c81d5da08828807743181ad91d5930e0"
-"agent/codex/events.go" = "5463dfb2e183382de830ac93603eb8a74fafa9e1d68ce2b13013b9c356bfcdba"
-"agent/codex/thread_items.go" = "f39f0fe98d215edb0721b23abf1aa0ed27cc6f9103c82936c86b1bb16f432402"
+"agent/codex/checkpoint.go" = "346562ffb7af6ea75dfb495dbcfc6ca78a08ab6027623a18f8279f987062f5f4"
+"agent/codex/events.go" = "7af1fbe01dc3e6572d35d81ce521fefcd87c3afa1fea8a2641cb42f14d0c538e"
+"agent/codex/thread_items.go" = "e648414480d60cc0fd9a65a568dfcf50eff68f523db8b8de229263ea6ff4f23d"
 "agent/codex/tools.go" = "6aba96b35bf602ab0da88662d3a79d1581a5ef96b8589df8a3e6b11ece7fc7a4"
-"agent/codex/core.go" = "b4ebfab181074c745bcab9c3bb940b86fe5f538ea79083a70a6b996884dfc78e"
-"agent/codex/session.go" = "ab971ccfd179f668860fff23ecee5ae5810cf0925c468ba45a3ca14961f30630"
+"agent/codex/core.go" = "122d83e191a745e6aed02b9abd63565f6b63b0d06a60f9e5221cd0c85590af9e"
+"agent/codex/session.go" = "2284adaacee9452613f03bfc12f6515334745c71476db152319069a92113c828"
 "agent/internal/corelease/corelease.go" = "361cd0ac5e72df7bf124b5b82a92d80f7c5d8d6bfd85e1c24f87d3b31bf20f96"
 "agent/internal/eventstream/replay.go" = "8bff9649f382721bcf4a96a2f574a4e22b94d4736eae92babb97fed689a435f6"
 "client/codex/session_observation.go" = "f9b9496fa8869eb9f820f298764beef594ec831e48c970df7e727aa4d75a2ff5"
 "agent/internal/interactionledger/registry.go" = "b55bb869db5d2b179c6028d4c5305fedc3905b448af65e7aae93737b3021da8e"
+"agent/codex/history_inject.go" = "a88ad0cf1a58aeb4fcf5b7a8949c2a2cb6df8395484fe26b4aa94828c3e76fdb"
+"agent/codex/history_recovery.go" = "c5d694b6747ff4637f388ea7a41cb29a32cea3ff8072b8f6c0372c2a23b4527d"
+"agent/codex/inject.go" = "544822618105a49a346ac9f128031813249dfa53cad02e10e80ff4baea07c729"
+"agent/codex/user_messages.go" = "a59391376430a9aebcf527b9b7e76eff9091d389ec1d9e409e10ad1b5d22c0e2"
+"agent/user_messages.go" = "848be5d2f74f60d1c190df35e30f5deb845c92619985b39796f3bae557e9eccf"
 
 [[mutations]]
 id = "M1"

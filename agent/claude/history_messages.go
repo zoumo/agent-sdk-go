@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 	"strconv"
 	"time"
 
@@ -22,6 +23,41 @@ type retainedTool struct {
 type retainedTools map[string]retainedTool
 
 func (tools retainedTools) deliver(ctx context.Context, m claude.SessionMessage, consume historyreader.Consume) error {
+	emit := func(ctx context.Context, r historyreader.Record) error {
+		r.Native = bytes.Clone(m.Raw)
+		return consume(ctx, r)
+	}
+	if m.Type != "user" {
+		return tools.deliverBlocks(ctx, m, emit)
+	}
+
+	// Stage just this record's validated blocks. Replay must still deliver the
+	// accepted prefix before returning a later block's conversion error.
+	var records []historyreader.Record
+	var texts []string
+	blockErr := tools.deliverBlocks(ctx, m, func(_ context.Context, r historyreader.Record) error {
+		records = append(records, r)
+		if msg, ok := r.Payload.(agent.UserMessage); ok {
+			texts = append(texts, msg.Content[0].Text.Text)
+		}
+		return nil
+	})
+	meta := retainedUserMeta(m.Raw, texts)
+	for _, r := range records {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if _, ok := r.Payload.(agent.UserMessage); ok {
+			maps.Copy(r.Meta["claude"].(map[string]any), meta)
+		}
+		if err := emit(ctx, r); err != nil {
+			return err
+		}
+	}
+	return blockErr
+}
+
+func (tools retainedTools) deliverBlocks(ctx context.Context, m claude.SessionMessage, consume historyreader.Consume) error {
 	var message map[string]json.RawMessage
 	if json.Unmarshal(m.Message, &message) != nil || rawString(message, "role") != m.Type {
 		return errors.New("claude: invalid retained message role")
@@ -55,6 +91,10 @@ func (tools retainedTools) deliver(ctx context.Context, m claude.SessionMessage,
 	}
 	frameIndex, coordinate := retainedCoordinate(envelope, "apiBlockIndex")
 	parent := rawString(envelope, "parent_tool_use_id")
+	agentID, err := retainedAgentID(envelope)
+	if err != nil {
+		return err
+	}
 	projectEvidence := "unavailable"
 	if _, ok := envelope["cwd"]; ok {
 		projectEvidence = "matched"
@@ -69,6 +109,9 @@ func (tools retainedTools) deliver(ctx context.Context, m claude.SessionMessage,
 		record.Meta["claude"] = native
 		if parent != "" {
 			native["parentToolUseId"] = parent
+		}
+		if agentID != "" {
+			native["agentId"] = agentID
 		}
 		if response != "" {
 			native["responseId"] = response
@@ -132,12 +175,91 @@ func (tools retainedTools) deliver(ctx context.Context, m claude.SessionMessage,
 		default:
 			return errors.New("claude: unsupported retained content block")
 		}
-		record.Native = bytes.Clone(m.Raw)
 		if err := consume(ctx, record); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+func retainedAgentID(envelope map[string]json.RawMessage) (string, error) {
+	agentID := ""
+	for _, name := range []string{"agentId", "agent_id"} {
+		raw, present := envelope[name]
+		if !present {
+			continue
+		}
+		raw = bytes.TrimSpace(raw)
+		if len(raw) == 0 || bytes.Equal(raw, []byte("null")) {
+			continue
+		}
+		value, ok := visibleString(raw)
+		if !ok {
+			return "", errors.New("claude: invalid retained agent id")
+		}
+		if value == "" {
+			continue
+		}
+		if agentID != "" && agentID != value {
+			return "", errors.New("claude: conflicting retained agent id")
+		}
+		agentID = value
+	}
+	return agentID, nil
+}
+
+// A transcript record has one user identity but still emits one event per
+// visible block. Only the count belongs in JSON metadata. Keep the ordered
+// texts private and immutable so projections cannot mutate sibling events.
+type retainedUserRecord struct {
+	TextBlocks int `json:"textBlocks"`
+	texts      []string
+}
+
+func (r retainedUserRecord) UserContent() []agent.ContentBlock {
+	content := make([]agent.ContentBlock, len(r.texts))
+	for i, text := range r.texts {
+		content[i].Text = &agent.ContentBlockText{Text: text}
+	}
+	return content
+}
+
+func retainedUserMeta(raw json.RawMessage, texts []string) map[string]any {
+	meta := make(map[string]any)
+	var env struct {
+		IsSynthetic bool `json:"isSynthetic"`
+		Origin      struct {
+			Kind string `json:"kind"`
+		} `json:"origin"`
+		UserMessageUUID string `json:"user_message_uuid"`
+	}
+	if json.Unmarshal(raw, &env) == nil {
+		if env.IsSynthetic {
+			meta["isSynthetic"] = true
+		}
+		if env.Origin.Kind != "" {
+			meta["originKind"] = env.Origin.Kind
+			if env.Origin.Kind == "local_command_run" || env.Origin.Kind == "command" {
+				meta["isCommandReplay"] = true
+			}
+		}
+		if env.UserMessageUUID != "" {
+			meta["clientId"] = env.UserMessageUUID
+			meta["userMessageUuid"] = env.UserMessageUUID
+		}
+	}
+	for _, text := range texts {
+		if agent.IsClaudeInterruptPlaceholder(text) {
+			meta["isInterrupt"] = true
+		}
+		if isClaudeCommandText(text) {
+			meta["isCommandReplay"] = true
+		}
+	}
+	if len(texts) > 1 {
+		meta["userRecord"] = retainedUserRecord{TextBlocks: len(texts), texts: texts}
+	}
+	return meta
 }
 
 func retainedText(role, id string, block map[string]json.RawMessage) (agent.Payload, error) {

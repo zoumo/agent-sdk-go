@@ -27,6 +27,8 @@ var (
 	_ agent.PendingInteractionReader = (*session)(nil)
 	_ agent.Session                  = (*session)(nil)
 	_ agent.Injector                 = (*session)(nil)
+	_ agent.InjectReadinessReader    = (*session)(nil)
+	_ agent.InjectMeasurer           = (*session)(nil)
 	_ agent.ConfigController         = (*session)(nil)
 	_ agent.LocalProcessOwner        = (*session)(nil)
 )
@@ -45,22 +47,32 @@ type session struct {
 	nativeEvents    eventenvelope.NativeSource
 	releaseErr      error
 
-	mu                sync.Mutex
-	closed            bool
-	submitting        bool
-	submittingVersion uint64
-	injecting         bool
-	workActive        bool
-	activeSubmit      string
-	interrupt         *interrupt.Attempt
-	state             *agent.SessionState
-	stateVersion      uint64
-	interactions      interactionledger.Registry[*pendingInteraction]
-	completedURLs     map[elicitationKey]struct{}
-	resume            *resumeTarget
-	injectSupported   bool
-	contextSampling   contextSampling
-	foreground        foregroundUsage
+	mu                 sync.Mutex
+	closed             bool
+	submitting         bool
+	submittingVersion  uint64
+	injecting          bool
+	workActive         bool
+	activeSubmit       string
+	interrupt          *interrupt.Attempt
+	state              *agent.SessionState
+	stateVersion       uint64
+	interactions       interactionledger.Registry[*pendingInteraction]
+	completedURLs      map[elicitationKey]struct{}
+	resume             *resumeTarget
+	injectSupported    bool
+	injectReadiness    injectReadinessState
+	contextSampling    contextSampling
+	foreground         foregroundUsage
+	configDir          string
+	userArgs           claudeUserArgs
+	replayUserMessages bool
+	initSeen           bool
+	initVersion        string
+	initConflict       bool
+	echoCounterexample bool
+	localAttempts      map[string]struct{}
+	coverage           *agent.HistoryCoverageReport
 
 	lanes  map[string]*claudeLane
 	blocks map[claudeBlockKey]*claudeBlock
@@ -72,6 +84,7 @@ type session struct {
 }
 
 func newSession(
+	ctx context.Context,
 	provider *Core,
 	native *claude.Session,
 	sessionID string,
@@ -89,6 +102,7 @@ func newSession(
 			nil,
 		)
 	}
+	userArgs := inspectClaudeUserArgs(provider.config)
 	created := &session{
 		provider: provider,
 		native:   native,
@@ -97,9 +111,12 @@ func newSession(
 			Envelope:  eventenvelope.Envelope{SessionID: sessionID},
 			AgentType: "claude", Disabled: disableNativeEvents, ReportGap: provider.telemetry.RecordMappingGap,
 		},
-		tools:        effectiveTools(tools),
-		interactions: interactionledger.NewRegistry[*pendingInteraction]("claude-"),
-		resume:       resume,
+		tools:              effectiveTools(tools),
+		interactions:       interactionledger.NewRegistry[*pendingInteraction]("claude-"),
+		resume:             resume,
+		configDir:          configDirFromResume(resume),
+		userArgs:           userArgs,
+		replayUserMessages: userArgs.effectiveReplay(),
 	}
 	var invalidated []*pendingInteraction
 	created.stream = eventstream.New(eventstream.Hooks{
@@ -123,7 +140,7 @@ func newSession(
 		Release: func() {
 			if process, ok := native.LocalProcess(); ok {
 				created.releaseErr = errors.Join(
-					process.WaitRelease(context.Background()),
+					waitRelease(ctx, process),
 					created.releaseErr,
 					created.stream.ReplayDeliveryErr(),
 				)
@@ -138,7 +155,7 @@ func newSession(
 	// Finish conversion before starting a queue the caller must drain.
 	var staged []agent.Event
 	for _, received := range buffered {
-		events, err := created.projectReceived(received)
+		events, err := created.projectReceived(ctx, received)
 		if err != nil {
 			return nil, err
 		}
@@ -180,6 +197,14 @@ func (s *session) Events() (agent.EventStream, error) {
 func (s *session) StartOrSteer(
 	ctx context.Context,
 	input agent.Input,
+) (agent.InputReceipt, error) {
+	return s.startOrSteerWithID(ctx, input, "")
+}
+
+func (s *session) startOrSteerWithID(
+	ctx context.Context,
+	input agent.Input,
+	attemptID string,
 ) (receipt agent.InputReceipt, err error) {
 	ctx, observation := s.provider.telemetry.BeginSubmission(ctx)
 	defer func() { observation.End(receipt, err) }()
@@ -213,12 +238,16 @@ func (s *session) StartOrSteer(
 	observation.AfterAdmission(ctx)
 	traceCarrier := observation.Carrier()
 
-	submissionID, err := s.newSubmissionID(stateVersion)
-	if err != nil {
-		return claudeInputNotApplied(), err
+	submissionID := attemptID
+	if submissionID == "" {
+		submissionID, err = s.newSubmissionID(stateVersion)
+		if err != nil {
+			return claudeInputNotApplied(), err
+		}
 	}
 	s.mu.Lock()
 	s.foreground.add(submissionID)
+	s.injectReadiness.inputAttempted = true
 	s.mu.Unlock()
 
 	priority := "next"
@@ -483,7 +512,7 @@ func (s *session) receiveUntilTerminal() (cause, deliveryErr error) {
 			}
 			return err, nil
 		}
-		events, convertErr := s.projectReceived(received)
+		events, convertErr := s.projectReceived(context.Background(), received)
 		if pushErr := s.pushEvents(events); pushErr != nil {
 			failure := adapterError(
 				agent.ErrorUnavailable,
@@ -499,7 +528,7 @@ func (s *session) receiveUntilTerminal() (cause, deliveryErr error) {
 	}
 }
 
-func (s *session) projectReceived(received claude.Received) ([]agent.Event, error) {
+func (s *session) projectReceived(ctx context.Context, received claude.Received) ([]agent.Event, error) {
 	var raw json.RawMessage
 	switch received.Kind {
 	case claude.ReceivedNative, claudecontrol.LiveConsumed, claudecontrol.LiveUnmapped:
@@ -520,7 +549,7 @@ func (s *session) projectReceived(received claude.Received) ([]agent.Event, erro
 		convertErr = verifyResumeInit(s.resume, received.Event)
 	}
 	if convertErr == nil {
-		events, convertErr = s.convertReceived(received)
+		events, convertErr = s.convertReceived(ctx, received)
 	}
 	if convertErr != nil {
 		events = append(events, eventenvelope.NativeGap(time.Time{}, claudeEventMeta(received, nil)))

@@ -56,7 +56,7 @@ export TLA2TOOLS="$tools/tla2tools.jar" LEAN_SYSROOT="$tools/lean"
 
 ## 维护复核点
 
-产品复核提交见各场景的清单。跨场景变更见[前后台拆分复核](session-background-work-review.md)、[原生事件复核](native-event-source-review.md)、[Codex ThreadItem 复核](codex-threaditem-source-review.md)、[模型发现源码复核](runtime-model-discovery-source-review.md)、[Codex 补偿命令事件隔离复核](codex-checkpoint-payload-source-review.md)和[Codex 重连命令结果更正复核](codex-command-recovery-source-review.md)。
+产品复核提交见各场景的清单。跨场景变更见[前后台拆分复核](session-background-work-review.md)、[原生事件复核](native-event-source-review.md)、[Codex ThreadItem 复核](codex-threaditem-source-review.md)、[模型发现源码复核](runtime-model-discovery-source-review.md)、[Codex 补偿命令事件隔离复核](codex-checkpoint-payload-source-review.md)、[Codex 重连命令结果更正复核](codex-command-recovery-source-review.md)和[用户消息与历史恢复复核](user-history-source-review.md)。
 
 合入 main `03f10ca766c0df011438b639b461cf1ce20283de` 后，EventStream、Input、InteractionLedger、Interrupt 和 SessionRecovery 保留两边的源码覆盖。清单的 `commit` 记录模型发现复核点 `7ca799b8`；ThreadItem 复核点 `12536644e3e13fbf9cc0f2e6a82a3c18551f79aa` 的文件与摘要同时保留。ThreadItem 投影与 Core 的模型目录只读探测不共享受审状态；清单摘要核对合并树，模型、重放与变异判据不变。
 

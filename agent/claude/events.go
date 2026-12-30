@@ -2,6 +2,7 @@ package agentclaude
 
 import (
 	"bytes"
+	"context"
 	"crypto/rand"
 	"encoding/json"
 	"errors"
@@ -42,12 +43,12 @@ const (
 
 var errNonTextToolResult = errors.New("claude tool result contains a non-text block")
 
-func (s *session) convertReceived(received claude.Received) ([]agent.Event, error) {
+func (s *session) convertReceived(ctx context.Context, received claude.Received) ([]agent.Event, error) {
 	switch received.Kind {
 	case claude.ReceivedNative:
 		return s.convertEvent(received)
 	case claude.ReceivedRequest:
-		return s.convertRequest(received)
+		return s.convertRequest(ctx, received)
 	case claude.ReceivedObservation:
 		return s.observationGap(received)
 	case claudecontrol.LiveUnmapped:
@@ -63,8 +64,14 @@ func (s *session) convertReceived(received claude.Received) ([]agent.Event, erro
 
 func (s *session) convertEvent(received claude.Received) ([]agent.Event, error) {
 	event := received.Event
-	if event == nil || event.IsReplay != nil && *event.IsReplay {
+	if event == nil {
 		return nil, nil
+	}
+	if event.IsReplay != nil && *event.IsReplay {
+		if !s.acceptsReplayUserMessage(received) {
+			return nil, nil
+		}
+		return s.userEvent(received)
 	}
 
 	var (
@@ -73,16 +80,20 @@ func (s *session) convertEvent(received claude.Received) ([]agent.Event, error) 
 	)
 	switch {
 	case event.Type == "system" && event.Subtype == "init":
-		if event.System != nil {
+		if event.System != nil && s.isMainUsageFrame(received) {
 			s.mu.Lock()
-			s.injectSupported = supportsInject(event.System.ClaudeCodeVersion)
-			if s.isMainUsageFrame(received) {
-				s.stopTaskVersion = event.System.ClaudeCodeVersion
+			// Echo evidence is version-specific even when both versions
+			// support injection. Contradictions last for this attachment.
+			if !s.initSeen {
+				s.initSeen = true
+				s.initVersion = event.System.ClaudeCodeVersion
+			} else if s.initVersion != event.System.ClaudeCodeVersion {
+				s.initConflict = true
 			}
+			s.recordInjectInitLocked(event.System.ClaudeCodeVersion)
+			s.stopTaskVersion = event.System.ClaudeCodeVersion
 			s.mu.Unlock()
-			if s.isMainUsageFrame(received) {
-				s.usageVersion = event.System.ClaudeCodeVersion
-			}
+			s.usageVersion = event.System.ClaudeCodeVersion
 			if len(event.System.SlashCommands) != 0 {
 				return s.initialCommandsEvent(*event)
 			}
@@ -827,6 +838,8 @@ func (s *session) userMessageEvent(
 	if len(message.Content.Blocks) > len(content) {
 		item = rand.Text()
 	}
+	extras := map[string]any{"blockCount": len(content)}
+	s.annotateUserMessageMeta(received, extras)
 	event, err := s.newEvent(
 		received,
 		item,
@@ -835,7 +848,7 @@ func (s *session) userMessageEvent(
 			Content:   content,
 		},
 		nativeEventTime(received.Raw),
-		map[string]any{"blockCount": len(content)},
+		extras,
 	)
 	if err != nil {
 		return nil, err
@@ -1294,6 +1307,15 @@ func claudeEventMeta(received claude.Received, extras map[string]any) map[string
 		}
 		if received.Event.ParentToolUseID != nil {
 			claudeMeta["parentToolUseId"] = *received.Event.ParentToolUseID
+		}
+		if received.Event.IsReplay != nil && *received.Event.IsReplay {
+			claudeMeta["isReplay"] = true
+		}
+		if received.Event.IsSynthetic != nil && *received.Event.IsSynthetic {
+			claudeMeta["isSynthetic"] = true
+		}
+		if received.Event.Origin != nil && received.Event.Origin.Kind != "" {
+			claudeMeta["originKind"] = received.Event.Origin.Kind
 		}
 	}
 	if source := subagentIdentityMeta(received.Source); len(source) != 0 {

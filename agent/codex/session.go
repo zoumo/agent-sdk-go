@@ -24,6 +24,10 @@ var (
 	_ agent.PendingInteractionReader = (*session)(nil)
 	_ agent.Session                  = (*session)(nil)
 	_ agent.Injector                 = (*session)(nil)
+	_ agent.HistoryInjector          = (*session)(nil)
+	_ agent.InjectReadinessReader    = (*session)(nil)
+	_ agent.InjectHistoryMeasurer    = (*session)(nil)
+	_ agent.InjectMeasurer           = (*session)(nil)
 	_ agent.Archiver                 = (*session)(nil)
 	_ agent.ConfigController         = (*session)(nil)
 )
@@ -36,6 +40,8 @@ type session struct {
 	id             string
 	native         *codex.Session
 	client         *codex.Client
+	serverInfo     codextypes.InitializeResponse
+	coverage       *agent.HistoryCoverageReport
 	recovery       *recoveryPlan
 	checkpoint     turnCheckpoint
 	overlap        recoveryOverlap
@@ -45,10 +51,11 @@ type session struct {
 	stream         *eventstream.Stream
 	nativeEvents   eventenvelope.NativeSource
 
-	mu       sync.Mutex
-	closed   bool
-	mainTurn mainTurnOwnership
-	state    *agent.SessionState
+	mu          sync.Mutex
+	closed      bool
+	mainTurn    mainTurnOwnership
+	state       *agent.SessionState
+	injectState injectAttachmentState
 
 	interactions interactionledger.Registry[*pendingInteraction]
 
@@ -170,12 +177,23 @@ func (s *session) Events() (agent.EventStream, error) {
 func (s *session) StartOrSteer(
 	ctx context.Context,
 	input agent.Input,
+) (agent.InputReceipt, error) {
+	return s.startOrSteerWithClientID(ctx, input, "")
+}
+
+func (s *session) startOrSteerWithClientID(
+	ctx context.Context,
+	input agent.Input,
+	clientUserMessageID string,
 ) (receipt agent.InputReceipt, err error) {
 	ctx, observation := s.provider.telemetry.BeginSubmission(ctx)
 	defer func() { observation.End(receipt, err) }()
 	nativeInput, err := encodeInput(input)
 	if err != nil {
 		return inputNotSent(), err
+	}
+	if clientUserMessageID != "" {
+		nativeInput.ClientUserMessageID = codextypes.Some(clientUserMessageID)
 	}
 
 	s.mu.Lock()
@@ -460,6 +478,15 @@ func (s *session) receiveUntilTerminal(recovering bool) (error, bool) {
 		}
 		if err := deliver(received); err != nil {
 			return err, true
+		}
+		// Automatic recovery drains its own prefix in finishHandoff. Only
+		// ResumeWithCoverage can enter this loop with a pending handoff.
+		if s.overlap.remaining > 0 {
+			s.overlap.remaining--
+			if s.overlap.remaining == 0 {
+				s.checkpoint = s.overlap.candidate
+				s.overlap = recoveryOverlap{}
+			}
 		}
 	}
 }

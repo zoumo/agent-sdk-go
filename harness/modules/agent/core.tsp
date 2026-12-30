@@ -13,6 +13,7 @@ model DiscoverOptions {
 model Installation {
   /** 可执行入口的绝对路径，保留符号链接入口。 */
   executable: NonEmptyString;
+
   /** pathOnly 时不填。 */
   version?: NonEmptyString;
 }
@@ -23,6 +24,12 @@ model LaunchOptions {
   args?: string[];
   dir?: string;
   env?: unknown;
+}
+
+/** Claude Core 的用户回显配置。缺省不改变启动参数。 */
+model ClaudeCoreConfig {
+  launch?: LaunchOptions;
+  replayUserMessages?: boolean = false;
 }
 
 model CodexLaunchOptions extends LaunchOptions {
@@ -95,6 +102,7 @@ model ModelCatalog {
 model Model {
   /** 原生运行时接受的模型选择 ID。 */
   id: NonEmptyString;
+
   name?: string;
   description?: string;
   isDefault?: boolean;
@@ -110,6 +118,52 @@ model ReasoningEffort {
 /** 可选的恢复能力。成功后调用方拥有本次附着。连接恢复期间与 resume 同样拒绝。 */
 interface ReplayCore {
   resumeWithReplay(options: ResumeOptions): ReplaySession | OpenFailure;
+}
+
+/** 可选的同一主会话补读能力。附着失败沿用 resume 的释放证据。
+ * 已附着但不能证明历史连续时，仍可通过 coverage 查询缺口。 */
+interface CoverageCore {
+  resumeWithCoverage(options: RecoveryOptions):
+    | RecoverableSession
+    | OpenFailure;
+}
+
+model RecoveryOptions extends ResumeOptions {
+  /** 上次已持久化的重叠边界。省略时要求核实完整保留范围。 */
+  anchor?: HistoryCoverageAnchor;
+}
+
+interface RecoverableSession extends Session {
+  /** 本次补读所能证明的范围，返回独立副本。 */
+  coverage(): HistoryCoverageReport;
+}
+
+model HistoryCoverageAnchor {
+  sourceDomain?: NonEmptyString;
+  sessionId: NonEmptyString;
+  historyMode?: NonEmptyString;
+  turnId?: NonEmptyString;
+
+  /** 有值时必须在指定的 turn 中找到。 */
+  itemId?: NonEmptyString;
+
+  cursor?: NonEmptyString;
+  recordUuid?: NonEmptyString;
+}
+
+alias HistoryCoverageStatus = "complete" | "gap" | "unknown";
+
+model HistoryCoverageReport {
+  status: HistoryCoverageStatus;
+  source: HistorySource;
+  anchor?: HistoryCoverageAnchor;
+
+  /** 仅 complete 可提供。调用方持久化对应事件与修订后才可推进。 */
+  nextAnchor?: HistoryCoverageAnchor;
+
+  rebuilt?: boolean;
+  gapReason?: NonEmptyString;
+  gapDetail?: string;
 }
 
 /** 可选接口。只返回本次附着或运行拥有的本地进程。 */
@@ -128,6 +182,7 @@ interface LocalProcess {
 
 model ProcessExit {
   expected: boolean;
+
   /** 语言绑定保留的原生等待诊断。零退出码时省略。 */
   waitErr?: string;
 }
@@ -139,8 +194,10 @@ interface HistoryReader {
 
 model MainHistoryOptions {
   sessionId: NonEmptyString;
+
   /** 主会话的绝对工作目录。 */
   cwd: NonEmptyString;
+
   processEnv?: Environment;
 }
 
@@ -152,6 +209,7 @@ model MainHistory {
 
 model HistoryMessage {
   role: "user" | "assistant";
+
   /** 原生端按块交付时，每块对应一个条目。 */
   content: ContentBlock;
 }
@@ -202,7 +260,9 @@ interface Session<Stream = EventStream> {
     | InteractionReceipt
     | ReceiptFailure<FailedInteractionReceipt>;
 
-  interrupt(options?: InterruptOptions): InterruptReceipt | ReceiptFailure<FailedInterruptReceipt>;
+  interrupt(options?: InterruptOptions):
+    | InterruptReceipt
+    | ReceiptFailure<FailedInterruptReceipt>;
 
   /** 取消本 Session 的恢复，释放当前附着的资源并拒绝新操作。重复调用返回同一清理结果。
    * 普通实时流可以排空已接纳的事件。完成标记前关闭会终止回放。 */
@@ -281,6 +341,7 @@ model ElicitationCapabilities {
 model ToolCapabilities {
   elicitation?: boolean;
   restrictLocal?: boolean;
+
   /** 是否支持在本次附着注册进程内工具。空注册集合不影响此能力值。 */
   dynamicTools?: boolean;
 }
@@ -378,8 +439,10 @@ model ResumeOptions extends OpenOptions {
 model DynamicTool {
   @pattern("^[A-Za-z0-9_-]{1,64}$")
   name: string;
+
   /** 至少包含一个非空白字符。 */
   description: NonEmptyString;
+
   inputSchema: DynamicToolInputSchema;
   handler: DynamicToolHandler;
 }
@@ -497,6 +560,179 @@ model FailedInputReceipt {
   acceptance: Acceptance;
 }
 
+alias UserInputOperation = "submit" | "steer";
+alias UserCapabilityStatus =
+  | "supported"
+  | "unsupported"
+  | "not_ready"
+  | "unknown";
+
+model UserCapabilityFact {
+  status: UserCapabilityStatus;
+  basis: NonEmptyString;
+}
+
+/** 四项分别判定，均不授予写权限。 */
+model UserCapabilities {
+  echo: UserCapabilityFact;
+  external: UserCapabilityFact;
+  history: UserCapabilityFact;
+  correlation: UserCapabilityFact;
+}
+
+/** 可选的 Session 查询，不发探测写。 */
+interface UserCapabilityReporter {
+  userCapabilities(operation: UserInputOperation): UserCapabilities;
+}
+
+alias UserInputPurpose = "user" | "internal" | "command" | "context";
+
+model UserSubmitRequest {
+  inputId: NonEmptyString;
+
+  /** 调用方在每次发送前分配并保存的不透明 UUID。 */
+  @format("uuid")
+  attemptId: NonEmptyString;
+
+  purpose: UserInputPurpose;
+
+  @minItems(1)
+  original: ContentBlock[];
+
+  prefix?: string;
+}
+
+alias UserSubmitEvidence = "written" | "accepted";
+
+/** 一次返回的本地事实，通过请求身份引用原问，不进入 Event。 */
+model InputSubmittedFact {
+  type: "input.submitted";
+
+  @format("uuid")
+  eventId: NonEmptyString;
+
+  root: NonEmptyString;
+  source: "local";
+  inputId: NonEmptyString;
+
+  @format("uuid")
+  attemptId: NonEmptyString;
+
+  purpose: "user";
+  evidence: UserSubmitEvidence;
+}
+
+model UserSubmitResult {
+  receipt: InputReceipt;
+
+  /** 仅限 user、echo 为 unsupported、applied 且 sent 为 true。 */
+  submitted?: InputSubmittedFact;
+
+  capabilities: UserCapabilities;
+
+  @minItems(1)
+  encoded: ContentBlock[];
+}
+
+/** 校验失败可以尚未编码或判定能力。错误时保留已有证据，不补录。 */
+model FailedUserSubmitResult extends ReceiptFailure<FailedInputReceipt> {
+  capabilities?: UserCapabilities;
+  encoded?: ContentBlock[];
+}
+
+/** 可选的结构化普通输入，与 startOrSteer 共用写入准入。 */
+interface UserInputSubmitter {
+  submitUserInput(request: UserSubmitRequest):
+    | UserSubmitResult
+    | FailedUserSubmitResult;
+}
+
+/** 进程内纯函数。返回普通输入内容块，未包含传输信封。 */
+op encodeUserSubmitContent(original: ContentBlock[], prefix: string):
+  | ContentBlock[]
+  | OperationError;
+
+alias DialogueUserSource = "native" | "local";
+
+union DialogueUserKind {
+  "human",
+  "unverified",
+  "command",
+  "synthetic",
+  "tool_result",
+  "subagent",
+  "interrupt",
+  "inject",
+  "system",
+}
+
+/** 调用方按 key 保存的规范视图，不增加实时事件分支。 */
+model DialogueUser {
+  key: NonEmptyString;
+  source: DialogueUserSource;
+  root: NonEmptyString;
+  kind: DialogueUserKind;
+  content: ContentBlock[];
+  author?: string;
+  link?: NonEmptyString;
+  inputId?: NonEmptyString;
+  evidence?: UserSubmitEvidence | "native";
+  aliasOf?: NonEmptyString;
+  revision?: boolean;
+  conflict?: boolean;
+  ambiguous?: boolean;
+  origin?: "live" | "recovery" | "replay" | "local";
+  turnId?: NonEmptyString;
+  nativeItemId?: NonEmptyString;
+  historyMode?: NonEmptyString;
+  nativeDomain?: NonEmptyString;
+}
+
+model UserCorrelationEntry {
+  key: NonEmptyString;
+  root: NonEmptyString;
+  domain?: NonEmptyString;
+  inputId?: NonEmptyString;
+  attemptId?: NonEmptyString;
+  purpose?: UserInputPurpose;
+  original?: ContentBlock[];
+  prefix?: string;
+  evidence?: string;
+  source?: DialogueUserSource;
+  linkedNativeKey?: NonEmptyString;
+}
+
+/** 查询范围限于本次已核实的来源。未命中返回 null。 */
+interface UserCorrelationState {
+  byAttempt(root: NonEmptyString, attemptId: NonEmptyString):
+    | UserCorrelationEntry
+    | null;
+  byKey(key: NonEmptyString): UserCorrelationEntry | null;
+}
+
+/** 原生分支直接传入 next 返回的对象。两种观察互斥。 */
+union UserObservation {
+  native: {
+    event: ReplayEvent,
+    nativeDomain?: NonEmptyString,
+    authoritativeHistory?: boolean,
+  },
+  local: {
+    submitted: InputSubmittedFact,
+
+    @minItems(1)
+    original: ContentBlock[],
+
+    nativeDomain?: NonEmptyString,
+  },
+}
+
+/** 只读投影。没有用户观察时返回 null。 */
+op projectUser(observation: UserObservation, known?: UserCorrelationState):
+  | DialogueUser
+  | null
+  | OperationError;
+
 model InteractionReceipt {
   interaction: InteractionRef;
   acceptance: Acceptance;
@@ -537,6 +773,68 @@ model InjectReceipt {
   acceptance: Acceptance;
 }
 
+alias InjectReadinessStatus =
+  | "supported"
+  | "not_ready"
+  | "unsupported"
+  | "unknown";
+alias InjectChannel = "none" | "single_user" | "batch_history";
+
+model InjectReadinessInfo {
+  status: InjectReadinessStatus;
+  channel: InjectChannel;
+  reason: NonEmptyString;
+
+  /** 仅在已证实本次启动依赖首问时为 true。 */
+  requiresFirstInputForInit: boolean;
+
+  /** 独立核实同一服务对混合角色的接纳、保留和可用性。 */
+  mixedRolesVerified: boolean;
+}
+
+interface InjectReadinessReader {
+  /** 查询当前附着的内存快照，不探测写入或预留写权限。 */
+  injectReadiness(): InjectReadinessInfo;
+}
+
+/** Go 绑定复用 HistoryMessage。注入只允许一个无 annotations 的 UTF-8 文本块。 */
+model HistoryInjectionMessage is OmitProperties<HistoryMessage, "content"> {
+  content: {
+    type: "text";
+    text: NonEmptyString;
+  };
+}
+
+@minItems(1)
+model HistoryInjectionBatch is HistoryInjectionMessage[];
+
+interface HistoryInjector {
+  /** 一次原生提交，保序且不发起模型轮次。 */
+  injectHistory(messages: HistoryInjectionBatch):
+    | InjectReceipt
+    | ReceiptFailure<InjectReceipt>;
+}
+
+/** 计量编码后的 UTF-8 字节。maxFrameBytes 为 0 表示上限未知。 */
+model InjectEncodingMeasurement {
+  payloadBytes: uint64;
+  envelopeBytes: uint64;
+  maxFrameBytes: uint64;
+
+  /** 为 true 时 envelopeBytes 为含动态字段的保守上界。 */
+  conservative: boolean;
+}
+
+interface InjectMeasurer {
+  measureInject(input: Input): InjectEncodingMeasurement | OperationError;
+}
+
+interface InjectHistoryMeasurer {
+  measureInjectHistory(messages: HistoryInjectionBatch):
+    | InjectEncodingMeasurement
+    | OperationError;
+}
+
 interface ConfigController {
   /** 单次请求一个配置项；调用方自行排序。回执始终保留原请求，包括校验失败。 */
   setConfig(change: ConfigChange):
@@ -571,8 +869,12 @@ model FailedConfigReceipt {
 /** 已启动的 Core 按持久主会话 ID 管理归档，无需附着。 */
 interface SessionArchiver {
   isSessionArchived(sessionId: NonEmptyString): boolean | OperationError;
-  archiveSession(sessionId: NonEmptyString): ActionReceipt | ReceiptFailure<ActionReceipt>;
-  unarchiveSession(sessionId: NonEmptyString): ActionReceipt | ReceiptFailure<ActionReceipt>;
+  archiveSession(sessionId: NonEmptyString):
+    | ActionReceipt
+    | ReceiptFailure<ActionReceipt>;
+  unarchiveSession(sessionId: NonEmptyString):
+    | ActionReceipt
+    | ReceiptFailure<ActionReceipt>;
 }
 
 interface Archiver {

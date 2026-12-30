@@ -397,7 +397,8 @@ func (p *Core) openNativeSession(
 	if identity == "" && native != nil {
 		identity, _ = native.SessionID()
 	}
-	created, err := newSession( //nolint:contextcheck // Session background rejection uses session lifetime, not open ctx.
+	created, err := newSession(
+		ctx,
 		p,
 		native,
 		identity,
@@ -410,6 +411,7 @@ func (p *Core) openNativeSession(
 	if err != nil {
 		return nil, abortAfterOpenFailure(native, err)
 	}
+	created.setInjectStartupMode(attachment)
 	return created, nil
 }
 
@@ -469,6 +471,7 @@ func (p *Core) nativeOptions(
 		InitializeTimeout:  config.InitializeTimeout,
 		ShutdownTimeout:    config.ShutdownTimeout,
 		Limits:             config.Limits,
+		ReplayUserMessages: config.ReplayUserMessages,
 	}
 	if !tools.ElicitationEnabled() {
 		options.DisallowedTools = []string{"AskUserQuestion"}

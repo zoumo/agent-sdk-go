@@ -38,6 +38,9 @@ type Config struct {
 	InitializeTimeout      time.Duration
 	ShutdownTimeout        time.Duration
 	Limits                 claude.Limits
+	// ReplayUserMessages explicitly requests native --replay-user-messages on
+	// stream-json launches. False leaves the default launch flags unchanged.
+	ReplayUserMessages bool
 }
 
 func cloneConfig(config Config) Config {

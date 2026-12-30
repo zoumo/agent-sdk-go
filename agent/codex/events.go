@@ -3,6 +3,7 @@ package agentcodex
 import (
 	"crypto/rand"
 	"encoding/json"
+	"path/filepath"
 	"strconv"
 	"time"
 
@@ -559,7 +560,14 @@ func (s *session) completeThreadMessage(received codex.Received, completedAtMs i
 	default:
 		return s.unsupportedNativeEvent(received, item.id, item.nativeType, "")
 	}
-	event, err := s.newEvent(received, received.Event.Method, item.id, payload, unixMilliOrNow(completedAtMs), nil)
+	var extras map[string]any
+	if item.nativeType == "userMessage" {
+		extras = map[string]any{"nativeType": item.nativeType}
+		if item.clientID != "" {
+			extras["clientId"] = item.clientID
+		}
+	}
+	event, err := s.newEvent(received, received.Event.Method, item.id, payload, unixMilliOrNow(completedAtMs), extras)
 	if err != nil {
 		return events, err
 	}
@@ -715,13 +723,25 @@ func (s *session) newEvent(
 		}
 		itemID = codexItemID(child, received.Source.TurnID, itemID)
 	}
+	meta := map[string]any{"codex": codexMeta}
+	if home := s.nativeDomain(); home != "" {
+		meta["nativeHome"] = home
+	}
 	event, err := (eventenvelope.Envelope{SessionID: sessionID}).Event(
 		itemID,
 		payload,
 		eventTime,
-		map[string]any{"codex": codexMeta},
+		meta,
 	)
 	return event, err
+}
+
+func (s *session) nativeDomain() string {
+	home := s.serverInfo.CodexHome
+	if !filepath.IsAbs(home) {
+		return ""
+	}
+	return filepath.Clean(home)
 }
 
 func (s *session) eventMeta(received codex.Received, method string, extras map[string]any) map[string]any {

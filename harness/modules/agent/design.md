@@ -3,7 +3,11 @@ type: Module Design
 title: 统一 Agent 的 Core 与 Session
 description: 定义 Core 与 Session 的生命周期、权限预设、输入回执、回答权及与宿主的边界。
 status: stable
-generated: { by: "codex/gpt-6", at: "2026-12-13T01:09:00Z" }
+sources:
+  - id: core
+    resource: /modules/agent/core.tsp
+    title: Core 与 Session 接口和回执
+generated: { by: "codex/gpt-6", at: "2026-12-30T04:36:56Z" }
 ---
 
 # 统一 Agent 的 Core 与 Session
@@ -88,7 +92,7 @@ Claude、Pi 和 Antigravity 在 `Start` 静态校验环境声明，引用文件�
 
 ### 打开失败的证据
 
-`Open`、`Resume`、`ResumeWithReplay` 失败且未返回 Session 时，调用方从 [OpenFailure](core.tsp) 分别判断本次资源归属和恢复材料。字段缺失或为假均表示未证实。保留原有错误分类、原因和可追溯的错误链。`released` 只确认本次尝试未取得资源或已完成清理，不证明原生操作结果、已交付所有输出或重试安全。返回 Session 后仍按该对象的关闭、输出和进程合同验收。
+`Open`、`Resume`、`ResumeWithReplay` 或 `ResumeWithCoverage` 失败且未返回 Session 时，调用方从 [OpenFailure](core.tsp) 分别判断本次资源归属和恢复材料。字段缺失或为假均表示未证实。保留原有错误分类、原因和可追溯的错误链。`released` 只确认本次尝试未取得资源或已完成清理，不证明原生操作结果、已交付所有输出或重试安全。返回 Session 后仍按该对象的关闭、输出和进程合同验收。
 
 * Claude 和 Codex 在原生附着前拒绝请求时，确认本次没有附着责任。Claude 已启动子进程时须确认进程退出、清理成功并处置未交付的队列。初始化超时可以同时返回 `outcome_unknown` 和 `released = true`。清理超时或退出证据不足时不得确认。
 * Codex 共享连接上，`thread/resume` 拒绝须同时确认解绑和本地所有权释放。拒绝、响应解码失败、断线或未知解绑状态本身均不足为证。取得附着后因权限、历史核验或指令注入失败，须核对实际清理结果。验收时分别检查已解绑后可同 ID 再次恢复、解绑未确认时仍保留原有保护。
@@ -115,7 +119,7 @@ Claude、Pi 和 Antigravity 在 `Start` 静态校验环境声明，引用文件�
 | --- | --- |
 | 当前连接断开 | 冻结旧代次，按[原生断线合同](../codex/native-protocol.md#断线与关停)结算 RPC 与回答。无论有多少 Session、等待者或并发查询，每个 Core 仅启动一个恢复任务。即使没有 Session 也恢复。 |
 | 建连和初始化 | 从断线起共用 **120 秒**，立即尝试一次，连续失败后分别等待 1、2、4、8 秒，此后每次等待 8 秒。每次按原配置构造新 Client，拨号、握手、初始化、退避均计入同一期限。初始化中再次断开或候选连接交接前已失效均不延长期限。 |
-| 恢复中 | `NativeClient`、有效的 `Open`、`Resume` 和 `ResumeWithReplay` 立即返回 `unavailable`，原因 `core_recovering`，本次请求未发送。不可用附着上的业务写同样立即拒绝。SDK 不排队、不跨连接重发、不自动触发或续跑工作。`Wait` 继续等待。 |
+| 恢复中 | `NativeClient`、有效的 `Open`、`Resume`、`ResumeWithReplay` 和 `ResumeWithCoverage` 立即返回 `unavailable`，原因 `core_recovering`，本次请求未发送。不可用附着上的业务写同样立即拒绝。SDK 不排队、不跨连接重发、不自动触发或续跑工作。`Wait` 继续等待。 |
 | 就绪 | 期限内完成 `initialize` 和 `initialized` 且连接仍有效时，原子发布新代次，结束本轮计时。立即允许只读查询、新建和显式恢复其他 Session。仍登记的 thread ID 继续互斥，旧 Session 的独立附着进度和成败不阻塞 Core。新代次就绪后再断开才开始下一轮 120 秒。 |
 | 无法恢复 | 握手明确拒绝认证或权限（HTTP 401、403），初始化明确拒绝方法或参数（RPC -32601、-32602），或本地声明无效时直接终止。其他临时失败继续退避。到期取消未完成的连接，`Core.Wait` 固定返回 `unavailable` / `core_terminated`，到期原因可匹配 `context.DeadlineExceeded`。关联 Session 结束并允许排空已接纳事件。 |
 | 主动停止 | 仍有打开操作或登记的 Session 时拒绝 `Stop`，不影响恢复。接纳停止后取消拨号、初始化或退避，释放迟到的候选连接，等待清理，保留首次终态。旧通知、旧操作完成和迟到的初始化均不得复活 Core。 |
@@ -260,6 +264,32 @@ Antigravity 即使在本地撤回尚未写出的排队 prompt，仍尽可能发�
 
 输入必须是有序且非空的内容块数组。每个块恰好选择 `text`、`image`、`audio`、内嵌 `resource` 或 `resource_link` 中的一种。内嵌资源恰有文本或 Base64 正文之一。适配器在写入前检查整个输入；有任何块不能表达时报告失败。Codex 可表达文本、图片、音频和受支持的链接，Claude 可表达文本、图片、纯文本或 PDF 文档以及受支持的链接。两者拒绝带 annotations 的块。两者对省略 MIME 类型的资源链接均保留其 URI 字面文本。Pi 接纳一个可选的起始文本块及其后的内嵌图片。Antigravity 接纳文本、图片、内嵌资源和无 icons 的资源链接，以文本引用表达链接。Antigravity 仅在 `initialize` 响应的 `promptCapabilities.audio` 为 `true` 时接纳音频。[原生协议](../antigravity/native-protocol.md#原生操作与统一能力边界) · [内容块合同](values.tsp)
 
+### 结构化用户输入与补录
+
+`UserCapabilityReporter` 和 `UserInputSubmitter` 是可选的 Session 接口。原有 `Input`、`StartOrSteer` 和 `Next` 保持原语义。`UserCapabilities(submit | steer)` 分别报告本端回显 `Echo`、同一根会话的其他写者通知 `External`、历史可读性 `History` 和请求关联 `Correlation`。每项有独立的 `Status` 和 `Basis`。这四项与注入就绪分别查询，均不证明作者、写权独占或历史连续。[^core]
+
+适配器按当前连接、实际版本、协商结果、启动参数和操作判定，不用写入探测。`SubmitUserInput` 在派发前复核并冻结本次快照。换连接或出现反例后重新判定，不改写已返回的证据。四种状态下均接收有据的独立原生观察。
+
+| 本次 `Echo.Status` | 用户消息来源 |
+| --- | --- |
+| `supported` | 按原生观察投影。回显缺失或迟到均不补录。 |
+| `unsupported` | 已证实此操作无常规回显，满足下列提交条件时补录一次。 |
+| `not_ready` | 就绪条件未满足。等待超时不改变结论。 |
+| `unknown` | 依据不足或冲突。仍可按普通准入发送，只用原生观察生成发言。 |
+
+调用方用 `InputID` 标记一次意图，每次实际尝试前生成并保存独立的不透明 UUID `AttemptID`。可信入口声明 `Purpose`，只接受 `user`、`internal`、`command` 或 `context`。`Original` 保留包装前的非空有序内容块，`Prefix` 只放同次发送的历史引文。`EncodeUserSubmitContent` 复制原问。若有前缀且首块是无注解的文本，前缀拼入首块开头。其他有前缀的情况单独前置一个文本块。提交用同一编码结果，按普通输入校验整条内容并争用同一写入资格。`Encoded` 可供核对内容，不含完整传输信封。
+
+仅当 `Purpose=user`、`Echo.Status=unsupported`、本次无错误、`Result=applied` 且 `Acceptance.Sent=true` 时，SDK 随 `UserSubmitResult.Submitted` 交付一次本地 `input.submitted`。事实用固定 `EventID`、原生根、意图和尝试引用原问，标记 `local` 及 `written` 或有明确接纳依据的 `accepted`，不存前缀、不虚构原生条目。任何错误均保留已有回执证据。未应用、取消、拒绝、超时或写后丢回执时不补录、不自动重发。原生观察和调用返回可以任意先后到达。[事件交付与投影](events.md#用户观察与规范投影)
+
+### 用户消息归并
+
+`ProjectUser` 每次接收一条 `UserObservation`。原生事件和本地事实同时出现时报 `invalid_argument / ambiguous_user_observation`。无观察或非用户事件返回空结果。本地事实须带回可信原问。宿主按已核实的来源提供 `UserCorrelationState`，通过 `ByKey` 查既有位置，通过 `ByAttempt` 查同一根会话的可信尝试，未命中表示无此证据。SDK 只读这些关联。使用 `UserCorrelationMap.Record` 时由调用方维护一对一约束和持久化。[^core]
+
+- `DialogueUser.Key` 是不透明的发生标识。原生键区分存储域、原生根、主线或子来源及稳定发生坐标；各字段分段无歧义编码，空存储域保留占位，不同域、根、主线或子来源及发生坐标不得得到同一键。未显式提供 `NativeDomain` 时使用已核实的来源域，同一原生来源的历史与实时观察归一致；显式值覆盖默认并隔离其他域。本地键区分来源、根和意图。连接代次与交付 `EventID` 不进入跨重连的键。同一 Turn 内不同项即使同文也保留。已有键用 `Revision` 在原位置整条替换。
+- 只有来源、原生根、用途和不可冒领的一对一关联均已核实，才可用 `AliasOf` 折叠同一发生。先到的条目保留位置，原生证据优先。若为合发的输入，按关联取 `Original` 展示。正文、前缀、摘要、时间、Turn、到达顺序和裸 `clientId` 都不能建立关联。另一次有据的手工粘贴独立保留。
+- 关联冲突或可能混入包装时保留各观察及独立发送状态，用 `Conflict` 或 `Ambiguous` 标明待核。重编 ID 的历史只有可靠别名或权威完整覆盖且替代边界明确时才可折叠。单独设置 `AuthoritativeHistory` 不能证明边界。
+- 已证主线真人可标 `human`，作者可以是 `unknown`，无需本地提交。仅有 user 角色时保留 `unverified`。命令、合成输入、工具结果、子会话、中断占位、注入和系统内容不得计作真人。`CountsAsMainlineHuman()` 只接受没有冲突和歧义的 `human`。此判定不代表工作已完成或允许转交。
+
 <a id="context-inject"></a>
 
 ### 仅注入上下文
@@ -271,6 +301,16 @@ Antigravity 即使在本地撤回尚未写出的排队 prompt，仍尽可能发�
 | Codex | 通过 `thread/inject_items` 追加。接受响应证明原生接纳，使用该内容的模型请求由原生执行顺序决定。原生方法不可用时返回 `unsupported`。 |
 | Claude | 原生实时初始化已确认支持版本时，提交 `shouldQuery=false` 的用户消息。成功写出仅证明 `Sent=true`。 |
 | Pi | 在会话扩展启用并验证后提供注入。收到 `handled` 证明原生接纳命令；空闲时追加，活动工作期间在当前 turn 后追加。 |
+
+#### 注入就绪与批量历史
+
+`InjectReadinessReader.InjectReadiness()` 只读当前附着的内存快照，报告 `Status`、`Channel`、`Reason` 和两个独立的验证结果。`none`、`single_user`、`batch_history` 标明所指通道。`supported` 只覆盖已有依据的操作。`not_ready` 表示尚缺就绪条件，`unknown` 表示依据不足或冲突，只有确证不可用时才报告 `unsupported`。`RequiresFirstInputForInit` 需要当前版本和启动方式下的因果证据。`MixedRolesVerified` 需要目标服务对多角色接纳、保留与可用性的独立证据。更换附着后重判，旧回执不能覆盖新结论。[^core]
+
+`HistoryInjector.InjectHistory` 接受有序的非空 `[]HistoryMessage`。`ValidateHistoryMessage` 和 `ValidateHistoryMessages` 限定每项为 `user` 或 `assistant` 的单个非空、无注解、有效 UTF-8 文本块。任一项无效则整批拒绝，不接受原生 JSON、其他角色或附件。该限制只适用于历史注入。每批至多一次原生提交，不拆分、不启动模型轮次。原 `Injector.Inject` 仍只注入一条 user。调用方负责将两种注入与普通输入排序，SDK 在实际写入时复核准入、连接和关闭状态。
+
+`InjectMeasurer.MeasureInject` 与 `InjectHistoryMeasurer.MeasureInjectHistory` 复用各自发送编码，不写入。`PayloadBytes` 是负载字节数，`EnvelopeBytes` 包括信封、转义和多字节编码，动态字段未定时用保守上界并标记 `Conservative`。`FitsFrame()` 当且仅当 `MaxFrameBytes > 0` 且 `EnvelopeBytes <= MaxFrameBytes`。上界放不下时，实际帧仍可能合限。最终按实际帧复核，超限写前返回 `resource_exhausted` 和 `Sent=false`。字节数不能用于推断模型 token 数。
+
+注入沿用[回执](#回执)的证据分级。部分写、写后断线或超时无法判定结果时保留已知证据，返回 `outcome_unknown`。SDK 不选材、不自动重试、不替调用方切换通道。只有已证通道不支持且本次完全未应用，调用方才可据此改道。忙、参数错误、未就绪或仅有 `Sent=false` 均不足。一次接纳不保证整批原子应用、持久化或模型采用。[Codex 映射](../codex/native-protocol.md#用户消息与历史注入) · [Claude 映射](../claude/design.md#单条注入的就绪依据)
 
 ## 交互与回答权限
 
@@ -304,7 +344,7 @@ Antigravity 即使在本地撤回尚未写出的排队 prompt，仍尽可能发�
 
 调用方自动重连时传 `ResumeOptions.requireUnarchived=true`。Codex 的普通恢复、指定权限恢复和回放恢复复用前置读取，确认目标主线程已归档时返回 `failed_precondition/session_archived`，释放本次占用，禁止解档、附着和输入派发。省略该字段或传 `false` 表示显式恢复。
 
-Codex 的显式 `Resume`、`ResumeWithPermissions` 和 `ResumeWithReplay` 在本地配置校验后按原 ID 读取一次主线程元数据。确认已归档时，先调用 [原生解档](../client/session.md#归档与恢复)，再按原 ID 执行一次 `thread/resume`。解档被拒、结果未知或身份冲突时终止。附着后发现所属会话或创建时间改变时按恢复失败规则清理。恢复本身不派发用户输入。后续恢复失败也不自动回写归档状态。
+Codex 的显式 `Resume`、`ResumeWithPermissions`、`ResumeWithReplay` 和 `ResumeWithCoverage` 在本地配置校验后按原 ID 读取一次主线程元数据。确认已归档时，先调用 [原生解档](../client/session.md#归档与恢复)，再按原 ID 执行一次 `thread/resume`。解档被拒、结果未知或身份冲突时终止。附着后发现所属会话或创建时间改变时按恢复失败规则清理。恢复本身不派发用户输入。后续恢复失败也不自动回写归档状态。
 
 普通恢复遇到对端明确不支持 `thread/read` 或缺少可识别的存储路径时，沿用原生恢复，跳过解档。其他读取失败直接返回。显式回放复用原有前置读取，先核对历史来源，解档后以返回的主线程为基准继续核验。自动重连遇到归档按[独立恢复](#codex-session-独立恢复)规则终止该 Session，禁止自动解档。
 
@@ -352,6 +392,16 @@ Codex 将调用映射为 `thread/name/set`，用本次附着的 thread ID 填写
 
 完成事件的 `ReplayCompletedPayload` 记录验证方法和原生证据。游标、稳定 ID 和重复读取提供的是各适配器的穷尽证据。宿主负责保管恢复材料并处理失败前已读取的内容。录制或模拟原生协议交互使用独立的 [Replay 测试工具](../replay/design.md)。
 
+### 按原生锚点补读
+
+`CoverageCore.ResumeWithCoverage` 用 `RecoveryOptions` 恢复同一原生主会话。普通恢复选项、身份和权限核对、资源归属及失败清理均沿用 `Resume`。可选的 `Anchor` 保存调用方上次确认的原生重叠边界。成功返回的 `RecoverableSession` 仍由调用方关闭。普通 `Resume` 不提供这份报告，自动重连的进程内断点不能代替保存的锚点。显式回放有独立的完成标记。[^core]
+
+SDK 先缓冲实时观察，再核对存储域、根会话、历史模式和固定上界，读到重叠锚点，按[补读与实时交界](events.md#补读与实时交界)交付。补读不发起普通输入、注入或模型任务。`Coverage()` 返回 `HistoryCoverageReport` 的独立副本，保留 `Source`、原 `Anchor` 和可用的缺口原因及详情。
+
+- `complete` 只覆盖本次已证连续的范围。无锚点时须证明从获准范围起点到上界完整，重建时标记 `Rebuilt`。空历史可以没有 `NextAnchor`。
+- `gap` 表示缺项、丢锚、页链不完整、来源漂移或其他连续性缺口。`unknown` 表示证据不足。两者均不得推进锚点。丢锚后只有重新证明整个范围才可按重建处理。不能用时间戳、最后一帧、摘要或空页推断已覆盖。
+- `NextAnchor` 只是可保存的候选。宿主在对应规范事件和修订已持久化、交界已核清后才能保存。交付或刷盘失败保留原边界，重读重叠按发生键归位。同一进程内的显式补读交接完成后，后续自动重连沿已交付的核对边界继续，不重交已交付历史，也不跳过其后的 Turn。刷新历史不能用于重发先前的输入。
+
 ### 读取主会话消息
 
 `HistoryReader.ReadMainHistory` 接受已知主会话的原生 ID 和绝对工作目录。调用方可以提供原生进程的环境覆盖，以访问原来的会话存储。Core 必须已启动。SDK 负责释放读取所用的资源，清理完成前 Core 拒绝 `Stop`。返回值只包含读取结果，没有实时附着或旧交互的回答权限。
@@ -386,3 +436,10 @@ SDK 保证单 Session 交付和原生回答权。MASS 把观察绑定到本次�
 | 重复或跨附着回答同一请求 | 至多一个回答获准进入原生提交；旧引用和新引用不能互换。 |
 | 查询当前附着的待答交互 | 返回与实时流一致的原请求事件独立副本，按登记顺序排列；原生写授权开始、结算或取消后不再返回，附着关闭后返回 `closed`。 |
 | 关闭前已有事件等待消费 | 已取得的流保留原顺序并可排空，关闭结果与原生工作是否完成分别报告。[事件流与终止](events.md#session-附着关闭与原因稳定性) |
+| 未提交输入，关闭原文交付，同一根线程收到两个同文项和一次重复 | 保留两个独立的规范键，重复项只修订原位置。无独立关联或可信原生来源证据时保持 `unverified`，不计真人；错根项不计入主线。 |
+| 普通问题与历史引文合发，原生观察早到、晚到或缺失 | 有据关联只展示原问。独立粘贴不删前缀。只在确证无回显且满足成功条件时补录一次。 |
+| 保存锚点后补读，混入同项修订与实时重复 | 修订保留，重叠不新增条目。丢项或漂移不推进。Claude 多块仍逐块交付，投影后保留完整一行。 |
+| 有序 user、assistant 注入，含转义和多字节文本 | 一次原生调用，零模型轮次。实际帧恰好合限可发送，超一字节不写。 |
+| 注入中发生并发输入、恢复、部分写或响应丢失 | 不交错写入，按证据区分未发送和结果未知。无探测、自动降级或重放。 |
+
+[^core]: [结构化输入、用户投影、历史覆盖与注入接口](core.tsp)。

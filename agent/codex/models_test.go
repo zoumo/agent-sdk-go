@@ -18,9 +18,13 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentcodex "github.com/zoumo/agent-sdk-go/agent/codex"
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/modelcatalogtest"
 )
 
-const visibleModel = `{"id":"catalog-record","model":"native-model","displayName":"Native Model","description":"Native description","isDefault":true,"defaultReasoningEffort":"high","supportedReasoningEfforts":[{"reasoningEffort":"high","description":"Native effort"}]}`
+const (
+	visibleModel   = `{"id":"catalog-record","model":"org/native-model","displayName":"Native Model","description":"Native description","isDefault":true,"defaultReasoningEffort":"high","supportedReasoningEfforts":[{"reasoningEffort":"high","description":"Native effort"}]}`
+	mixedModelPage = `[{"model":"partial"},{"model":"bad\u0000id"}]`
+)
 
 type modelPageStep struct {
 	cursor string
@@ -100,10 +104,11 @@ func modelPage(data, next string) string {
 
 func TestCoreListModelsPagesAndSnapshot(t *testing.T) {
 	core, requests := newModelPeer(t,
-		modelPageStep{reply: modelPage(`[`+visibleModel+`,{"model":"hidden","hidden":true}]`, `"next"`)},
+		modelPageStep{reply: modelPage(`[`+visibleModel+`,{"model":"hidden\u0000id","hidden":true}]`, `"next"`)},
 		modelPageStep{cursor: "next", reply: modelPage(`[`+visibleModel+`,{"model":"second","displayName":"Second"}]`, "null")},
 		modelPageStep{reply: modelPage(`[{"model":"partial"}]`, `"fails"`)},
 		modelPageStep{cursor: "fails", reply: `"error":{"code":-32601,"message":"native details"}`},
+		modelPageStep{reply: modelPage(mixedModelPage, "null")},
 		modelPageStep{reply: modelPage("[]", "null")},
 	)
 	ctx := t.Context()
@@ -113,7 +118,7 @@ func TestCoreListModelsPagesAndSnapshot(t *testing.T) {
 	var lister agent.ModelLister = core
 	expected := agent.ModelCatalog{Models: []agent.Model{
 		{
-			ID: "native-model", Name: "Native Model", Description: "Native description", IsDefault: true,
+			ID: "org/native-model", Name: "Native Model", Description: "Native description", IsDefault: true,
 			DefaultReasoningEffort: "high", ReasoningEfforts: []agent.ReasoningEffort{{ID: "high", Description: "Native effort"}},
 		},
 		{ID: "second", Name: "Second"},
@@ -121,6 +126,7 @@ func TestCoreListModelsPagesAndSnapshot(t *testing.T) {
 	result, err := lister.ListModels(ctx, agent.ListModelsOptions{})
 	require.NoError(t, err)
 	require.Equal(t, expected, result)
+	assert.NoError(t, (agent.SessionConfig{Model: result.Models[0].ID}).Validate())
 	require.Len(t, requests, 2)
 	result.Models[0].Name = "changed"
 	result.Models[0].ReasoningEfforts[0].ID = "changed"
@@ -135,13 +141,18 @@ func TestCoreListModelsPagesAndSnapshot(t *testing.T) {
 	assert.Equal(t, expected, cached)
 	require.Len(t, requests, 4)
 
+	modelcatalogtest.CheckRejectedID(t, ctx, core, agent.ListModelsOptions{Refresh: true}, "bad\x00id")
+	cached, err = lister.ListModels(ctx, agent.ListModelsOptions{})
+	require.NoError(t, err)
+	assert.Equal(t, expected, cached)
+
 	empty, err := lister.ListModels(ctx, agent.ListModelsOptions{Refresh: true})
 	require.NoError(t, err)
 	assert.Equal(t, []agent.Model{}, empty.Models)
 	empty, err = lister.ListModels(ctx, agent.ListModelsOptions{})
 	require.NoError(t, err)
 	assert.Equal(t, []agent.Model{}, empty.Models)
-	require.Len(t, requests, 5)
+	require.Len(t, requests, 6)
 
 	other, otherRequests := newModelPeer(t, modelPageStep{reply: modelPage(`[{"model":"isolated"}]`, "null")})
 	_, err = other.Start(ctx)
@@ -150,6 +161,21 @@ func TestCoreListModelsPagesAndSnapshot(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []agent.Model{{ID: "isolated"}}, result.Models)
 	assert.Len(t, otherRequests, 1)
+}
+
+func TestCoreListModelsRetriesNULModelID(t *testing.T) {
+	core, requests := newModelPeer(t,
+		modelPageStep{reply: modelPage(mixedModelPage, "null")},
+		modelPageStep{reply: modelPage("[]", "null")},
+	)
+	ctx := t.Context()
+	_, err := core.Start(ctx)
+	require.NoError(t, err)
+	modelcatalogtest.CheckRejectedID(t, ctx, core, agent.ListModelsOptions{}, "bad\x00id")
+	catalog, err := core.ListModels(ctx, agent.ListModelsOptions{})
+	require.NoError(t, err)
+	assert.Equal(t, []agent.Model{}, catalog.Models)
+	assert.Len(t, requests, 2)
 }
 
 func TestCoreListModelsRejectsIncompleteCatalogs(t *testing.T) {
@@ -259,7 +285,7 @@ func TestCoreListModelsConcurrentRefreshAndStop(t *testing.T) {
 	result := <-follower
 	require.NoError(t, result.err)
 	require.Len(t, result.catalog.Models, 1)
-	assert.Equal(t, "native-model", result.catalog.Models[0].ID)
+	assert.Equal(t, "org/native-model", result.catalog.Models[0].ID)
 	cached, err = core.ListModels(ctx, agent.ListModelsOptions{})
 	require.NoError(t, err)
 	assert.Equal(t, result.catalog, cached)

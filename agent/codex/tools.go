@@ -46,6 +46,13 @@ func (s *session) toolCall(
 	if item.id == "" {
 		return nil, invalidNativeEvent(received.Event.Method)
 	}
+	key := toolIdentityKey{threadID: received.Source.ThreadID, turnID: received.Source.TurnID, itemID: item.id}
+	if received.Event.Method == "item/started" && item.nativeType == "commandExecution" &&
+		key.threadID == s.id && key.itemID == received.Source.ItemID {
+		if identity, known := s.overlap.commandIdentities[key]; known {
+			tool.name = identity.toolName
+		}
+	}
 	event, err := s.newEvent(
 		received,
 		received.Event.Method,
@@ -68,7 +75,6 @@ func (s *session) toolCall(
 	if err != nil {
 		return nil, err
 	}
-	key := toolIdentityKey{threadID: received.Source.ThreadID, turnID: received.Source.TurnID, itemID: item.id}
 	if (key.threadID != s.id || tool.kind != agent.ToolKindExecute) && !s.pendingCommand(key) {
 		s.rememberToolIdentity(key, toolIdentity{kind: tool.kind, toolName: tool.name, provider: tool.provider})
 	}
@@ -90,6 +96,12 @@ func (s *session) toolResult(
 	mainThread := key.threadID == s.id
 	if mainThread && (identity.kind == agent.ToolKindExecute) != (tool.kind == agent.ToolKindExecute) {
 		remembered = false
+	}
+	if mainThread && item.nativeType == "commandExecution" && key.itemID == received.Source.ItemID &&
+		commandFinished(tool.resultStatus) {
+		if command, carried := s.overlap.commandIdentities[key]; carried {
+			identity, remembered = command, true
+		}
 	}
 	if remembered {
 		tool.kind = identity.kind

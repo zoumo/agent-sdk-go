@@ -19,6 +19,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentpi "github.com/zoumo/agent-sdk-go/agent/pi"
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/modelcatalogtest"
 	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
@@ -26,7 +27,10 @@ const piModelsReply = `"success":true,"data":{"models":[` +
 	`{"id":"org/native-model","provider":"custom","name":"Native name","label":"Native note","reasoning":true,"thinkingLevelMap":{"xhigh":"high","off":null,"low":"low"}},` +
 	`{"id":"plain","provider":"second","reasoning":true}]}`
 
-const piEmptyModelsReply = `"success":true,"data":{"models":[]}`
+const (
+	piEmptyModelsReply = `"success":true,"data":{"models":[]}`
+	piMixedModelsReply = `"success":true,"data":{"models":[{"provider":"custom","id":"partial"},{"provider":"custom","id":"bad\u0000id"}]}`
+)
 
 type modelProbePeer struct {
 	dir string
@@ -95,7 +99,7 @@ func TestPiListModelsSelectorsRoundTrip(t *testing.T) {
 			core, peer := newModelProbeWithProvider(t, test.provider)
 			var additional string
 			if test.provider != "" {
-				additional = `,{"provider":"alpha/org","id":"shared","name":"Nested provider"}`
+				additional = `,{"provider":"alpha/org","id":"shared","name":"Nested provider"},{"provider":"other","id":"filtered\u0000id"}`
 			}
 			peer.reply(t, `"success":true,"data":{"models":[`+
 				`{"provider":"beta","id":"org/shared","name":"Beta shared"},`+
@@ -197,6 +201,12 @@ func TestPiListModelsSnapshot(t *testing.T) {
 	assert.Equal(t, 2, peer.count(t, "requests"))
 	assert.Equal(t, 2, peer.count(t, "releases"))
 
+	peer.reply(t, piMixedModelsReply)
+	modelcatalogtest.CheckRejectedID(t, ctx, core, refresh, "custom/bad\x00id")
+	cached, err = lister.ListModels(ctx, options)
+	require.NoError(t, err)
+	assert.Equal(t, expected, cached.Models)
+
 	peer.reply(t, piEmptyModelsReply)
 	result, err = lister.ListModels(ctx, refresh)
 	require.NoError(t, err)
@@ -204,8 +214,8 @@ func TestPiListModelsSnapshot(t *testing.T) {
 	result, err = lister.ListModels(ctx, options)
 	require.NoError(t, err)
 	assert.Equal(t, []agent.Model{}, result.Models)
-	assert.Equal(t, 3, peer.count(t, "requests"))
-	assert.Equal(t, 3, peer.count(t, "releases"))
+	assert.Equal(t, 4, peer.count(t, "requests"))
+	assert.Equal(t, 4, peer.count(t, "releases"))
 	require.NoError(t, core.Stop(ctx))
 
 	next, nextPeer := newModelProbe(t)
@@ -217,6 +227,23 @@ func TestPiListModelsSnapshot(t *testing.T) {
 	assert.Equal(t, expected, result.Models)
 	assert.Equal(t, 1, nextPeer.count(t, "requests"))
 	require.NoError(t, next.Stop(ctx))
+}
+
+func TestPiListModelsRetriesNULModelID(t *testing.T) {
+	core, peer := newModelProbe(t)
+	ctx, cancel := context.WithTimeout(t.Context(), 8*time.Second)
+	defer cancel()
+	_, err := core.Start(ctx)
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, core.Stop(context.Background())) })
+	peer.reply(t, piMixedModelsReply)
+	modelcatalogtest.CheckRejectedID(t, ctx, core, agent.ListModelsOptions{}, "custom/bad\x00id")
+	peer.reply(t, piEmptyModelsReply)
+	catalog, err := core.ListModels(ctx, agent.ListModelsOptions{})
+	require.NoError(t, err)
+	assert.Equal(t, []agent.Model{}, catalog.Models)
+	assert.Equal(t, 2, peer.count(t, "requests"))
+	assert.Equal(t, 2, peer.count(t, "releases"))
 }
 
 func TestPiListModelsNativeErrors(t *testing.T) {

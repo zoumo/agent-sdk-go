@@ -119,6 +119,14 @@ func (cache *Cache) run(
 ) {
 	result, err := probe(ctx)
 	current.cancel()
+	if err == nil {
+		for _, model := range result.Models {
+			if invalid := (agent.SessionConfig{Model: model.ID}).Validate(); invalid != nil {
+				err = Unavailable(invalid)
+				break
+			}
+		}
+	}
 
 	cache.mu.Lock()
 	defer cache.mu.Unlock()

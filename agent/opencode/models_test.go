@@ -16,6 +16,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/agent/opencode"
 	"github.com/zoumo/agent-sdk-go/client/opencode"
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/modelcatalogtest"
 )
 
 const modelListResponse = `{"location":{"directory":"/effective"},"data":[
@@ -23,13 +24,14 @@ const modelListResponse = `{"location":{"directory":"/effective"},"data":[
    "variants":[{"id":"low"},{"id":"high","extra":"ignored"}],
    "experimental":{"defaultVariant":"high"}},
   {"providerID":"other","id":"org/chat","name":"Other Chat","enabled":true,"variants":[{"id":"custom"}]},
-  {"providerID":"configured","id":"disabled","enabled":false},
-  {"providerID":"configured","id":"image","type":"image","enabled":true}
+  {"providerID":"configured","id":"disabled\u0000id","enabled":false},
+  {"providerID":"configured","id":"image\u0000id","type":"image","enabled":true}
 ]}`
 
 const (
 	defaultModelResponse = `{"location":{"directory":"/effective"},"data":{"providerID":"configured","id":"org/chat"}}`
 	emptyModelResponse   = `{"location":{"directory":"/effective"},"data":[]}`
+	mixedModelResponse   = `{"location":{"directory":"/effective"},"data":[{"providerID":"configured","id":"partial","enabled":true},{"providerID":"configured","id":"bad\u0000id","enabled":true}]}`
 )
 
 func requireModelError(test *testing.T, err error, code agent.ErrorCode, reason string) {
@@ -85,6 +87,8 @@ func TestListModelsSnapshot(test *testing.T) {
 		case 2:
 			writer.WriteHeader(http.StatusServiceUnavailable)
 			fmt.Fprint(writer, "private server diagnostic")
+		case 3:
+			fmt.Fprint(writer, mixedModelResponse)
 		default:
 			fmt.Fprint(writer, emptyModelResponse)
 		}
@@ -108,6 +112,7 @@ func TestListModelsSnapshot(test *testing.T) {
 	snapshot, err := core.ListModels(ctx, agent.ListModelsOptions{})
 	require.NoError(test, err)
 	require.Equal(test, expected, snapshot.Models)
+	assert.NoError(test, (agent.SessionConfig{Model: snapshot.Models[0].ID}).Validate())
 	snapshot.Models[0].ID = "caller edit"
 	snapshot.Models[0].ReasoningEfforts[0].ID = "caller edit"
 	snapshot, err = core.ListModels(ctx, agent.ListModelsOptions{})
@@ -123,14 +128,19 @@ func TestListModelsSnapshot(test *testing.T) {
 	require.Equal(test, expected, snapshot.Models)
 	require.EqualValues(test, 2, listings.Load())
 
+	modelcatalogtest.CheckRejectedID(test, ctx, core, agent.ListModelsOptions{Refresh: true}, "configured/bad\x00id")
+	snapshot, err = core.ListModels(ctx, agent.ListModelsOptions{})
+	require.NoError(test, err)
+	assert.Equal(test, expected, snapshot.Models)
+
 	snapshot, err = core.ListModels(ctx, agent.ListModelsOptions{Refresh: true})
 	require.NoError(test, err)
 	require.Equal(test, []agent.Model{}, snapshot.Models)
 	snapshot, err = core.ListModels(ctx, agent.ListModelsOptions{})
 	require.NoError(test, err)
 	require.Equal(test, []agent.Model{}, snapshot.Models)
-	require.EqualValues(test, 3, listings.Load())
-	require.EqualValues(test, 1, defaults.Load())
+	require.EqualValues(test, 4, listings.Load())
+	require.EqualValues(test, 2, defaults.Load())
 	require.NoError(test, core.Stop(ctx))
 	_, err = core.ListModels(ctx, agent.ListModelsOptions{})
 	requireModelError(test, err, agent.ErrorClosed, agent.ErrorReasonCoreStopped)
@@ -141,7 +151,32 @@ func TestListModelsSnapshot(test *testing.T) {
 	require.NoError(test, err)
 	_, err = replacement.ListModels(ctx, agent.ListModelsOptions{})
 	require.NoError(test, err)
-	require.EqualValues(test, 4, listings.Load())
+	require.EqualValues(test, 5, listings.Load())
+}
+
+func TestListModelsRetriesNULModelID(test *testing.T) {
+	var listings atomic.Int32
+	endpoint := modelEndpoint(test, func(writer http.ResponseWriter, request *http.Request) {
+		if request.URL.Path == "/api/model/default" {
+			fmt.Fprint(writer, defaultModelResponse)
+			return
+		}
+		if listings.Add(1) == 1 {
+			fmt.Fprint(writer, mixedModelResponse)
+			return
+		}
+		fmt.Fprint(writer, emptyModelResponse)
+	})
+	ctx := test.Context()
+	core := agentopencode.New(agentopencode.Config{Connect: endpoint})
+	test.Cleanup(func() { assert.NoError(test, core.Stop(context.Background())) })
+	_, err := core.Start(ctx)
+	require.NoError(test, err)
+	modelcatalogtest.CheckRejectedID(test, ctx, core, agent.ListModelsOptions{}, "configured/bad\x00id")
+	catalog, err := core.ListModels(ctx, agent.ListModelsOptions{})
+	require.NoError(test, err)
+	assert.Equal(test, []agent.Model{}, catalog.Models)
+	assert.EqualValues(test, 2, listings.Load())
 }
 
 func TestListModelsResponseErrors(test *testing.T) {

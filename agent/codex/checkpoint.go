@@ -26,13 +26,15 @@ type turnCheckpoint struct {
 }
 
 type recoveryOverlap struct {
-	beforeResume int
-	state        *agent.SessionState
-	idleTurn     string
-	remaining    int
-	candidate    turnCheckpoint
-	delivered    map[string]turnFacts
-	turns        map[string]bool
+	beforeResume      int
+	state             *agent.SessionState
+	idleTurn          string
+	remaining         int
+	candidate         turnCheckpoint
+	delivered         map[string]turnFacts
+	turns             map[string]bool
+	commandIdentities map[toolIdentityKey]toolIdentity
+	settledCommands   map[toolIdentityKey]bool
 }
 
 func (checkpoint *turnCheckpoint) advance(turn string, delivered map[string]turnFacts) {
@@ -79,6 +81,7 @@ func (s *session) publishObserved(received codex.Received, events []agent.Event,
 	}
 	filtered := events[:0]
 	var changes turnFacts
+	var repeatedResults []agent.Event
 	var firstBusiness agent.EventType
 	for _, event := range events {
 		if fact := completeFact(event); fact.item != "" {
@@ -92,6 +95,9 @@ func (s *session) publishObserved(received codex.Received, events []agent.Event,
 				previous, ok = seen[fact]
 			}
 			if ok && previous == digest {
+				if fact.kind == agent.EventAgentToolResult {
+					repeatedResults = append(repeatedResults, event)
+				}
 				continue
 			}
 			if changes == nil {
@@ -104,9 +110,6 @@ func (s *session) publishObserved(received codex.Received, events []agent.Event,
 		}
 		filtered = append(filtered, event)
 	}
-	if len(filtered) == 0 {
-		s.recordObservedCommand(source, events)
-	}
 	batch, err := s.observedBatch(received, append(filtered, terminalEvents...))
 	if err != nil {
 		return err
@@ -114,6 +117,7 @@ func (s *session) publishObserved(received codex.Received, events []agent.Event,
 	if accepted, err := s.stream.TryPublishInteractionBatch(batch, &s.mu, s.interactions.Publish); err != nil || !accepted {
 		return err
 	}
+	s.recordObservedCommand(source, repeatedResults)
 	s.recordObservedCommand(source, batch)
 	if source.TurnID != checkpoint.current && !s.overlap.turns[source.TurnID] {
 		s.mu.Lock()
@@ -159,15 +163,26 @@ func (s *session) recordObservedCommand(source ct.EventIdentity, events []agent.
 	for _, event := range events {
 		switch payload := event.Payload.(type) {
 		case agent.ToolCallPayload:
-			if payload.Kind == agent.ToolKindExecute && payload.ToolCallID == key.itemID && payload.Status == "in_progress" && !s.pendingCommand(key) {
-				s.rememberToolIdentity(key, toolIdentity{kind: payload.Kind, toolName: payload.ToolName, provider: payload.Provider})
-			}
-		case agent.ToolResultPayload:
-			if payload.Kind != agent.ToolKindExecute || payload.ToolCallID != key.itemID || !s.pendingCommand(key) {
+			if payload.Kind != agent.ToolKindExecute || payload.ToolCallID != key.itemID {
 				continue
 			}
-			switch payload.Status {
-			case "completed", "failed", "declined":
+			identity := toolIdentity{kind: payload.Kind, toolName: payload.ToolName, provider: payload.Provider}
+			if s.overlap.commandIdentities != nil {
+				if _, known := s.overlap.commandIdentities[key]; !known {
+					s.overlap.commandIdentities[key] = identity
+				}
+			}
+			if payload.Status == "in_progress" && !s.overlap.settledCommands[key] && !s.pendingCommand(key) {
+				s.rememberToolIdentity(key, identity)
+			}
+		case agent.ToolResultPayload:
+			if payload.Kind != agent.ToolKindExecute || payload.ToolCallID != key.itemID || !commandFinished(payload.Status) {
+				continue
+			}
+			if s.overlap.settledCommands != nil {
+				s.overlap.settledCommands[key] = true
+			}
+			if s.pendingCommand(key) {
 				s.forgetToolIdentity(key)
 				if _, carried := s.carriedCommands[key]; carried {
 					s.carriedCommands[key] = true
@@ -288,8 +303,13 @@ func (s *session) compensate(ctx context.Context, client *codex.Client, response
 			if turn.commandsOnly && (!observedCommand || !commandFinished(item.tool.resultStatus)) {
 				continue
 			}
-			if observedCommand {
+			identity, carried := s.overlap.commandIdentities[key]
+			if observedCommand || carried && item.nativeType == "commandExecution" {
 				projection = s
+				if !carried {
+					identity = s.toolIdentities[key]
+				}
+				item.tool.name = identity.toolName
 			}
 			events, err := projection.retainedItem(source, item, turn, native.CommandExecution)
 			if err != nil {
@@ -331,6 +351,7 @@ func (s *session) retainedItem(source ct.EventIdentity, item parsedThreadItem, t
 		}
 		if len(call) != 0 && command != nil {
 			resultTool := commandTool(command)
+			resultTool.name = tool.name
 			item.tool = &resultTool
 		}
 		result, err := s.toolResult(received, completedAtMs, item)

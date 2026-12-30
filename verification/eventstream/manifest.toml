@@ -1,5 +1,5 @@
 id = "eventstream"
-commit = "d41f3c0ab0592c22dcbd32325dd6c28bc5ffebc1"
+commit = "d37fa6abfaddc7d6a39e903e8aef2d6a7a517fa3"
 directories = [
   "agent/internal/eventstream", "internal/queue", "agent/internal/historyreader",
   "agent/internal/eventenvelope",
@@ -78,12 +78,12 @@ tests = [
 "agent/claude/elicitation.go" = "8e890633c514d1d6252d3a22cecfed966be36532b95cf33a41ced498cdcea816"
 "agent/claude/events.go" = "1313096881fdf9b9ae4cc8864e6394273644995749a4b3660992b75b0ab1831a"
 "agent/codex/background_terminals.go" = "6c30efe15989cc65e121f9e7a632e82515875af16997a87c61cd5821eb771ed0"
-"agent/codex/checkpoint.go" = "145d284b4dff16e022fe43de695cc00981c98ed8540f322a3c0bae73459d5121"
-"agent/codex/events.go" = "2d8b2d916ec92c0bfb225b3f3914411ec7a27424e1cd60b1d14d2c427ca17cd1"
+"agent/codex/checkpoint.go" = "3291c0691d36c7c0960e39c26e55b365c81d5da08828807743181ad91d5930e0"
+"agent/codex/events.go" = "5463dfb2e183382de830ac93603eb8a74fafa9e1d68ce2b13013b9c356bfcdba"
 "agent/codex/history_items.go" = "c71df5ebd5f53a1dd495be2fc395fd51a63845d227e82deba9c3b515d1a3b343"
 "agent/codex/thread_items.go" = "f39f0fe98d215edb0721b23abf1aa0ed27cc6f9103c82936c86b1bb16f432402"
-"agent/codex/tools.go" = "46f11aef7b681697f7fbe27f6c49c2760509c4e873e26319e945529da34ab1f7"
-"agent/codex/session_recovery.go" = "1230aa1d4e9f3c7c48e4d2ebb8b3068b7d3b2f99fcec00f597d83540f89025de"
+"agent/codex/tools.go" = "6aba96b35bf602ab0da88662d3a79d1581a5ef96b8589df8a3e6b11ece7fc7a4"
+"agent/codex/session_recovery.go" = "89538efc4a202b1c02f2a30ab11575bb5d72664b48d9397946427eb489b1c2c2"
 "agent/internal/sessionstatus/background.go" = "a00fe53011ba769ebda2faf31cac1e474745ab7a22ffd1b60eb23253ad994bc6"
 "agent/pi/events.go" = "cac10569e36c5e3915a71b9be9b897d4be040ef7494f19376e414da5a278873a"
 "agent/status.go" = "435918b8bcdb4ff3639cb66f7699f8b49b55eee22e61bd00290a00f1b55432e4"

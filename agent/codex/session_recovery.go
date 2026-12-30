@@ -211,13 +211,18 @@ func (s *session) recoverAttachment(deliver func(codex.Received) error) error {
 	if s.carriedCommands == nil {
 		s.carriedCommands = make(map[toolIdentityKey]bool)
 	}
-	for key := range s.toolIdentities {
+	commandIdentities := make(map[toolIdentityKey]toolIdentity)
+	settledCommands := make(map[toolIdentityKey]bool)
+	for key, identity := range s.toolIdentities {
 		if s.pendingCommand(key) {
 			s.carriedCommands[key] = false
+			commandIdentities[key] = identity
 		}
 	}
 	for delay := time.Second; ; {
-		s.overlap = recoveryOverlap{candidate: s.checkpoint, delivered: delivered}
+		s.overlap = recoveryOverlap{
+			candidate: s.checkpoint, delivered: delivered, commandIdentities: commandIdentities, settledCommands: settledCommands,
+		}
 		discard, attemptErr := s.reattach(ctx, client)
 		if attemptErr == nil {
 			attemptErr = s.finishHandoff(ctx, deliver)

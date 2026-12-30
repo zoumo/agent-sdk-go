@@ -93,6 +93,7 @@ func (s *session) UserCapabilities(_ agent.UserInputOperation) agent.UserCapabil
 	args := s.userArgs
 	initSeen := s.initSeen
 	initVersion := s.initVersion
+	initConflict := s.initConflict
 	counterexample := s.echoCounterexample
 	configDir := s.configDir
 	s.mu.Unlock()
@@ -102,8 +103,10 @@ func (s *session) UserCapabilities(_ agent.UserInputOperation) agent.UserCapabil
 		launchVersion = s.native.CLIVersion()
 	}
 	effectiveVersion := initVersion
-	if effectiveVersion == "" {
+	if !initSeen {
 		effectiveVersion = launchVersion
+	} else if launchVersion != "" && initVersion != "" && initVersion != launchVersion {
+		initConflict = true
 	}
 
 	caps := agent.UserCapabilities{
@@ -158,6 +161,11 @@ func (s *session) UserCapabilities(_ agent.UserInputOperation) agent.UserCapabil
 		caps.Echo = agent.UserCapabilityFact{
 			Status: agent.UserCapabilityUnknown,
 			Basis:  "unverified_replay_override_arg",
+		}
+	case initConflict:
+		caps.Echo = agent.UserCapabilityFact{
+			Status: agent.UserCapabilityUnknown,
+			Basis:  "init_version_conflict",
 		}
 	case effectiveVersion == "":
 		caps.Echo = agent.UserCapabilityFact{
@@ -255,11 +263,12 @@ func (s *session) rememberLocalAttempt(attemptID string) {
 	s.localAttempts[attemptID] = struct{}{}
 }
 
-func (s *session) acceptsReplayUserMessage(event *claude.Event) bool {
+func (s *session) acceptsReplayUserMessage(received claude.Received) bool {
+	event := received.Event
 	if !s.replayUserMessages || event == nil || event.Type != "user" || event.User == nil {
 		return false
 	}
-	if event.SessionID != "" && event.SessionID != s.id {
+	if !s.isMainUsageFrame(received) {
 		return false
 	}
 	if event.ParentToolUseID != nil && *event.ParentToolUseID != "" {
@@ -277,15 +286,12 @@ func (s *session) acceptsReplayUserMessage(event *claude.Event) bool {
 			return false
 		}
 	}
-	if text, ok := claudeSingleText(event.User); ok {
-		if agent.IsClaudeInterruptPlaceholder(text) || isClaudeCommandText(text) {
-			return false
-		}
-	}
-	return true
+	interrupt, command := claudeUserMarkers(event.User)
+	return !interrupt && !command
 }
 
-func (s *session) annotateUserMessageMeta(event *claude.Event, content []agent.ContentBlock, extras map[string]any) {
+func (s *session) annotateUserMessageMeta(received claude.Received, extras map[string]any) {
+	event := received.Event
 	if s.configDir != "" {
 		extras["configDir"] = s.configDir
 	}
@@ -295,23 +301,18 @@ func (s *session) annotateUserMessageMeta(event *claude.Event, content []agent.C
 	if event.UserMessageUUID != nil && *event.UserMessageUUID != "" {
 		extras["clientId"] = *event.UserMessageUUID
 	}
-	if event.Origin != nil && (event.Origin.Kind == "local_command_run" || event.Origin.Kind == "command") {
+	interrupt, command := claudeUserMarkers(event.User)
+	if command || event.Origin != nil && (event.Origin.Kind == "local_command_run" || event.Origin.Kind == "command") {
 		extras["isCommandReplay"] = true
 	}
-	if len(content) == 1 && content[0].Text != nil {
-		text := content[0].Text.Text
-		if agent.IsClaudeInterruptPlaceholder(text) {
-			extras["isInterrupt"] = true
-		}
-		if isClaudeCommandText(text) {
-			extras["isCommandReplay"] = true
-		}
+	if interrupt {
+		extras["isInterrupt"] = true
 	}
 	// Counterexample check: if we believed default Claude had no echo, but a
 	// live non-synthetic root user frame carries our tracked attemptID, stop
 	// synthesizing local input.submitted on future attempts.
 	if !s.replayUserMessages &&
-		(event.ParentToolUseID == nil || *event.ParentToolUseID == "") &&
+		s.isMainUsageFrame(received) &&
 		(event.IsSynthetic == nil || !*event.IsSynthetic) &&
 		(event.Origin == nil || event.Origin.Kind == "" || event.Origin.Kind == "human") {
 		candidate := ""
@@ -330,17 +331,21 @@ func (s *session) annotateUserMessageMeta(event *claude.Event, content []agent.C
 	}
 }
 
-func claudeSingleText(message *claude.Message) (string, bool) {
-	if message == nil {
-		return "", false
+// Mark the whole occurrence even when a gap splits live text into several events.
+func claudeUserMarkers(message *claude.Message) (interrupt, command bool) {
+	inspect := func(text string) {
+		interrupt = interrupt || agent.IsClaudeInterruptPlaceholder(text)
+		command = command || isClaudeCommandText(text)
 	}
-	if message.Content.Text != nil && len(message.Content.Blocks) == 0 {
-		return *message.Content.Text, true
+	if message.Content.Text != nil {
+		inspect(*message.Content.Text)
 	}
-	if len(message.Content.Blocks) == 1 && message.Content.Blocks[0].Type == "text" && message.Content.Blocks[0].Text != nil {
-		return message.Content.Blocks[0].Text.Text, true
+	for _, block := range message.Content.Blocks {
+		if block.Type == "text" && block.Text != nil {
+			inspect(block.Text.Text)
+		}
 	}
-	return "", false
+	return interrupt, command
 }
 
 func isClaudeCommandText(text string) bool {

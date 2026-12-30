@@ -18,7 +18,31 @@ type itemFact struct {
 	kind agent.EventType
 }
 
-type turnFacts map[itemFact][sha256.Size]byte
+type factVersion struct {
+	payload  [sha256.Size]byte
+	clientID string
+}
+
+type turnFacts map[itemFact]factVersion
+
+func versionOf(event agent.Event) (factVersion, error) {
+	content, err := json.Marshal(event.Payload)
+	if err != nil {
+		return factVersion{}, err
+	}
+	version := factVersion{payload: sha256.Sum256(content)}
+	if event.Type() == agent.EventUserMessage {
+		meta, _ := event.Meta["codex"].(map[string]any)
+		version.clientID, _ = meta["clientId"].(string)
+	}
+	return version, nil
+}
+
+// A new client ID must reach the host for verification. Its omission on
+// an otherwise identical observation cannot retract the delivered evidence.
+func (v factVersion) covers(next factVersion) bool {
+	return v.payload == next.payload && (next.clientID == "" || v.clientID == next.clientID)
+}
 
 type turnCheckpoint struct {
 	current, previous string
@@ -62,7 +86,10 @@ func completeFact(event agent.Event) itemFact {
 // participating in turn checkpoint selection.
 func (s *session) publishObserved(received codex.Received, events []agent.Event, lateCompletion bool, terminalEvents ...agent.Event) error {
 	source := received.Source
-	if s.recovery == nil || source.TurnID == "" || source.ThreadID != "" && source.ThreadID != s.id {
+	// Explicit coverage also merges retained and live facts on stdio, where
+	// there is no automatic recovery plan.
+	trackFacts := s.recovery != nil || s.coverage != nil
+	if !trackFacts || source.TurnID == "" || source.ThreadID != "" && source.ThreadID != s.id {
 		batch, err := s.observedBatch(received, append(events, terminalEvents...))
 		if err != nil {
 			return err
@@ -82,22 +109,21 @@ func (s *session) publishObserved(received codex.Received, events []agent.Event,
 	var firstBusiness agent.EventType
 	for _, event := range events {
 		if fact := completeFact(event); fact.item != "" {
-			content, err := json.Marshal(event.Payload)
+			version, err := versionOf(event)
 			if err != nil {
 				return err
 			}
-			digest := sha256.Sum256(content)
 			previous, ok := changes[fact]
 			if !ok {
 				previous, ok = seen[fact]
 			}
-			if ok && previous == digest {
+			if ok && previous.covers(version) {
 				continue
 			}
 			if changes == nil {
 				changes = make(turnFacts)
 			}
-			changes[fact] = digest
+			changes[fact] = version
 		}
 		if firstBusiness == "" && event.Type() != agent.EventSessionNativeEvent {
 			firstBusiness = event.Type()
@@ -261,7 +287,7 @@ func (s *session) compensate(ctx context.Context, client *codex.Client, response
 		return err
 	}
 	s.overlap.turns = make(map[string]bool, len(turns))
-	projector := &session{id: s.id}
+	projector := &session{id: s.id, serverInfo: s.serverInfo}
 	for _, turn := range turns {
 		if err := ctx.Err(); err != nil {
 			return err

@@ -186,7 +186,8 @@ func (p *Core) openCoverageSession(
 
 	// Build session without pushing buffered live events yet so retained
 	// history events are ordered before buffered live continuation.
-	created, err := newSession( //nolint:contextcheck // Session background rejection uses session lifetime, not open ctx.
+	created, err := newSession(
+		ctx,
 		p,
 		native,
 		resume.target.sessionID,
@@ -234,7 +235,7 @@ func (p *Core) openCoverageSession(
 		}
 	}
 	for _, received := range buffered {
-		events, projErr := created.projectReceived(received)
+		events, projErr := created.projectReceived(ctx, received)
 		if projErr != nil {
 			return nil, abortAfterOpenFailure(native, projErr)
 		}
@@ -258,7 +259,7 @@ func readClaudeCoverage(
 	target *resumeTarget,
 	anchor *agent.HistoryCoverageAnchor,
 ) (agent.HistoryCoverageReport, []agent.Event) {
-	evidence, _ := json.Marshal(HistorySource{
+	evidence, evidenceErr := json.Marshal(HistorySource{
 		ID: target.sessionID, Cwd: target.cwd, ConfigDir: target.configDir, Path: target.path,
 	})
 	report := agent.HistoryCoverageReport{
@@ -266,6 +267,11 @@ func readClaudeCoverage(
 		Source: agent.HistorySource{
 			SessionID: target.sessionID, Scope: agent.HistoryMainSession, Native: evidence,
 		},
+	}
+	if evidenceErr != nil {
+		report.GapReason = "history_source_encode_failed"
+		report.GapDetail = evidenceErr.Error()
+		return report, nil
 	}
 	if anchor != nil {
 		copied := *anchor

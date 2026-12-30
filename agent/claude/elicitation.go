@@ -13,10 +13,10 @@ type elicitationKey struct {
 	id     string
 }
 
-func (s *session) elicitationInteraction(received claude.Received, request claude.IncomingRequest) ([]agent.Event, error) {
+func (s *session) elicitationInteraction(ctx context.Context, received claude.Received, request claude.IncomingRequest) ([]agent.Event, error) {
 	params, err := request.Elicitation()
 	if err != nil {
-		return s.rejectUnsupportedRequest(received, "native_request_invalid",
+		return s.rejectUnsupportedRequest(ctx, received, "native_request_invalid",
 			"Claude MCP elicitation has invalid or unsupported parameters", "")
 	}
 	unified := agent.InteractionRequest{Message: params.Message}

@@ -214,6 +214,14 @@ func (p *Core) ResumeWithCoverage(ctx context.Context, options agent.RecoveryOpt
 				return nil, nativeOperationError("resume", err)
 			}
 		}
+		// Only the FIFO prefix queued during catch-up overlaps the full history.
+		// With no pending frames the retained tail is already the live checkpoint.
+		if created.overlap.delivered != nil {
+			_, created.overlap.remaining = codexbridge.PendingEvents(native)
+			if created.overlap.remaining == 0 {
+				created.overlap = recoveryOverlap{}
+			}
+		}
 		return created, nil
 	})
 	if err != nil {
@@ -261,7 +269,12 @@ func (s *session) catchUpCoverage(
 		return report
 	}
 	mode := string(hs.Thread.HistoryMode.ValueOr(""))
-	if anchor != nil && anchor.HistoryMode != "" && mode != "" && anchor.HistoryMode != mode {
+	if anchor != nil && anchor.HistoryMode != "" && anchor.HistoryMode != mode {
+		if mode == "" {
+			report.GapReason = "history_mode_unverified"
+			report.GapDetail = "thread omitted the history mode recorded in the anchor"
+			return report
+		}
 		report.GapReason = "history_mode_changed"
 		report.GapDetail = "history mode changed from " + anchor.HistoryMode + " to " + mode + "; IDs may be renumbered"
 		return report
@@ -302,23 +315,34 @@ func (s *session) catchUpCoverage(
 
 	// Emit retained turns in ascending order and deduplicate against buffered live events.
 	slices.Reverse(turns)
+	return s.finishCoverage(hs, report, turns)
+}
+
+func (s *session) finishCoverage(hs HistorySource, report agent.HistoryCoverageReport, turns []retainedTurn) agent.HistoryCoverageReport {
+	// As in resumedTurn, an idle snapshot cannot confirm a running turn.
+	if hs.Thread.Status.Idle != nil && slices.ContainsFunc(turns, func(t retainedTurn) bool {
+		return t.Status == ct.TurnStatusInProgress
+	}) {
+		report.GapReason = "turn_status_conflict"
+		report.GapDetail = "idle thread contains an in-progress turn"
+		return report
+	}
+	mode := string(hs.Thread.HistoryMode.ValueOr(""))
 	nextAnchor, err := s.projectCoverageTurns(turns, hs.NativeHome, mode)
 	if err != nil {
 		report.GapReason = "projection_failed"
 		report.GapDetail = err.Error()
 		return report
 	}
-	if anchor == nil {
-		report.Rebuilt = true
-	}
+	report.Rebuilt = report.Anchor == nil
 	report.Status = agent.HistoryCoverageComplete
 	if nextAnchor != nil {
 		nextAnchor.SourceDomain = hs.NativeHome
 		nextAnchor.SessionID = hs.Thread.ID
 		nextAnchor.HistoryMode = mode
 		report.NextAnchor = nextAnchor
-	} else if anchor != nil {
-		copied := *anchor
+	} else if report.Anchor != nil {
+		copied := *report.Anchor
 		report.NextAnchor = &copied
 	}
 	return report
@@ -383,26 +407,8 @@ func (s *session) catchUpLegacyCoverage(
 			return report
 		}
 		turns = turns[found:]
-	} else {
-		report.Rebuilt = true
 	}
-	nextAnchor, err := s.projectCoverageTurns(turns, hs.NativeHome, string(ct.ThreadHistoryModeLegacy))
-	if err != nil {
-		report.GapReason = "projection_failed"
-		report.GapDetail = err.Error()
-		return report
-	}
-	report.Status = agent.HistoryCoverageComplete
-	if nextAnchor != nil {
-		nextAnchor.SourceDomain = hs.NativeHome
-		nextAnchor.SessionID = hs.Thread.ID
-		nextAnchor.HistoryMode = string(ct.ThreadHistoryModeLegacy)
-		report.NextAnchor = nextAnchor
-	} else if anchor != nil {
-		copied := *anchor
-		report.NextAnchor = &copied
-	}
-	return report
+	return s.finishCoverage(hs, report, turns)
 }
 
 // Turn-only anchors can cover an empty turn. An item anchor must still be
@@ -434,7 +440,7 @@ func collectCoverageTurns(
 			if seen[turn.ID] {
 				return nil, false, "duplicate_turn_id", "turn appeared more than once: " + turn.ID
 			}
-			if turn.ItemsView.ValueOr(ct.TurnItemsViewFull) != ct.TurnItemsViewFull {
+			if turn.ItemsView.ValueOr("") != ct.TurnItemsViewFull {
 				return nil, false, "incomplete_item_view", "turn itemsView is not full: " + turn.ID
 			}
 			seen[turn.ID] = true
@@ -528,15 +534,14 @@ func (s *session) projectCoverageTurns(
 					}
 				}
 				if fact := completeFact(event); fact.item != "" {
-					content, marshalErr := json.Marshal(event.Payload)
-					if marshalErr != nil {
-						return nil, marshalErr
+					version, err := versionOf(event)
+					if err != nil {
+						return nil, err
 					}
-					digest := sha256.Sum256(content)
-					if prev, ok := facts[fact]; ok && prev == digest {
+					if prev, ok := facts[fact]; ok && prev.covers(version) {
 						continue
 					}
-					facts[fact] = digest
+					facts[fact] = version
 				}
 				filtered = append(filtered, event)
 			}

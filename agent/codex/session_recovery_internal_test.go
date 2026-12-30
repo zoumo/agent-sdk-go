@@ -30,6 +30,7 @@ type recoveryRequest struct {
 }
 
 type recoveryPeer struct {
+	readMetadata  bool
 	startStatus   string
 	userAgent     string
 	terminals     chan recoveryRequest
@@ -92,7 +93,11 @@ func (peer *recoveryPeer) dial(ctx context.Context) (*codex.Client, error) {
 				}
 				peer.respond(request, `"result":`+result)
 			case "thread/read":
-				peer.respond(request, `"error":{"code":-32601,"message":"method not found"}`)
+				if peer.readMetadata {
+					peer.respond(request, `"result":`+recoveryResult(request.Params.ThreadID))
+				} else {
+					peer.respond(request, `"error":{"code":-32601,"message":"method not found"}`)
+				}
 			case "thread/resume":
 				peer.resumes <- request
 			case "thread/turns/list":
@@ -126,6 +131,67 @@ func (peer *recoveryPeer) dial(ctx context.Context) (*codex.Client, error) {
 	}()
 	open := codexbridge.NewClient.(func(context.Context, codex.StdioOptions, codexbridge.Transport) (*codex.Client, error))
 	return open(ctx, codex.StdioOptions{}, codexbridge.Transport{Reader: output, Writer: input})
+}
+
+func TestCodexCoverageStdio(t *testing.T) {
+	for _, scenario := range []string{"buffered and live", "active thread"} {
+		t.Run(scenario, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+				defer cancel()
+				peer := recoveryPeer{readMetadata: true}
+				core := New(Config{})
+				core.dial = peer.dial
+				_, err := core.Start(ctx)
+				require.NoError(t, err)
+				defer core.Stop(ctx)
+				var opened agent.RecoverableSession
+				go func() {
+					opened, err = core.ResumeWithCoverage(ctx, agent.RecoveryOptions{ResumeOptions: agent.ResumeOptions{
+						SessionID: "1", OpenOptions: agent.OpenOptions{Cwd: "/test", DisableNativeEvents: true, Tools: agent.ToolOptions{DisableSubagents: true}},
+					}})
+				}()
+				synctest.Wait()
+				require.Len(t, peer.resumes, 1)
+				if scenario == "active thread" {
+					peer.resumeActive(t, `{"data":[{"id":"T1","status":"inProgress","itemsView":"full","items":[]}],"nextCursor":null}`)
+					require.ErrorContains(t, err, "history requires a settled thread")
+					require.Nil(t, opened)
+					return
+				}
+
+				const item = `{"type":"userMessage","id":"u1","content":[{"type":"text","text":"question"}]}`
+				const attempt = "00000000-0000-4000-8000-000000000073"
+				linked := strings.Replace(item, `"content":`, `"clientId":"`+attempt+`","content":`, 1)
+				peer.notifyItem(t, "1", "T1", "completed", item)
+				peer.notifyItem(t, "1", "T1", "completed", linked)
+				peer.resumePage(t, `{"data":[`+checkpointTurn("T1", item)+`],"nextCursor":null}`)
+				require.NoError(t, err)
+				defer opened.Close(ctx)
+				require.Equal(t, agent.HistoryCoverageComplete, opened.Coverage().Status)
+				stream, err := opened.Events()
+				require.NoError(t, err)
+				peer.notifyItem(t, "1", "T1", "completed", linked)
+				peer.notifyItem(t, "1", "T1", "completed", item)
+				peer.notifyItem(t, "1", "T1", "completed", strings.Replace(item, "u1", "end", 1))
+				var links []string
+				for {
+					ev, err := stream.Next(ctx)
+					require.NoError(t, err)
+					row, err := agent.ProjectUser(agent.UserObservation{Event: &ev}, nil)
+					require.NoError(t, err)
+					require.NotNil(t, row)
+					require.False(t, row.CountsAsMainlineHuman())
+					if row.NativeItemID == "end" {
+						break
+					}
+					require.Equal(t, "u1", row.NativeItemID)
+					links = append(links, row.Link)
+				}
+				require.Equal(t, []string{"", attempt}, links)
+			})
+		})
+	}
 }
 
 func TestRootSnapshotWithoutTurn(t *testing.T) {

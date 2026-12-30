@@ -76,7 +76,7 @@ func TestChildFramesDoNotSettleMainUsage(t *testing.T) {
 			for _, raw := range frames {
 				event, err := claude.ParseEvent([]byte(raw))
 				require.NoError(t, err)
-				events, err := s.convertReceived(claude.Received{
+				events, err := s.convertReceived(t.Context(), claude.Received{
 					Kind: claude.ReceivedNative, Event: &event, Raw: []byte(raw),
 				})
 				require.NoError(t, err)

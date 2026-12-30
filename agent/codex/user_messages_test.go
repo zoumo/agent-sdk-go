@@ -91,9 +91,9 @@ func TestCodexZeroSubmitSharedRootWebSocket(t *testing.T) {
 	conn := <-ready
 	frames := []string{
 		`{"method":"item/completed","params":{"threadId":"wrong-root","turnId":"ext","completedAtMs":100,"item":{"type":"userMessage","id":"u0","content":[{"type":"text","text":"same"}]}}}`,
-		`{"method":"item/completed","params":{"threadId":"root-a","turnId":"ext","completedAtMs":101,"item":{"type":"userMessage","id":"u1","clientId":"ext-client","content":[{"type":"text","text":"same"}]}}}`,
-		`{"method":"item/completed","params":{"threadId":"root-a","turnId":"ext","completedAtMs":101,"item":{"type":"userMessage","id":"u1","clientId":"ext-client","content":[{"type":"text","text":"same"}]}}}`,
-		`{"method":"item/completed","params":{"threadId":"root-a","turnId":"ext","completedAtMs":102,"item":{"type":"userMessage","id":"u2","content":[{"type":"text","text":"same"}]}}}`,
+		`{"method":"item/completed","params":{"threadId":"root-a","turnId":"ext","completedAtMs":101,"item":{"type":"userMessage","id":"u1","clientId":"00000000-0000-4000-8000-000000000041","content":[{"type":"text","text":"same"}]}}}`,
+		`{"method":"item/completed","params":{"threadId":"root-a","turnId":"ext","completedAtMs":101,"item":{"type":"userMessage","id":"u1","clientId":"00000000-0000-4000-8000-000000000041","content":[{"type":"text","text":"same"}]}}}`,
+		`{"method":"item/completed","params":{"threadId":"root-a","turnId":"ext","completedAtMs":102,"item":{"type":"userMessage","id":"u2","clientId":"00000000-0000-4000-8000-000000000042","content":[{"type":"text","text":"same"}]}}}`,
 	}
 	for _, f := range frames {
 		require.NoError(t, conn.Write(ctx, websocket.MessageText, []byte(f)))
@@ -101,8 +101,8 @@ func TestCodexZeroSubmitSharedRootWebSocket(t *testing.T) {
 
 	var known agent.UserCorrelationMap
 	distinct := make(map[string]*agent.DialogueUser)
-	// u1 duplicate is deduplicated by publishObserved and wrong-root is filtered,
-	// so Next delivers exactly two distinct mainline human items: u1 and u2.
+	// Two external observations survive duplicate suppression and root filtering.
+	// Neither their text nor the other client's identifiers prove authorship.
 	for range 2 {
 		ev := nextEvent(t, ctx, stream)
 		assert.Nil(t, ev.Native)
@@ -110,21 +110,27 @@ func TestCodexZeroSubmitSharedRootWebSocket(t *testing.T) {
 		row, projErr := agent.ProjectUser(agent.UserObservation{Event: &ev}, known)
 		require.NoError(t, projErr)
 		require.NotNil(t, row)
-		assert.True(t, row.CountsAsMainlineHuman())
+		assert.Equal(t, agent.DialogueUserSourceNative, row.Source)
+		assert.Equal(t, "same", row.Content[0].Text.Text)
+		assert.Equal(t, "unknown", row.Author)
+		assert.Equal(t, agent.DialogueUserKindUnverified, row.Kind)
+		assert.False(t, row.CountsAsMainlineHuman())
+		assert.Empty(t, row.AliasOf)
+		assert.Empty(t, row.InputID)
 		distinct[row.Key] = row
 		known.Record(agent.UserCorrelationEntry{Key: row.Key, Root: row.Root, Domain: row.NativeDomain, Source: row.Source})
 	}
 	assert.Len(t, distinct, 2)
 	assert.Equal(t, int32(0), outboundWrites.Load())
 
-	foundExtClient := false
+	links := make(map[string]string)
 	for _, row := range distinct {
-		if row.NativeItemID == "u1" {
-			assert.Equal(t, "ext-client", row.Link)
-			foundExtClient = true
-		}
+		links[row.NativeItemID] = row.Link
 	}
-	assert.True(t, foundExtClient)
+	assert.Equal(t, map[string]string{
+		"u1": "00000000-0000-4000-8000-000000000041",
+		"u2": "00000000-0000-4000-8000-000000000042",
+	}, links)
 }
 
 func TestCodexOptOutIsObservationGapAndSubmitForwardsClientID(t *testing.T) {
@@ -208,7 +214,7 @@ func TestCodexOptOutIsObservationGapAndSubmitForwardsClientID(t *testing.T) {
 	submitter := session.(agent.UserInputSubmitter)
 	res, err := submitter.SubmitUserInput(ctx, agent.UserSubmitRequest{
 		InputID:   "q2",
-		AttemptID: "attempt-uuid-2",
+		AttemptID: "00000000-0000-4000-8000-000000000022",
 		Purpose:   agent.UserInputPurposeUser,
 		Original:  []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "final question"}}},
 		Prefix:    "history prefix\n",
@@ -216,7 +222,7 @@ func TestCodexOptOutIsObservationGapAndSubmitForwardsClientID(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, agent.InputApplied, res.Receipt.Result)
 	assert.Nil(t, res.Submitted) // Codex never synthesizes local input.submitted.
-	assert.Equal(t, "attempt-uuid-2", <-gotClientID)
+	assert.Equal(t, "00000000-0000-4000-8000-000000000022", <-gotClientID)
 	assert.Equal(t, "history prefix\nfinal question", <-gotText)
 }
 
@@ -373,6 +379,59 @@ func TestCodexResumeWithCoverageScenarios(t *testing.T) {
 			wantGapReason: "page_read_failed",
 		},
 		{
+			name: "initial page without itemsView",
+			mode: "paginated",
+			initialPage: func(*websocket.Conn) string {
+				return fmt.Sprintf(`{"data":[{"id":"T1","status":"completed","items":[%s]}],"nextCursor":null}`, turnItem("u1", "first", ""))
+			},
+			wantStatus:    agent.HistoryCoverageGap,
+			wantGapReason: "incomplete_item_view",
+		},
+		{
+			name:   "anchor page without itemsView",
+			mode:   "paginated",
+			anchor: itemAnchor,
+			initialPage: func(*websocket.Conn) string {
+				return `{"data":[{"id":"T2","status":"completed","itemsView":"full","items":[]}],"nextCursor":"p2"}`
+			},
+			turnsList: func(string) string {
+				return fmt.Sprintf(`"result":{"data":[{"id":"T1","status":"completed","items":[%s]}],"nextCursor":null}`, turnItem("u1", "first", ""))
+			},
+			wantStatus:    agent.HistoryCoverageGap,
+			wantGapReason: "incomplete_item_view",
+		},
+		{
+			name:   "saved history mode cannot be verified",
+			anchor: itemAnchor,
+			initialPage: func(*websocket.Conn) string {
+				return fmt.Sprintf(`{"data":[{"id":"T1","status":"completed","itemsView":"full","items":[%s]}],"nextCursor":null}`, turnItem("u1", "first", ""))
+			},
+			wantStatus:    agent.HistoryCoverageGap,
+			wantGapReason: "history_mode_unverified",
+		},
+		{
+			name: "idle thread conflicts with inProgress tail",
+			mode: "paginated",
+			initialPage: func(*websocket.Conn) string {
+				return fmt.Sprintf(`{"data":[{"id":"T1","status":"inProgress","itemsView":"full","items":[%s]}],"nextCursor":null}`, turnItem("u1", "first", ""))
+			},
+			wantStatus:    agent.HistoryCoverageGap,
+			wantGapReason: "turn_status_conflict",
+		},
+		{
+			name:   "legacy full reads without itemsView and turn-only anchor",
+			mode:   "legacy",
+			anchor: &agent.HistoryCoverageAnchor{SessionID: "root-a", TurnID: "T1"},
+			finalRead: func() string {
+				turn := fmt.Sprintf(`{"id":"T1","status":"completed","items":[%s]}`, turnItem("u1", "first", ""))
+				return fmt.Sprintf(`{"thread":%s}`, threadJSON("legacy", "idle", turn))
+			},
+			wantStatus:      agent.HistoryCoverageComplete,
+			wantNextTurn:    "T1",
+			wantNextAnchor:  &agent.HistoryCoverageAnchor{SourceDomain: "/synthetic", SessionID: "root-a", HistoryMode: "legacy", TurnID: "T1", ItemID: "u1"},
+			wantUserContent: []string{"first"},
+		},
+		{
 			name:   "summary view gap",
 			mode:   "paginated",
 			anchor: &agent.HistoryCoverageAnchor{SessionID: "root-a", TurnID: "T1"},
@@ -407,6 +466,16 @@ func TestCodexResumeWithCoverageScenarios(t *testing.T) {
 			},
 			wantStatus:    agent.HistoryCoverageGap,
 			wantGapReason: "metadata_drifted",
+		},
+		{
+			name: "legacy idle thread conflicts with inProgress tail",
+			mode: "legacy",
+			finalRead: func() string {
+				turn := fmt.Sprintf(`{"id":"T1","status":"inProgress","items":[%s]}`, turnItem("u1", "first", ""))
+				return fmt.Sprintf(`{"thread":%s}`, threadJSON("legacy", "idle", turn))
+			},
+			wantStatus:    agent.HistoryCoverageGap,
+			wantGapReason: "turn_status_conflict",
 		},
 		{
 			name:   "legacy full reads missing saved item",
@@ -537,6 +606,153 @@ func TestCodexResumeWithCoverageScenarios(t *testing.T) {
 			assert.Equal(t, tc.wantUserContent, got)
 		})
 	}
+}
+
+func TestCodexResumeWithCoverageDomainStableKeys(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	const thread = `{"id":"root-a","sessionId":"sess-1","cliVersion":"0.179.0","createdAt":10,"updatedAt":20,"cwd":"/synthetic","ephemeral":false,"modelProvider":"openai","preview":"","projectId":null,"source":"appServer","status":{"type":"idle"},"turns":[],"historyMode":"paginated"}`
+	item := func(id, text string) string {
+		return fmt.Sprintf(`{"type":"userMessage","id":%q,"content":[{"type":"text","text":%q}]}`, id, text)
+	}
+	var outboundWrites atomic.Int32
+	t.Cleanup(func() { assert.Zero(t, outboundWrites.Load()) })
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		conn, err := websocket.Accept(w, r, nil)
+		if err != nil {
+			return
+		}
+		defer conn.CloseNow()
+		sctx := r.Context()
+		for {
+			_, data, err := conn.Read(sctx)
+			if err != nil {
+				return
+			}
+			var frame struct {
+				ID     json.RawMessage `json:"id"`
+				Method string          `json:"method"`
+				Params struct {
+					Cursor string `json:"cursor"`
+				} `json:"params"`
+			}
+			if json.Unmarshal(data, &frame) != nil {
+				return
+			}
+			var body string
+			switch frame.Method {
+			case "initialize":
+				body = `"result":{"userAgent":"codex-cli 0.179.0","codexHome":"/synthetic/","platformFamily":"unix","platformOs":"linux"}`
+			case "initialized":
+				continue
+			case "config/read":
+				body = `"result":` + configuredCodexFeature
+			case "thread/read":
+				body = `"result":{"thread":` + thread + `}`
+			case "thread/resume":
+				for _, text := range []string{"second", "edited"} {
+					live := fmt.Sprintf(`{"method":"item/completed","params":{"threadId":"root-a","turnId":"T2","completedAtMs":500,"item":%s}}`, item("u2", text))
+					if conn.Write(sctx, websocket.MessageText, []byte(live)) != nil {
+						return
+					}
+				}
+				body = `"result":{"thread":` + thread + `,"initialTurnsPage":{"data":[{"id":"T2","status":"completed","itemsView":"full","items":[` +
+					item("u2", "second") + `]}],"nextCursor":"p2"},"approvalPolicy":"never","approvalsReviewer":"user","cwd":"/synthetic","model":"gpt-5","modelProvider":"openai","sandbox":{"type":"dangerFullAccess"}}`
+			case "thread/turns/list":
+				if frame.Params.Cursor != "p2" {
+					body = `"error":{"code":-32000,"message":"unexpected cursor"}`
+					break
+				}
+				body = `"result":{"data":[{"id":"T1","status":"completed","itemsView":"full","items":[` +
+					item("u1", "revised") + `]}],"nextCursor":null}`
+			case "turn/start", "turn/steer", "thread/inject_items":
+				outboundWrites.Add(1)
+				return
+			case "thread/unsubscribe":
+				body = `"result":{"status":"unsubscribed"}`
+			default:
+				return
+			}
+			_ = conn.Write(sctx, websocket.MessageText, []byte(fmt.Sprintf(`{"id":%s,%s}`, frame.ID, body)))
+		}
+	}))
+	defer server.Close()
+
+	core := agentcodex.New(agentcodex.Config{Connect: agentcodex.Endpoint("ws" + strings.TrimPrefix(server.URL, "http"))})
+	_, err := core.Start(ctx)
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, core.Stop(context.Background())) })
+
+	session, err := core.ResumeWithCoverage(ctx, agent.RecoveryOptions{
+		ResumeOptions: agent.ResumeOptions{
+			SessionID:   "root-a",
+			OpenOptions: agent.OpenOptions{Cwd: "/synthetic", DisableNativeEvents: true},
+		},
+		Anchor: &agent.HistoryCoverageAnchor{
+			SourceDomain: "/synthetic", SessionID: "root-a", HistoryMode: "paginated", TurnID: "T1", ItemID: "u1",
+		},
+	})
+	require.NoError(t, err)
+	defer func() { assert.NoError(t, session.Close(context.Background())) }()
+	report := session.Coverage()
+	require.Equal(t, agent.HistoryCoverageComplete, report.Status, report.GapDetail)
+	require.NotNil(t, report.NextAnchor)
+	assert.Equal(t, "/synthetic", report.NextAnchor.SourceDomain)
+	assert.Equal(t, "T2", report.NextAnchor.TurnID)
+	assert.Equal(t, "u2", report.NextAnchor.ItemID)
+
+	stream, err := session.Events()
+	require.NoError(t, err)
+	var automatic, scoped agent.UserCorrelationMap
+	var u2Keys []string
+	u2Origins := make(map[string]int)
+	for range 3 {
+		ev := nextEvent(t, ctx, stream)
+		require.Equal(t, agent.EventUserMessage, ev.Type())
+		assert.Equal(t, "/synthetic", ev.Meta["nativeHome"])
+		auto, err := agent.ProjectUser(agent.UserObservation{Event: &ev}, automatic)
+		require.NoError(t, err)
+		require.NotNil(t, auto)
+		explicit, err := agent.ProjectUser(agent.UserObservation{Event: &ev, NativeDomain: "/synthetic"}, scoped)
+		require.NoError(t, err)
+		require.NotNil(t, explicit)
+		isolated, err := agent.ProjectUser(agent.UserObservation{Event: &ev, NativeDomain: "/other"}, scoped)
+		require.NoError(t, err)
+		require.NotNil(t, isolated)
+		assert.Equal(t, "/synthetic", auto.NativeDomain)
+		assert.Equal(t, auto.Key, explicit.Key)
+		assert.Equal(t, auto.Revision, explicit.Revision)
+		assert.Equal(t, "/other", isolated.NativeDomain)
+		if auto.TurnID == "T2" && auto.NativeItemID == "u2" {
+			assert.Equal(t, "native:/other:root-a:main:T2:u2", isolated.Key)
+		}
+		assert.NotEqual(t, auto.Key, isolated.Key)
+		assert.False(t, isolated.Revision)
+		if auto.NativeItemID == "u2" {
+			u2Keys = append(u2Keys, auto.Key)
+			u2Origins[auto.Origin]++
+			assert.Equal(t, "native:/synthetic:root-a:main:T2:u2", auto.Key)
+		}
+		automatic.Record(agent.UserCorrelationEntry{Key: auto.Key, Root: auto.Root, Domain: auto.NativeDomain, Source: auto.Source})
+		scoped.Record(agent.UserCorrelationEntry{Key: explicit.Key, Root: explicit.Root, Domain: explicit.NativeDomain, Source: explicit.Source})
+	}
+	require.Len(t, u2Keys, 2)
+	assert.Equal(t, u2Keys[0], u2Keys[1])
+	assert.Equal(t, map[string]int{"recovery": 1, "live": 1}, u2Origins)
+	secondU2, err := agent.ProjectUser(agent.UserObservation{
+		Event: &agent.Event{
+			EventID: "00000000-0000-4000-8000-000000000099", SessionID: "root-a", ItemID: "T2:u2",
+			Payload: agent.UserMessage{MessageID: "u2", Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "edited"}}}},
+			Meta: map[string]any{
+				"nativeHome": "/synthetic",
+				"codex": map[string]any{
+					"nativeType": "userMessage", "sourceThreadId": "root-a", "turnId": "T2", "itemId": "u2", "method": "item/completed",
+				},
+			},
+		},
+	}, automatic)
+	require.NoError(t, err)
+	assert.True(t, secondU2.Revision)
 }
 
 func TestCodexOrdinaryResumeDoesNotImplementRecoverable(t *testing.T) {

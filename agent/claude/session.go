@@ -140,7 +140,7 @@ func newSession(
 		Release: func() {
 			if process, ok := native.LocalProcess(); ok {
 				created.releaseErr = errors.Join(
-					process.WaitRelease(context.Background()),
+					waitRelease(ctx, process),
 					created.releaseErr,
 					created.stream.ReplayDeliveryErr(),
 				)
